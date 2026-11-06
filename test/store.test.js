@@ -1,0 +1,282 @@
+// store.js saf fonksiyon testleri: `npm test`.
+// Tarihler yerel saatle kurulur; saat dilimi sabitlenir ki her makinede aynı sonuç çıksın.
+process.env.TZ = 'Europe/Istanbul';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const store = require('../store');
+
+const at = (y, mo, d, h = 12, mi = 0) => new Date(y, mo - 1, d, h, mi);
+
+test('kayıt: yoksa varsayılan, bozuksa yedek + varsayılan, ayarlar birleşir', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-test-'));
+  const file = path.join(dir, 'veri.json');
+  assert.deepEqual(store.load(file), store.DEFAULTS());
+
+  const data = store.load(file);
+  data.settings.city = { name: 'Ankara', lat: 39.9, lon: 32.8 };
+  store.save(file, data);
+  assert.equal(fs.existsSync(`${file}.tmp`), false);
+  assert.equal(store.load(file).settings.city.name, 'Ankara');
+
+  // Eski sürümün dosyası: yeni ayar anahtarları varsayılanla gelir.
+  fs.writeFileSync(file, JSON.stringify({ settings: { theme: 'flow' }, dates: [] }));
+  const old = store.load(file);
+  assert.equal(old.settings.theme, 'flow');
+  assert.equal(old.settings.lockClockMin, 10);
+  assert.deepEqual(old.todos, []);
+
+  fs.writeFileSync(file, '{yarım');
+  assert.deepEqual(store.load(file), store.DEFAULTS());
+  assert.equal(fs.readFileSync(`${file}.bozuk`, 'utf8'), '{yarım');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('ekran süresi: gün, hafta, eski günleri silme', () => {
+  const data = store.DEFAULTS();
+  store.addUsage(data, 'Chrome', 60, at(2026, 11, 6));
+  store.addUsage(data, 'Chrome', 30, at(2026, 11, 6));
+  store.addUsage(data, 'Code', 120, at(2026, 11, 6));
+  store.addUsage(data, 'Chrome', 500, at(2026, 11, 1));
+  store.addUsage(data, 'Chrome', 999, at(2026, 10, 30)); // 7 günün dışında
+  assert.deepEqual(store.today(data, at(2026, 11, 6)), [{ name: 'Code', secs: 120 }, { name: 'Chrome', secs: 90 }]);
+  assert.deepEqual(store.week(data, at(2026, 11, 6))[0], { name: 'Chrome', secs: 590 });
+  const days = store.lastDays(data, at(2026, 11, 6));
+  assert.equal(days.length, 7);
+  assert.equal(days[6].today, true);
+  assert.equal(days[6].secs, 210);
+
+  store.pruneUsage(data, at(2027, 2, 1));
+  assert.deepEqual(Object.keys(data.usage), ['2026-11-06']);
+});
+
+test('tarihler: doğrulama, sıralama, hatırlatma bir kez', () => {
+  assert.equal(store.validDate('2026-02-28'), true);
+  assert.equal(store.validDate('2026-02-30'), false);
+  assert.equal(store.validDate('6.11.2026'), false);
+  assert.equal(store.daysUntil('2026-11-13', at(2026, 11, 6, 23, 59)), 7);
+  // Yaz saati geçişi gün sayısını kaydırmasın (TR'de yok ama kural genel).
+  assert.equal(store.daysUntil('2027-04-01', at(2027, 3, 1, 0, 30)), 31);
+
+  const data = store.DEFAULTS();
+  assert.throws(() => store.addDate(data, '  ', '2026-11-13', 'x'), /ad yaz/);
+  assert.throws(() => store.addDate(data, 'Vize', '2026-13-01', 'x'), /tarih/);
+  store.addDate(data, 'Geçti', '2026-11-01', 'a');
+  store.addDate(data, 'Uzak', '2026-12-28', 'b');
+  store.addDate(data, 'Vize', '2026-11-13', 'c');
+  assert.deepEqual(store.datesView(data, at(2026, 11, 6)).map((d) => d.id), ['c', 'b', 'a']);
+
+  assert.deepEqual(store.dueReminders(data, at(2026, 11, 6)), [{ title: 'Vize', left: 7 }]);
+  assert.deepEqual(store.dueReminders(data, at(2026, 11, 6, 18)), []);
+  store.removeDate(data, 'c');
+  assert.equal(Object.keys(data.notified).some((k) => k.startsWith('c:')), false);
+});
+
+test('yapılacaklar ve not', () => {
+  const data = store.DEFAULTS();
+  assert.throws(() => store.addTodo(data, '', 1));
+  store.addTodo(data, 'x'.repeat(100), 1);
+  assert.equal(data.todos[0].text.length, 80);
+  store.toggleTodo(data, 1);
+  assert.equal(data.todos[0].done, true);
+  store.toggleTodo(data, 99);
+  store.removeTodo(data, 1);
+  assert.deepEqual(data.todos, []);
+  store.setNote(data, null);
+  assert.equal(data.note, '');
+  store.setNote(data, 'a'.repeat(3000));
+  assert.equal(data.note.length, 2000);
+});
+
+test('odak günlüğü: gün, 7 gün, silme', () => {
+  const data = store.DEFAULTS();
+  store.addFocus(data, 25, at(2026, 11, 6));
+  store.addFocus(data, 25, at(2026, 11, 6));
+  store.addFocus(data, 50, at(2026, 11, 1));
+  store.addFocus(data, 25, at(2026, 10, 1));
+  assert.deepEqual(store.focusToday(data, at(2026, 11, 6)), { count: 2, mins: 50 });
+  assert.deepEqual(store.focusToday(data, at(2026, 11, 7)), { count: 0, mins: 0 });
+  assert.equal(store.focusWeek(data, at(2026, 11, 6)), 3);
+  store.pruneFocus(data, at(2027, 1, 15));
+  assert.ok(data.focusLog['2026-11-01']);
+  assert.equal(data.focusLog['2026-10-01'], undefined);
+});
+
+test('kısayollar: ad, tekrar, sınır', () => {
+  const data = store.DEFAULTS();
+  assert.equal(store.addShortcut(data, 'C:\\Uygulamalar\\Chrome.lnk', 'file', 1).name, 'Chrome');
+  assert.equal(store.addShortcut(data, 'D:\\Dersler\\', 'folder', 2).name, 'Dersler');
+  assert.throws(() => store.addShortcut(data, 'c:\\uygulamalar\\chrome.LNK', 'file', 3), /zaten/);
+  for (let i = 3; i <= 8; i++) store.addShortcut(data, `C:\\a${i}.exe`, 'file', i);
+  assert.throws(() => store.addShortcut(data, 'C:\\b.exe', 'file', 9), /En fazla 8/);
+  store.removeShortcut(data, 1);
+  assert.equal(data.shortcuts.length, 7);
+});
+
+test('ping ve kur ayrıştırma', () => {
+  assert.equal(store.parsePing('Reply from 1.1.1.1: bytes=32 time=12ms TTL=57'), 12);
+  assert.equal(store.parsePing('1.1.1.1 yanıtı: bayt=32 süre<1ms TTL=57'), 1);
+  assert.equal(store.parsePing('Request timed out.'), null);
+  assert.deepEqual(store.parseRates({ USD: { Selling: 42.1, Change: '0.3' } }), { usd: { v: 42.1, ch: 0.3 }, eur: null, gold: null });
+  assert.throws(() => store.parseRates({}), /boş/);
+});
+
+test('mola ve sıcaklık bekçileri', () => {
+  const rest = store.breakWatcher();
+  const hits = [];
+  for (let i = 1; i <= 50; i++) hits.push(rest(0, 60, 50));
+  assert.deepEqual([hits.indexOf(true), hits.lastIndexOf(true)], [49, 49]);
+  for (let i = 0; i < 49; i++) rest(0, 60, 50);
+  assert.equal(rest(300, 1, 50), false); // 5 dk boşta: sayaç sıfırlanır
+  assert.equal(rest(0, 60, 50), false);
+  assert.equal(rest(0, 60, 0), false); // kapalı
+
+  const heat = store.heatWatcher();
+  assert.equal(heat(95, 90, 0), false);
+  assert.equal(heat(95, 90, 1000), false);
+  assert.equal(heat(95, 90, 2000), true);
+  assert.equal(heat(95, 90, 3000), false); // bekleme süresi
+  assert.equal(heat(null, 90, 4000), false);
+  assert.equal(heat(95, 90, 700000), false);
+  assert.equal(heat(95, 90, 701000), false);
+  assert.equal(heat(95, 90, 702000), true);
+});
+
+test('şarkı sözleri: LRC, satır bulma, arama adayı, seçim', () => {
+  const lines = store.parseLrc('[ar:x]\n[offset:+500]\n[00:01.00]bir\n[00:03.50][00:05.00]<00:03.60>iki\n\n[00:02.00]');
+  assert.deepEqual(lines, [{ t: 0.5, text: 'bir' }, { t: 1.5, text: '' }, { t: 3, text: 'iki' }, { t: 4.5, text: 'iki' }]);
+  assert.equal(store.lineAt(lines, 0.2), -1);
+  assert.equal(store.lineAt(lines, 3.1), 2);
+  assert.equal(store.lineAt(lines, 99), 3);
+
+  assert.deepEqual(store.songQuery({ title: 'Tarkan - Şımarık (Official Video)', artist: 'TarkanVEVO' }), [{ track: 'Şımarık', artist: 'Tarkan' }]);
+  assert.deepEqual(store.songQuery({ title: 'Bu Akşam', artist: 'Duman - Topic' }), [{ track: 'Bu Akşam', artist: 'Duman' }]);
+  assert.deepEqual(store.songQuery({ title: 'Ahiyan - Tersine [Lyrics]', artist: 'Sözler Kanalı' })[0], { track: 'Tersine', artist: 'Ahiyan' });
+
+  const list = [{ syncedLyrics: 'a', duration: 200 }, { syncedLyrics: 'b', duration: 181 }, { syncedLyrics: 'c', duration: 180, instrumental: true }, { plainLyrics: 'd', duration: 180 }];
+  assert.equal(store.pickLyrics(list, 180).syncedLyrics, 'b');
+  assert.equal(store.pickLyrics(list, 0).syncedLyrics, 'a');
+  assert.equal(store.pickLyrics(list, 300), null);
+  assert.equal(store.pickLyrics(null, 180), null);
+});
+
+test('akademik takvim: hafta, süren ve sıradaki olay', () => {
+  const v = store.academicView(at(2026, 11, 6));
+  assert.equal(v.term.id, 'guz-2026');
+  assert.equal(v.term.week, 8);
+  assert.equal(v.next[0].name, 'Vize haftası');
+  assert.equal(v.next[0].inDays, 1);
+  assert.deepEqual(store.academicView(at(2026, 11, 10)).current.map((e) => e.kind), ['midterm']);
+  assert.equal(store.academicView(at(2026, 10, 29)).holiday.name, 'Cumhuriyet Bayramı');
+  assert.equal(store.academicView(at(2027, 2, 1)).term, null);
+});
+
+test('ders programı: şu anki, sıradaki, tatil, dönem dışı, hafta bitti', () => {
+  const S = [
+    { day: 1, start: '07:00', end: '10:50', name: 'İnkılap Tarihi' },
+    { day: 1, start: '11:00', end: '13:50', name: 'Sızma Testi' },
+    { day: 4, start: '15:00', end: '16:50', name: 'Web Güvenliği' },
+    { day: 5, start: '14:00', end: '16:50', name: 'İletişim ve Etik' },
+  ];
+  const T = 'guz-2026';
+  let c = store.classNow(S, at(2026, 11, 2, 9), T); // Pazartesi
+  assert.equal(c.current.name, 'İnkılap Tarihi');
+  assert.equal(c.next.name, 'Sızma Testi');
+  assert.equal(c.later, null);
+  c = store.classNow(S, at(2026, 11, 2, 14), T);
+  assert.equal(c.current, null);
+  assert.equal(c.later.name, 'Web Güvenliği');
+  assert.equal(c.later.inDays, 3);
+  c = store.classNow(S, at(2026, 10, 29, 15, 30), T); // Perşembe, resmi tatil
+  assert.equal(c.holiday, 'Cumhuriyet Bayramı');
+  assert.deepEqual(c.today, []);
+  c = store.classNow(S, at(2026, 12, 28, 9), T); // final haftası, yarıyıl bitti
+  assert.equal(c.outOfTerm, true);
+  assert.deepEqual(c.today, []);
+  assert.equal(store.classNow(S, at(2026, 12, 28, 9)).current.name, 'İnkılap Tarihi'); // yarıyıl verilmezse filtre yok
+
+  assert.equal(store.weekEnd(S, at(2026, 11, 6, 16, 49), T), null);
+  assert.equal(store.weekEnd(S, at(2026, 11, 6, 16, 50), T).key, '2026-11-02');
+  assert.equal(store.weekEnd(S, at(2026, 11, 8, 23), T).key, '2026-11-02');
+  assert.equal(store.weekEnd([], at(2026, 11, 8, 23), T), null);
+});
+
+test('not hesabı: harf, finalden en az, ortalama', () => {
+  assert.deepEqual(store.letterOf(50), { letter: 'DD', coef: 1, pass: true });
+  assert.deepEqual(store.letterOf(49.99), { letter: 'FD', coef: 0.5, pass: false });
+  assert.equal(store.letterOf(100).letter, 'AA');
+  assert.equal(store.gradeView({}).state, 'empty');
+  assert.deepEqual(store.gradeView({ mid: 60, w: 40 }).needs, [['DD', 44], ['CC', 69], ['BB', 94], ['AA', null]]);
+  assert.deepEqual(store.gradeView({ mid: 100, w: 60 }).needs[0], ['DD', 0]);
+  assert.equal(store.gradeView({ mid: 60, w: 33 }).w, 40); // geçersiz ağırlık → %40
+  const done = store.gradeView({ mid: 60, fin: 70, w: 40 });
+  assert.equal(done.raw, 66);
+  assert.equal(done.letter, 'CC');
+
+  const grades = { A: { mid: 60, fin: 70, w: 40, ects: 5 }, B: { mid: 90, fin: 95, w: 40, ects: 3 }, C: { mid: 50 } };
+  assert.deepEqual(store.termAverage(grades, ['A', 'B', 'C']), { avg: 2.75, count: 2, total: 3 });
+  assert.equal(store.termAverage({ A: { mid: 60, fin: 70 } }, ['A']), null); // AKTS eksik
+  assert.equal(store.termAverage({}, ['A']), null);
+});
+
+test('maçlar: ESPN ayrıştırma ve gece yarısını geçen maç', () => {
+  const ev = (state, homeId = '256') => ({
+    id: '9', date: '2026-11-05T20:00Z', league: { slug: 'uefa.europa', name: 'UEFA Europa League' },
+    competitions: [{
+      competitors: [
+        { homeAway: 'home', team: { id: homeId, displayName: 'Celtic' }, score: { displayValue: '2' } },
+        { homeAway: 'away', team: { id: '1895', shortDisplayName: 'Besiktas' }, score: '1' },
+      ],
+      status: { type: { state, shortDetail: "87'", name: 'STATUS_IN_PROGRESS' }, displayClock: "87'" },
+    }],
+  });
+  const m = store.parseMatch(ev('in'));
+  assert.equal(m.comp, 'Avrupa Ligi');
+  assert.equal(m.away.name, 'Beşiktaş');
+  assert.equal(m.away.big, true);
+  assert.deepEqual([m.home.score, m.away.score], ['2', '1']);
+  assert.deepEqual([store.parseMatch(ev('pre')).home.score, store.parseMatch(ev('x')).state], [null, 'pre']);
+  const noBig = ev('in');
+  noBig.competitions[0].competitors[1].team.id = '1';
+  assert.equal(store.parseMatch(noBig), null);
+  assert.equal(store.parseMatch({}), null);
+  assert.equal(store.compName('tur.cup', 'Turkish Cup'), 'Türkiye Kupası');
+
+  const start = at(2026, 11, 5, 23).getTime();
+  assert.equal(store.matchShown({ at: start, state: 'in' }, at(2026, 11, 6, 0, 30).getTime()), true);
+  assert.equal(store.matchShown({ at: start, state: 'in' }, at(2026, 11, 6, 8).getTime()), false);
+  const ended = { at: start, state: 'post', endedAt: at(2026, 11, 6, 0, 50).getTime() };
+  assert.equal(store.matchShown(ended, at(2026, 11, 6, 1, 30).getTime()), true);
+  assert.equal(store.matchShown(ended, at(2026, 11, 6, 2).getTime()), false);
+  assert.equal(store.matchShown({ at: start, state: 'post' }, at(2026, 11, 6, 0, 30).getTime()), true); // bitiş bilinmiyor: +2 sa
+});
+
+test('oyun fırsatları: Epic bedava, Steam indirim', () => {
+  const now = Date.parse('2026-11-06T12:00Z');
+  const offer = (start, end, pct = 0) => [{ promotionalOffers: [{ startDate: start, endDate: end, discountSetting: { discountPercentage: pct } }] }];
+  const epic = { data: { Catalog: { searchStore: { elements: [
+    { id: 'b', title: 'Sıradaki', productSlug: 'next-game', promotions: { upcomingPromotionalOffers: offer('2026-11-12T16:00Z', '2026-11-19T16:00Z') } },
+    { id: 'a', title: 'Bedava', productSlug: 'free-game/home', price: { totalPrice: { originalPrice: 49900 } },
+      keyImages: [{ type: 'Thumbnail', url: 'https://cdn/t.jpg' }, { type: 'OfferImageWide', url: 'https://cdn/w.jpg' }],
+      promotions: { promotionalOffers: offer('2026-11-05T16:00Z', '2026-11-12T16:00Z') } },
+    { id: 'c', title: 'Yarı fiyat', promotions: { promotionalOffers: offer('2026-11-05T16:00Z', '2026-11-12T16:00Z', 50) } },
+    { id: 'd', title: 'Bitti', promotions: { promotionalOffers: offer('2026-10-29T16:00Z', '2026-11-05T16:00Z') } },
+    { id: 'e', title: 'Kötü slug', productSlug: '../x', promotions: { promotionalOffers: offer('2026-11-05T16:00Z', '2026-11-12T16:00Z') } },
+  ] } } } };
+  const list = store.parseEpic(epic, now);
+  assert.deepEqual(list.map((x) => x.id), ['epic:a', 'epic:e', 'epic:b']);
+  assert.equal(list[0].url, 'https://store.epicgames.com/tr/p/free-game');
+  assert.equal(list[0].imgUrl, 'https://cdn/w.jpg');
+  assert.equal(list[0].was, 499);
+  assert.equal(list[1].url, 'https://store.epicgames.com/tr/free-games');
+  assert.deepEqual(store.parseEpic(null), []);
+
+  const item = (id, pct, type = 0) => ({ id, type, name: `O${id}`, discount_percent: pct, original_price: 2000, final_price: 1000, currency: 'USD' });
+  const steam = { specials: { items: [item(1, 20), item(2, 50), item(3, 90), item(3, 90), item(4, 75, 1), item(5, 30), item(6, 40)] } };
+  assert.deepEqual(store.parseSteam(steam).map((x) => [x.id, x.pct]), [['steam:3', 90], ['steam:2', 50], ['steam:6', 40]]);
+  assert.equal(store.parseSteam(steam)[0].now, 10);
+  assert.deepEqual(store.parseSteam({}), []);
+});

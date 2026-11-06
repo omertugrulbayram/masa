@@ -8,7 +8,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "test": "node test/store.test.js",
+    "test": "node --test \"test/*.test.js\"",
     "pack": "electron-packager . Masa --platform=win32 --arch=x64 --out=dist --overwrite --no-asar --prune=true --ignore=^/dist --ignore=^/test --ignore=\\.zip$ --ignore=^/node_modules"
   },
   "devDependencies": {
