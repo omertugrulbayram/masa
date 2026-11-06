@@ -14,6 +14,11 @@ module.exports = [
     },
   },
   {
+    // Playwright testlerinde sayfa içinde çalışan fonksiyonlar (waitForFunction) tarayıcı nesnelerini kullanır.
+    files: ['test/e2e/**/*.js'],
+    languageOptions: { globals: { ...globals.node, document: 'readonly' } },
+  },
+  {
     files: ['ui/**/*.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
   },
