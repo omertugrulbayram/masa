@@ -1,0 +1,254 @@
+// README görsellerini üretir: `npm run shots` → docs/img/. Masa'nın gerçek sayfaları (ui/) Chromium'da, örnek
+// veriyle (demo.js) ve sabit bir saatle açılır; Electron ve kişisel veri gerekmez. GIF için ffmpeg PATH'te olmalı.
+process.env.TZ = 'Europe/Istanbul';
+const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const fakeInit = require('./fake');
+const { demoState, demoMatches, demoDeals, SONG, LYRICS, ALBUM, TEAMS } = require('./demo');
+
+const ROOT = path.join(__dirname, '..', '..');
+const OUT = path.join(ROOT, 'docs', 'img');
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-shots-'));
+const SW = 1920, SH = 1080;
+const ui = (page, q = {}) => `${pathToFileURL(path.join(ROOT, 'ui', page)).href}?${new URLSearchParams(q)}`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const T0 = new Date(2026, 10, 12, 14, 40); // Perşembe öğleden sonra
+const only = process.argv.slice(2);
+const want = (name) => !only.length || only.includes(name);
+
+// main/windows.js panelBounds ile aynı hesap (görev çubuğu yok sayılır).
+function panel() {
+  const u = Math.max(10.5, Math.min(24, Math.min(SW * 0.0086, SH * 0.0136)));
+  const stackW = Math.ceil(u * 34) + 48;
+  const width = stackW + Math.ceil(u * 19.5);
+  return { u, width, x: SW - width, query: { u: u.toFixed(2), x: String(SW - width), y: '0', sw: String(SW), sh: String(SH) } };
+}
+
+let browser;
+async function context(time, viewport, scale = 1) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, timezoneId: 'Europe/Istanbul', locale: 'tr-TR' });
+  await ctx.addInitScript(fakeInit, { time: time.getTime(), teams: TEAMS });
+  return ctx;
+}
+
+// Sayfaya (ya da iframe'e) olay gönder.
+const emit = (target, ch, v) => target.evaluate(([c, x]) => window.__emit(c, x), [ch, v]);
+
+async function wallpaper(time, opts = {}) {
+  const ctx = await context(time, { width: 400, height: 300 });
+  const page = await ctx.newPage();
+  await page.goto(ui('wall.html', { w: String(SW), h: String(SH) }));
+  await page.waitForFunction(() => window.__ready);
+  await emit(page, 'state', demoState(time, opts));
+  await page.waitForFunction(() => window.__wall, null, { timeout: 15000 });
+  const b64 = await page.evaluate(() => { let s = ''; const a = window.__wall; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); });
+  await ctx.close();
+  const file = path.join(TMP, `wall-${time.getTime()}-${opts.theme || 'dark'}-${opts.wx ?? 2}.png`);
+  fs.writeFileSync(file, Buffer.from(b64, 'base64'));
+  return file;
+}
+
+// Kartlar sayfasını doldur: durum, kapak, sözler, maçlar, oyunlar, ses seviyesi.
+async function feedScene(target, time, opts = {}) {
+  await target.waitForFunction(() => window.__ready);
+  const st = demoState(time, opts);
+  await emit(target, 'state', st);
+  if (st.media) {
+    await emit(target, 'media:art', { id: 1, data: ALBUM });
+    await emit(target, 'media:lyrics', { key: `${SONG.title}|${SONG.artist}`, lines: LYRICS });
+  }
+  await emit(target, 'matches', opts.matches === false ? [] : demoMatches(time));
+  await emit(target, 'deals', demoDeals(time));
+  // Durum ana süreçte saniyede birkaç kez gelir; ses seviyesi 50 ms'de bir.
+  await target.evaluate(([s]) => {
+    setInterval(() => { s.media && (s.media = { ...s.media }); window.__emit('state', s); }, 1000);
+    let lv = 0.4;
+    setInterval(() => { lv = Math.min(1, Math.max(0.05, lv + (Math.random() - 0.45) * 0.35)); window.__emit('media:level', lv); }, 50);
+  }, [st]);
+}
+
+// Masaüstü: duvar kağıdı + sağda kart penceresi (iframe), Windows'taki yerleşimin aynısı.
+async function desktop(time, opts = {}) {
+  const wall = await wallpaper(time, opts);
+  const p = panel();
+  const host = path.join(TMP, `desk-${time.getTime()}.html`);
+  fs.writeFileSync(host, `<!doctype html><meta charset="utf-8"><style>:root{color-scheme:dark}html,body{margin:0;width:${SW}px;height:${SH}px;overflow:hidden;background:#000 url('${pathToFileURL(wall).href}') 0 0/${SW}px ${SH}px}
+    iframe{position:absolute;left:${p.x}px;top:0;width:${p.width}px;height:${SH}px;border:0;background:transparent}</style>
+    <iframe src="${ui('scene.html', p.query)}" allowtransparency="true"></iframe>`);
+  // 2 kat çözünürlük: küçültülünce yazı ve pixel sanat keskin kalır.
+  const ctx = await context(time, { width: SW, height: SH }, 2);
+  const page = await ctx.newPage();
+  await page.goto(pathToFileURL(host).href);
+  const frame = page.frames().find((f) => f.url().includes('scene.html'));
+  await feedScene(frame, time, opts);
+  await sleep(2500);
+  return { ctx, page, frame, wall };
+}
+
+// Bir bölgeden kare kare GIF (ekran görüntüsü döngüsü; video kaydından daha net).
+async function gif(page, clip, name, { seconds = 6, width = clip.width } = {}) {
+  const dir = fs.mkdtempSync(path.join(TMP, 'frames-'));
+  const start = Date.now();
+  let n = 0;
+  while (Date.now() - start < seconds * 1000) {
+    await page.screenshot({ path: path.join(dir, `${String(n).padStart(4, '0')}.png`), clip });
+    n++;
+  }
+  const fps = Math.max(4, Math.round(n / seconds));
+  const out = path.join(OUT, `${name}.gif`);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, '%04d.png'),
+    '-vf', `scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=192:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle`,
+    '-loop', '0', out]);
+  console.log(`${name}.gif  ${n} kare, ${fps} fps, ${Math.round(fs.statSync(out).size / 1024)} KB`);
+}
+
+// Ögelerin birleşik kutusu (sayfa koordinatı), kenar payıyla.
+async function box(frame, sels, padPx = 14) {
+  const bs = (await Promise.all(sels.map((s) => frame.locator(s).first().boundingBox()))).filter(Boolean);
+  const x = Math.min(...bs.map((b) => b.x)) - padPx, y = Math.max(0, Math.min(...bs.map((b) => b.y)) - padPx);
+  const r = Math.max(...bs.map((b) => b.x + b.width)) + padPx, bt = Math.max(...bs.map((b) => b.y + b.height)) + padPx;
+  return { x: Math.round(x), y: Math.round(y), width: Math.round(r - x), height: Math.round(bt - y) };
+}
+
+// Görselleri yan yana dizen sayfa (etiketli), bulanık duvar kağıdı zemininde.
+async function collage(items, name, { cols = items.length, cell, gap = 28, label = true, bg } = {}) {
+  const rows = Math.ceil(items.length / cols);
+  const W = cols * cell.w + (cols + 1) * gap;
+  const H = rows * (cell.h + (label ? 34 : 0)) + (rows + 1) * gap;
+  const html = `<!doctype html><meta charset="utf-8"><style>
+    html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;font:600 17px "Segoe UI",sans-serif;color:#e9ecf6}
+    .bg{position:absolute;inset:-60px;background:#0c0e14 ${bg ? `url('${pathToFileURL(bg).href}') center/cover` : ''};filter:blur(28px) brightness(.55)}
+    .g{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:${gap}px;padding:${gap}px}
+    figure{margin:0;display:grid;gap:10px;justify-items:center}
+    img{width:${cell.w}px;height:${cell.h}px;object-fit:contain;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))}
+    figcaption{opacity:.85;letter-spacing:.02em}</style><div class="bg"></div><div class="g">${items.map((it) => `<figure><img src="${pathToFileURL(it.file).href}">${label ? `<figcaption>${it.label}</figcaption>` : ''}</figure>`).join('')}</div>`;
+  const file = path.join(TMP, `${name}.html`);
+  fs.writeFileSync(file, html);
+  const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+  const page = await ctx.newPage();
+  await page.goto(pathToFileURL(file).href);
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+  await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+  await ctx.close();
+  console.log(`${name}.png`);
+}
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  browser = await chromium.launch({ args: ['--allow-file-access-from-files', '--force-color-profile=srgb'] });
+  try {
+    if (want('desktop')) {
+      // 1) Masaüstünün tamamı + iki hareketli bölge.
+      const d = await desktop(T0);
+      const big = path.join(TMP, 'masaustu-2x.png');
+      await d.page.screenshot({ path: big });
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', big, '-vf', 'scale=1920:-1:flags=lanczos', '-q:v', '2', path.join(OUT, 'masaustu.jpg')]);
+      console.log('masaustu.jpg');
+      await gif(d.page, await box(d.frame, ['#pix', '#music']), 'oda-muzik', { seconds: 7, width: 760 });
+      // Sol sütunun kartları yan yana: maçlar, oyun fırsatları, günün dersleri.
+      await d.ctx.close();
+      // Kartlar saydam zeminli tek başına sayfadan çekilir (iframe'de arkadaki duvar kağıdı köşelere girer).
+      const p = panel();
+      const ctx = await context(T0, { width: p.width, height: SH }, 2);
+      const page = await ctx.newPage();
+      await page.goto(ui('scene.html', p.query));
+      await feedScene(page, T0);
+      await sleep(2000);
+      const cards = [];
+      for (const [sel, label] of [['#matches', 'Bugünün maçları'], ['#deals', 'Oyun fırsatları'], ['#classes', 'Günün dersleri']]) {
+        const file = path.join(TMP, `card-${cards.length}.png`);
+        await page.locator(sel).screenshot({ path: file, omitBackground: true });
+        cards.push({ file, label });
+      }
+      await ctx.close();
+      await collage(cards, 'kartlar', { cols: 3, cell: { w: 300, h: 430 }, bg: d.wall });
+    }
+
+    if (want('rooms')) {
+      // 2) Pixel oda: günün saatleri ve hava.
+      const variants = [
+        [new Date(2026, 10, 12, 8, 20), { wx: 0 }, 'Sabah'],
+        [new Date(2026, 10, 12, 13, 10), { wx: 2 }, 'Öğle'],
+        [new Date(2026, 10, 12, 16, 50), { wx: 0 }, 'Gün batımı'],
+        [new Date(2026, 10, 12, 15, 0), { wx: 63 }, 'Yağmur'],
+        [new Date(2026, 10, 12, 21, 30), { wx: 0, isDay: false, focus: true }, 'Gece, odak turu'],
+        [new Date(2026, 10, 12, 20, 0), { wx: 73, isDay: false }, 'Kar'],
+      ];
+      const items = [];
+      for (const [time, opts, label] of variants) {
+        const p = panel();
+        const ctx = await context(time, { width: p.width, height: SH });
+        const page = await ctx.newPage();
+        await page.goto(ui('scene.html', p.query));
+        await feedScene(page, time, { ...opts, playing: opts.wx !== 63 });
+        await sleep(1800);
+        const file = path.join(TMP, `room-${items.length}.png`);
+        await page.locator('#pix').screenshot({ path: file, omitBackground: true });
+        items.push({ file, label });
+        await ctx.close();
+      }
+      await collage(items, 'pixel-oda', { cols: 3, cell: { w: 460, h: 178 }, bg: await wallpaper(T0) });
+    }
+
+    if (want('themes')) {
+      // 3) Duvar kağıdı: koyu tema ve renkli gün akışı.
+      const items = [
+        { file: await wallpaper(new Date(2026, 10, 12, 15, 0), { theme: 'dark' }), label: 'Koyu tema' },
+        { file: await wallpaper(new Date(2026, 10, 12, 9, 0), { theme: 'flow', wx: 0 }), label: 'Gün akışı · sabah' },
+        { file: await wallpaper(new Date(2026, 10, 12, 18, 30), { theme: 'flow', wx: 61, isDay: false }), label: 'Gün akışı · yağmurlu akşam' },
+      ];
+      await collage(items, 'temalar', { cols: 3, cell: { w: 520, h: 293 } });
+    }
+
+    if (want('clock')) {
+      // 4) Kilit saati.
+      const time = new Date(2026, 10, 12, 23, 47);
+      const wall = await wallpaper(time, { isDay: false, wx: 0 });
+      const ctx = await context(time, { width: SW, height: SH });
+      const page = await ctx.newPage();
+      await page.goto(ui('clock.html'));
+      await page.waitForFunction(() => window.__ready);
+      await emit(page, 'state', demoState(time, { isDay: false, wx: 0 }));
+      await emit(page, 'clock:bg', `data:image/png;base64,${fs.readFileSync(wall).toString('base64')}`);
+      await emit(page, 'matches', demoMatches(new Date(2026, 10, 12, 22, 0)).slice(1).map((m) => ({ ...m, state: 'in', detail: "81'", home: { ...m.home, score: '1' }, away: { ...m.away, score: '1' } })));
+      await sleep(1500);
+      await page.screenshot({ path: path.join(OUT, 'kilit-saati.jpg'), type: 'jpeg', quality: 88 });
+      console.log('kilit-saati.jpg');
+      await ctx.close();
+    }
+
+    if (want('control')) {
+      // 5) Ayar penceresi: ilk açılış, ders programı, notlar, takvim, ayarlar.
+      const shots = [];
+      const shoot = async (label, prep, opts = {}) => {
+        const ctx = await context(T0, { width: 340, height: 600 });
+        const page = await ctx.newPage();
+        await page.goto(ui('index.html', { side: 'right' }));
+        await page.waitForFunction(() => window.__ready);
+        await emit(page, 'state', demoState(T0, opts));
+        await sleep(300);
+        await prep(page);
+        await sleep(400);
+        const file = path.join(TMP, `ctl-${shots.length}.png`);
+        await page.screenshot({ path: file, omitBackground: true });
+        shots.push({ file, label });
+        await ctx.close();
+      };
+      await shoot('İlk açılış · okul', async (p) => { await p.click('#sNext'); }, { onboarded: false });
+      await shoot('Takımlar', async (p) => { await p.click('#sNext'); await p.click('#sNext'); await p.waitForSelector('#sTeams label'); }, { onboarded: false });
+      await shoot('Ders programı', async (p) => { await p.click('#tabClasses'); });
+      await shoot('Not hesabı', async (p) => { await p.click('#tabClasses'); await p.click('.seg.sub button[data-sub="Grades"]'); });
+      await shoot('Ayarlar', async (p) => { await p.click('#gear'); await p.evaluate(() => { document.querySelector('#settings').scrollTop = 470; }); });
+      await collage(shots, 'ayarlar', { cols: 3, cell: { w: 340, h: 600 }, bg: await wallpaper(T0) });
+    }
+  } finally {
+    await browser.close();
+    fs.rmSync(TMP, { recursive: true, force: true });
+  }
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

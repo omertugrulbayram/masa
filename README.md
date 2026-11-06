@@ -1,64 +1,194 @@
-# Masa
+<p align="center">
+  <img src="docs/img/banner.svg" alt="Masa — masaüstün için cam kartlar ve kendi çizdiği duvar kağıdı" width="100%">
+</p>
 
-Windows masaüstüne cam kartlar koyan ve duvar kağıdını kendisi çizen bir masaüstü uygulaması.
+<p align="center">
+  <a href="https://github.com/omertugrulbayram/masa/releases/latest"><img src="docs/img/indir.svg" alt="Windows için indir" height="56"></a>
+</p>
 
-- **Pixel oda:** gerçek saate ve havaya göre değişen pencere, müzikle baş sallayan bir kedi
-- **Çalan müzik:** kapak, ses seviyesine göre ekolayzır, senkron şarkı sözleri (YouTube Music, Spotify, tarayıcı)
-- **Sayaçlı tarihler:** sınav, doğum günü, teslim tarihi; 30/7/3/1 gün kala hatırlatma
-- **Ekran süresi:** bugün ve bu hafta hangi uygulamada ne kadar
-- **Hava durumu**, sistem (bellek, disk, sıcaklık, internet), döviz ve altın
-- **Okul:** ders programı, günün dersleri, akademik takvim (vize/final haftaları), not ve "finalden kaç lazım" hesabı
-- **Maçlar:** seçtiğin takımların bugünkü maçları, canlı skor ve dakika
-- **Oyun fırsatları:** Epic'te bedava, Steam'de indirimdeki oyunlar
-- **Odak zamanlayıcısı** (pomodoro), mola hatırlatıcısı, yapılacaklar, hızlı not, kısayollar
-- **Kilit saati:** bilgisayara dokunmayınca sade tam ekran saat; dokununca Windows kilitlenir
+<p align="center">
+  <a href="https://github.com/omertugrulbayram/masa/releases/latest"><img src="https://img.shields.io/github/v/release/omertugrulbayram/masa?label=s%C3%BCr%C3%BCm&color=8b87ff&style=flat-square" alt="Sürüm"></a>
+  <a href="https://github.com/omertugrulbayram/masa/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/omertugrulbayram/masa/ci.yml?branch=main&label=testler&style=flat-square" alt="Testler"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-5b8def?style=flat-square" alt="Windows 10 · 11">
+  <img src="https://img.shields.io/badge/hesap-gerekmez-9fe0c4?style=flat-square" alt="Hesap gerekmez">
+</p>
+
+<p align="center">
+  <b>Masa</b>, Windows masaüstüne cam kartlar koyar ve duvar kağıdını kendisi çizer.<br>
+  Saat ve hava, çalan şarkı ve sözleri, ders programın, takımının maçı, sınavına kaç gün kaldığı:<br>
+  hepsi masaüstünde, bir pencere açmadan.
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/img/masaustu.jpg" alt="Masa çalışırken: sağda kartlar, solda duvar kağıdı" width="100%">
+</p>
+
+<br>
+
+## Neler var
+
+<table>
+<tr>
+<td width="58%" valign="middle"><img src="docs/img/oda-muzik.gif" alt="Pixel oda ve çalan müzik kartı, şarkı sözleri senkron akıyor" width="100%"></td>
+<td width="42%" valign="middle">
+
+### 🐈 Yaşayan bir oda
+Penceredeki gökyüzü gerçek saate ve havaya göre değişir: gün doğumu, yağmur, kar, yıldızlar. Kedi müzik çalınca ritme göre baş sallar, sessizlikte uyur; tıklayınca uyanır. Odak turunda masaya geçer, lamba yanar.
+
+### 🎵 Çalan müzik ve sözler
+YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür. Kartın camı kapağın renklerini alır, ekolayzır gerçek ses seviyesiyle oynar, **şarkı sözleri saniyesi saniyesine** akar.
+
+</td>
+</tr>
+</table>
+
+<br>
+
+<p align="center">
+  <img src="docs/img/kartlar.png" alt="Bugünün maçları, oyun fırsatları ve günün dersleri kartları" width="100%">
+</p>
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**⚽ Maçlar**<br>
+Seçtiğin takımların bugünkü maçları; canlı skor ve dakika. Gece yarısını geçen maç da bitene kadar kartta kalır.
+
+</td>
+<td width="33%" valign="top">
+
+**🎮 Oyun fırsatları**<br>
+Epic'te bu hafta bedava olanlar, Steam'de büyük indirimler; fiyatlar ≈ ₺ olarak. Yeni bedava oyun çıkınca haber verir.
+
+</td>
+<td width="33%" valign="top">
+
+**📚 Günün dersleri**<br>
+Şu anki ders vurgulu, sıradakine kaç dakika kaldığı yazar. Vize ve final haftaları, tatiller, **"finalden en az kaç lazım"** hesabı.
+
+</td>
+</tr>
+</table>
+
+<br>
+
+### Günün her saati başka bir oda
+
+<p align="center">
+  <img src="docs/img/pixel-oda.png" alt="Pixel oda: sabah, öğle, gün batımı, yağmur, gece odak turu, kar" width="100%">
+</p>
+
+Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Ay evresi gerçek, gün doğumu ve batımı
+şehrine göre. Bitki bu hafta tamamladığın odak turlarıyla büyür, mama kabı boşalınca kedi balık ister.
+
+<br>
+
+### Kendi çizdiği duvar kağıdı
+
+<p align="center">
+  <img src="docs/img/temalar.png" alt="Duvar kağıdı: koyu tema, gün akışı sabah, gün akışı yağmurlu akşam" width="100%">
+</p>
+
+Duvar kağıdı ekranının gerçek çözünürlüğünde üretilir. Koyu temada sakin kalır; **gün akışı** temasında renkler
+saate göre kayar. Dışarıda yağmur varsa camda damlalar, kar varsa kar taneleri, açık gecede yıldızlar belirir.
+Yaklaşan tarihin dalgayı yükseltir, bilgisayar ısınınca çizgiler sıcak renklere döner.
+
+<br>
+
+### Kilit saati
+
+<p align="center">
+  <img src="docs/img/kilit-saati.jpg" alt="Kilit saati: büyük saat, tarih, sıradaki sınav, canlı maç, hava ve çalan şarkı" width="100%">
+</p>
+
+Bilgisayara bir süre dokunmayınca (varsayılan 10 dakika) sade, tam ekran bir saat açılır: sıradaki tarihin,
+oynanan maç, hava, çalan şarkı. Dokununca Windows kilitlenir. Pildeyken, video izlerken ya da tam ekran bir
+oyundayken hiç açılmaz. İstersen Win+L ekranının resmi de Masa'nın duvar kağıdı olur.
+
+<br>
+
+### Kurulum birkaç saniye, sonra her şey ayarlardan
+
+<p align="center">
+  <img src="docs/img/ayarlar.png" alt="İlk açılış soruları, takım seçimi, ders programı, not hesabı ve ayarlar" width="100%">
+</p>
+
+İlk açılışta dört soru: şehrin, öğrenci misin (okulunun takvimi), hangi takımlar, hangi kartlar. Sonrasında her
+kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden doldurur.
+
+<details>
+<summary><b>Diğer kartlar ve özellikler</b></summary>
+
+<br>
+
+| | |
+| --- | --- |
+| ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim. 30 / 7 / 3 / 1 gün kala ve günü gelince bildirim. |
+| 🖥️ **Ekran süresi** | Bugün ve bu hafta hangi uygulamada ne kadar kaldın; halka grafik. |
+| 🌤️ **Hava durumu** | Şimdi ve 3 gün; duvar kağıdına ve odaya da yansır. |
+| 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, internet gecikmesi; ısınınca ve internet kopunca uyarı. |
+| 💱 **Piyasa** | Dolar, euro, gram altın ve günlük değişim. |
+| 🍅 **Odak** | Pomodoro sayacı; tur bitince mola. Aralıksız ekrandaysan mola hatırlatıcısı. |
+| ✅ **Yapılacaklar, not, kısayollar** | En çok kullandığın uygulama ve klasörler bir tık uzakta. |
+| 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım. |
+| 🌙 **Gece** | 01:00'den sonra hâlâ başındaysan kedi esner, bir kez "yatma vakti" der. |
+
+</details>
+
+<br>
 
 ## Kurulum
 
-1. [Releases](https://github.com/omertugrulbayram/masa/releases/latest) sayfasından `Masa-Setup-<sürüm>.exe`'yi indir.
-2. Çalıştır. Kurulum yönetici izni istemez, `%LOCALAPPDATA%\Programs\Masa`'ya kurar ve Masa'yı açar.
-   - Kurulum dosyası imzalı değil, Windows **"Windows bilgisayarınızı korudu"** diyebilir:
-     **Ek bilgi → Yine de çalıştır**.
-3. İlk açılışta birkaç soru gelir (şehir, öğrenci misin, takımlar, hangi kartlar). Hepsi sonra
-   **Ayarlar**'dan değişir.
+1. **[Son sürümü indir](https://github.com/omertugrulbayram/masa/releases/latest)**: `Masa-Setup-<sürüm>.exe`
+2. Çalıştır. Yönetici izni istemez, birkaç saniyede kurulur ve açılır.
+   > Kurulum dosyası imzalı olmadığı için Windows **"Windows bilgisayarınızı korudu"** diyebilir:
+   > **Ek bilgi → Yine de çalıştır**.
+3. Dört soruyu cevapla, hazır.
 
-Ayar penceresi: masaüstündeki ayar düğmesi, tepsi simgesi ya da **Ctrl+Alt+M**.
-Yeni sürüm çıkınca Masa kendisi indirir, bir sonraki açılışta kurar (tepsiden hemen de kurulabilir).
+Ayar penceresi: masaüstündeki ayar düğmesi, tepsi simgesi ya da <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
+Yeni sürüm çıkınca Masa kendisi indirir ve bir sonraki açılışta kurar.
 
-**Gereksinim:** Windows 10/11, 64 bit.
-
-## Kaldırma
-
-**Ayarlar → Uygulamalar → Masa → Kaldır.** Masa'dan önceki duvar kağıdın ve kilit ekranın geri gelir,
-Windows başlangıç kaydı silinir. Verin (`%APPDATA%\Masa`) silinmez; tamamen temizlemek için o klasörü sil.
+**Kaldırma:** Ayarlar → Uygulamalar → Masa → Kaldır. Masa'dan önceki duvar kağıdın ve kilit ekranın geri gelir.
+Verin (`%APPDATA%\Masa`) silinmez; tamamen temizlemek için o klasörü de sil.
 
 ## Gizlilik
 
-Masa hesap açtırmaz, hiçbir veriyi bir sunucuya göndermez. Tüm veri bilgisayarında, `%APPDATA%\Masa\` içinde durur.
-Kartları doldurmak için şu açık servislerden yalnızca **okuma** isteği yapar (anahtarsız):
+Masa hesap açtırmaz, reklam ve takip içermez, hiçbir veriyi bir sunucuya göndermez. Her şey bilgisayarında,
+`%APPDATA%\Masa\` içinde durur. Kartları doldurmak için şu açık servislerden yalnızca **okur** (anahtarsız):
 
 | Servis | Ne için | Giden bilgi |
 | --- | --- | --- |
 | open-meteo.com | hava durumu, şehir arama | şehrin koordinatı / adı |
-| ESPN (site.api.espn.com) | maçlar, takım logoları | takım numaraları |
+| ESPN | maçlar, takım listesi ve logoları | takım numaraları |
 | lrclib.net | şarkı sözleri | çalan şarkının adı ve sanatçısı |
 | Epic Games, Steam | oyun fırsatları | — |
 | finans.truncgil.com | döviz ve altın | — |
 | 1.1.1.1 (ping), google.com/generate_204 | internet var mı | — |
 | GitHub | güncelleme denetimi | Masa sürümü |
 
-Ekran süresi, öndeki pencerenin uygulama adından ölçülür; pencere içeriği okunmaz. Kapattığın kartın servisine
-istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
+Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Kapattığın kartın
+servisine istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
+
+<br>
 
 ## Geliştirme
+
+<details>
+<summary><b>Komutlar, yapı ve kurallar</b></summary>
+
+<br>
 
 ```sh
 npm install
 npm start          # kaynaktan çalıştırır (geliştirme modu, aşağıya bak)
 npm test           # store.js birim testleri
-npm run test:e2e   # Masa'yı açıp dener: kartlar, çökme toparlanması, ilk açılış sihirbazı (birkaç saniye pencere görünür)
+npm run test:e2e   # Masa'yı açıp dener: kartlar, çökme toparlanması, ilk açılış (birkaç saniye pencere görünür)
 npm run lint
-npm run pack       # dist/win-unpacked/ altında paketlenmiş uygulama
+npm run shots      # README görsellerini yeniden üretir (docs/img/; örnek veriyle, ffmpeg gerekir)
+npm run pack       # dist/win-unpacked/
 npm run dist       # dist/Masa-Setup-<sürüm>.exe
 ```
 
@@ -67,8 +197,9 @@ testleri çalıştırır, kurulum dosyasını üretip Releases'a yükler; kurulu
 
 **Geliştirme modu.** `npm start` ile açılan kopya `%APPDATA%\Masa-dev\` veri klasörünü kullanır (ilk açılışta kurulu
 Masa'nın `veri.json`'unu kopyalar). Duvar kağıdına, kilit ekranına, kilit saatine ve Windows başlangıcına dokunmaz,
-otomatik güncelleme kapalı; ayar penceresi kısayolu `Ctrl+Alt+Shift+M`. Kurulu Masa açıkken yanında çalışabilir.
-`MASA_DATA_DIR=<klasör>` verilirse o klasör kullanılır ve aynı kısıtlar geçerlidir (testler bunu kullanır).
+otomatik güncelleme kapalı; ayar penceresi kısayolu <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>.
+Kurulu Masa açıkken yanında çalışabilir. `MASA_DATA_DIR=<klasör>` verilirse o klasör kullanılır ve aynı
+kısıtlar geçerlidir (testler bunu kullanır).
 
 ### Yapı
 
@@ -95,6 +226,7 @@ preload.js         sayfalara açılan window.masa köprüsü
 ui/                sayfalar: scene (kartlar), index (ayarlar + ilk açılış), wall (duvar kağıdı), clock (kilit saati)
 helper/            PowerShell yardımcıları (UTF-8 BOM'lu, olduğu gibi saklanır)
 build/installer.nsh  kaldırınca: başlangıç kaydı, duvar kağıdı, kilit ekranı geri
+tools/shots/       README görselleri: örnek veri (demo.js), sahte köprü (fake.js), üretici (shots.js), başlık (banner.js)
 ```
 
 Modüller birbirini `require` etmez; `ctx.media`, `ctx.matches` gibi `ctx` üzerinden ulaşır. Yeni özellik:
@@ -116,3 +248,7 @@ Modüller birbirini `require` etmez; `ctx.media`, `ctx.matches` gibi `ctx` üzer
 
 `%APPDATA%\Masa\`: `veri.json` (atomik yazılır; bozuksa `veri.json.bozuk` olarak saklanıp varsayılanla açılır),
 `yardimci.log` (1 MB'ta `yardimci.log.1`'e döner), `sozler.json`, `logolar\`, duvar kağıdı ve kilit resimleri.
+
+</details>
+
+<p align="center"><sub>README'deki görüntüler uygulamanın kendi sayfalarından, örnek veriyle üretildi (<code>npm run shots</code>). Takım armaları, oyunlar ve şarkı temsilîdir.</sub></p>

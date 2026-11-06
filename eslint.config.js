@@ -19,6 +19,11 @@ module.exports = [
     languageOptions: { globals: { ...globals.node, document: 'readonly' } },
   },
   {
+    // Görsel betiği: sayfa içinde çalışan fonksiyonlar (evaluate, başlatma betiği) tarayıcı nesnelerini kullanır.
+    files: ['tools/**/*.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ['ui/**/*.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
   },
