@@ -9,6 +9,7 @@ const ROOT = path.join(__dirname, '..');
 
 function createContext({ dev }) {
   const userFile = (name) => path.join(app.getPath('userData'), name);
+  const seen = new Map();
   const ctx = {
     ROOT,
     dev,
@@ -23,6 +24,14 @@ function createContext({ dev }) {
     wantsScene: () => ctx.data.settings.mode === 'scene',
     log(text) {
       try { fs.appendFileSync(userFile('yardimci.log'), `${new Date().toISOString()} ${text}\n`); } catch {}
+    },
+    // Tekrarlayan uyarı (internet yokken her dakika aynı istek hatası) saatte bir kez yazılır.
+    logOnce(text) {
+      const now = Date.now();
+      if (now - (seen.get(text) || 0) < 3600000) return;
+      if (seen.size > 200) seen.clear();
+      seen.set(text, now);
+      ctx.log(text);
     },
     notify(title, body) {
       if (Notification.isSupported()) new Notification({ title, body, icon: ctx.iconPath() }).show();

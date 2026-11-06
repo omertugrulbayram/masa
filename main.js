@@ -21,6 +21,7 @@ const { createLockClock } = require('./main/lockclock');
 const { createWindows } = require('./main/windows');
 const { createSettings } = require('./main/settings');
 const { registerIpc } = require('./main/ipc');
+const { createGuard } = require('./main/guard');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
@@ -29,10 +30,15 @@ app.setAppUserModelId('com.omerbayram.masa');
 // Windows başlangıcına dokunulmaz. Böylece kurulu Masa açıkken yanında denenebilir.
 const DEV = !app.isPackaged;
 const PROD_DATA = app.getPath('userData');
-if (DEV) app.setPath('userData', `${PROD_DATA}-dev`);
+// MASA_DATA_DIR: testler boş, geçici bir veri klasörüyle açar.
+const DATA_DIR = process.env.MASA_DATA_DIR || '';
+if (DATA_DIR) app.setPath('userData', DATA_DIR);
+else if (DEV) app.setPath('userData', `${PROD_DATA}-dev`);
 if (!app.requestSingleInstanceLock()) app.quit();
 
 const ctx = createContext({ dev: DEV });
+ctx.guard = createGuard(ctx);
+ctx.guard.install();
 ctx.windows = createWindows(ctx);
 ctx.sampler = createSampler(ctx);
 ctx.media = createMedia(ctx);
@@ -62,7 +68,7 @@ app.on('window-all-closed', (e) => e?.preventDefault?.());
 function loadData() {
   ctx.dataFile = path.join(app.getPath('userData'), 'veri.json');
   // Geliştirme kopyası ilk açılışta kurulu Masa'nın verisiyle başlar (sonra ayrı yaşar).
-  if (DEV && !fs.existsSync(ctx.dataFile)) {
+  if (DEV && !DATA_DIR && !fs.existsSync(ctx.dataFile)) {
     try { fs.mkdirSync(path.dirname(ctx.dataFile), { recursive: true }); fs.copyFileSync(path.join(PROD_DATA, 'veri.json'), ctx.dataFile); } catch {}
   }
   ctx.data = store.load(ctx.dataFile);
@@ -71,6 +77,7 @@ function loadData() {
 }
 
 app.whenReady().then(() => {
+  ctx.guard.rotateLog();
   loadData();
   ctx.settings.applyStartup();
   ctx.sampler.writeRestore();
@@ -110,6 +117,7 @@ app.whenReady().then(() => {
   setTimeout(reminders.run, 3000);
   setInterval(reminders.run, 3600000);
   setInterval(ctx.persist, 30000);
+  setInterval(ctx.guard.rotateLog, 6 * 3600000);
 
   globalShortcut.register(DEV ? 'Control+Alt+Shift+M' : 'Control+Alt+M', windows.toggleControl);
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, windows.rebuild);

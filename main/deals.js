@@ -30,7 +30,7 @@ function createDeals(ctx) {
       if (imgs.size > 40) imgs.delete(imgs.keys().next().value);
       imgs.set(url, dataUrl);
       return dataUrl;
-    } catch (e) { ctx.log(`oyun kapağı alınamadı: ${e.message}`); return ''; }
+    } catch (e) { ctx.logOnce(`oyun kapağı alınamadı: ${e.message}`); return ''; }
   }
 
   async function send() {
@@ -55,8 +55,8 @@ function createDeals(ctx) {
     clearTimeout(timer);
     if (!enabled()) { deals = null; return send(); }
     const next = { epic: deals?.epic || [], steam: deals?.steam || [] };
-    try { next.epic = store.parseEpic(await ctx.fetchJson(EPIC_URL)); } catch (e) { ctx.log(`Epic alınamadı: ${e.message}`); }
-    try { next.steam = store.parseSteam(await ctx.fetchJson(STEAM_URL)); } catch (e) { ctx.log(`Steam alınamadı: ${e.message}`); }
+    try { next.epic = store.parseEpic(await ctx.fetchJson(EPIC_URL)); } catch (e) { ctx.logOnce(`Epic alınamadı: ${e.message}`); }
+    try { next.steam = store.parseSteam(await ctx.fetchJson(STEAM_URL)); } catch (e) { ctx.logOnce(`Steam alınamadı: ${e.message}`); }
     deals = next;
     const now = Date.now();
     for (const g of deals.epic) {

@@ -36,7 +36,7 @@ function createMatches(ctx) {
       const url = `data:image/png;base64,${bytes.toString('base64')}`;
       logos.set(id, url);
       return url;
-    } catch (e) { ctx.log(`logo alınamadı (${id}): ${e.message}`); return ''; }
+    } catch (e) { ctx.logOnce(`logo alınamadı (${id}): ${e.message}`); return ''; }
   }
 
   async function send() {
@@ -74,7 +74,7 @@ function createMatches(ctx) {
       try {
         const j = await ctx.fetchJson(`${ESPN}/${slug}/scoreboard?dates=${d}`);
         for (const e of j.events || []) { const m = store.parseMatch(e, slug); if (m) merge(m); }
-      } catch (e) { ctx.log(`canlı skor alınamadı (${slug}): ${e.message}`); }
+      } catch (e) { ctx.logOnce(`canlı skor alınamadı (${slug}): ${e.message}`); }
     }
   }
 
@@ -96,7 +96,7 @@ function createMatches(ctx) {
             const m = store.parseMatch(e);
             if (m && store.matchShown(m, now)) found.set(m.id, { ...found.get(m.id), ...m });
           }
-        } catch (e) { ctx.log(`maç takvimi alınamadı (${id}): ${e.message}`); }
+        } catch (e) { ctx.logOnce(`maç takvimi alınamadı (${id}): ${e.message}`); }
       }
       if (!ok) return; // İnternet yoksa eldeki liste kalır.
       const old = new Map(matches.map((m) => [m.id, m]));

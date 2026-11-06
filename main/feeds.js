@@ -38,7 +38,7 @@ function createFeeds(ctx) {
         })),
       };
       ctx.pushState();
-    } catch (e) { ctx.log(`hava durumu alınamadı: ${e.message}`); }
+    } catch (e) { ctx.logOnce(`hava durumu alınamadı: ${e.message}`); }
   }
 
   async function findCity(query) {
@@ -54,7 +54,7 @@ function createFeeds(ctx) {
     try {
       state.rates = { ...store.parseRates(await ctx.fetchJson('https://finans.truncgil.com/v4/today.json')), at: Date.now() };
       ctx.pushState();
-    } catch (e) { ctx.log(`kur alınamadı: ${e.message}`); }
+    } catch (e) { ctx.logOnce(`kur alınamadı: ${e.message}`); }
   }
 
   async function updateSys() {

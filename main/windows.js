@@ -16,10 +16,11 @@ function createWindows(ctx) {
     preload: ctx.file('preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, ...extra,
   });
 
-  // Pencere başka sayfaya gidemez, yeni pencere açamaz.
-  function harden(w) {
+  // Pencere başka sayfaya gidemez, yeni pencere açamaz; sayfa çökerse ya da donarsa toparlanır (guard.js).
+  function harden(w, name, opts) {
     w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     w.webContents.on('will-navigate', (e) => e.preventDefault());
+    ctx.guard.watch(w, name, opts);
   }
 
   const wallFile = () => ctx.userFile(`masa-duvar-${wallNo}.png`);
@@ -35,7 +36,7 @@ function createWindows(ctx) {
       webPreferences: webPreferences({ backgroundThrottling: false }),
     });
     ctx.win.wall = win;
-    harden(win);
+    harden(win, 'duvar kağıdı');
     win.loadFile(ctx.file('ui', 'wall.html'), { query: { w: String(w), h: String(h) } });
   }
 
@@ -74,7 +75,7 @@ function createWindows(ctx) {
     win.setMenu(null);
     win.setIgnoreMouseEvents(true);
     catching = false;
-    harden(win);
+    harden(win, 'kartlar');
     win.once('ready-to-show', () => win.showInactive());
     win.on('close', (e) => { if (!ctx.flags.quitting) e.preventDefault(); });
     win.loadFile(ctx.file('ui', 'scene.html'), {
@@ -125,7 +126,7 @@ function createWindows(ctx) {
     win.setMenu(null);
     win.loadFile(ctx.file('ui', 'index.html'), { query: { side: 'right' } });
     win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); win.hide(); } });
-    harden(win);
+    harden(win, 'ayarlar');
   }
 
   function toggleControl() {

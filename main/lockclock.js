@@ -59,7 +59,7 @@ function createLockClock(ctx) {
     ctx.win.clock = w;
     w.setAlwaysOnTop(true, 'screen-saver');
     w.setMenu(null);
-    ctx.windows.harden(w);
+    ctx.windows.harden(w, 'kilit saati', { onCrash: () => close('sayfa çöktü') });
     w.webContents.once('did-finish-load', () => {
       if (ctx.win.clock !== w) return;
       w.webContents.send('clock:bg', background());

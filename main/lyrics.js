@@ -85,7 +85,7 @@ function createLyrics(ctx) {
       msg = { key: k, lines: lines && lines.length ? lines : null };
       send();
     }).catch((e) => {
-      ctx.log(`sözler alınamadı: ${e.message}`);
+      ctx.logOnce(`sözler alınamadı: ${e.message}`);
       // Ağ hatası kalıcı "yok" sayılmaz: şarkı tekrar gelince yeniden denenir.
       if (key === k) { key = ''; msg = { key: k, lines: null }; send(); }
     });
