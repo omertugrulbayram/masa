@@ -24,7 +24,6 @@ async function until(what, fn, ms = 20000) {
 const onWindow = (app, page, fn, arg) => app.evaluate(({ BrowserWindow }, [page, src, arg]) => {
   const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes(page));
   if (!w) return null;
-  // eslint-disable-next-line no-new-func
   return new Function('w', 'arg', `return (${src})(w, arg)`)(w, arg);
 }, [page, fn.toString(), arg]);
 

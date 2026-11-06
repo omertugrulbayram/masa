@@ -576,7 +576,7 @@ function renderPixel() {
   if (moved) { fit(); paintGlass(); publishRects(); }
 }
 
-const pixel = window.PixelRoom.start($('pixCanvas'), () => {
+window.PixelRoom.start($('pixCanvas'), () => {
   const acc = getComputedStyle($('music')).getPropertyValue('--acc').trim();
   const media = window.masaShownMedia;
   const cover = media && coverImg.naturalWidth ? coverImg : null;

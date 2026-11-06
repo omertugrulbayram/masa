@@ -30,14 +30,14 @@ try {
   }
 } catch { }
 `;
-    fs.writeFileSync(statusScript(), `﻿${body}`);
+    fs.writeFileSync(statusScript(), `\ufeff${body}`);
   }
 
   const statusCommand = () => `powershell -NoProfile -ExecutionPolicy Bypass -File "${statusScript().replace(/\\/g, '/')}"`;
 
   function readSettings() {
     try {
-      return JSON.parse(fs.readFileSync(claudeSettings(), 'utf8').replace(/^﻿/, ''));
+      return JSON.parse(fs.readFileSync(claudeSettings(), 'utf8').replace(/^\ufeff/, ''));
     } catch (e) {
       if (e.code === 'ENOENT') return {};
       throw new Error('Claude Code ayar dosyası okunamadı. Dosyaya dokunmadım.');
@@ -70,7 +70,7 @@ try {
 
   function readLimits() {
     try {
-      const j = JSON.parse(fs.readFileSync(limitFile(), 'utf8').replace(/^﻿/, ''));
+      const j = JSON.parse(fs.readFileSync(limitFile(), 'utf8').replace(/^\ufeff/, ''));
       if (JSON.stringify(j) !== JSON.stringify(limits)) { limits = j; ctx.pushState(); }
     } catch (e) {
       if (e.code !== 'ENOENT') ctx.log(`Claude limiti okunamadı: ${e.message}`);

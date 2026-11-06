@@ -9,15 +9,19 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
+    "lint": "eslint .",
     "test:e2e": "node --test \"test/e2e/*.test.js\"",
     "pack": "electron-packager . Masa --platform=win32 --arch=x64 --out=dist --overwrite --no-asar --prune=true --ignore=^/dist --ignore=^/test --ignore=\\.zip$ --ignore=^/node_modules"
   },
   "devDependencies": {
     "@electron/packager": "18.3.6",
+    "@eslint/js": "^9.39.5",
     "@fontsource/fraunces": "^5.1.0",
     "@fontsource/nunito": "5.1.0",
     "@fontsource/outfit": "^5.1.0",
     "electron": "33.2.1",
+    "eslint": "^9.39.5",
+    "globals": "^15.15.0",
     "playwright": "^1.64.0"
   }
 }

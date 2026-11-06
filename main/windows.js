@@ -64,7 +64,7 @@ function createWindows(ctx) {
   }
 
   function createPanels() {
-    const { display, u, stackX, ...b } = panelBounds();
+    const { display, u, stackX: _stackX, ...b } = panelBounds();
     const win = new BrowserWindow({
       ...b, frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
       // focusable: false olursa Windows panele gelen tıklamayı yutar, ayar düğmesi çalışmaz.
