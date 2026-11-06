@@ -1,0 +1,540 @@
+// Saf veri mantığı: Electron'a bağlı değil, testten doğrudan çağrılır.
+const fs = require('fs');
+
+const DEFAULTS = () => ({
+  usage: {},
+  dates: [],
+  todos: [],
+  note: '',
+  shortcuts: [],
+  schedule: [],
+  scheduleTerm: 'guz-2026',
+  grades: {},
+  cat: { fedAt: 0 },
+  focusLog: {},
+  notified: {},
+  settings: {
+    tempLimit: 90, mode: 'scene', startup: true, city: { name: 'Karasu', lat: 41.1, lon: 30.69 },
+    theme: 'dark', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true, hidden: [],
+    lockClock: true, lockClockMin: 10, lockImage: true,
+  },
+  bounds: null,
+});
+
+const pad = (n) => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function load(file) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const base = DEFAULTS();
+    return { ...base, ...raw, settings: { ...base.settings, ...raw.settings } };
+  } catch (e) {
+    if (e.code !== 'ENOENT') {
+      try { fs.copyFileSync(file, `${file}.bozuk`); } catch {}
+    }
+    return DEFAULTS();
+  }
+}
+
+function save(file, data) {
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data));
+  fs.renameSync(tmp, file);
+}
+
+function addUsage(data, name, secs, now = new Date()) {
+  const day = dayKey(now);
+  const bucket = (data.usage[day] ||= {});
+  bucket[name] = (bucket[name] || 0) + secs;
+}
+
+function pruneUsage(data, now = new Date(), keepDays = 90) {
+  const cutoff = new Date(now);
+  cutoff.setDate(cutoff.getDate() - keepDays);
+  const limit = dayKey(cutoff);
+  for (const day of Object.keys(data.usage)) if (day < limit) delete data.usage[day];
+}
+
+function rank(bucket) {
+  return Object.entries(bucket).map(([name, secs]) => ({ name, secs })).sort((a, b) => b.secs - a.secs);
+}
+
+function today(data, now = new Date()) {
+  return rank(data.usage[dayKey(now)] || {});
+}
+
+function week(data, now = new Date()) {
+  const sum = {};
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    for (const [name, secs] of Object.entries(data.usage[dayKey(d)] || {})) sum[name] = (sum[name] || 0) + secs;
+  }
+  return rank(sum);
+}
+
+function lastDays(data, now = new Date(), count = 7) {
+  const out = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const secs = Object.values(data.usage[dayKey(d)] || {}).reduce((a, b) => a + b, 0);
+    out.push({ label: d.toLocaleDateString('tr-TR', { weekday: 'short' }), secs, today: i === 0 });
+  }
+  return out;
+}
+
+// Yerel takvim günü farkı; yaz saati geçişinden etkilenmesin diye UTC üzerinden sayar.
+function daysUntil(dateStr, now = new Date()) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+}
+
+const MARKS = [30, 7, 3, 1, 0];
+
+function dueReminders(data, now = new Date()) {
+  const out = [];
+  for (const item of data.dates) {
+    const left = daysUntil(item.date, now);
+    if (!MARKS.includes(left)) continue;
+    const key = `${item.id}:${left}`;
+    if (data.notified[key]) continue;
+    data.notified[key] = true;
+    out.push({ title: item.title, left });
+  }
+  return out;
+}
+
+function validDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+function addDate(data, title, date, id) {
+  const clean = String(title || '').trim().slice(0, 60);
+  if (!clean) throw new Error('Bir ad yaz.');
+  if (!validDate(date)) throw new Error('Geçerli bir tarih seç.');
+  const item = { id, title: clean, date };
+  data.dates.push(item);
+  return item;
+}
+
+function removeDate(data, id) {
+  data.dates = data.dates.filter((d) => d.id !== id);
+  for (const key of Object.keys(data.notified)) if (key.startsWith(`${id}:`)) delete data.notified[key];
+}
+
+function datesView(data, now = new Date()) {
+  return data.dates
+    .map((d) => ({ ...d, left: daysUntil(d.date, now) }))
+    .sort((a, b) => (a.left < 0) - (b.left < 0) || Math.abs(a.left) - Math.abs(b.left));
+}
+
+function addTodo(data, text, id) {
+  const clean = String(text || '').trim().slice(0, 80);
+  if (!clean) throw new Error('Bir iş yaz.');
+  data.todos.push({ id, text: clean, done: false });
+}
+
+function toggleTodo(data, id) {
+  const item = data.todos.find((t) => t.id === id);
+  if (item) item.done = !item.done;
+}
+
+function removeTodo(data, id) {
+  data.todos = data.todos.filter((t) => t.id !== id);
+}
+
+// Tamamlanan odak oturumları gün gün tutulur.
+function addFocus(data, minutes, now = new Date()) {
+  const day = dayKey(now);
+  const item = (data.focusLog[day] ||= { count: 0, mins: 0 });
+  item.count++;
+  item.mins += minutes;
+}
+
+function focusToday(data, now = new Date()) {
+  return data.focusLog[dayKey(now)] || { count: 0, mins: 0 };
+}
+
+// Son 7 günün (bugün dahil) tamamlanan odak turu: saksıdaki bitkinin boyu.
+function focusWeek(data, now = new Date()) {
+  let n = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    n += data.focusLog[dayKey(d)]?.count || 0;
+  }
+  return n;
+}
+
+function pruneFocus(data, now = new Date(), keepDays = 90) {
+  const cutoff = new Date(now);
+  cutoff.setDate(cutoff.getDate() - keepDays);
+  const limit = dayKey(cutoff);
+  for (const day of Object.keys(data.focusLog)) if (day < limit) delete data.focusLog[day];
+}
+
+const MAX_SHORTCUTS = 8;
+
+function addShortcut(data, target, kind, id) {
+  const clean = String(target || '').trim();
+  if (!clean) throw new Error('Bir dosya ya da klasör seç.');
+  if (data.shortcuts.some((s) => s.target.toLowerCase() === clean.toLowerCase())) throw new Error('Bu kısayol zaten var.');
+  if (data.shortcuts.length >= MAX_SHORTCUTS) throw new Error(`En fazla ${MAX_SHORTCUTS} kısayol olur.`);
+  const base = clean.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || clean;
+  const name = (kind === 'folder' ? base : base.replace(/\.(lnk|exe|url|bat|cmd)$/i, '')).slice(0, 40);
+  const item = { id, name, target: clean, kind: kind === 'folder' ? 'folder' : 'file' };
+  data.shortcuts.push(item);
+  return item;
+}
+
+function removeShortcut(data, id) {
+  data.shortcuts = data.shortcuts.filter((s) => s.id !== id);
+}
+
+// ping çıktısı Windows diline göre değişir: "time=12ms", "süre=12ms", "time<1ms".
+function parsePing(text) {
+  const m = /(?:=|<)\s*(\d+)\s*ms/i.exec(String(text));
+  return m ? Number(m[1]) : null;
+}
+
+function parseRates(j) {
+  const pick = (k) => (j?.[k] && Number.isFinite(j[k].Selling) ? { v: j[k].Selling, ch: Number(j[k].Change) || 0 } : null);
+  const out = { usd: pick('USD'), eur: pick('EUR'), gold: pick('GRA') };
+  if (!out.usd && !out.eur && !out.gold) throw new Error('Kur verisi boş geldi.');
+  return out;
+}
+
+function setNote(data, text) {
+  data.note = String(text ?? '').slice(0, 2000);
+}
+
+// Sürekli ekran başında geçen süre: 5 dk boşta kalınca mola sayılır, sıfırlanır.
+function breakWatcher({ restSecs = 300 } = {}) {
+  let active = 0;
+  return (idleSecs, dtSecs, everyMin) => {
+    if (idleSecs >= restSecs) { active = 0; return false; }
+    if (idleSecs < 60) active += dtSecs;
+    if (!(everyMin > 0) || active < everyMin * 60) return false;
+    active = 0;
+    return true;
+  };
+}
+
+// Peş peşe `need` ölçüm sınırı aşarsa ve bekleme süresi dolduysa uyarır.
+function heatWatcher({ need = 3, cooldownMs = 600000 } = {}) {
+  let streak = 0;
+  let lastAlert = -Infinity;
+  return (temp, limit, nowMs) => {
+    if (temp == null || temp < limit) { streak = 0; return false; }
+    streak++;
+    if (streak < need || nowMs - lastAlert < cooldownMs) return false;
+    lastAlert = nowMs;
+    return true;
+  };
+}
+
+// LRC metni → [{ t: saniye, text }], zamana göre sıralı. Boş satırlar ara (enstrümantal) olarak kalır.
+function parseLrc(text) {
+  const out = [];
+  let offset = 0;
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const off = /^\[offset:\s*([+-]?\d+)\]/i.exec(raw);
+    if (off) { offset = Number(off[1]) / 1000; continue; }
+    const stamps = [];
+    let rest = raw;
+    let m;
+    while ((m = /^\s*\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/.exec(rest))) {
+      stamps.push(Number(m[1]) * 60 + Number(m[2].replace(':', '.')));
+      rest = rest.slice(m[0].length);
+    }
+    if (!stamps.length) continue;
+    const line = rest.replace(/<\d{1,3}:\d{1,2}(?:\.\d{1,3})?>/g, '').trim();
+    for (const t of stamps) out.push({ t: Math.max(0, Math.round((t - offset) * 100) / 100), text: line });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+// O ana denk gelen satırın sırası; ilk satırdan önce -1.
+function lineAt(lines, pos) {
+  let lo = 0, hi = lines.length - 1, at = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (lines[mid].t <= pos) { at = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return at;
+}
+
+// Medya başlığından arama adayları. YouTube Music temiz bilgi verir; düz YouTube'da
+// başlık "Sanatçı - Şarkı (Official Video)", sanatçı da kanal adı ("…VEVO", "… - Topic") olur.
+const NOISE = /\s*[([【](?:[^)\]】]*?\b(?:official|video|audio|lyrics?|lyric video|klip|clip|mv|m\/v|hd|hq|4k|visuali[sz]er|remaster(?:ed)?|sözleri?|şarkı sözleri|resmi)\b[^)\]】]*)[)\]】]/gi;
+function songQuery(media) {
+  const clean = (s) => String(s || '').replace(NOISE, '').replace(/\s*[|｜].*$/, '').replace(/\s+/g, ' ').trim();
+  const bare = (s) => s.replace(/\s*[([](?:feat|ft)\.?[^)\]]*[)\]]/gi, '').replace(/\s+(?:feat|ft)\.?\s.*$/i, '').trim();
+  let artist = String(media?.artist || '').replace(/\s*-\s*Topic$/i, '').replace(/\s*VEVO$/i, '').replace(/\s*Official$/i, '').trim();
+  let track = clean(media?.title);
+  const dash = /^(.+?)\s+[-–—]\s+(.+)$/.exec(track);
+  let alt = null;
+  if (dash) {
+    const low = (s) => s.toLocaleLowerCase('tr').replace(/\s+/g, '');
+    // Sanatçı kanal adı başlığın solunda geçiyorsa ya da sanatçı yoksa, "Sol - Sağ" = "Sanatçı - Şarkı".
+    if (!artist || low(dash[1]).includes(low(artist)) || low(artist).includes(low(dash[1]))) {
+      artist = dash[1].trim();
+      track = dash[2].trim();
+    } else if (low(dash[2]).includes(low(artist))) {
+      track = dash[1].trim();
+    } else alt = { track: clean(dash[2]), artist: dash[1].trim() };
+  }
+  track = clean(track);
+  const out = [];
+  const add = (t, a) => { if (t && !out.some((q) => q.track === t && q.artist === a)) out.push({ track: t, artist: a }); };
+  // Kanal adı sanatçı değilse (sözler/derleme kanalı) önce başlıktaki "Sanatçı - Şarkı" denenir.
+  if (alt) add(alt.track, alt.artist);
+  add(track, artist);
+  add(bare(track), artist);
+  return out.slice(0, 3);
+}
+
+// Arama sonuçlarından zamanlı sözü olan, süresi şarkıya en yakın kayıt. Süre bilinmiyorsa ilki.
+function pickLyrics(list, dur) {
+  const synced = (Array.isArray(list) ? list : []).filter((r) => r && !r.instrumental && typeof r.syncedLyrics === 'string' && r.syncedLyrics.trim());
+  if (!synced.length) return null;
+  if (!(dur > 0)) return synced[0];
+  const best = synced.map((r) => ({ r, d: Math.abs((Number(r.duration) || 0) - dur) })).sort((a, b) => a.d - b.d)[0];
+  return best.d <= 5 ? best.r : null;
+}
+
+// 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor.
+const BIG_IDS = ['432', '436', '1895', '997'];
+// ESPN Türkçe karakter kullanmıyor: sık geçen takım adları düzeltilir.
+const TR_NAMES = {
+  Besiktas: 'Beşiktaş', Fenerbahce: 'Fenerbahçe', Genclerbirligi: 'Gençlerbirliği', Goztepe: 'Göztepe',
+  Basaksehir: 'Başakşehir', 'Istanbul Basaksehir': 'Başakşehir', Kasimpasa: 'Kasımpaşa', Eyupspor: 'Eyüpspor',
+  'Caykur Rizespor': 'Çaykur Rizespor', 'Fatih Karagumruk': 'Karagümrük', Karagumruk: 'Karagümrük',
+  Umraniyespor: 'Ümraniyespor', Istanbulspor: 'İstanbulspor', 'Gaziantep FK': 'Gaziantep FK', Corum: 'Çorum FK',
+  Erzurumspor: 'Erzurumspor', Bandirmaspor: 'Bandırmaspor', Manisa: 'Manisa FK', Igdir: 'Iğdır FK', Keciorengucu: 'Keçiörengücü',
+};
+const COMPS = {
+  'tur.1': 'Süper Lig', 'uefa.champions': 'Şampiyonlar Ligi', 'uefa.europa': 'Avrupa Ligi',
+  'uefa.europa.conf': 'Konferans Ligi', 'club.friendly': 'Hazırlık maçı',
+};
+const trTeam = (n) => TR_NAMES[n] || n;
+function compName(slug, name) {
+  if (COMPS[slug]) return COMPS[slug];
+  if (/super cup/i.test(name) && /turk/i.test(name)) return 'Süper Kupa';
+  if (/cup/i.test(name) && /turk/i.test(name)) return 'Türkiye Kupası';
+  return name || '';
+}
+
+// SUBÜ 2026-2027 akademik takvimi (cmsminio.subu.edu.tr/.../26-27_AKADEMİK_TAKVİM.pdf) + 2429 sayılı kanundaki resmi tatiller.
+const ACADEMIC = [
+  { id: 'guz-2026', kind: 'term', from: '2026-09-14', to: '2026-12-27', name: 'Güz yarıyılı' },
+  { kind: 'holiday', from: '2026-10-29', to: '2026-10-29', name: 'Cumhuriyet Bayramı' },
+  { kind: 'midterm', from: '2026-11-07', to: '2026-11-15', name: 'Vize haftası' },
+  { kind: 'final', from: '2026-12-28', to: '2027-01-07', name: 'Final sınavları' },
+  { kind: 'holiday', from: '2027-01-01', to: '2027-01-01', name: 'Yılbaşı' },
+  { kind: 'apply', from: '2026-12-29', to: '2027-01-14', name: 'Bütünleme başvurusu (DD, DC, CC için)' },
+  { kind: 'makeup', from: '2027-01-18', to: '2027-01-24', name: 'Bütünleme sınavları' },
+  { kind: 'single', from: '2027-02-05', to: '2027-02-05', name: 'Tek ders sınavı' },
+  { id: 'bahar-2027', kind: 'term', from: '2027-02-15', to: '2027-06-13', name: 'Bahar yarıyılı' },
+  { kind: 'holiday', from: '2027-03-09', to: '2027-03-11', name: 'Ramazan Bayramı' },
+  { kind: 'midterm', from: '2027-04-17', to: '2027-04-25', name: 'Vize haftası' },
+  { kind: 'holiday', from: '2027-04-23', to: '2027-04-23', name: 'Ulusal Egemenlik ve Çocuk Bayramı' },
+  { kind: 'holiday', from: '2027-05-01', to: '2027-05-01', name: 'Emek ve Dayanışma Günü' },
+  { kind: 'holiday', from: '2027-05-16', to: '2027-05-19', name: 'Kurban Bayramı' },
+  { kind: 'final', from: '2027-06-14', to: '2027-06-24', name: 'Final sınavları' },
+  { kind: 'apply', from: '2027-06-15', to: '2027-07-01', name: 'Bütünleme başvurusu (DD, DC, CC için)' },
+  { kind: 'makeup', from: '2027-07-05', to: '2027-07-11', name: 'Bütünleme sınavları' },
+  { kind: 'holiday', from: '2027-07-15', to: '2027-07-15', name: 'Demokrasi ve Millî Birlik Günü' },
+  { kind: 'single', from: '2027-07-22', to: '2027-07-22', name: 'Tek ders sınavı' },
+].sort((a, b) => a.from.localeCompare(b.from));
+
+const termOf = (id) => ACADEMIC.find((e) => e.kind === 'term' && e.id === id) || null;
+const holidayOn = (key) => ACADEMIC.find((e) => e.kind === 'holiday' && e.from <= key && key <= e.to) || null;
+const dayDiff = (a, b) => Math.round((Date.parse(`${b}T12:00:00`) - Date.parse(`${a}T12:00:00`)) / 86400000);
+
+// Bugün hangi dönemdeyiz: yarıyıl ve haftası, süren olaylar (vize/final/tatil…), sıradaki olaylar (kaç gün kaldı).
+function academicView(now = new Date()) {
+  const today = dayKey(now);
+  const term = ACADEMIC.find((e) => e.kind === 'term' && e.from <= today && today <= e.to) || null;
+  const events = ACADEMIC.map((e) => ({
+    ...e, now: e.from <= today && today <= e.to, past: e.to < today, inDays: dayDiff(today, e.from), leftDays: dayDiff(today, e.to),
+  }));
+  return {
+    today,
+    term: term && { id: term.id, name: term.name, from: term.from, to: term.to, week: Math.floor(dayDiff(term.from, today) / 7) + 1, leftDays: dayDiff(today, term.to) },
+    current: events.filter((e) => e.now && e.kind !== 'term'),
+    next: events.filter((e) => e.from > today).slice(0, 4),
+    holiday: holidayOn(today),
+    events,
+  };
+}
+
+// Ders programı: { day: 1 (Pzt) … 6 (Cmt), start: 'HH:MM', end: 'HH:MM', name, short, room, online }.
+// Program bir yarıyıla bağlıdır: yarıyıl dışında ve tatil günlerinde ders yoktur.
+const classMins = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
+const weekday = (d) => ((d.getDay() + 6) % 7) + 1; // Pzt = 1 … Paz = 7
+function classDay(termId, d) {
+  const key = dayKey(d);
+  const term = termOf(termId);
+  if (term && (key < term.from || key > term.to)) return false;
+  return !holidayOn(key);
+}
+function classesOn(schedule, d, termId) {
+  if (termId && !classDay(termId, d)) return [];
+  return (schedule || []).filter((c) => c.day === weekday(d)).sort((a, b) => classMins(a.start) - classMins(b.start));
+}
+// Şu anki ders, bugün sıradaki ders; bugün ders kalmadıysa sonraki günlerin ilk dersi (inDays: kaç gün sonra).
+function classNow(schedule, now = new Date(), termId = null) {
+  const today = classesOn(schedule, now, termId);
+  const t = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const current = today.find((c) => classMins(c.start) <= t && t < classMins(c.end)) || null;
+  const next = today.find((c) => classMins(c.start) > t) || null;
+  let later = null;
+  if (!next) {
+    for (let i = 1; i <= 21 && !later; i++) {
+      const d = new Date(now);
+      d.setDate(d.getDate() + i);
+      const first = classesOn(schedule, d, termId)[0];
+      if (first) later = { ...first, inDays: i };
+    }
+  }
+  const holiday = holidayOn(dayKey(now));
+  const term = termOf(termId);
+  const outOfTerm = !!term && (dayKey(now) < term.from || dayKey(now) > term.to);
+  return { today, current, next, later, t, holiday: holiday && holiday.name, outOfTerm, weekEnd: weekEnd(schedule, now, termId) };
+}
+
+// Hafta bitti: bu haftanın son dersi bittiyse pazar gecesine kadar. key = haftanın pazartesisi (kutlama haftada bir kez).
+function weekEnd(schedule, now = new Date(), termId = null) {
+  const monday = new Date(now);
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() - (weekday(now) - 1));
+  let last = null;
+  for (let day = 1; day <= 7; day++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + day - 1);
+    const list = classesOn(schedule, d, termId);
+    if (list.length) last = { date: d, end: list[list.length - 1].end };
+  }
+  if (!last) return null;
+  const endAt = new Date(last.date);
+  const [h, m] = last.end.split(':').map(Number);
+  endAt.setHours(h, m, 0, 0);
+  return now >= endAt ? { key: dayKey(monday), since: endAt.getTime() } : null;
+}
+
+// Not hesabı: SUBÜ Lisans ve Ön Lisans Yönetmeliği md. 23 mutlak not tablosu (harf notu esasen bağıl verilir;
+// mutlak tablo sınıf asgari bağıl sınırının altındaysa kullanılır). Vize ve final ağırlığı %40'tan az olamaz.
+const LETTERS = [[90, 'AA', 4], [85, 'BA', 3.5], [80, 'BB', 3], [75, 'CB', 2.5], [65, 'CC', 2], [58, 'DC', 1.5], [50, 'DD', 1], [40, 'FD', 0.5], [0, 'FF', 0]];
+const VIZE_W = [40, 50, 60];
+function letterOf(score) {
+  const [, letter, coef] = LETTERS.find(([min]) => score >= min) || LETTERS[LETTERS.length - 1];
+  return { letter, coef, pass: coef >= 1 };
+}
+function gradeView(g = {}) {
+  const w = VIZE_W.includes(g.w) ? g.w : 40;
+  const mid = Number.isFinite(g.mid) ? g.mid : null;
+  const fin = Number.isFinite(g.fin) ? g.fin : null;
+  if (mid == null) return { w, state: 'empty' };
+  if (fin == null) {
+    // Hedef harf için finalden en az kaç: (hedef − vize·w) / (1 − w), yukarı yuvarlanır; 100'ü aşarsa null (yetişmez).
+    const need = (target) => {
+      const v = Math.ceil(((target - (mid * w) / 100) / (1 - w / 100)) - 1e-9);
+      return v > 100 ? null : Math.max(0, v);
+    };
+    return { w, state: 'need', mid, needs: [['DD', need(50)], ['CC', need(65)], ['BB', need(80)], ['AA', need(90)]] };
+  }
+  const raw = Math.round(((mid * w) / 100 + (fin * (100 - w)) / 100) * 100) / 100;
+  return { w, state: 'done', mid, fin, raw, ...letterOf(raw) };
+}
+// Dönem ortalaması (AKTS ağırlıklı): final girilmiş tüm derslerin AKTS'si varsa hesaplanır.
+function termAverage(grades = {}, names = []) {
+  const done = names.map((n) => ({ n, g: grades[n] || {}, v: gradeView(grades[n]) })).filter((x) => x.v.state === 'done');
+  if (!done.length || done.some((x) => !(x.g.ects > 0))) return null;
+  const ects = done.reduce((a, x) => a + x.g.ects, 0);
+  return { avg: Math.round((done.reduce((a, x) => a + x.v.coef * x.g.ects, 0) / ects) * 100) / 100, count: done.length, total: names.length };
+}
+
+// Kartta görünecek maç: bugün başlayanlar + önceki günden sarkanlar (gece 23:00 maçı gece yarısını geçer).
+// Sarkan maç bitene kadar görünür, bitince 1 saat daha (bitiş anı bilinmiyorsa başlama + 2 saat sayılır).
+const HOUR = 3600000;
+function matchShown(m, now = Date.now()) {
+  if (dayKey(new Date(m.at)) === dayKey(new Date(now))) return true;
+  if (m.at > now || now - m.at > 8 * HOUR) return false;
+  if (m.state !== 'post') return true;
+  return now - (m.endedAt || m.at + 2 * HOUR) < HOUR;
+}
+
+// ESPN olayı (takım takvimi ya da lig skor tablosu) → sade maç; 4 büyüklerden biri oynamıyorsa null.
+function parseMatch(e, slug) {
+  const c = e?.competitions?.[0];
+  if (!c || !Array.isArray(c.competitors)) return null;
+  const home = c.competitors.find((x) => x.homeAway === 'home');
+  const away = c.competitors.find((x) => x.homeAway === 'away');
+  if (!home?.team || !away?.team) return null;
+  if (![home, away].some((x) => BIG_IDS.includes(String(x.team.id)))) return null;
+  const at = Date.parse(e.date);
+  if (!Number.isFinite(at)) return null;
+  const st = c.status?.type || e.status?.type || {};
+  const state = ['pre', 'in', 'post'].includes(st.state) ? st.state : 'pre';
+  const score = (x) => {
+    const v = x.score && typeof x.score === 'object' ? x.score.displayValue : x.score;
+    return state === 'pre' || v == null || v === '' ? null : String(v);
+  };
+  const team = (x) => ({
+    id: String(x.team.id), name: trTeam(x.team.shortDisplayName || x.team.displayName || ''),
+    big: BIG_IDS.includes(String(x.team.id)), score: score(x),
+  });
+  const league = slug || e.league?.slug || '';
+  return {
+    id: String(e.id), at, league, comp: compName(league, e.league?.name || ''), state,
+    detail: String(st.shortDetail || ''), clock: String(c.status?.displayClock || ''), status: String(st.name || ''),
+    home: team(home), away: team(away),
+  };
+}
+
+// Epic'in bedava oyunları: indirim yüzdesi 0 olan (fiyatı sıfırlanan) şu anki ve sıradaki teklifler.
+// Durum (şimdi mi, sıradaki mi) panelde saate bakılarak hesaplanır, Perşembe 19:00 geçişi için yeniden istek gerekmez.
+function parseEpic(j, now = Date.now()) {
+  const els = j?.data?.Catalog?.searchStore?.elements || [];
+  const out = [];
+  for (const e of els) {
+    const p = e?.promotions || {};
+    const free = (list) => (list || []).flatMap((g) => g?.promotionalOffers || [])
+      .filter((o) => o?.discountSetting?.discountPercentage === 0)
+      .map((o) => ({ start: Date.parse(o.startDate), end: Date.parse(o.endDate) }))
+      .filter((o) => Number.isFinite(o.start) && Number.isFinite(o.end) && o.end > now);
+    const offer = [...free(p.promotionalOffers), ...free(p.upcomingPromotionalOffers)].sort((a, b) => a.start - b.start)[0];
+    if (!offer || !e.title) continue;
+    const slug = String(e.productSlug || '').replace(/\/home$/, '') || e.catalogNs?.mappings?.[0]?.pageSlug || e.offerMappings?.[0]?.pageSlug || '';
+    const imgs = e.keyImages || [];
+    const img = imgs.find((k) => k.type === 'OfferImageWide') || imgs.find((k) => k.type === 'DieselStoreFrontWide') || imgs.find((k) => k.type === 'Thumbnail');
+    const was = Number(e.price?.totalPrice?.originalPrice) || 0;
+    out.push({
+      id: `epic:${e.id}`, title: String(e.title).slice(0, 80),
+      url: /^[a-z0-9-]+$/i.test(slug) ? `https://store.epicgames.com/tr/p/${slug}` : 'https://store.epicgames.com/tr/free-games',
+      imgUrl: /^https:\/\//.test(img?.url || '') ? img.url : '', start: offer.start, end: offer.end, was: was / 100,
+    });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+// Steam'in öne çıkan indirimleri: en az %30, en yüksek indirim önce, ilk 3. Türkiye fiyatları dolar.
+function parseSteam(j, min = 30, count = 3) {
+  const seen = new Set();
+  return (j?.specials?.items || [])
+    .filter((x) => x && x.type === 0 && x.discount_percent >= min && !seen.has(x.id) && seen.add(x.id))
+    .sort((a, b) => b.discount_percent - a.discount_percent)
+    .slice(0, count)
+    .map((x) => ({
+      id: `steam:${x.id}`, title: String(x.name || '').slice(0, 80), url: `https://store.steampowered.com/app/${Number(x.id)}`,
+      imgUrl: x.small_capsule_image || x.header_image || '', pct: x.discount_percent,
+      was: x.original_price / 100, now: x.final_price / 100, cur: x.currency || 'USD', until: (x.discount_expiration || 0) * 1000,
+    }));
+}
+
+module.exports = { ACADEMIC, academicView, termOf, holidayOn, weekEnd, LETTERS, VIZE_W, letterOf, gradeView, termAverage, classMins, classesOn, classNow, parseEpic, parseSteam, BIG_IDS, parseMatch, matchShown, trTeam, compName, parseLrc, lineAt, songQuery, pickLyrics, DEFAULTS, dayKey, lastDays, addTodo, toggleTodo, removeTodo, load, save, addUsage, pruneUsage, today, week, daysUntil, dueReminders, validDate, addDate, removeDate, datesView, heatWatcher, addFocus, focusToday, pruneFocus, setNote, focusWeek, breakWatcher, addShortcut, removeShortcut, parsePing, parseRates, MAX_SHORTCUTS };

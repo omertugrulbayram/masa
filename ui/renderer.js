@@ -1,0 +1,416 @@
+const $ = (id) => document.getElementById(id);
+document.body.dataset.side = new URLSearchParams(location.search).get('side') || 'left';
+
+const dateFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+const headFmt = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+let state = null;
+let period = 'today';
+
+function duration(secs) {
+  const m = Math.floor(secs / 60);
+  if (m < 1) return secs > 0 ? '1 dk altı' : '0 dk';
+  const h = Math.floor(m / 60);
+  return h ? `${h} sa ${m % 60} dk` : `${m} dk`;
+}
+
+function renderApps() {
+  const rows = state[period === 'today' ? 'today' : 'week'];
+  const total = rows.reduce((s, r) => s + r.secs, 0);
+  $('total').textContent = duration(total);
+  const top = rows[0]?.secs || 1;
+  const items = rows.slice(0, 6).map((r) => {
+    const li = document.createElement('li');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
+    const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = duration(r.secs);
+    const track = document.createElement('div'); track.className = 'track';
+    const fill = document.createElement('i'); fill.style.width = `${Math.max(3, (r.secs / top) * 100)}%`;
+    track.append(fill);
+    li.append(nm, tm, track);
+    return li;
+  });
+  if (!items.length) {
+    const li = document.createElement('li');
+    li.className = 'none';
+    li.textContent = 'Kullandıkça uygulamalar burada listelenir.';
+    items.push(li);
+  }
+  $('apps').replaceChildren(...items);
+}
+
+function renderNow() {
+  const { live, settings } = state;
+  if (live.status === 'failed') {
+    $('topName').textContent = 'Ölçüm başlamadı';
+    $('topCpu').textContent = 'Uygulamayı yeniden aç';
+  } else if (live.top[0]) {
+    $('topName').textContent = live.top[0].name;
+    $('topCpu').textContent = `%${live.top[0].cpu.toFixed(0).replace('.', ',')} işlemci · toplam %${live.cpuTotal.toFixed(0)}`;
+  }
+  const value = live.temp?.value ?? live.gpuTemp;
+  const box = $('tempBox');
+  box.className = '';
+  if (value == null) {
+    $('temp').textContent = '--';
+    $('tempNote').textContent = 'Sensör okunamadı';
+    return;
+  }
+  const hottest = Math.max(live.temp?.value ?? -1, live.gpuTemp ?? -1);
+  $('temp').textContent = `${Math.round(hottest)}°C`;
+  if (hottest >= settings.tempLimit) box.className = 'hot';
+  else if (hottest >= settings.tempLimit - 10) box.className = 'warn';
+  const parts = [];
+  if (live.temp) parts.push(live.temp.source === 'sensor' ? `İşlemci ${Math.round(live.temp.value)}°` : `Anakart ${Math.round(live.temp.value)}°`);
+  if (live.gpuTemp != null) parts.push(`Ekran kartı ${Math.round(live.gpuTemp)}°`);
+  $('tempNote').textContent = parts.join(' · ');
+}
+
+function renderDates() {
+  const items = state.dates.map((d) => {
+    const li = document.createElement('li');
+    if (d.left < 0) li.className = 'past';
+    else if (d.left <= 7) li.className = 'soon';
+    const days = document.createElement('div'); days.className = 'days';
+    const unit = document.createElement('small');
+    if (d.left === 0) { days.textContent = 'Bugün'; days.style.fontSize = '17px'; }
+    else {
+      days.textContent = Math.abs(d.left);
+      unit.textContent = d.left > 0 ? 'gün kaldı' : 'gün geçti';
+      days.append(unit);
+    }
+    const info = document.createElement('div'); info.className = 'info';
+    const title = document.createElement('b'); title.textContent = d.title;
+    const when = document.createElement('small');
+    const [y, m, day] = d.date.split('-').map(Number);
+    when.textContent = dateFmt.format(new Date(y, m - 1, day));
+    info.append(title, when);
+    const del = document.createElement('button');
+    del.className = 'del'; del.type = 'button'; del.textContent = '×';
+    del.setAttribute('aria-label', `${d.title} tarihini sil`);
+    del.addEventListener('click', () => window.masa.removeDate(d.id));
+    li.append(days, info, del);
+    return li;
+  });
+  $('dates').replaceChildren(...items);
+  $('dates').hidden = !items.length;
+  $('datesEmpty').hidden = !!items.length;
+}
+
+function render() {
+  if (!state) return;
+  $('today').textContent = headFmt.format(new Date());
+  renderApps();
+  renderNow();
+  renderDates();
+  renderTodos();
+  renderWeekClasses();
+  renderGrades();
+  renderCalendar();
+  if (document.activeElement !== $('city')) $('city').value = state.settings.city.name;
+  if (document.activeElement !== $('limit')) $('limit').value = state.settings.tempLimit;
+  $('scene').checked = state.settings.mode === 'scene';
+  $('startup').checked = state.settings.startup;
+  $('music').checked = state.settings.music !== false;
+  $('pixel').checked = state.settings.pixel !== false;
+  $('lyrics').checked = state.settings.lyrics !== false;
+  $('matchesOn').checked = state.settings.matches !== false;
+  $('dealsOn').checked = state.settings.deals !== false;
+  $('lockClock').checked = state.settings.lockClock !== false;
+  $('lockImage').checked = state.settings.lockImage !== false;
+  if (document.activeElement !== $('lockClockMin')) $('lockClockMin').value = state.settings.lockClockMin || 10;
+  const off = new Set(state.settings.hidden || []);
+  document.querySelectorAll('input[data-card]').forEach((box) => { box.checked = !off.has(box.dataset.card); });
+  $('pixelSize').value = state.settings.pixelSize || 'm';
+  $('wxWall').checked = state.settings.wxWall !== false;
+  $('claudeLink').checked = state.claudeLinked;
+  document.documentElement.dataset.theme = state.settings.theme === 'flow' ? 'flow' : 'dark';
+  $('theme').value = state.settings.theme === 'flow' ? 'flow' : 'dark';
+  for (const k of ['focusMin', 'breakMin', 'breakEvery']) if (document.activeElement !== $(k)) $(k).value = state.settings[k];
+  if (document.activeElement !== $('note')) $('note').value = state.note || '';
+  renderFocus();
+}
+
+const clock = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+
+function renderFocus() {
+  const f = state.focus;
+  const idle = f.phase === 'idle';
+  const left = idle ? state.settings.focusMin * 60 : f.running ? Math.max(0, Math.round((f.endsAt - Date.now()) / 1000)) : f.left;
+  $('phase').textContent = idle ? 'Hazır' : f.phase === 'work' ? (f.running ? 'Odaklan' : 'Duraklatıldı') : 'Mola';
+  $('timeLeft').textContent = clock(left);
+  $('fbar').style.width = idle ? '0%' : `${(1 - left / (f.total || 1)) * 100}%`;
+  $('timer').classList.toggle('rest', f.phase === 'break');
+  $('focusGo').textContent = f.running ? 'Duraklat' : idle ? 'Başlat' : 'Devam';
+  $('focusStop').disabled = idle;
+  const t = f.today;
+  $('focusToday').textContent = t.count ? `Bugün ${t.count} odak turu · ${duration(t.mins * 60)}` : 'Bir tur bitince süre burada birikir.';
+}
+setInterval(() => { if (state && state.focus.phase !== 'idle') renderFocus(); }, 1000);
+$('focusGo').addEventListener('click', () => window.masa.focus('toggle'));
+$('focusStop').addEventListener('click', () => window.masa.focus('stop'));
+
+$('theme').addEventListener('change', (e) => window.masa.setSetting('theme', e.target.value));
+for (const k of ['focusMin', 'breakMin', 'breakEvery']) {
+  $(k).addEventListener('change', async (e) => {
+    const res = await window.masa.setSetting(k, e.target.value);
+    $('numErr').hidden = res.ok;
+    $('numErr').textContent = res.error || '';
+  });
+}
+
+let noteTimer = 0;
+$('note').addEventListener('input', () => {
+  clearTimeout(noteTimer);
+  $('noteSaved').textContent = '';
+  noteTimer = setTimeout(async () => {
+    const res = await window.masa.setNote($('note').value);
+    $('noteSaved').textContent = res.ok ? 'Kaydedildi' : '';
+  }, 400);
+});
+
+function setPeriod(p) {
+  period = p;
+  $('tabToday').classList.toggle('on', p === 'today');
+  $('tabWeek').classList.toggle('on', p === 'week');
+  render();
+}
+
+$('tabToday').addEventListener('click', () => setPeriod('today'));
+$('tabWeek').addEventListener('click', () => setPeriod('week'));
+
+function toggleSettings(open) {
+  $('settings').hidden = !open;
+  $('gear').setAttribute('aria-expanded', String(open));
+}
+$('gear').addEventListener('click', () => toggleSettings($('settings').hidden));
+$('closeSettings').addEventListener('click', () => toggleSettings(false));
+
+$('limit').addEventListener('change', async (e) => {
+  const res = await window.masa.setSetting('tempLimit', e.target.value);
+  $('limitErr').hidden = res.ok;
+  $('limitErr').textContent = res.error || '';
+});
+$('scene').addEventListener('change', (e) => window.masa.setSetting('scene', e.target.checked));
+$('claudeLink').addEventListener('change', async (e) => {
+  const res = await window.masa.linkClaude(e.target.checked);
+  $('claudeErr').hidden = res.ok;
+  $('claudeErr').textContent = res.error || '';
+  if (!res.ok) e.target.checked = !e.target.checked;
+});
+$('startup').addEventListener('change', (e) => window.masa.setSetting('startup', e.target.checked));
+$('music').addEventListener('change', (e) => window.masa.setSetting('music', e.target.checked));
+$('pixel').addEventListener('change', (e) => window.masa.setSetting('pixel', e.target.checked));
+$('lyrics').addEventListener('change', (e) => window.masa.setSetting('lyrics', e.target.checked));
+$('matchesOn').addEventListener('change', (e) => window.masa.setSetting('matches', e.target.checked));
+$('dealsOn').addEventListener('change', (e) => window.masa.setSetting('deals', e.target.checked));
+$('lockClock').addEventListener('change', (e) => window.masa.setSetting('lockClock', e.target.checked));
+$('lockImage').addEventListener('change', (e) => window.masa.setSetting('lockImage', e.target.checked));
+$('lockClockMin').addEventListener('change', async (e) => {
+  const res = await window.masa.setSetting('lockClockMin', e.target.value);
+  if (!res.ok) e.target.value = state.settings.lockClockMin || 10;
+});
+$('clockTry').addEventListener('click', () => window.masa.clockPreview());
+document.querySelectorAll('input[data-card]').forEach((box) => box.addEventListener('change', () => window.masa.setSetting('card', { id: box.dataset.card, on: box.checked })));
+$('pixelSize').addEventListener('change', (e) => window.masa.setSetting('pixelSize', e.target.value));
+$('wxWall').addEventListener('change', (e) => window.masa.setSetting('wxWall', e.target.checked));
+
+$('dateForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await window.masa.addDate($('dateTitle').value, $('dateValue').value);
+  $('dateErr').hidden = res.ok;
+  $('dateErr').textContent = res.error || '';
+  if (res.ok) e.target.reset();
+});
+
+$('closeControl').addEventListener('click', () => window.masa.closeControl());
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.masa.closeControl(); });
+
+const PANES = ['Dates', 'Classes', 'Todos', 'Focus', 'Note'];
+function setPane(name) {
+  for (const p of PANES) {
+    $(`pane${p}`).hidden = p !== name;
+    $(`tab${p}`).classList.toggle('on', p === name);
+  }
+}
+for (const p of PANES) $(`tab${p}`).addEventListener('click', () => setPane(p));
+
+// Haftalık ders programı: günlere göre bloklar; bugün ve şu anki ders vurgulu. Renkler masaüstü kartıyla aynı.
+const CLASS_COLORS = ['255, 196, 140', '140, 195, 255', '160, 225, 170', '255, 165, 195', '190, 170, 255', '250, 225, 120', '255, 140, 120'];
+const DAY_NAMES = ['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+function renderWeekClasses() {
+  const schedule = state.schedule || [];
+  $('clsEmpty').hidden = !!schedule.length;
+  const names = [...new Set(schedule.map((c) => c.short || c.name))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const color = (c) => CLASS_COLORS[Math.max(0, names.indexOf(c.short || c.name)) % CLASS_COLORS.length];
+  const todayNo = ((new Date().getDay() + 6) % 7) + 1;
+  const cur = state.classes?.current;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const days = [];
+  for (let day = 1; day <= 7; day++) {
+    const list = schedule.filter((c) => c.day === day).sort((a, b) => a.start.localeCompare(b.start));
+    if (!list.length) continue;
+    const sec = mk('section', day === todayNo ? 'cday today' : 'cday');
+    sec.append(mk('h4', '', day === todayNo ? `${DAY_NAMES[day]} · bugün` : DAY_NAMES[day]));
+    const ul = mk('ul');
+    for (const c of list) {
+      const li = mk('li', day === todayNo && cur && cur.start === c.start ? 'cur' : '');
+      li.style.setProperty('--c', color(c));
+      li.append(mk('i'), mk('span', 't', `${c.start}–${c.end}`), mk('span', 'n', c.short || c.name), mk('small', '', c.online ? 'Online' : c.room || ''));
+      li.title = c.name;
+      ul.append(li);
+    }
+    sec.append(ul);
+    days.push(sec);
+  }
+  $('clsWeek').replaceChildren(...days);
+}
+
+// Ders sekmesinin alt görünümleri.
+const SUBS = ['Prog', 'Grades', 'Cal'];
+document.querySelectorAll('.seg.sub button').forEach((b) => b.addEventListener('click', () => {
+  for (const s of SUBS) $(`sub${s}`).hidden = s !== b.dataset.sub;
+  document.querySelectorAll('.seg.sub button').forEach((x) => x.classList.toggle('on', x === b));
+}));
+
+// Notlar: satırlar ders listesi değişince bir kez kurulur; sonra yalnız hesap metinleri ve odakta olmayan kutular güncellenir.
+let gradesKey = null;
+const gradeRows = new Map();
+function gradeField(name, field, label, kind) {
+  const wrap = document.createElement('label');
+  wrap.append(label);
+  let input;
+  if (kind === 'w') {
+    input = document.createElement('select');
+    for (const w of [40, 50, 60]) input.append(new Option(`%${w}`, String(w)));
+  } else {
+    input = document.createElement('input');
+    input.type = 'number'; input.inputMode = 'decimal';
+    input.min = field === 'ects' ? '1' : '0'; input.max = field === 'ects' ? '30' : '100'; input.step = field === 'ects' ? '1' : '0.5';
+  }
+  input.dataset.field = field;
+  input.addEventListener('change', async () => {
+    const res = await window.masa.setGrade(name, field, input.value);
+    $('gErr').hidden = res.ok;
+    if (!res.ok) $('gErr').textContent = res.error;
+  });
+  wrap.append(input);
+  return wrap;
+}
+function renderGrades() {
+  const g = state.grades || { courses: [], average: null };
+  const key = g.courses.map((c) => c.name).join('|');
+  if (key !== gradesKey) {
+    gradesKey = key;
+    gradeRows.clear();
+    $('grades').replaceChildren(...g.courses.map((c) => {
+      const row = document.createElement('div');
+      row.className = 'g-row';
+      const top = document.createElement('div');
+      top.className = 'g-top';
+      const name = document.createElement('b');
+      name.textContent = c.name;
+      const res = document.createElement('span');
+      top.append(name, res);
+      const ins = document.createElement('div');
+      ins.className = 'g-in';
+      ins.append(gradeField(c.name, 'mid', 'Vize', 'n'), gradeField(c.name, 'fin', 'Final', 'n'), gradeField(c.name, 'w', 'Vize ağırlığı', 'w'), gradeField(c.name, 'ects', 'AKTS', 'n'));
+      const need = document.createElement('p');
+      need.className = 'g-need';
+      row.append(top, ins, need);
+      gradeRows.set(c.name, { res, need, ins });
+      return row;
+    }));
+  }
+  for (const c of g.courses) {
+    const r = gradeRows.get(c.name);
+    if (!r) continue;
+    for (const input of r.ins.querySelectorAll('[data-field]')) {
+      if (document.activeElement === input) continue;
+      const f = input.dataset.field;
+      input.value = f === 'w' ? String(c.view.w) : c[f] ?? '';
+    }
+    const v = c.view;
+    r.res.className = v.state === 'done' ? (v.pass ? 'pass' : 'fail') : '';
+    r.res.textContent = v.state === 'done' ? `${String(v.raw).replace('.', ',')} · ${v.letter} (tahmini)` : v.state === 'need' ? 'final bekleniyor' : 'vize bekleniyor';
+    r.need.hidden = v.state !== 'need';
+    if (v.state === 'need') {
+      r.need.replaceChildren('Finalden en az: ');
+      v.needs.forEach(([letter, n], i) => {
+        if (i) r.need.append(' · ');
+        const b = document.createElement('b');
+        b.textContent = letter;
+        r.need.append(b, ' ');
+        const sp = document.createElement('span');
+        sp.className = n == null ? 'no' : '';
+        sp.textContent = n == null ? 'yetişmez' : String(n);
+        r.need.append(sp);
+      });
+    }
+  }
+  const avg = g.average;
+  const anyDone = g.courses.some((c) => c.view.state === 'done');
+  $('gAvg').textContent = avg ? `Dönem ortalaması (tahmini): ${avg.avg.toFixed(2).replace('.', ',')} · ${avg.count}/${avg.total} ders`
+    : anyDone ? 'Dönem ortalaması için final girilen derslerin AKTS\'sini de yaz.' : '';
+}
+
+// Takvim: yılın tüm olayları; geçenler soluk, sürenler çerçeveli.
+let calKey = null;
+function renderCalendar() {
+  const a = state.academic;
+  if (!a || a.today === calKey) return;
+  calKey = a.today;
+  const short = (k) => new Date(`${k}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const range = (e) => (e.from === e.to ? short(e.from) : e.from.slice(0, 7) === e.to.slice(0, 7) ? `${short(e.from).split(' ')[0]}–${short(e.to)}` : `${short(e.from)}–${short(e.to)}`);
+  $('cal').replaceChildren(...a.events.map((e) => {
+    const li = document.createElement('li');
+    li.className = `${e.kind}${e.past ? ' past' : ''}${e.now ? ' now' : ''}`;
+    const dot = document.createElement('i');
+    const d = document.createElement('span'); d.className = 'd'; d.textContent = range(e);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = e.name;
+    const s = document.createElement('small');
+    s.textContent = e.now ? (e.kind === 'term' ? `${a.term?.week || ''}. hafta` : 'şimdi') : e.past ? 'geçti' : e.inDays === 1 ? 'yarın' : `${e.inDays} gün`;
+    li.append(dot, d, n, s);
+    return li;
+  }));
+  const now = $('cal').querySelector('li.now:not(.term)') || $('cal').querySelector('li:not(.past)');
+  if (now) now.scrollIntoView({ block: 'nearest' });
+}
+
+function renderTodos() {
+  const items = state.todos.map((t) => {
+    const li = document.createElement('li');
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = t.done;
+    box.addEventListener('change', () => window.masa.toggleTodo(t.id));
+    const text = document.createElement('span');
+    text.textContent = t.text;
+    if (t.done) text.className = 'done';
+    label.append(box, text);
+    const del = document.createElement('button');
+    del.className = 'del'; del.type = 'button'; del.textContent = '×';
+    del.setAttribute('aria-label', `${t.text} işini sil`);
+    del.addEventListener('click', () => window.masa.removeTodo(t.id));
+    li.append(label, del);
+    return li;
+  });
+  $('todos').replaceChildren(...items);
+  $('todos').hidden = !items.length;
+  $('todosEmpty').hidden = !!items.length;
+}
+
+$('todoForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await window.masa.addTodo($('todoText').value);
+  if (res.ok) e.target.reset();
+});
+
+$('cityForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await window.masa.setCity($('city').value);
+  $('cityErr').hidden = res.ok;
+  $('cityErr').textContent = res.error || '';
+});
+
+window.masa.onState((s) => { state = s; render(); });
+window.masa.ready();

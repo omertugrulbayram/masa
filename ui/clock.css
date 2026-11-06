@@ -1,0 +1,55 @@
+@font-face { font-family: Outfit; font-weight: 200; src: url(fonts/outfit-latin-200-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 200; src: url(fonts/outfit-latin-ext-200-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Outfit; font-weight: 300; src: url(fonts/outfit-latin-300-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 300; src: url(fonts/outfit-latin-ext-300-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Outfit; font-weight: 500; src: url(fonts/outfit-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 500; src: url(fonts/outfit-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+
+/* Kilit saati: bulanık duvar kağıdı üstünde ince büyük saat, altında soluk küçük satırlar. */
+:root { --ink: #f4f1ea; --dim: rgba(244, 241, 234, .7); --faint: rgba(244, 241, 234, .5); --warm: #ffc9a0; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; overflow: hidden; cursor: none; user-select: none;
+  background: #07080c; color: var(--ink); font-family: Outfit, "Segoe UI", sans-serif;
+  opacity: 0; transition: opacity 1.4s ease;
+}
+body.on { opacity: 1; }
+
+#bg {
+  position: fixed; inset: -60px;
+  background: radial-gradient(120% 90% at 30% 20%, #1c2030 0%, #0b0d14 60%, #07080c 100%);
+  background-size: cover; background-position: center;
+  filter: blur(34px) brightness(.42) saturate(1.15);
+}
+#shade { position: fixed; inset: 0; background: radial-gradient(75% 70% at 50% 46%, rgba(7, 8, 12, 0) 0%, rgba(7, 8, 12, .62) 100%); }
+
+#face {
+  position: absolute; left: 50%; top: 47%; width: 90vw; text-align: center;
+  transform: translate(-50%, -50%) translate(var(--dx, 0px), var(--dy, 0px));
+  transition: transform 6s ease-in-out;
+}
+#time {
+  margin: 0; font-weight: 200; line-height: .92; letter-spacing: -.015em;
+  font-size: min(27vh, 24vw); font-variant-numeric: tabular-nums;
+}
+.colon { display: inline-block; margin: 0 .02em; opacity: .5; transform: translateY(-.06em); }
+#date { margin: 2.2vh 0 0; font-weight: 300; font-size: 3.3vh; letter-spacing: .02em; color: var(--dim); }
+
+#info {
+  list-style: none; margin: 6.5vh auto 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 1.3vh;
+  font-weight: 300; font-size: 2.25vh; color: var(--faint);
+}
+#info li { display: flex; align-items: center; gap: .55em; white-space: nowrap; }
+#info b { font-weight: 500; color: var(--dim); }
+#info .sep { opacity: .55; }
+#info .live { display: inline-block; width: .42em; height: .42em; margin-right: .6em; border-radius: 50%; background: #ff8f7d; vertical-align: .12em; }
+#info .soon { color: var(--warm); }
+
+#song {
+  position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); max-width: 70vw; margin: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 300; font-size: 2vh; letter-spacing: .02em; color: var(--faint);
+}
+#song .note { margin-right: .6em; opacity: .8; }

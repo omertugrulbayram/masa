@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'">
+<title>Masa</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <main>
+    <div class="col">
+      <section class="card head">
+        <h1>Masa</h1>
+        <p id="today"></p>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <h2>Ekran süresi</h2>
+          <div class="seg" role="group" aria-label="Dönem">
+            <button type="button" id="tabToday" class="on">Bugün</button>
+            <button type="button" id="tabWeek">Bu hafta</button>
+          </div>
+        </div>
+        <p class="big" id="total">0 dk</p>
+        <ul class="apps" id="apps"></ul>
+      </section>
+
+      <section class="card now">
+        <h2>Şu an</h2>
+        <div class="now-grid">
+          <div>
+            <small>En çok güç yiyen</small>
+            <b id="topName">Ölçülüyor</b>
+            <span id="topCpu"></span>
+          </div>
+          <div id="tempBox">
+            <small id="tempLabel">Sıcaklık</small>
+            <b id="temp">--</b>
+            <span id="tempNote"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="card dates">
+      <div class="row">
+        <div class="seg" role="group" aria-label="Liste">
+          <button type="button" id="tabDates" class="on">Tarihler</button>
+          <button type="button" id="tabClasses">Ders</button>
+          <button type="button" id="tabTodos">İşler</button>
+          <button type="button" id="tabFocus">Odak</button>
+          <button type="button" id="tabNote">Not</button>
+        </div>
+        <button class="round" id="gear" type="button" aria-label="Ayarlar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        </button>
+        <button class="round" id="closeControl" type="button" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="pane" id="paneDates">
+        <ul id="dates"></ul>
+        <p class="empty" id="datesEmpty">Sınav, doğum günü ya da teslim tarihi ekle. Kaç gün kaldığını masaüstünde görürsün.</p>
+        <form id="dateForm">
+          <input id="dateTitle" type="text" maxlength="60" placeholder="Örn. DGS" aria-label="Tarih adı" required>
+          <div class="form-row">
+            <input id="dateValue" type="date" aria-label="Tarih" required>
+            <button type="submit">Ekle</button>
+          </div>
+          <p class="err" id="dateErr" role="alert" hidden></p>
+        </form>
+      </div>
+      <div class="pane" id="paneClasses" hidden>
+        <div class="seg sub" role="group" aria-label="Ders">
+          <button type="button" data-sub="Prog" class="on">Program</button>
+          <button type="button" data-sub="Grades">Notlar</button>
+          <button type="button" data-sub="Cal">Takvim</button>
+        </div>
+        <div class="sub-pane" id="subProg">
+          <div class="cls-week" id="clsWeek"></div>
+          <p class="empty" id="clsEmpty">Ders programı eklenmemiş.</p>
+        </div>
+        <div class="sub-pane" id="subGrades" hidden>
+          <div class="grades" id="grades"></div>
+          <p class="g-avg" id="gAvg"></p>
+          <p class="empty g-note">Hesap, yönetmeliğin mutlak not tablosuna göre bir tahmindir (md. 23). SUBÜ'de harf notu bağıl verilir, sınıfın dağılımına göre değişebilir. Vize ağırlığı derse göre değişir (en az %40); dersin bilgi paketinden kontrol et.</p>
+          <p class="err" id="gErr" role="alert" hidden></p>
+        </div>
+        <div class="sub-pane" id="subCal" hidden>
+          <ul class="cal" id="cal"></ul>
+          <p class="empty">Kaynak: SUBÜ 2026-2027 akademik takvimi ve resmi tatiller.</p>
+        </div>
+      </div>
+      <div class="pane" id="paneTodos" hidden>
+        <ul id="todos"></ul>
+        <p class="empty" id="todosEmpty">Bugün bitirmek istediğin işleri ekle. İlk üçü masaüstünde görünür.</p>
+        <form id="todoForm" class="form-row">
+          <input id="todoText" type="text" maxlength="80" placeholder="Yeni iş" aria-label="Yeni iş" required>
+          <button type="submit">Ekle</button>
+        </form>
+      </div>
+      <div class="pane" id="paneFocus" hidden>
+        <div class="timer" id="timer">
+          <small id="phase">Odak</small>
+          <b id="timeLeft">25:00</b>
+          <div class="ftrack"><i id="fbar"></i></div>
+        </div>
+        <div class="form-row two">
+          <button type="button" class="go" id="focusGo">Başlat</button>
+          <button type="button" class="quiet" id="focusStop">Sıfırla</button>
+        </div>
+        <p class="empty" id="focusToday"></p>
+      </div>
+      <div class="pane" id="paneNote" hidden>
+        <textarea id="note" maxlength="2000" placeholder="Aklına geleni yaz. Masaüstünde de görünür." aria-label="Not"></textarea>
+        <small class="empty" id="noteSaved"></small>
+      </div>
+    </aside>
+  </main>
+
+  <div class="settings" id="settings" hidden>
+    <h2>Ayarlar</h2>
+    <label class="set"><span>Tema</span><select id="theme"><option value="dark">Koyu</option><option value="flow">Renkli gün akışı</option></select></label>
+    <div class="set"><span>Odak / mola (dk)</span><span class="pair"><input id="focusMin" type="number" min="1" max="180" aria-label="Odak süresi"><input id="breakMin" type="number" min="1" max="180" aria-label="Mola süresi"></span></div>
+    <label class="set"><span>Mola hatırlatıcı (dk)<small>Bu kadar dakika aralıksız ekrandaysan uyarır. 0 kapalı.</small></span><input id="breakEvery" type="number" min="0" max="240"></label>
+    <p class="err" id="numErr" role="alert" hidden></p>
+    <label class="set"><span>Sıcaklık uyarı sınırı (°C)</span><input id="limit" type="number" min="50" max="105"></label>
+    <p class="err" id="limitErr" role="alert" hidden></p>
+    <label class="set"><span>Masaüstü arka planı<small>Kapalıysa eski duvar kağıdın döner</small></span><input id="scene" type="checkbox"></label>
+    <form id="cityForm" class="set"><label for="city">Hava durumu şehri</label><input id="city" type="text" maxlength="60"></form>
+    <p class="err" id="cityErr" role="alert" hidden></p>
+    <label class="set"><span>Claude limitini göster<small>Claude Code durum çubuğundan okur</small></span><input id="claudeLink" type="checkbox"></label>
+    <p class="err" id="claudeErr" role="alert" hidden></p>
+    <h3 class="group">Masaüstü kartları<small>Kapattığın kart kaybolur, diğerleri boşluğu kendiliğinden doldurur.</small></h3>
+    <label class="set"><span>Pixel oda<small>Gerçek hava ve saat, kedi</small></span><input id="pixel" type="checkbox"></label>
+    <label class="set"><span>Çalan müzik<small>YouTube Music, Spotify, tarayıcı</small></span><input id="music" type="checkbox"></label>
+    <label class="set sub"><span>Şarkı sözleri<small>Müzik kartında, senkron</small></span><input id="lyrics" type="checkbox"></label>
+    <label class="set"><span>Tarihler<small>Vize ve sınav geri sayımı</small></span><input data-card="dates" type="checkbox"></label>
+    <label class="set"><span>Bugün ekranda<small>Ekran süresi halkası</small></span><input data-card="usage" type="checkbox"></label>
+    <label class="set"><span>Odak sayacı<small>Yalnızca tur sürerken görünür</small></span><input data-card="focus" type="checkbox"></label>
+    <label class="set"><span>Hava durumu</span><input data-card="weather" type="checkbox"></label>
+    <label class="set"><span>Sistem<small>Bellek, disk, sıcaklık, internet</small></span><input data-card="sys" type="checkbox"></label>
+    <label class="set"><span>Piyasa<small>Dolar, euro, gram altın</small></span><input data-card="fx" type="checkbox"></label>
+    <label class="set"><span>Kısayollar</span><input data-card="links" type="checkbox"></label>
+    <label class="set"><span>Claude limiti</span><input data-card="limits" type="checkbox"></label>
+    <label class="set"><span>Dersler<small>Bugünün ders blokları, şu anki ve sıradaki</small></span><input data-card="classes" type="checkbox"></label>
+    <label class="set"><span>Not</span><input data-card="note" type="checkbox"></label>
+    <label class="set"><span>Yapılacaklar</span><input data-card="tasks" type="checkbox"></label>
+    <label class="set"><span>Bugünün maçları<small>GS, FB, BJK, TS · solda</small></span><input id="matchesOn" type="checkbox"></label>
+    <label class="set"><span>Oyun fırsatları<small>Epic bedava, Steam indirim · solda</small></span><input id="dealsOn" type="checkbox"></label>
+    <h3 class="group">Kilit ekranı<small>Dokunmayınca sade saat açılır; dokununca bilgisayar kilitlenir. Pilde ve video izlerken açılmaz.</small></h3>
+    <label class="set"><span>Kilit saati</span><input id="lockClock" type="checkbox"></label>
+    <label class="set sub"><span>Kaç dakika sonra</span><input id="lockClockMin" type="number" min="1" max="120"></label>
+    <label class="set"><span>Kilit ekranı resmi<small>Win+L ekranında Masa'nın duvar kağıdı</small></span><input id="lockImage" type="checkbox"></label>
+    <p class="set"><span>Kilit saatini dene<small>Önizlemede dokununca kilitlenmez</small></span><button id="clockTry" type="button" class="try">Önizle</button></p>
+    <h3 class="group">Diğer</h3>
+    <label class="set"><span>Oda boyutu</span><select id="pixelSize"><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></label>
+    <label class="set"><span>Duvar kağıdında hava<small>Yağmur, kar, sis, yıldızlar</small></span><input id="wxWall" type="checkbox"></label>
+    <label class="set"><span>Windows ile başlasın</span><input id="startup" type="checkbox"></label>
+    <button id="closeSettings" type="button">Bitti</button>
+  </div>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

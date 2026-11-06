@@ -1,0 +1,21 @@
+{
+  "name": "masa",
+  "productName": "Masa",
+  "version": "3.17.0",
+  "description": "Masaüstünde duran kişisel araç takımı",
+  "main": "main.js",
+  "author": "Ömer Bayram",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/store.test.js",
+    "pack": "electron-packager . Masa --platform=win32 --arch=x64 --out=dist --overwrite --no-asar --prune=true --ignore=^/dist --ignore=^/test --ignore=\\.zip$ --ignore=^/node_modules"
+  },
+  "devDependencies": {
+    "@electron/packager": "18.3.6",
+    "@fontsource/fraunces": "^5.1.0",
+    "@fontsource/nunito": "5.1.0",
+    "@fontsource/outfit": "^5.1.0",
+    "electron": "33.2.1"
+  }
+}

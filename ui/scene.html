@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src data:">
+<title>Masa</title>
+<link rel="stylesheet" href="scene.css">
+</head>
+<body>
+<div class="stack">
+  <section class="glass pix" id="pix">
+    <canvas id="pixCanvas" title="Kediye tıkla, mama kabına tıklayınca doyar"></canvas>
+    <button class="tool" id="open" type="button" aria-label="Tarihler ve ayarlar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+  </section>
+  <section class="glass date" hidden>
+    <b id="dayNo"></b>
+    <div><p id="month"></p><p id="weekday" class="dim"></p></div>
+  </section>
+  <section class="glass week" hidden>
+    <p class="label">Bu hafta <b id="weekTotal"></b></p>
+    <div class="bars" id="bars"></div>
+  </section>
+  <section class="glass music" id="music" hidden>
+    <div class="deck">
+      <div class="disc"><div class="spin"><img id="discLabel" alt="" hidden></div><i class="sheen"></i></div>
+      <div class="cover" id="coverBox"><img id="cover" alt="" hidden><span id="coverPh">♪</span></div>
+    </div>
+    <div class="mtrack" id="mText">
+      <div class="mhead"><small id="mState" class="dim"></small><canvas id="eq" aria-hidden="true"></canvas></div>
+      <b id="mTitle"></b>
+      <span id="mArtist"></span>
+      <div class="mbar" id="mBarBox"><i id="mFill"></i></div>
+      <div class="mtime"><span id="mPos"></span><span id="mDur"></span></div>
+    </div>
+    <div class="mctl">
+      <button type="button" id="mPrev" aria-label="Önceki şarkı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12"/><path d="M18 6.5v11L9.5 12Z" class="f"/></svg></button>
+      <button type="button" id="mPlay" class="play" aria-label="Oynat ya da duraklat"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="mPlayIcon" class="f"/></svg></button>
+      <button type="button" id="mNext" aria-label="Sonraki şarkı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12"/><path d="M6 6.5v11l8.5-5.5Z" class="f"/></svg></button>
+    </div>
+    <div class="lyric" id="lyric" hidden>
+      <p id="lyNow"></p>
+      <p id="lyNext"></p>
+    </div>
+  </section>
+  <section class="glass wide" id="hero" data-card="dates" hidden>
+    <div class="dial">
+      <svg id="ring" viewBox="0 0 120 120" aria-hidden="true"></svg>
+      <div class="dial-in"><b id="nextDays"></b><small id="nextUnit"></small></div>
+    </div>
+    <div class="side">
+      <p id="nextName"></p>
+      <p id="nextDate" class="dim"></p>
+      <ul id="more" class="rows"></ul>
+    </div>
+  </section>
+  <section class="glass wide empty" id="heroEmpty" data-card="dates" hidden>
+    <p>Yukarıdaki ayar düğmesinden ilk tarihini ekle.</p>
+  </section>
+  <section class="glass wide" data-card="usage">
+    <div class="dial">
+      <svg id="donut" viewBox="0 0 120 120" aria-hidden="true"></svg>
+      <div class="dial-in small"><b id="total"></b></div>
+    </div>
+    <div class="side">
+      <p class="label">Bugün ekranda</p>
+      <ul id="legend" class="rows"></ul>
+    </div>
+  </section>
+  <section class="glass wide-plain focus" id="focusCard" data-card="focus" hidden>
+    <p class="label"><span id="focusPhase">Odak</span> <b id="focusLeft"></b></p>
+    <div class="focus-bar"><i id="focusBar"></i></div>
+    <small id="focusNote" class="dim"></small>
+  </section>
+  <section class="glass weather" data-card="weather">
+    <div class="wx-top"><span class="wx-icon" id="wxIcon"></span><b id="wxTemp">--°</b></div>
+    <p id="wxText">Hava durumu</p>
+    <p id="wxRange" class="dim"></p>
+    <ul id="wxDays" class="wx-days"></ul>
+  </section>
+  <section class="glass sys" data-card="sys">
+    <p class="label">Sistem <b id="cpuV"></b></p>
+    <div class="meter"><span>Bellek</span><b id="ramV"></b><div><i id="ram"></i></div></div>
+    <div class="meter"><span>Disk</span><b id="diskV"></b><div><i id="disk"></i></div></div>
+    <div class="meter"><span>Sıcaklık</span><b id="heatV"></b><div><i id="heat"></i></div></div>
+    <p class="top dim" id="topApp"></p>
+    <p class="top dim net" id="netLine"><i id="netDot"></i><span id="netText"></span></p>
+  </section>
+  <section class="glass fx" data-card="fx">
+    <p class="label">Piyasa <b id="fxAge"></b></p>
+    <ul class="fx-rows" id="fxRows"></ul>
+  </section>
+  <section class="glass links" data-card="links">
+    <p class="label">Kısayollar</p>
+    <div class="tiles" id="tiles"></div>
+  </section>
+  <section class="glass wide-plain limits" data-card="limits">
+    <p class="label">Claude <b id="limitAge"></b></p>
+    <div class="limit"><span>5 saatlik</span><b id="fiveV"></b><div><i id="five"></i></div><small id="fiveAt" class="dim"></small></div>
+    <div class="limit"><span>Haftalık</span><b id="weekV"></b><div><i id="week"></i></div><small id="weekAt" class="dim"></small></div>
+    <p class="none" id="limitNone" hidden>Ayar düğmesinden Claude limitini aç.</p>
+  </section>
+  <section class="glass note" id="noteCard" data-card="note" hidden>
+    <p class="label">Not</p>
+    <p id="noteText"></p>
+  </section>
+  <section class="glass tasks" id="tasks" data-card="tasks">
+    <p class="label">Yapılacaklar <b id="taskCount"></b></p>
+    <ul id="taskList"></ul>
+  </section>
+</div>
+<div class="aside" id="aside">
+  <section class="glass matches" id="matches" hidden>
+    <p class="label">Bugünün maçları <b id="mxCount"></b></p>
+    <ul id="mxList"></ul>
+  </section>
+  <section class="glass deals" id="deals" hidden>
+    <p class="label">Oyun fırsatları</p>
+    <p class="dl-sub" id="epicHead">Epic · bedava</p>
+    <ul class="dl-list" id="epicList"></ul>
+    <p class="dl-sub" id="steamHead">Steam · indirim</p>
+    <ul class="dl-list" id="steamList"></ul>
+  </section>
+  <section class="glass classes" id="classes" data-card="classes" hidden>
+    <p class="label"><span id="clsHead">Bugünün dersleri</span> <b id="clsState"></b></p>
+    <div class="cls-time" id="clsTime"></div>
+    <p class="cls-next" id="clsNext" hidden></p>
+    <p class="cls-acad" id="clsAcad" hidden></p>
+  </section>
+</div>
+<script src="flow.js"></script>
+<script src="pixel.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>
