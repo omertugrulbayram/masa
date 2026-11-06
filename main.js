@@ -13,6 +13,11 @@ const CONTROL = { width: 340, height: 600 };
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
 app.setAppUserModelId('com.omerbayram.masa');
+// Kaynaktan çalışınca (npm start) ayrı veri klasörü kullanılır; duvar kağıdına, kilit ekranına ve
+// Windows başlangıcına dokunulmaz. Böylece kurulu Masa açıkken yanında denenebilir.
+const DEV = !app.isPackaged;
+const PROD_DATA = app.getPath('userData');
+if (DEV) app.setPath('userData', `${PROD_DATA}-dev`);
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let wall, panels, control, tray, data, dataFile, helper;
@@ -167,7 +172,7 @@ function startHelper() {
   const script = path.join(__dirname, 'helper', 'sampler.ps1');
   const child = spawn('powershell.exe', [
     '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', script,
-    '-ParentPid', String(process.pid), '-Target', userFile('hedef.txt'), '-Restore', userFile('geri.txt'),
+    '-ParentPid', String(process.pid), '-Target', DEV ? '' : userFile('hedef.txt'), '-Restore', DEV ? '' : userFile('geri.txt'),
     '-Hwnd', hwnd,
   ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   helper = child;
@@ -843,7 +848,7 @@ ipcMain.handle('wall:save', (_e, bytes) => {
 const QUIET_OK = [0, 5, 6]; // 0 bilinmiyor, 5 normal, 6 kurulum sonrası sessiz saat
 function wantsClock() {
   const s = data.settings;
-  if (s.lockClock === false || locked || clockWin || process.platform !== 'win32') return false;
+  if (DEV || s.lockClock === false || locked || clockWin || process.platform !== 'win32') return false;
   if (powerMonitor.isOnBatteryPower()) return false;
   if (busy.exec & 2) return false;
   if (!QUIET_OK.includes(busy.quns)) return false;
@@ -925,7 +930,7 @@ function checkClock() {
 // Win+L ekranı: arka planı Masa'nın duvar kağıdı olur (2 saatte bir yenilenir). Spotlight kapatılır,
 // eski değerler kilit-geri-al.ps1'e yazılır; ayar kapatılınca o betik çalışır.
 function syncLockImage(force) {
-  if (data.settings.lockImage === false || process.platform !== 'win32' || !wantsScene()) return;
+  if (DEV || data.settings.lockImage === false || process.platform !== 'win32' || !wantsScene()) return;
   if (!force && Date.now() - lockImgAt < 2 * 3600000) return;
   const src = userFile(`masa-duvar-${wallNo}.png`);
   if (!fs.existsSync(src)) return;
@@ -1038,7 +1043,7 @@ function toggleControl() {
 
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 }));
-  tray.setToolTip('Masa');
+  tray.setToolTip(DEV ? 'Masa (geliştirme)' : 'Masa');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Tarihler ve ayarlar', click: toggleControl },
     { label: 'Masaüstünü şimdi güncelle', click: () => wall.webContents.send('redraw') },
@@ -1237,6 +1242,10 @@ app.on('window-all-closed', (e) => e?.preventDefault?.());
 
 app.whenReady().then(() => {
   dataFile = path.join(app.getPath('userData'), 'veri.json');
+  // Geliştirme kopyası ilk açılışta kurulu Masa'nın verisiyle başlar (sonra ayrı yaşar).
+  if (DEV && !fs.existsSync(dataFile)) {
+    try { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.copyFileSync(path.join(PROD_DATA, 'veri.json'), dataFile); } catch {}
+  }
   data = store.load(dataFile);
   store.pruneUsage(data);
   store.pruneFocus(data);
@@ -1271,7 +1280,7 @@ app.whenReady().then(() => {
   Promise.all(data.shortcuts.map(loadIcon)).then(pushState);
   setInterval(checkRest, 15000);
   setInterval(checkBedtime, 60000);
-  globalShortcut.register('Control+Alt+M', toggleControl);
+  globalShortcut.register(DEV ? 'Control+Alt+Shift+M' : 'Control+Alt+M', toggleControl);
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, rebuildWindows);
   setInterval(checkClock, 1000);
   powerMonitor.on('lock-screen', () => { locked = true; if (clockWin) setTimeout(() => closeClock('kilitlendi'), 400); });
