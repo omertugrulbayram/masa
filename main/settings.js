@@ -1,0 +1,70 @@
+// Ayar penceresinden gelen değişiklikler: doğrulama + ilgili modülü uyarma.
+const { app } = require('electron');
+
+const ROOM_SIZES = ['s', 'm', 'l'];
+const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock'];
+
+// Sayı ayarları: [en az, en çok].
+const RANGES = { tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };
+
+function createSettings(ctx) {
+  function applyStartup() {
+    if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!ctx.data.settings.startup });
+  }
+
+  function set(key, value) {
+    const s = ctx.data.settings;
+    if (key in RANGES) {
+      const n = Math.round(Number(value));
+      const [lo, hi] = RANGES[key];
+      if (!(n >= lo && n <= hi)) return { ok: false, error: `${lo} ile ${hi} arasında bir değer gir.` };
+      s[key] = n;
+    } else if (FLAGS.includes(key)) {
+      s[key] = !!value;
+    } else if (key === 'scene') {
+      s.mode = value ? 'scene' : 'text';
+      if (value) ctx.windows.redrawWall();
+      else ctx.sampler.applyWallpaper(ctx.data.originalWallpaper || '');
+    } else if (key === 'pixelSize') {
+      if (!ROOM_SIZES.includes(value)) return { ok: false, error: 'Bilinmeyen boyut.' };
+      s.pixelSize = value;
+    } else if (key === 'card') {
+      // Masaüstü kartını gizle / göster: gizlenenler listesi tutulur, yerleşimi panel kendisi yeniden kurar.
+      const id = String(value?.id || '');
+      if (!CARD_IDS.includes(id)) return { ok: false, error: 'Bilinmeyen kart.' };
+      const off = new Set(Array.isArray(s.hidden) ? s.hidden : []);
+      if (value.on) off.delete(id); else off.add(id);
+      s.hidden = [...off];
+    } else if (key === 'deals') {
+      s.deals = !!value;
+      ctx.deals.update();
+    } else if (key === 'matches') {
+      s.matches = !!value;
+      if (value) ctx.matches.find(); else ctx.matches.send();
+    } else if (key === 'lyrics') {
+      s.lyrics = !!value;
+      ctx.lyrics.enable(!!value);
+    } else if (key === 'music') {
+      s.music = !!value;
+      ctx.media.enable(!!value);
+    } else if (key === 'lockImage') {
+      s.lockImage = !!value;
+      if (value) ctx.lockClock.syncImage(true); else ctx.lockClock.undoImage();
+    } else if (key === 'theme') {
+      s.theme = value === 'flow' ? 'flow' : 'dark';
+    } else if (key === 'startup') {
+      s.startup = !!value;
+      applyStartup();
+    } else {
+      return { ok: false, error: 'Bilinmeyen ayar.' };
+    }
+    ctx.persist();
+    ctx.pushState();
+    return { ok: true };
+  }
+
+  return { set, applyStartup };
+}
+
+module.exports = { createSettings, CARD_IDS, ROOM_SIZES };

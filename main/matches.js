@@ -1,0 +1,133 @@
+// 4 büyüklerin bugünkü maçları: ESPN'in açık (anahtarsız) verisi. Takım takvimlerinden bugünün maçları bulunur;
+// maç saati yaklaşınca lig skor tablosundan skor ve dakika 1 dk'da bir yenilenir. Logolar bir kez indirilip saklanır.
+// Panele ayrı kanaldan ve yalnızca değişince gider (logolar her saniyelik state'e girmesin).
+const { net } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const store = require('../store');
+
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
+const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+
+function createMatches(ctx) {
+  let matches = [];
+  let day = '';
+  let sent = '';
+  let busy = false;
+  const logos = new Map();
+  const enabled = () => ctx.data.settings.matches !== false;
+
+  async function logoOf(id) {
+    if (!/^\d+$/.test(id)) return '';
+    if (logos.has(id)) return logos.get(id);
+    const dir = ctx.userFile('logolar');
+    const file = path.join(dir, `${id}.png`);
+    try {
+      const url = `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`;
+      logos.set(id, url);
+      return url;
+    } catch {}
+    try {
+      const res = await net.fetch(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${id}.png&h=96&w=96`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const bytes = Buffer.from(await res.arrayBuffer());
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(file, bytes);
+      const url = `data:image/png;base64,${bytes.toString('base64')}`;
+      logos.set(id, url);
+      return url;
+    } catch (e) { ctx.log(`logo alınamadı (${id}): ${e.message}`); return ''; }
+  }
+
+  async function send() {
+    const list = enabled() ? matches : [];
+    const out = [];
+    for (const m of list) out.push({ ...m, home: { ...m.home, logo: await logoOf(m.home.id) }, away: { ...m.away, logo: await logoOf(m.away.id) } });
+    const text = JSON.stringify(out);
+    ctx.send('clock', 'matches', out);
+    if (text === sent) return;
+    sent = text;
+    ctx.send('panels', 'matches', out);
+  }
+
+  // Pencere yeniden yüklenince liste değişmemiş olsa da gönderilir.
+  function resend() {
+    sent = '';
+    return send();
+  }
+
+  function merge(m) {
+    const i = matches.findIndex((x) => x.id === m.id);
+    if (i < 0) return false;
+    const old = matches[i];
+    const endedAt = old.endedAt || (old.state !== 'post' && m.state === 'post' ? Date.now() : undefined);
+    matches[i] = { ...old, ...m, league: m.league || old.league, comp: m.comp || old.comp, endedAt };
+    return true;
+  }
+
+  // Başlamak üzere ya da oynanan maçlar: lig skor tablosundan güncel skor ve dakika.
+  async function live() {
+    const now = Date.now();
+    const due = matches.filter((m) => m.state !== 'post' && now >= m.at - 10 * 60000 && /^[a-z0-9._]+$/.test(m.league));
+    for (const board of new Set(due.map((m) => `${m.league}|${utcDay(m.at)}`))) {
+      const [slug, d] = board.split('|');
+      try {
+        const j = await ctx.fetchJson(`${ESPN}/${slug}/scoreboard?dates=${d}`);
+        for (const e of j.events || []) { const m = store.parseMatch(e, slug); if (m) merge(m); }
+      } catch (e) { ctx.log(`canlı skor alınamadı (${slug}): ${e.message}`); }
+    }
+  }
+
+  async function find() {
+    if (busy) return;
+    busy = true;
+    try {
+      if (!enabled()) { matches = []; return; }
+      const today = store.dayKey();
+      const now = Date.now();
+      const found = new Map();
+      let ok = 0;
+      // Önce fikstür, sonra sonuçlar: bitmiş maçın skorlu hâli üstüne yazılır.
+      for (const id of store.BIG_IDS) for (const q of ['?fixture=true', '']) {
+        try {
+          const j = await ctx.fetchJson(`${ESPN}/all/teams/${id}/schedule${q}`);
+          ok++;
+          for (const e of j.events || []) {
+            const m = store.parseMatch(e);
+            if (m && store.matchShown(m, now)) found.set(m.id, { ...found.get(m.id), ...m });
+          }
+        } catch (e) { ctx.log(`maç takvimi alınamadı (${id}): ${e.message}`); }
+      }
+      if (!ok) return; // İnternet yoksa eldeki liste kalır.
+      const old = new Map(matches.map((m) => [m.id, m]));
+      matches = [...found.values()].map((m) => {
+        const o = old.get(m.id);
+        if (!o) return m;
+        if (o.state !== 'pre' && m.state === 'pre') return o;
+        return { ...m, endedAt: o.endedAt || (o.state !== 'post' && m.state === 'post' ? now : undefined) };
+      }).filter((m) => store.matchShown(m, now)).sort((a, b) => a.at - b.at);
+      day = today;
+      await live();
+    } finally {
+      busy = false;
+      await send();
+    }
+  }
+
+  async function tick() {
+    if (!enabled() || busy) return;
+    if (store.dayKey() !== day) return find();
+    const now = Date.now();
+    // Gece yarısını geçen maç bitip süresi dolunca karttan düşer (30 dk'lık takvim yenilemesini beklemeden).
+    const kept = matches.filter((m) => store.matchShown(m, now));
+    if (kept.length !== matches.length) { matches = kept; await send(); }
+    if (!matches.some((m) => m.state !== 'post' && now >= m.at - 10 * 60000)) return;
+    busy = true;
+    try { await live(); } finally { busy = false; }
+    await send();
+  }
+
+  return { find, tick, send, resend };
+}
+
+module.exports = { createMatches };

@@ -1,0 +1,37 @@
+// Her pencereye giden tek durum nesnesi: saniyede birkaç kez gönderilir.
+// Kapak, şarkı sözü, maç ve oyun listeleri gibi büyük veriler kendi kanallarından ve yalnızca değişince gider.
+const store = require('../store');
+
+function createState(ctx) {
+  return function pushState() {
+    const { data } = ctx;
+    const state = {
+      today: store.today(data),
+      week: store.week(data),
+      days: store.lastDays(data),
+      dates: store.datesView(data),
+      todos: data.todos,
+      note: data.note,
+      schedule: data.schedule || [],
+      classes: ctx.school.classes(),
+      academic: store.academicView(),
+      scheduleTerm: data.scheduleTerm,
+      grades: ctx.school.grades(),
+      shortcuts: ctx.shortcuts.list(),
+      net: ctx.feeds.state.net,
+      media: ctx.media.state(),
+      rates: ctx.feeds.state.rates,
+      focus: ctx.focus.state(),
+      cat: data.cat,
+      weather: ctx.feeds.state.weather,
+      sys: ctx.feeds.state.sys,
+      claude: ctx.claude.limits(),
+      claudeLinked: !!data.settings.claudeLinked,
+      live: ctx.sampler.live,
+      settings: data.settings,
+    };
+    for (const name of ['wall', 'panels', 'control', 'clock']) ctx.send(name, 'state', state);
+  };
+}
+
+module.exports = { createState };

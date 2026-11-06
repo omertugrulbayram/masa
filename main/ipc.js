@@ -1,0 +1,94 @@
+// Pencerelerden gelen istekler (preload.js'deki window.masa). Sayfalar sandbox'ta: her girdi burada doğrulanır,
+// dosya yolu ya da adres hiçbir zaman sayfadan alınmaz (yalnızca id).
+const { ipcMain } = require('electron');
+const crypto = require('crypto');
+const store = require('../store');
+
+function registerIpc(ctx) {
+  // Veriyi değiştiren işlem: kaydet, pencereleri güncelle, hatayı sayfaya mesaj olarak döndür.
+  const action = (fn) => (_e, ...args) => {
+    try {
+      fn(...args);
+      ctx.persist();
+      ctx.pushState();
+      return { ok: true };
+    } catch (e) { return { ok: false, error: e.message }; }
+  };
+
+  ipcMain.on('ready', () => {
+    ctx.pushState();
+    ctx.media.sendArt();
+    ctx.lyrics.send();
+    ctx.matches.resend();
+    ctx.deals.resend();
+  });
+
+  // Duvar kağıdı ve paneller
+  ipcMain.handle('wall:save', (_e, bytes) => ctx.windows.saveWall(bytes));
+  ipcMain.on('panel:rects', (_e, rects) => ctx.windows.setRects(rects));
+  ipcMain.on('control:toggle', () => ctx.windows.toggleControl());
+  ipcMain.on('control:hide', () => ctx.windows.hideControl());
+
+  // Kilit saati
+  ipcMain.on('clock:wake', () => ctx.lockClock.wake());
+  ipcMain.on('clock:preview', () => { ctx.windows.hideControl(); ctx.lockClock.open(true); });
+
+  // Müzik ve oyunlar
+  ipcMain.on('media:do', (_e, what) => ctx.media.command(String(what)));
+  ipcMain.on('deal:open', (_e, id) => ctx.deals.open(String(id)));
+
+  // Okul
+  ipcMain.on('week:party', () => ctx.school.weekParty());
+  ipcMain.handle('grades:set', (_e, name, field, value) => ctx.school.setGrade(name, field, value));
+
+  // Tarihler, yapılacaklar, not
+  ipcMain.handle('dates:add', (_e, title, date) => {
+    try {
+      store.addDate(ctx.data, title, date, crypto.randomUUID());
+      ctx.reminders.run();
+      ctx.pushState();
+      return { ok: true };
+    } catch (e) { return { ok: false, error: e.message }; }
+  });
+  ipcMain.handle('dates:remove', (_e, id) => {
+    store.removeDate(ctx.data, String(id));
+    ctx.persist();
+    ctx.pushState();
+  });
+  ipcMain.handle('todos:add', action((text) => store.addTodo(ctx.data, text, crypto.randomUUID())));
+  ipcMain.handle('todos:toggle', action((id) => store.toggleTodo(ctx.data, String(id))));
+  ipcMain.handle('todos:remove', action((id) => store.removeTodo(ctx.data, String(id))));
+  ipcMain.handle('note:set', action((text) => store.setNote(ctx.data, text)));
+
+  // Kısayollar
+  ipcMain.on('shortcut:open', (_e, id) => ctx.shortcuts.open(String(id)));
+  ipcMain.on('shortcut:add', () => ctx.shortcuts.addMenu());
+  ipcMain.on('shortcut:menu', (_e, id) => ctx.shortcuts.itemMenu(String(id)));
+
+  // Kedi, odak
+  ipcMain.on('cat:feed', () => {
+    ctx.data.cat = { ...(ctx.data.cat || {}), fedAt: Date.now() };
+    ctx.persist();
+    ctx.pushState();
+  });
+  ipcMain.handle('focus:do', (_e, what) => {
+    ctx.focus.act(what);
+    ctx.pushState();
+    return { ok: true };
+  });
+
+  // Ayarlar
+  ipcMain.handle('city:set', async (_e, query) => {
+    try {
+      ctx.data.settings.city = await ctx.feeds.findCity(String(query).trim().slice(0, 60));
+      ctx.persist();
+      await ctx.feeds.updateWeather();
+      ctx.pushState();
+      return { ok: true };
+    } catch { return { ok: false, error: 'Şehir bulunamadı. İnternet bağlantını kontrol et.' }; }
+  });
+  ipcMain.handle('claude:link', action((on) => ctx.claude.link(!!on)));
+  ipcMain.handle('settings:set', (_e, key, value) => ctx.settings.set(key, value));
+}
+
+module.exports = { registerIpc };
