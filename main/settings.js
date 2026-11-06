@@ -10,7 +10,7 @@ const RANGES = { tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180
 
 function createSettings(ctx) {
   function applyStartup() {
-    if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!ctx.data.settings.startup });
+    if (app.isPackaged && !ctx.dev) app.setLoginItemSettings({ openAtLogin: !!ctx.data.settings.startup });
   }
 
   function set(key, value) {

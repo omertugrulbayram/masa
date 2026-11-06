@@ -36,7 +36,8 @@ if (DATA_DIR) app.setPath('userData', DATA_DIR);
 else if (DEV) app.setPath('userData', `${PROD_DATA}-dev`);
 if (!app.requestSingleInstanceLock()) app.quit();
 
-const ctx = createContext({ dev: DEV });
+// Geliştirme kopyası ya da test (geçici veri klasörü): yan etkisi olan işler kapalı.
+const ctx = createContext({ dev: DEV || !!DATA_DIR });
 ctx.guard = createGuard(ctx);
 ctx.guard.install();
 ctx.windows = createWindows(ctx);
