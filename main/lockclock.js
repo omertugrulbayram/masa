@@ -109,7 +109,7 @@ function createLockClock(ctx) {
     imgNo = (imgNo + 1) % 2;
     const dst = ctx.userFile(`kilit-${imgNo}.jpg`);
     try { fs.writeFileSync(dst, nativeImage.createFromPath(src).toJPEG(92)); } catch (e) { return ctx.log(`kilit resmi yazılamadı: ${e.message}`); }
-    execFile('powershell.exe', [...PS, '-File', ctx.file('helper', 'lockscreen.ps1'), '-Image', dst, '-Undo', ctx.userFile('kilit-geri-al.ps1')],
+    execFile('powershell.exe', [...PS, '-File', ctx.helper('lockscreen.ps1'), '-Image', dst, '-Undo', ctx.userFile('kilit-geri-al.ps1')],
       { windowsHide: true, timeout: 60000 }, (err, _out, errOut) => {
         if (err) ctx.log(`kilit ekranı resmi ayarlanamadı: ${String(errOut || err.message).trim().slice(0, 300)}`);
         else ctx.log('kilit ekranı resmi güncellendi');

@@ -72,7 +72,7 @@ function createSampler(ctx) {
     const hwnd = ctx.win.panels.getNativeWindowHandle().readBigUInt64LE(0).toString();
     // Geliştirme kopyasında hedef/geri dosyası verilmez: yardımcı duvar kağıdına hiç dokunmaz.
     const child = spawn('powershell.exe', [
-      '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ctx.file('helper', 'sampler.ps1'),
+      '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ctx.helper('sampler.ps1'),
       '-ParentPid', String(process.pid), '-Target', ctx.dev ? '' : ctx.userFile('hedef.txt'), '-Restore', ctx.dev ? '' : ctx.userFile('geri.txt'),
       '-Hwnd', hwnd,
     ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });

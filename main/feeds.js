@@ -1,6 +1,6 @@
 // Dışarıdan gelen küçük veriler: hava durumu (open-meteo), döviz/altın (truncgil), sistem (bellek/disk),
 // internet bağlantısı (ping, olmazsa sayfa isteği). Kopma ve geri gelişte bildirim.
-const { net } = require('electron');
+const { app, net } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -50,14 +50,23 @@ function createFeeds(ctx) {
     return { name: hit.name, lat: hit.latitude, lon: hit.longitude };
   }
 
-  // Sunucu dosyayı 10 yıl önbellekte tut diye gönderiyor: önbellek atlanır. Olmazsa 1 dk sonra bir kez daha denenir.
+  // Sunucu dosyayı 10 yıl önbellekte tut diye gönderiyor: önbellek atlanır. Bildirdiği uzunluk da sık sık yanlış;
+  // Chromium bunu HTTP/2'de protokol hatası sayıp yanıtı atıyor → Node'un fetch'iyle (HTTP/1.1) bir daha denenir.
+  // İkisi de olmazsa 1 dk sonra yeniden.
+  const RATES_URL = 'https://finans.truncgil.com/v4/today.json';
+  async function ratesText() {
+    const get = async (f, opts) => {
+      const res = await f(RATES_URL, { ...opts, signal: AbortSignal.timeout(10000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.text();
+    };
+    try { return await get(net.fetch, { cache: 'no-store' }); } catch { return get(fetch, { headers: { 'User-Agent': `Masa/${app.getVersion()}` } }); }
+  }
   let ratesRetry = null;
   async function updateRates() {
     clearTimeout(ratesRetry);
     try {
-      const res = await net.fetch('https://finans.truncgil.com/v4/today.json', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      state.rates = { ...store.parseRatesText(await res.text()), at: Date.now() };
+      state.rates = { ...store.parseRatesText(await ratesText()), at: Date.now() };
       ctx.pushState();
     } catch (e) {
       ctx.logOnce(`kur alınamadı: ${e.message}`);

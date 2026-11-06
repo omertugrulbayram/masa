@@ -6,13 +6,22 @@ cv.height = Number(params.get('h')) || 1080;
 const g = cv.getContext('2d');
 let state = null;
 let key = '';
+let base = '';
+let drawnAt = 0;
+// Sıcaklık eşik çevresinde gidip gelince her ölçümde (10 sn) baştan çizilip duvar kağıdı + kilit resmi
+// yeniden yazılıyordu: değişen yalnızca ısıysa en fazla 5 dakikada bir çizilir.
+const HEAT_EVERY_MS = 5 * 60000;
 
 function refresh(force) {
   if (!state || state.settings.mode !== 'scene') return;
   const view = window.Flow.viewFrom(state);
   const next = window.Flow.keyOf(view);
   if (!force && next === key) return;
+  const nextBase = window.Flow.keyOf({ ...view, heat: 0 });
+  if (!force && nextBase === base && Date.now() - drawnAt < HEAT_EVERY_MS) return;
   key = next;
+  base = nextBase;
+  drawnAt = Date.now();
   window.Flow.render(g, cv.width, cv.height, view);
   cv.toBlob(async (blob) => window.masa.saveWall(await blob.arrayBuffer()), 'image/png');
 }

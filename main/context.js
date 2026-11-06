@@ -20,6 +20,8 @@ function createContext({ dev }) {
     flags: { quitting: false, locked: false },
     userFile,
     file: (...parts) => path.join(ROOT, ...parts),
+    // PowerShell yardımcıları paketin içinde (app.asar) okunamaz; kurulumda yanındaki app.asar.unpacked'e çıkarılır.
+    helper: (name) => path.join(ROOT, 'helper', name).replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`),
     iconPath: () => path.join(ROOT, 'assets', 'icon.png'),
     wantsScene: () => ctx.data.settings.mode === 'scene',
     log(text) {

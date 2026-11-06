@@ -1,7 +1,7 @@
 {
   "name": "masa",
   "productName": "Masa",
-  "version": "3.18.0",
+  "version": "3.19.0",
   "description": "Masaüstünde duran kişisel araç takımı",
   "main": "main.js",
   "author": "Ömer Bayram",
@@ -11,17 +11,71 @@
     "test": "node --test \"test/*.test.js\"",
     "lint": "eslint .",
     "test:e2e": "node --test \"test/e2e/*.test.js\"",
-    "pack": "electron-packager . Masa --platform=win32 --arch=x64 --out=dist --overwrite --no-asar --prune=true --ignore=^/dist --ignore=^/test --ignore=\\.zip$ --ignore=^/node_modules --ignore=^/eslint\\.config\\.js --ignore=^/package-lock\\.json"
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
   },
   "devDependencies": {
-    "@electron/packager": "18.3.6",
     "@eslint/js": "^9.39.5",
-    "@fontsource/fraunces": "^5.1.0",
-    "@fontsource/nunito": "5.1.0",
-    "@fontsource/outfit": "^5.1.0",
     "electron": "^44.10.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.39.5",
     "globals": "^15.15.0",
     "playwright": "^1.64.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "homepage": "https://github.com/omertugrulbayram/masa",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/omertugrulbayram/masa.git"
+  },
+  "build": {
+    "appId": "com.omerbayram.masa",
+    "productName": "Masa",
+    "copyright": "Ömer Bayram",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "main/**",
+      "store.js",
+      "preload.js",
+      "mock.js",
+      "ui/**",
+      "assets/**",
+      "helper/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "helper/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "shortcutName": "Masa",
+      "createDesktopShortcut": false,
+      "runAfterFinish": true,
+      "artifactName": "Masa-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "omertugrulbayram",
+        "repo": "masa",
+        "releaseType": "release"
+      }
+    ]
   }
 }

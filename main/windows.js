@@ -141,21 +141,29 @@ function createWindows(ctx) {
   const hideControl = () => ctx.win.control?.hide();
   const redrawWall = () => ctx.send('wall', 'redraw');
 
-  function createTray() {
-    tray = new Tray(nativeImage.createFromPath(ctx.iconPath()).resize({ width: 16, height: 16 }));
-    tray.setToolTip(ctx.dev ? 'Masa (geliştirme)' : 'Masa');
+  // Tepsi menüsü; indirilmiş bir güncelleme varsa en üstte "Yeniden başlat ve güncelle".
+  function refreshTray() {
+    if (!tray) return;
+    const ready = ctx.updater?.ready();
+    tray.setToolTip(`${ctx.dev ? 'Masa (geliştirme)' : 'Masa'} ${app.getVersion()}${ready ? ` · ${ready} hazır` : ''}`);
     tray.setContextMenu(Menu.buildFromTemplate([
+      ...(ready ? [{ label: `Yeniden başlat ve güncelle (${ready})`, click: () => ctx.updater.installNow() }, { type: 'separator' }] : []),
       { label: 'Tarihler ve ayarlar', click: toggleControl },
       { label: 'Masaüstünü şimdi güncelle', click: redrawWall },
       { type: 'separator' },
       { label: 'Çıkış', click: () => app.quit() },
     ]));
+  }
+
+  function createTray() {
+    tray = new Tray(nativeImage.createFromPath(ctx.iconPath()).resize({ width: 16, height: 16 }));
+    refreshTray();
     tray.on('click', toggleControl);
   }
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createControl, createTray,
-    trackCursor, setRects, rebuild, toggleControl, hideControl, redrawWall,
+    trackCursor, setRects, rebuild, toggleControl, hideControl, redrawWall, refreshTray,
   };
 }
 

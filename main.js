@@ -22,6 +22,7 @@ const { createWindows } = require('./main/windows');
 const { createSettings } = require('./main/settings');
 const { registerIpc } = require('./main/ipc');
 const { createGuard } = require('./main/guard');
+const { createUpdater } = require('./main/updater');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
@@ -57,6 +58,7 @@ ctx.reminders = createReminders(ctx);
 ctx.school = createSchool(ctx);
 ctx.lockClock = createLockClock(ctx);
 ctx.settings = createSettings(ctx);
+ctx.updater = createUpdater(ctx);
 ctx.pushState = createState(ctx);
 registerIpc(ctx);
 
@@ -104,6 +106,7 @@ app.whenReady().then(() => {
   matches.find();
   deals.update();
   ctx.shortcuts.loadAll().then(ctx.pushState);
+  ctx.updater.start();
 
   setInterval(claude.readLimits, 5000);
   setInterval(feeds.updateWeather, 1800000);

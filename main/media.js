@@ -31,7 +31,7 @@ function createMedia(ctx) {
     if (process.platform !== 'win32' || !ctx.data.settings.music) return;
     const proc = spawn('powershell.exe', [
       '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
-      '-File', ctx.file('helper', 'media.ps1'),
+      '-File', ctx.helper('media.ps1'),
       '-ParentPid', String(process.pid), '-Command', commandFile(),
     ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     child = proc;
