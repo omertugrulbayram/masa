@@ -1,4 +1,4 @@
-// Kilit saati: büyük saat + tarih, altında sıradaki tarih, 4 büyüklerin maçı, hava; en altta çalan şarkı.
+// Kilit saati: büyük saat + tarih, altında sıradaki tarih, seçili takımların maçı, hava; en altta çalan şarkı.
 // Herhangi bir dokunuşta ana sürece haber verir (ana süreç de boşta kalma süresini ayrıca izler).
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {

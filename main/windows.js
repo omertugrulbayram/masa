@@ -129,11 +129,13 @@ function createWindows(ctx) {
     harden(win, 'ayarlar');
   }
 
-  function toggleControl() {
+  // inactive: odağı almadan göster (kullanıcı o an başka yerde yazıyor olabilir).
+  function toggleControl(inactive = false) {
     const win = ctx.win.control;
     if (win.isVisible()) return win.hide();
     const p = panelBounds();
     win.setPosition(p.stackX - CONTROL.width + 8, p.y + 12);
+    if (inactive === true) return win.showInactive();
     win.show();
     win.focus();
   }

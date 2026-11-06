@@ -1,21 +1,30 @@
 // Saf veri mantığı: Electron'a bağlı değil, testten doğrudan çağrılır.
 const fs = require('fs');
 
+// 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor. Takımlar ayardan değişir.
+const DEFAULT_TEAMS = ['432', '436', '1895', '997'];
+const MAX_TEAMS = 8;
+
+const DATA_VERSION = 2;
 const DEFAULTS = () => ({
+  v: DATA_VERSION,
+  onboarded: false,
   usage: {},
   dates: [],
   todos: [],
   note: '',
   shortcuts: [],
   schedule: [],
-  scheduleTerm: 'guz-2026',
+  scheduleTerm: null,
+  academic: { preset: 'none', events: [] },
   grades: {},
   cat: { fedAt: 0 },
   focusLog: {},
   notified: {},
   settings: {
-    tempLimit: 90, mode: 'scene', startup: true, city: { name: 'Karasu', lat: 41.1, lon: 30.69 },
-    theme: 'dark', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true, hidden: [],
+    tempLimit: 90, mode: 'scene', startup: true, city: { name: 'İstanbul', lat: 41.01, lon: 28.98 },
+    theme: 'dark', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
+    hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
   },
   bounds: null,
@@ -24,9 +33,20 @@ const DEFAULTS = () => ({
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+// Eski veri dosyaları: 3.19 ve öncesi tek kişilik sürümdü (SUBÜ takvimi koddaydı, ilk açılış sihirbazı yoktu).
+function migrate(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+  if (!raw.v) {
+    raw.onboarded = true;
+    if (!raw.academic) raw.academic = { preset: raw.scheduleTerm || raw.schedule?.length ? 'subu-2026-27' : 'none', events: [] };
+    raw.v = DATA_VERSION;
+  }
+  return raw;
+}
+
 function load(file) {
   try {
-    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const raw = migrate(JSON.parse(fs.readFileSync(file, 'utf8')));
     const base = DEFAULTS();
     return { ...base, ...raw, settings: { ...base.settings, ...raw.settings } };
   } catch (e) {
@@ -322,8 +342,22 @@ function pickLyrics(list, dur) {
   return best.d <= 5 ? best.r : null;
 }
 
-// 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor.
-const BIG_IDS = ['432', '436', '1895', '997'];
+// Takım seçimi: ESPN numaraları, rakam dizisi, tekrarsız, en fazla MAX_TEAMS.
+function cleanTeams(list) {
+  if (!Array.isArray(list)) throw new Error('Takım listesi geçersiz.');
+  const out = [...new Set(list.map(String).filter((id) => /^\d{1,7}$/.test(id)))];
+  if (out.length > MAX_TEAMS) throw new Error(`En fazla ${MAX_TEAMS} takım seçebilirsin.`);
+  return out;
+}
+
+// ESPN lig takımları (soccer/tur.1/teams) → [{ id, name }], Türkçe adla, ada göre sıralı.
+function parseTeams(j) {
+  const list = j?.sports?.[0]?.leagues?.[0]?.teams || [];
+  return list.map((x) => x?.team).filter((t) => t && /^\d+$/.test(String(t.id)))
+    .map((t) => ({ id: String(t.id), name: trTeam(t.shortDisplayName || t.displayName || t.name || '') }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+}
+
 // ESPN Türkçe karakter kullanmıyor: sık geçen takım adları düzeltilir.
 const TR_NAMES = {
   Besiktas: 'Beşiktaş', Fenerbahce: 'Fenerbahçe', Genclerbirligi: 'Gençlerbirliği', Goztepe: 'Göztepe',
@@ -331,6 +365,8 @@ const TR_NAMES = {
   'Caykur Rizespor': 'Çaykur Rizespor', 'Fatih Karagumruk': 'Karagümrük', Karagumruk: 'Karagümrük',
   Umraniyespor: 'Ümraniyespor', Istanbulspor: 'İstanbulspor', 'Gaziantep FK': 'Gaziantep FK', Corum: 'Çorum FK',
   Erzurumspor: 'Erzurumspor', Bandirmaspor: 'Bandırmaspor', Manisa: 'Manisa FK', Igdir: 'Iğdır FK', Keciorengucu: 'Keçiörengücü',
+  Genclerbirli: 'Gençlerbirliği', 'Istanbul BB': 'Başakşehir', Erzurum: 'Erzurumspor', Gaziantep: 'Gaziantep FK', 'Amed SFK': 'Amedspor',
+  Galatasaray: 'Galatasaray', Kocaelispor: 'Kocaelispor', Konyaspor: 'Konyaspor', Samsunspor: 'Samsunspor', Alanyaspor: 'Alanyaspor',
 };
 const COMPS = {
   'tur.1': 'Süper Lig', 'uefa.champions': 'Şampiyonlar Ligi', 'uefa.europa': 'Avrupa Ligi',
@@ -344,38 +380,98 @@ function compName(slug, name) {
   return name || '';
 }
 
-// SUBÜ 2026-2027 akademik takvimi (cmsminio.subu.edu.tr/.../26-27_AKADEMİK_TAKVİM.pdf) + 2429 sayılı kanundaki resmi tatiller.
-const ACADEMIC = [
-  { id: 'guz-2026', kind: 'term', from: '2026-09-14', to: '2026-12-27', name: 'Güz yarıyılı' },
+// Akademik takvim. Okul takvimi hazır bir takvimden (ACADEMIC_PRESETS) ya da kullanıcının kendi olaylarından gelir;
+// resmi tatiller (2429 sayılı kanun + dini bayramlar) herkese eklenir. Takvimsiz de çalışır: yalnız tatillerde ders yok.
+const EVENT_KINDS = { term: 'Dönem', midterm: 'Vize', final: 'Final', makeup: 'Bütünleme', apply: 'Başvuru', single: 'Tek ders', holiday: 'Tatil', other: 'Diğer' };
+// Not: liste yıl yıl uzatılmalı (dini bayramlar Diyanet takvimine göre).
+const TR_HOLIDAYS = [
   { kind: 'holiday', from: '2026-10-29', to: '2026-10-29', name: 'Cumhuriyet Bayramı' },
-  { kind: 'midterm', from: '2026-11-07', to: '2026-11-15', name: 'Vize haftası' },
-  { kind: 'final', from: '2026-12-28', to: '2027-01-07', name: 'Final sınavları' },
   { kind: 'holiday', from: '2027-01-01', to: '2027-01-01', name: 'Yılbaşı' },
-  { kind: 'apply', from: '2026-12-29', to: '2027-01-14', name: 'Bütünleme başvurusu (DD, DC, CC için)' },
-  { kind: 'makeup', from: '2027-01-18', to: '2027-01-24', name: 'Bütünleme sınavları' },
-  { kind: 'single', from: '2027-02-05', to: '2027-02-05', name: 'Tek ders sınavı' },
-  { id: 'bahar-2027', kind: 'term', from: '2027-02-15', to: '2027-06-13', name: 'Bahar yarıyılı' },
   { kind: 'holiday', from: '2027-03-09', to: '2027-03-11', name: 'Ramazan Bayramı' },
-  { kind: 'midterm', from: '2027-04-17', to: '2027-04-25', name: 'Vize haftası' },
   { kind: 'holiday', from: '2027-04-23', to: '2027-04-23', name: 'Ulusal Egemenlik ve Çocuk Bayramı' },
   { kind: 'holiday', from: '2027-05-01', to: '2027-05-01', name: 'Emek ve Dayanışma Günü' },
   { kind: 'holiday', from: '2027-05-16', to: '2027-05-19', name: 'Kurban Bayramı' },
-  { kind: 'final', from: '2027-06-14', to: '2027-06-24', name: 'Final sınavları' },
-  { kind: 'apply', from: '2027-06-15', to: '2027-07-01', name: 'Bütünleme başvurusu (DD, DC, CC için)' },
-  { kind: 'makeup', from: '2027-07-05', to: '2027-07-11', name: 'Bütünleme sınavları' },
   { kind: 'holiday', from: '2027-07-15', to: '2027-07-15', name: 'Demokrasi ve Millî Birlik Günü' },
-  { kind: 'single', from: '2027-07-22', to: '2027-07-22', name: 'Tek ders sınavı' },
-].sort((a, b) => a.from.localeCompare(b.from));
+  { kind: 'holiday', from: '2027-08-30', to: '2027-08-30', name: 'Zafer Bayramı' },
+  { kind: 'holiday', from: '2027-10-29', to: '2027-10-29', name: 'Cumhuriyet Bayramı' },
+];
+const ACADEMIC_PRESETS = {
+  'subu-2026-27': {
+    name: 'SUBÜ 2026–2027',
+    source: 'Sakarya Uygulamalı Bilimler Üniversitesi 2026-2027 akademik takvimi',
+    events: [
+      { id: 'guz-2026', kind: 'term', from: '2026-09-14', to: '2026-12-27', name: 'Güz yarıyılı' },
+      { kind: 'midterm', from: '2026-11-07', to: '2026-11-15', name: 'Vize haftası' },
+      { kind: 'final', from: '2026-12-28', to: '2027-01-07', name: 'Final sınavları' },
+      { kind: 'apply', from: '2026-12-29', to: '2027-01-14', name: 'Bütünleme başvurusu (DD, DC, CC için)' },
+      { kind: 'makeup', from: '2027-01-18', to: '2027-01-24', name: 'Bütünleme sınavları' },
+      { kind: 'single', from: '2027-02-05', to: '2027-02-05', name: 'Tek ders sınavı' },
+      { id: 'bahar-2027', kind: 'term', from: '2027-02-15', to: '2027-06-13', name: 'Bahar yarıyılı' },
+      { kind: 'midterm', from: '2027-04-17', to: '2027-04-25', name: 'Vize haftası' },
+      { kind: 'final', from: '2027-06-14', to: '2027-06-24', name: 'Final sınavları' },
+      { kind: 'apply', from: '2027-06-15', to: '2027-07-01', name: 'Bütünleme başvurusu (DD, DC, CC için)' },
+      { kind: 'makeup', from: '2027-07-05', to: '2027-07-11', name: 'Bütünleme sınavları' },
+      { kind: 'single', from: '2027-07-22', to: '2027-07-22', name: 'Tek ders sınavı' },
+    ],
+  },
+};
+const sortEvents = (list) => list.sort((a, b) => a.from.localeCompare(b.from) || (a.kind === 'term' ? -1 : 0));
 
-const termOf = (id) => ACADEMIC.find((e) => e.kind === 'term' && e.id === id) || null;
-const holidayOn = (key) => ACADEMIC.find((e) => e.kind === 'holiday' && e.from <= key && key <= e.to) || null;
+// Kullanıcının takvimi + resmi tatiller.
+function academicEvents(data) {
+  const a = data?.academic || {};
+  const own = a.preset === 'custom' ? (a.events || []) : (ACADEMIC_PRESETS[a.preset]?.events || []);
+  return sortEvents([...own.map((e) => ({ ...e })), ...TR_HOLIDAYS.map((e) => ({ ...e }))]);
+}
+
+function setAcademicPreset(data, preset) {
+  if (preset !== 'none' && preset !== 'custom' && !ACADEMIC_PRESETS[preset]) throw new Error('Bilinmeyen takvim.');
+  // Kendi takvimine geçerken o an görünen okul takvimi kopyalanır, oradan düzenlenir.
+  const current = (data.academic?.preset === 'custom' ? data.academic.events : ACADEMIC_PRESETS[data.academic?.preset]?.events) || [];
+  data.academic = { preset, events: preset === 'custom' ? current.map((e) => ({ ...e })) : [] };
+}
+
+// Olay ekleme/silme: hazır takvimde değişiklik yapılırsa takvim "kendi takvimim"e döner.
+function addEvent(data, ev, id) {
+  const name = String(ev?.name || '').trim().slice(0, 60);
+  const kind = Object.hasOwn(EVENT_KINDS, ev?.kind) ? ev.kind : 'other';
+  const from = String(ev?.from || '');
+  const to = String(ev?.to || from);
+  if (!name) throw new Error('Olaya bir ad yaz.');
+  if (!validDate(from) || !validDate(to)) throw new Error('Geçerli bir tarih seç.');
+  if (to < from) throw new Error('Bitiş, başlangıçtan önce olamaz.');
+  if (data.academic?.preset !== 'custom') setAcademicPreset(data, 'custom');
+  if (data.academic.events.length >= 80) throw new Error('Takvimde en fazla 80 olay olur.');
+  const item = { uid: id, kind, from, to, name, ...(kind === 'term' ? { id: `term-${from}` } : {}) };
+  data.academic.events.push(item);
+  sortEvents(data.academic.events);
+  return item;
+}
+
+// Olay kimliği: kendi takviminde uid, hazır takvimden gelende tarih + ad.
+const eventKey = (e) => e.uid || `${e.kind}|${e.from}|${e.name}`;
+function removeEvent(data, key) {
+  if (data.academic?.preset !== 'custom') setAcademicPreset(data, 'custom');
+  data.academic.events = data.academic.events.filter((e) => eventKey(e) !== key);
+}
+
+const termOf = (events, id) => (id && events.find((e) => e.kind === 'term' && e.id === id)) || null;
+const holidayOn = (events, key) => events.find((e) => e.kind === 'holiday' && e.from <= key && key <= e.to) || null;
 const dayDiff = (a, b) => Math.round((Date.parse(`${b}T12:00:00`) - Date.parse(`${a}T12:00:00`)) / 86400000);
 
-// Bugün hangi dönemdeyiz: yarıyıl ve haftası, süren olaylar (vize/final/tatil…), sıradaki olaylar (kaç gün kaldı).
-function academicView(now = new Date()) {
+// Program hangi döneme bağlansın: süren dönem, yoksa ilk gelecek dönem.
+function termFor(events, now = new Date()) {
   const today = dayKey(now);
-  const term = ACADEMIC.find((e) => e.kind === 'term' && e.from <= today && today <= e.to) || null;
-  const events = ACADEMIC.map((e) => ({
+  const terms = events.filter((e) => e.kind === 'term');
+  return (terms.find((e) => e.from <= today && today <= e.to) || terms.find((e) => e.from > today) || null)?.id || null;
+}
+
+// Bugün hangi dönemdeyiz: yarıyıl ve haftası, süren olaylar (vize/final/tatil…), sıradaki olaylar (kaç gün kaldı).
+function academicView(list = TR_HOLIDAYS, now = new Date()) {
+  const today = dayKey(now);
+  const term = list.find((e) => e.kind === 'term' && e.from <= today && today <= e.to) || null;
+  const events = list.map((e) => ({
+    key: eventKey(e),
     ...e, now: e.from <= today && today <= e.to, past: e.to < today, inDays: dayDiff(today, e.from), leftDays: dayDiff(today, e.to),
   }));
   return {
@@ -383,28 +479,56 @@ function academicView(now = new Date()) {
     term: term && { id: term.id, name: term.name, from: term.from, to: term.to, week: Math.floor(dayDiff(term.from, today) / 7) + 1, leftDays: dayDiff(today, term.to) },
     current: events.filter((e) => e.now && e.kind !== 'term'),
     next: events.filter((e) => e.from > today).slice(0, 4),
-    holiday: holidayOn(today),
+    holiday: holidayOn(list, today),
     events,
   };
 }
 
 // Ders programı: { day: 1 (Pzt) … 6 (Cmt), start: 'HH:MM', end: 'HH:MM', name, short, room, online }.
-// Program bir yarıyıla bağlıdır: yarıyıl dışında ve tatil günlerinde ders yoktur.
+// Program bir yarıyıla bağlıdır (takvimde o dönem varsa): yarıyıl dışında ve tatil günlerinde ders yoktur.
+// events: academicEvents(data) (okul takvimi + resmi tatiller).
 const classMins = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
 const weekday = (d) => ((d.getDay() + 6) % 7) + 1; // Pzt = 1 … Paz = 7
-function classDay(termId, d) {
+function classDay(events, termId, d) {
   const key = dayKey(d);
-  const term = termOf(termId);
+  const term = termOf(events, termId);
   if (term && (key < term.from || key > term.to)) return false;
-  return !holidayOn(key);
+  return !holidayOn(events, key);
 }
-function classesOn(schedule, d, termId) {
-  if (termId && !classDay(termId, d)) return [];
+function classesOn(schedule, d, termId, events = TR_HOLIDAYS) {
+  if (!classDay(events, termId, d)) return [];
   return (schedule || []).filter((c) => c.day === weekday(d)).sort((a, b) => classMins(a.start) - classMins(b.start));
 }
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_CLASSES = 60;
+// Ders bloğu ekleme: gün 1-7, saatler HH:MM, başlangıç bitişten önce, aynı gün çakışmasın.
+function addClass(data, c, id) {
+  const day = Number(c?.day);
+  const start = String(c?.start || '');
+  const end = String(c?.end || '');
+  const name = String(c?.name || '').trim().slice(0, 60);
+  const short = String(c?.short || '').trim().slice(0, 24);
+  const room = String(c?.room || '').trim().slice(0, 30);
+  if (!name) throw new Error('Dersin adını yaz.');
+  if (!(Number.isInteger(day) && day >= 1 && day <= 7)) throw new Error('Bir gün seç.');
+  if (!HHMM.test(start) || !HHMM.test(end)) throw new Error('Saatleri SS:DD olarak gir.');
+  if (classMins(end) <= classMins(start)) throw new Error('Bitiş saati başlangıçtan sonra olmalı.');
+  const list = data.schedule || [];
+  if (list.length >= MAX_CLASSES) throw new Error(`En fazla ${MAX_CLASSES} ders bloğu olur.`);
+  const clash = list.find((x) => x.day === day && classMins(x.start) < classMins(end) && classMins(start) < classMins(x.end));
+  if (clash) throw new Error(`Bu saatte zaten ${clash.short || clash.name} var.`);
+  const item = { id, day, start, end, name, ...(short && short !== name ? { short } : {}), room, online: !!c?.online };
+  data.schedule = [...list, item].sort((a, b) => a.day - b.day || classMins(a.start) - classMins(b.start));
+  return item;
+}
+function removeClass(data, id) {
+  data.schedule = (data.schedule || []).filter((c) => c.id !== id);
+}
+
 // Şu anki ders, bugün sıradaki ders; bugün ders kalmadıysa sonraki günlerin ilk dersi (inDays: kaç gün sonra).
-function classNow(schedule, now = new Date(), termId = null) {
-  const today = classesOn(schedule, now, termId);
+function classNow(schedule, now = new Date(), termId = null, events = TR_HOLIDAYS) {
+  const today = classesOn(schedule, now, termId, events);
   const t = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
   const current = today.find((c) => classMins(c.start) <= t && t < classMins(c.end)) || null;
   const next = today.find((c) => classMins(c.start) > t) || null;
@@ -413,18 +537,18 @@ function classNow(schedule, now = new Date(), termId = null) {
     for (let i = 1; i <= 21 && !later; i++) {
       const d = new Date(now);
       d.setDate(d.getDate() + i);
-      const first = classesOn(schedule, d, termId)[0];
+      const first = classesOn(schedule, d, termId, events)[0];
       if (first) later = { ...first, inDays: i };
     }
   }
-  const holiday = holidayOn(dayKey(now));
-  const term = termOf(termId);
+  const holiday = holidayOn(events, dayKey(now));
+  const term = termOf(events, termId);
   const outOfTerm = !!term && (dayKey(now) < term.from || dayKey(now) > term.to);
-  return { today, current, next, later, t, holiday: holiday && holiday.name, outOfTerm, weekEnd: weekEnd(schedule, now, termId) };
+  return { today, current, next, later, t, holiday: holiday && holiday.name, outOfTerm, weekEnd: weekEnd(schedule, now, termId, events) };
 }
 
 // Hafta bitti: bu haftanın son dersi bittiyse pazar gecesine kadar. key = haftanın pazartesisi (kutlama haftada bir kez).
-function weekEnd(schedule, now = new Date(), termId = null) {
+function weekEnd(schedule, now = new Date(), termId = null, events = TR_HOLIDAYS) {
   const monday = new Date(now);
   monday.setHours(12, 0, 0, 0);
   monday.setDate(monday.getDate() - (weekday(now) - 1));
@@ -432,7 +556,7 @@ function weekEnd(schedule, now = new Date(), termId = null) {
   for (let day = 1; day <= 7; day++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + day - 1);
-    const list = classesOn(schedule, d, termId);
+    const list = classesOn(schedule, d, termId, events);
     if (list.length) last = { date: d, end: list[list.length - 1].end };
   }
   if (!last) return null;
@@ -442,10 +566,10 @@ function weekEnd(schedule, now = new Date(), termId = null) {
   return now >= endAt ? { key: dayKey(monday), since: endAt.getTime() } : null;
 }
 
-// Not hesabı: SUBÜ Lisans ve Ön Lisans Yönetmeliği md. 23 mutlak not tablosu (harf notu esasen bağıl verilir;
-// mutlak tablo sınıf asgari bağıl sınırının altındaysa kullanılır). Vize ve final ağırlığı %40'tan az olamaz.
+// Not hesabı: mutlak not tablosu (SUBÜ Lisans ve Ön Lisans Yönetmeliği md. 23; çoğu üniversitenin tablosuna yakın).
+// Harf notu çoğu üniversitede bağıl verilir, sonuç tahmindir. Vize ağırlığı derse göre %30–%70.
 const LETTERS = [[90, 'AA', 4], [85, 'BA', 3.5], [80, 'BB', 3], [75, 'CB', 2.5], [65, 'CC', 2], [58, 'DC', 1.5], [50, 'DD', 1], [40, 'FD', 0.5], [0, 'FF', 0]];
-const VIZE_W = [40, 50, 60];
+const VIZE_W = [30, 40, 50, 60, 70];
 function letterOf(score) {
   const [, letter, coef] = LETTERS.find(([min]) => score >= min) || LETTERS[LETTERS.length - 1];
   return { letter, coef, pass: coef >= 1 };
@@ -484,14 +608,14 @@ function matchShown(m, now = Date.now()) {
   return now - (m.endedAt || m.at + 2 * HOUR) < HOUR;
 }
 
-// ESPN olayı (takım takvimi ya da lig skor tablosu) → sade maç; 4 büyüklerden biri oynamıyorsa null.
-function parseMatch(e, slug) {
+// ESPN olayı (takım takvimi ya da lig skor tablosu) → sade maç; seçili takımlardan biri oynamıyorsa null.
+function parseMatch(e, slug, teams = DEFAULT_TEAMS) {
   const c = e?.competitions?.[0];
   if (!c || !Array.isArray(c.competitors)) return null;
   const home = c.competitors.find((x) => x.homeAway === 'home');
   const away = c.competitors.find((x) => x.homeAway === 'away');
   if (!home?.team || !away?.team) return null;
-  if (![home, away].some((x) => BIG_IDS.includes(String(x.team.id)))) return null;
+  if (![home, away].some((x) => teams.includes(String(x.team.id)))) return null;
   const at = Date.parse(e.date);
   if (!Number.isFinite(at)) return null;
   const st = c.status?.type || e.status?.type || {};
@@ -502,7 +626,7 @@ function parseMatch(e, slug) {
   };
   const team = (x) => ({
     id: String(x.team.id), name: trTeam(x.team.shortDisplayName || x.team.displayName || ''),
-    big: BIG_IDS.includes(String(x.team.id)), score: score(x),
+    big: teams.includes(String(x.team.id)), score: score(x),
   });
   const league = slug || e.league?.slug || '';
   return {
@@ -552,4 +676,19 @@ function parseSteam(j, min = 30, count = 3) {
     }));
 }
 
-module.exports = { ACADEMIC, academicView, termOf, holidayOn, weekEnd, LETTERS, VIZE_W, letterOf, gradeView, termAverage, classMins, classesOn, classNow, parseEpic, parseSteam, BIG_IDS, parseMatch, matchShown, trTeam, compName, parseLrc, lineAt, songQuery, pickLyrics, DEFAULTS, dayKey, lastDays, addTodo, toggleTodo, removeTodo, load, save, addUsage, pruneUsage, today, week, daysUntil, dueReminders, validDate, addDate, removeDate, datesView, heatWatcher, addFocus, focusToday, pruneFocus, setNote, focusWeek, breakWatcher, addShortcut, removeShortcut, parsePing, parseRates, parseRatesText, MAX_SHORTCUTS };
+module.exports = {
+  DEFAULTS, DATA_VERSION, migrate, load, save, dayKey, validDate,
+  addUsage, pruneUsage, today, week, lastDays,
+  daysUntil, dueReminders, addDate, removeDate, datesView,
+  addTodo, toggleTodo, removeTodo, setNote,
+  addFocus, focusToday, focusWeek, pruneFocus, breakWatcher, heatWatcher,
+  addShortcut, removeShortcut, MAX_SHORTCUTS,
+  parsePing, parseRates, parseRatesText,
+  parseLrc, lineAt, songQuery, pickLyrics,
+  DEFAULT_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, trTeam, compName,
+  parseEpic, parseSteam,
+  EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,
+  academicView, termOf, termFor, holidayOn,
+  classMins, classesOn, classNow, weekEnd, addClass, removeClass, MAX_CLASSES,
+  LETTERS, VIZE_W, letterOf, gradeView, termAverage,
+};

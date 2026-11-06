@@ -179,3 +179,45 @@ p.set { margin: 0; }
 .cal li.past { opacity: .45; }
 .cal li.now { box-shadow: inset 0 0 0 1px var(--warm); }
 .cal li.now small { color: var(--text); }
+
+/* 3.20: ders ve takvim düzenleme, takım seçimi, ilk açılış */
+input[type=time] { width: 100%; min-width: 0; padding: 7px 8px; border: 0; border-radius: 11px; background: var(--sink); font: inherit; color: inherit; user-select: text; color-scheme: dark; }
+.adder { border-radius: 14px; background: var(--sink); }
+.adder summary { padding: 7px 12px; color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; list-style: none; }
+.adder summary::before { content: '+ '; }
+.adder[open] summary { color: var(--text); }
+.adder[open] summary::before { content: '– '; }
+.mini { display: grid; gap: 6px; padding: 0 8px 8px; }
+.mini input[type=text], .mini input[type=date], .mini input[type=time], .mini select { padding: 6px 8px; background: var(--light); font-size: 13px; }
+.mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: center; }
+.mini-row.three { grid-template-columns: 1.15fr 1fr 1fr; }
+.mini-row.end { grid-template-columns: 1fr auto; }
+.mini-row .empty { font-size: 11px; line-height: 1.3; }
+.chk { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.chk input, .choice input, .teams input { width: 16px; height: 16px; margin: 0; accent-color: var(--bar); }
+.link { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.link.sure { color: var(--warm); }
+.cday li, .cal li { position: relative; }
+.cday li .del, .cal li .del { top: 50%; right: 4px; transform: translateY(-50%); opacity: 0; }
+.cday li:hover .del, .cal li:hover .del, .cday li .del:focus-visible, .cal li .del:focus-visible { opacity: .9; }
+.cday li:hover small, .cal li:hover small { visibility: hidden; }
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; max-height: 190px; overflow-y: auto; padding: 6px 8px; border-radius: 12px; background: var(--sink); }
+.teams label { display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 12.5px; cursor: pointer; }
+.teams label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teams .wait { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.setup { top: 10px; bottom: 10px; max-height: none; align-content: start; grid-template-rows: 1fr auto; }
+.setup .step { display: grid; gap: 10px; align-content: start; min-height: 0; overflow-y: auto; }
+.setup h2 { font-size: 17px; }
+.field { display: grid; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.choice { display: grid; gap: 6px; }
+.choice label { display: grid; grid-template-columns: 16px 1fr; gap: 2px 9px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--sink); font-size: 13px; cursor: pointer; }
+.choice label small { grid-column: 2; color: var(--muted); font-size: 11.5px; }
+.steps { gap: 10px; }
+.steps .dots { margin: 0 auto; display: flex; gap: 5px; }
+.steps .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--sink); }
+.steps .dots i.on { background: var(--bar); }
+.setup { left: 12px; right: 12px; }
+select.wide { width: 100%; min-width: 0; }
+.mini input[type=time] { padding-right: 4px; }
+.mini input[type=time]::-webkit-calendar-picker-indicator { display: none; }
+.mini input[type=date] { padding-right: 4px; }

@@ -1,4 +1,4 @@
-// 4 büyüklerin bugünkü maçları: ESPN'in açık (anahtarsız) verisi. Takım takvimlerinden bugünün maçları bulunur;
+// Seçili takımların (varsayılan 4 büyükler) bugünkü maçları: ESPN'in açık (anahtarsız) verisi. Takım takvimlerinden bugünün maçları bulunur;
 // maç saati yaklaşınca lig skor tablosundan skor ve dakika 1 dk'da bir yenilenir. Logolar bir kez indirilip saklanır.
 // Panele ayrı kanaldan ve yalnızca değişince gider (logolar her saniyelik state'e girmesin).
 const { net } = require('electron');
@@ -73,7 +73,7 @@ function createMatches(ctx) {
       const [slug, d] = board.split('|');
       try {
         const j = await ctx.fetchJson(`${ESPN}/${slug}/scoreboard?dates=${d}`);
-        for (const e of j.events || []) { const m = store.parseMatch(e, slug); if (m) merge(m); }
+        for (const e of j.events || []) { const m = store.parseMatch(e, slug, ctx.data.settings.teams || store.DEFAULT_TEAMS); if (m) merge(m); }
       } catch (e) { ctx.logOnce(`canlı skor alınamadı (${slug}): ${e.message}`); }
     }
   }
@@ -88,12 +88,13 @@ function createMatches(ctx) {
       const found = new Map();
       let ok = 0;
       // Önce fikstür, sonra sonuçlar: bitmiş maçın skorlu hâli üstüne yazılır.
-      for (const id of store.BIG_IDS) for (const q of ['?fixture=true', '']) {
+      const teams = ctx.data.settings.teams || store.DEFAULT_TEAMS;
+      for (const id of teams) for (const q of ['?fixture=true', '']) {
         try {
           const j = await ctx.fetchJson(`${ESPN}/all/teams/${id}/schedule${q}`);
           ok++;
           for (const e of j.events || []) {
-            const m = store.parseMatch(e);
+            const m = store.parseMatch(e, undefined, teams);
             if (m && store.matchShown(m, now)) found.set(m.id, { ...found.get(m.id), ...m });
           }
         } catch (e) { ctx.logOnce(`maç takvimi alınamadı (${id}): ${e.message}`); }
@@ -127,7 +128,26 @@ function createMatches(ctx) {
     await send();
   }
 
-  return { find, tick, send, resend };
+  // Ayar penceresi için Süper Lig takımları (günde bir kez çekilir). Seçili olup listede olmayan
+  // (küme düşmüş ya da yabancı) takımlar da adıyla görünür.
+  let teamCache = null;
+  async function teamList() {
+    if (!teamCache || Date.now() - teamCache.at > 86400000) {
+      try {
+        teamCache = { at: Date.now(), list: store.parseTeams(await ctx.fetchJson(`${ESPN}/tur.1/teams`)) };
+      } catch (e) {
+        ctx.logOnce(`takım listesi alınamadı: ${e.message}`);
+        if (!teamCache) return { ok: false, error: 'Takım listesi alınamadı. İnternet bağlantını kontrol et.' };
+      }
+    }
+    const selected = ctx.data.settings.teams || store.DEFAULT_TEAMS;
+    const known = new Set(teamCache.list.map((t) => t.id));
+    const seen = (id) => matches.flatMap((m) => [m.home, m.away]).find((t) => t.id === id)?.name;
+    const extra = selected.filter((id) => !known.has(id)).map((id) => ({ id, name: seen(id) || `Takım ${id}` }));
+    return { ok: true, list: [...teamCache.list, ...extra], selected, max: store.MAX_TEAMS };
+  }
+
+  return { find, tick, send, resend, teamList };
 }
 
 module.exports = { createMatches };

@@ -80,17 +80,56 @@
         </div>
         <div class="sub-pane" id="subProg">
           <div class="cls-week" id="clsWeek"></div>
-          <p class="empty" id="clsEmpty">Ders programı eklenmemiş.</p>
+          <p class="empty" id="clsEmpty">Ders programın boş. Dersleri aşağıdan tek tek ekle; masaüstünde bugünün dersleri, şu anki ve sıradaki ders görünür.</p>
+          <details class="adder" id="clsAdd">
+            <summary>Ders ekle</summary>
+            <form id="clsForm" class="mini">
+              <input id="clsName" type="text" maxlength="60" placeholder="Ders adı" aria-label="Ders adı" required>
+              <div class="mini-row three">
+                <select id="clsDay" aria-label="Gün"></select>
+                <input id="clsStart" type="time" aria-label="Başlangıç saati" required>
+                <input id="clsEnd" type="time" aria-label="Bitiş saati" required>
+              </div>
+              <div class="mini-row">
+                <input id="clsShort" type="text" maxlength="24" placeholder="Kısa ad (isteğe bağlı)" aria-label="Kısa ad">
+                <input id="clsRoom" type="text" maxlength="30" placeholder="Derslik" aria-label="Derslik">
+              </div>
+              <div class="mini-row end">
+                <label class="chk"><input id="clsOnline" type="checkbox"> Online ders</label>
+                <button type="submit">Ekle</button>
+              </div>
+              <p class="err" id="clsErr" role="alert" hidden></p>
+            </form>
+          </details>
+          <button type="button" class="link" id="clsClear" hidden>Yeni dönem: programı temizle</button>
         </div>
         <div class="sub-pane" id="subGrades" hidden>
           <div class="grades" id="grades"></div>
           <p class="g-avg" id="gAvg"></p>
-          <p class="empty g-note">Hesap, yönetmeliğin mutlak not tablosuna göre bir tahmindir (md. 23). SUBÜ'de harf notu bağıl verilir, sınıfın dağılımına göre değişebilir. Vize ağırlığı derse göre değişir (en az %40); dersin bilgi paketinden kontrol et.</p>
+          <p class="empty" id="gEmpty">Not girmek için önce Program'dan derslerini ekle.</p>
+          <p class="empty g-note">Hesap, yaygın mutlak not tablosuna göre bir tahmindir (AA 90, BA 85, BB 80, CB 75, CC 65, DC 58, DD 50, FD 40). Çoğu üniversitede harf notu bağıl verilir, sınıfın dağılımına göre değişebilir. Vize ağırlığını dersin bilgi paketinden kontrol et.</p>
           <p class="err" id="gErr" role="alert" hidden></p>
         </div>
         <div class="sub-pane" id="subCal" hidden>
+          <select id="calPreset" class="wide" aria-label="Okul takvimi"></select>
           <ul class="cal" id="cal"></ul>
-          <p class="empty">Kaynak: SUBÜ 2026-2027 akademik takvimi ve resmi tatiller.</p>
+          <details class="adder" id="evAdd">
+            <summary>Olay ekle</summary>
+            <form id="evForm" class="mini">
+              <input id="evName" type="text" maxlength="60" placeholder="Örn. Vize haftası" aria-label="Olay adı" required>
+              <select id="evKind" aria-label="Tür"></select>
+              <div class="mini-row">
+                <input id="evFrom" type="date" aria-label="Başlangıç" required>
+                <input id="evTo" type="date" aria-label="Bitiş (boşsa tek gün)">
+              </div>
+              <div class="mini-row end">
+                <small class="empty">Bitiş boşsa tek gün. Dönem türü derslerin hangi tarihler arasında olduğunu belirler.</small>
+                <button type="submit">Ekle</button>
+              </div>
+              <p class="err" id="evErr" role="alert" hidden></p>
+            </form>
+          </details>
+          <p class="empty" id="calSrc"></p>
         </div>
       </div>
       <div class="pane" id="paneTodos" hidden>
@@ -148,7 +187,10 @@
     <label class="set"><span>Dersler<small>Bugünün ders blokları, şu anki ve sıradaki</small></span><input data-card="classes" type="checkbox"></label>
     <label class="set"><span>Not</span><input data-card="note" type="checkbox"></label>
     <label class="set"><span>Yapılacaklar</span><input data-card="tasks" type="checkbox"></label>
-    <label class="set"><span>Bugünün maçları<small>GS, FB, BJK, TS · solda</small></span><input id="matchesOn" type="checkbox"></label>
+    <label class="set"><span>Bugünün maçları<small id="teamsNote">Seçili takımlar · solda</small></span><input id="matchesOn" type="checkbox"></label>
+    <p class="set sub"><span>Takımlar</span><button id="teamsBtn" type="button" class="try">Seç</button></p>
+    <div class="teams" id="teams" hidden></div>
+    <p class="err" id="teamsErr" role="alert" hidden></p>
     <label class="set"><span>Oyun fırsatları<small>Epic bedava, Steam indirim · solda</small></span><input id="dealsOn" type="checkbox"></label>
     <h3 class="group">Kilit ekranı<small>Dokunmayınca sade saat açılır; dokununca bilgisayar kilitlenir. Pilde ve video izlerken açılmaz.</small></h3>
     <label class="set"><span>Kilit saati</span><input id="lockClock" type="checkbox"></label>
@@ -159,7 +201,44 @@
     <label class="set"><span>Oda boyutu</span><select id="pixelSize"><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></label>
     <label class="set"><span>Duvar kağıdında hava<small>Yağmur, kar, sis, yıldızlar</small></span><input id="wxWall" type="checkbox"></label>
     <label class="set"><span>Windows ile başlasın</span><input id="startup" type="checkbox"></label>
+    <p class="set"><span>Sürüm<small id="version"></small></span><button id="setupAgain" type="button" class="try">Kurulumu tekrar aç</button></p>
     <button id="closeSettings" type="button">Bitti</button>
+  </div>
+
+  <!-- İlk açılış: birkaç soru, sonra hazır. Hepsi sonra Ayarlar'dan değişir. -->
+  <div class="settings setup" id="setup" hidden>
+    <section class="step" data-step="1">
+      <h2>Masa'ya hoş geldin</h2>
+      <p class="empty">Masa masaüstüne saat, hava durumu, çalan müzik, takvim ve sayaç kartları koyar, duvar kağıdını da kendisi çizer. Birkaç soru, sonra hazır; hepsini sonra Ayarlar'dan değiştirebilirsin.</p>
+      <label class="field" for="sCity">Hava durumu için şehrin<input id="sCity" type="text" maxlength="60" placeholder="Örn. Ankara"></label>
+      <p class="err" id="sCityErr" role="alert" hidden></p>
+    </section>
+    <section class="step" data-step="2" hidden>
+      <h2>Öğrenci misin?</h2>
+      <p class="empty">Ders programın masaüstünde günün dersleri olarak görünür; sınav haftaları ve not hesabı da gelir.</p>
+      <div class="choice" id="sSchool"></div>
+    </section>
+    <section class="step" data-step="3" hidden>
+      <h2>Hangi takımların maçları?</h2>
+      <p class="empty">Maç günü saat, canlı skor ve dakika masaüstünün solunda görünür. Hiçbirini seçmezsen maç kartı kapanır.</p>
+      <div class="teams" id="sTeams"></div>
+      <p class="err" id="sTeamsErr" role="alert" hidden></p>
+    </section>
+    <section class="step" data-step="4" hidden>
+      <h2>Neler olsun?</h2>
+      <div class="choice">
+        <label><input type="checkbox" id="sMusic" checked> Çalan müzik ve şarkı sözleri<small>YouTube Music, Spotify, tarayıcı</small></label>
+        <label><input type="checkbox" id="sPixel" checked> Pixel oda<small>Gerçek saat ve hava, bir kedi</small></label>
+        <label><input type="checkbox" id="sDeals" checked> Oyun fırsatları<small>Epic'te bedava, Steam'de indirimdeki oyunlar</small></label>
+        <label><input type="checkbox" id="sLock" checked> Kilit saati<small>Dokunmayınca sade saat, dokununca bilgisayar kilitlenir</small></label>
+        <label><input type="checkbox" id="sStartup" checked> Windows ile başlasın</label>
+      </div>
+    </section>
+    <div class="row steps">
+      <button type="button" class="quiet" id="sBack">Geri</button>
+      <span class="dots" id="sDots"></span>
+      <button type="button" class="go" id="sNext">İleri</button>
+    </div>
   </div>
 </div>
 <script src="renderer.js"></script>

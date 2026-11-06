@@ -583,7 +583,7 @@ window.PixelRoom.start($('pixCanvas'), () => {
   return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric };
 }, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() });
 
-// 4 büyüklerin bugünkü maçları: ana süreç listeyi (logolarla) yalnızca değişince gönderir.
+// Seçili takımların bugünkü maçları: ana süreç listeyi (logolarla) yalnızca değişince gönderir.
 let matchList = [];
 let matchKey = null;
 window.masa.onMatches((list) => { matchList = Array.isArray(list) ? list : []; renderMatches(); });
@@ -854,7 +854,7 @@ function renderAcademic(acad, outOfTerm) {
   if (busy.length) {
     const e = busy[0];
     box.replaceChildren(el('b', '', e.name), e.from === e.to ? ' · bugün' : ` · ${e.leftDays === 0 ? 'bugün bitiyor' : `son gün ${dayText(e.to)}`}`);
-  } else if (outOfTerm && acad.term && acad.term.id !== (state.scheduleTerm || 'guz-2026')) {
+  } else if (outOfTerm && acad.term && state.scheduleTerm && acad.term.id !== state.scheduleTerm) {
     box.replaceChildren(el('b', '', `${acad.term.name} başladı`), ' · yeni ders programını ver');
   } else if (nextEv) {
     box.replaceChildren(el('b', '', nextEv.name), ` · ${dayText(nextEv.from)} · ${nextEv.inDays === 1 ? 'yarın' : `${nextEv.inDays} gün`}`);

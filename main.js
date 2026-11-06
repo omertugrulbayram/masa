@@ -93,6 +93,9 @@ app.whenReady().then(() => {
   const { windows, sampler, feeds, matches, deals, focus, reminders, lockClock, claude } = ctx;
   windows.createWall();
   windows.createControl();
+  // İlk açılış: ayar penceresi kurulum sihirbazıyla kendiliğinden açılır.
+  // Geliştirme/test kopyasında odak alınmaz: o sırada başka yerde yazılan tuşları yakalamasın.
+  if (!ctx.data.onboarded) ctx.win.control.once('ready-to-show', () => windows.toggleControl(ctx.dev));
   windows.createTray();
   windows.createPanels();
   sampler.pollGpu();

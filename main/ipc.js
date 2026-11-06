@@ -40,6 +40,21 @@ function registerIpc(ctx) {
   // Okul
   ipcMain.on('week:party', () => ctx.school.weekParty());
   ipcMain.handle('grades:set', (_e, name, field, value) => ctx.school.setGrade(name, field, value));
+  ipcMain.handle('schedule:add', (_e, c) => ctx.school.addClass(c && typeof c === 'object' ? c : {}));
+  ipcMain.handle('schedule:remove', (_e, id) => ctx.school.removeClass(id));
+  ipcMain.handle('schedule:clear', () => ctx.school.clearClasses());
+  ipcMain.handle('academic:preset', (_e, id) => ctx.school.setPreset(id));
+  ipcMain.handle('academic:add', (_e, ev) => ctx.school.addEvent(ev && typeof ev === 'object' ? ev : {}));
+  ipcMain.handle('academic:remove', (_e, key) => ctx.school.removeEvent(key));
+
+  // Takımlar, ilk açılış
+  ipcMain.handle('teams:list', () => ctx.matches.teamList());
+  ipcMain.handle('setup:done', () => {
+    ctx.data.onboarded = true;
+    ctx.persist();
+    ctx.pushState();
+    return { ok: true };
+  });
 
   // Tarihler, yapılacaklar, not
   ipcMain.handle('dates:add', (_e, title, date) => {

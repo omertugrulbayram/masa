@@ -1,5 +1,6 @@
 // Her pencereye giden tek durum nesnesi: saniyede birkaç kez gönderilir.
 // Kapak, şarkı sözü, maç ve oyun listeleri gibi büyük veriler kendi kanallarından ve yalnızca değişince gider.
+const { app } = require('electron');
 const store = require('../store');
 
 function createState(ctx) {
@@ -14,7 +15,10 @@ function createState(ctx) {
       note: data.note,
       schedule: data.schedule || [],
       classes: ctx.school.classes(),
-      academic: store.academicView(),
+      academic: ctx.school.academic(),
+      calendar: ctx.school.calendarInfo(),
+      onboarded: !!data.onboarded,
+      version: app.getVersion(),
       scheduleTerm: data.scheduleTerm,
       grades: ctx.school.grades(),
       shortcuts: ctx.shortcuts.list(),

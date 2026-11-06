@@ -1,0 +1,103 @@
+// İlk açılış sihirbazı + ders ve takvim düzenleme, uçtan uca. Boş geçici veri klasörüyle açılır.
+// Tıklama/yazma Playwright ile sayfanın içine gider (masaüstü odağını almaz). MASA_SHOTS=<klasör> verilirse
+// her adımın ekran görüntüsü oraya kaydedilir. Şehir adımı internet ister (open-meteo).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { _electron: electron } = require('playwright');
+
+const ROOT = path.join(__dirname, '..', '..');
+const SHOTS = process.env.MASA_SHOTS || '';
+
+test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
+  const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir } });
+  const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }); };
+  try {
+    let page = null;
+    for (let i = 0; i < 80 && !page; i++) {
+      page = app.windows().find((p) => p.url().includes('index.html')) || null;
+      if (!page) await new Promise((r) => setTimeout(r, 250));
+    }
+    assert.ok(page, 'ayar penceresi yok');
+    await page.waitForSelector('#setup:not([hidden])', { timeout: 20000 });
+    await shot(page, '1-hosgeldin');
+
+    await page.fill('#sCity', 'Ankara');
+    await page.click('#sNext');
+    await page.waitForSelector('.step[data-step="2"]:not([hidden])', { timeout: 20000 });
+    await page.check('#sSchool input[value="subu-2026-27"]');
+    await shot(page, '2-ogrenci');
+    await page.click('#sNext');
+    await page.waitForSelector('#sTeams label', { timeout: 20000 });
+    await shot(page, '3-takimlar');
+    // Varsayılan 4 büyükten Trabzonspor'u çıkar.
+    await page.uncheck('#sTeams input[value="997"]');
+    await page.click('#sNext');
+    await page.uncheck('#sDeals');
+    await shot(page, '4-neler');
+    await page.click('#sNext');
+    await page.waitForSelector('#setup', { state: 'hidden' });
+
+    let d = data();
+    assert.equal(d.onboarded, true);
+    assert.equal(d.settings.city.name, 'Ankara');
+    assert.equal(d.academic.preset, 'subu-2026-27');
+    assert.deepEqual([...d.settings.teams].sort(), ['1895', '432', '436']);
+    assert.equal(d.settings.deals, false);
+    assert.ok(!d.settings.hidden.includes('classes'));
+    // Öğrenci: Ders sekmesi açık, ders ekleme formu açık.
+    assert.equal(await page.isVisible('#paneClasses'), true);
+    assert.equal(await page.isVisible('#clsForm'), true);
+
+    // Ders ekle (hatalı, sonra doğru), ikinci ders, sil.
+    await page.fill('#clsName', 'Web Güvenliği');
+    await page.selectOption('#clsDay', '2');
+    await page.fill('#clsStart', '11:00');
+    await page.fill('#clsEnd', '10:00');
+    await page.click('#clsForm button[type=submit]');
+    await page.waitForSelector('#clsErr:not([hidden])');
+    assert.match(await page.textContent('#clsErr'), /Bitiş/);
+    await page.fill('#clsEnd', '12:50');
+    await page.fill('#clsRoom', 'A-109');
+    await page.click('#clsForm button[type=submit]');
+    await page.waitForFunction(() => document.querySelectorAll('#clsWeek li').length === 1);
+    await page.fill('#clsName', 'İngilizce');
+    await page.selectOption('#clsDay', '3');
+    await page.fill('#clsStart', '07:00');
+    await page.fill('#clsEnd', '10:50');
+    await page.check('#clsOnline');
+    await page.click('#clsForm button[type=submit]');
+    await page.waitForFunction(() => document.querySelectorAll('#clsWeek li').length === 2);
+    await shot(page, '5-program');
+    d = data();
+    assert.deepEqual(d.schedule.map((c) => [c.day, c.start, c.name, c.online]), [[2, '11:00', 'Web Güvenliği', false], [3, '07:00', 'İngilizce', true]]);
+    assert.ok(['guz-2026', 'bahar-2027'].includes(d.scheduleTerm), d.scheduleTerm);
+    await page.hover('#clsWeek li >> nth=1');
+    await page.click('#clsWeek li >> nth=1 >> .del');
+    await page.waitForFunction(() => document.querySelectorAll('#clsWeek li').length === 1);
+
+    // Takvim: hazır takvime olay ekleyince "kendi takvimim"e döner.
+    await page.click('.seg.sub button[data-sub="Cal"]');
+    assert.equal(await page.inputValue('#calPreset'), 'subu-2026-27');
+    await page.click('#evAdd summary');
+    await page.fill('#evName', 'Proje teslimi');
+    await page.selectOption('#evKind', 'other');
+    await page.fill('#evFrom', '2026-12-15');
+    await page.click('#evForm button[type=submit]');
+    await page.waitForFunction(() => [...document.querySelectorAll('#cal li .n')].some((n) => n.textContent === 'Proje teslimi'));
+    assert.equal(await page.inputValue('#calPreset'), 'custom');
+    await shot(page, '6-takvim');
+    d = data();
+    assert.equal(d.academic.preset, 'custom');
+    assert.ok(d.academic.events.some((e) => e.name === 'Proje teslimi' && e.from === '2026-12-15' && e.to === '2026-12-15'));
+  } finally {
+    await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
+    await app.close().catch(() => {});
+    await new Promise((r) => setTimeout(r, 500));
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  }
+});

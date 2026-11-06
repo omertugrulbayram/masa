@@ -256,13 +256,54 @@ function renderWeekClasses() {
       li.style.setProperty('--c', color(c));
       li.append(mk('i'), mk('span', 't', `${c.start}–${c.end}`), mk('span', 'n', c.short || c.name), mk('small', '', c.online ? 'Online' : c.room || ''));
       li.title = c.name;
+      if (c.id) {
+        const del = mk('button', 'del', '×');
+        del.type = 'button';
+        del.setAttribute('aria-label', `${c.short || c.name} (${DAY_NAMES[day]} ${c.start}) dersini sil`);
+        del.addEventListener('click', () => window.masa.removeClass(c.id));
+        li.append(del);
+      }
       ul.append(li);
     }
     sec.append(ul);
     days.push(sec);
   }
+  const key = JSON.stringify([schedule.map((c) => c.id + c.start), todayNo, cur?.start]);
+  if (key === weekKey) return;
+  weekKey = key;
   $('clsWeek').replaceChildren(...days);
+  $('clsClear').hidden = !schedule.length;
+  $('clsAdd').open ||= !schedule.length;
 }
+let weekKey = null;
+
+// Ders ekleme: gün listesi bir kez kurulur; eklenince form temizlenir ama gün ve saatler kalır (sıradaki ders için).
+for (let d = 1; d <= 7; d++) $('clsDay').append(new Option(DAY_NAMES[d], String(d)));
+$('clsForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await window.masa.addClass({
+    day: Number($('clsDay').value), start: $('clsStart').value, end: $('clsEnd').value,
+    name: $('clsName').value, short: $('clsShort').value, room: $('clsRoom').value, online: $('clsOnline').checked,
+  });
+  $('clsErr').hidden = res.ok;
+  $('clsErr').textContent = res.error || '';
+  if (res.ok) { for (const id of ['clsName', 'clsShort', 'clsRoom']) $(id).value = ''; $('clsOnline').checked = false; $('clsName').focus(); }
+});
+// Programı temizleme iki tık ister.
+let clearArmed = 0;
+$('clsClear').addEventListener('click', async () => {
+  if (Date.now() - clearArmed > 4000) {
+    clearArmed = Date.now();
+    $('clsClear').textContent = 'Emin misin? Tüm dersler silinir, tekrar bas';
+    $('clsClear').classList.add('sure');
+    setTimeout(() => { if (Date.now() - clearArmed >= 4000) { $('clsClear').textContent = 'Yeni dönem: programı temizle'; $('clsClear').classList.remove('sure'); } }, 4100);
+    return;
+  }
+  clearArmed = 0;
+  $('clsClear').textContent = 'Yeni dönem: programı temizle';
+  $('clsClear').classList.remove('sure');
+  await window.masa.clearClasses();
+});
 
 // Ders sekmesinin alt görünümleri.
 const SUBS = ['Prog', 'Grades', 'Cal'];
@@ -280,7 +321,7 @@ function gradeField(name, field, label, kind) {
   let input;
   if (kind === 'w') {
     input = document.createElement('select');
-    for (const w of [40, 50, 60]) input.append(new Option(`%${w}`, String(w)));
+    for (const w of [30, 40, 50, 60, 70]) input.append(new Option(`%${w}`, String(w)));
   } else {
     input = document.createElement('input');
     input.type = 'number'; input.inputMode = 'decimal';
@@ -346,18 +387,49 @@ function renderGrades() {
       });
     }
   }
+  $('gEmpty').hidden = !!g.courses.length;
   const avg = g.average;
   const anyDone = g.courses.some((c) => c.view.state === 'done');
   $('gAvg').textContent = avg ? `Dönem ortalaması (tahmini): ${avg.avg.toFixed(2).replace('.', ',')} · ${avg.count}/${avg.total} ders`
     : anyDone ? 'Dönem ortalaması için final girilen derslerin AKTS\'sini de yaz.' : '';
 }
 
-// Takvim: yılın tüm olayları; geçenler soluk, sürenler çerçeveli.
+// Takvim: seçili okul takvimi + resmi tatiller; geçenler soluk, sürenler çerçeveli. Okul olayları silinebilir
+// (hazır takvimde silmek/eklemek onu "kendi takvimim"e çevirir).
 let calKey = null;
+let presetKey = null;
+function renderCalendarHead() {
+  const c = state.calendar;
+  if (!c) return;
+  const key = JSON.stringify([c.preset, c.presets.map((p) => p.id)]);
+  if (key !== presetKey) {
+    presetKey = key;
+    $('calPreset').replaceChildren(new Option('Okul takvimi yok (yalnız resmi tatiller)', 'none'),
+      ...c.presets.map((p) => new Option(p.name, p.id)), new Option('Kendi takvimim', 'custom'));
+    if (!$('evKind').options.length) for (const [k, v] of Object.entries(c.kinds)) $('evKind').append(new Option(v, k));
+    $('evKind').value = 'midterm';
+  }
+  if (document.activeElement !== $('calPreset')) $('calPreset').value = c.preset;
+  const src = c.presets.find((p) => p.id === c.preset)?.source;
+  $('calSrc').textContent = c.preset === 'custom' ? 'Kendi takvimin ve resmi tatiller. Okulunun akademik takviminden ekle.'
+    : src ? `Kaynak: ${src} ve resmi tatiller. Değiştirirsen kendi takvimine dönüşür.` : 'Okulunun takvimini seçersen ya da kendin eklersen sınav haftaları ve dönem tarihleri burada görünür.';
+}
+$('calPreset').addEventListener('change', (e) => window.masa.setCalendar(e.target.value));
+$('evForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await window.masa.addEvent({ name: $('evName').value, kind: $('evKind').value, from: $('evFrom').value, to: $('evTo').value || $('evFrom').value });
+  $('evErr').hidden = res.ok;
+  $('evErr').textContent = res.error || '';
+  if (res.ok) { $('evName').value = ''; $('evTo').value = ''; }
+});
+
 function renderCalendar() {
+  renderCalendarHead();
   const a = state.academic;
-  if (!a || a.today === calKey) return;
-  calKey = a.today;
+  if (!a) return;
+  const key = JSON.stringify([a.today, a.events.map((e) => e.key)]);
+  if (key === calKey) return;
+  calKey = key;
   const short = (k) => new Date(`${k}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
   const range = (e) => (e.from === e.to ? short(e.from) : e.from.slice(0, 7) === e.to.slice(0, 7) ? `${short(e.from).split(' ')[0]}–${short(e.to)}` : `${short(e.from)}–${short(e.to)}`);
   $('cal').replaceChildren(...a.events.map((e) => {
@@ -369,6 +441,13 @@ function renderCalendar() {
     const s = document.createElement('small');
     s.textContent = e.now ? (e.kind === 'term' ? `${a.term?.week || ''}. hafta` : 'şimdi') : e.past ? 'geçti' : e.inDays === 1 ? 'yarın' : `${e.inDays} gün`;
     li.append(dot, d, n, s);
+    if (e.kind !== 'holiday') {
+      const del = document.createElement('button');
+      del.className = 'del'; del.type = 'button'; del.textContent = '×';
+      del.setAttribute('aria-label', `${e.name} (${range(e)}) olayını sil`);
+      del.addEventListener('click', () => window.masa.removeEvent(e.key));
+      li.append(del);
+    }
     return li;
   }));
   const now = $('cal').querySelector('li.now:not(.term)') || $('cal').querySelector('li:not(.past)');
@@ -412,5 +491,119 @@ $('cityForm').addEventListener('submit', async (e) => {
   $('cityErr').textContent = res.error || '';
 });
 
-window.masa.onState((s) => { state = s; render(); });
+// Takım seçimi (Ayarlar ve ilk açılış): Süper Lig takımları ana süreçten gelir, internet yoksa 4 büyükler.
+const BIG4 = [{ id: '432', name: 'Galatasaray' }, { id: '436', name: 'Fenerbahçe' }, { id: '1895', name: 'Beşiktaş' }, { id: '997', name: 'Trabzonspor' }];
+const teamNames = new Map(BIG4.map((t) => [t.id, t.name]));
+let teamMax = 8;
+async function fillTeams(box, selected, onChange) {
+  box.replaceChildren(Object.assign(document.createElement('p'), { className: 'wait', textContent: 'Takımlar yükleniyor…' }));
+  const res = await window.masa.teamList();
+  const list = res.ok ? res.list : BIG4;
+  if (res.ok) teamMax = res.max;
+  for (const t of list) teamNames.set(t.id, t.name);
+  const sel = new Set(selected);
+  box.replaceChildren(...list.map((t) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = t.id;
+    input.checked = sel.has(t.id);
+    input.addEventListener('change', () => onChange([...box.querySelectorAll('input:checked')].map((x) => x.value), input));
+    const name = document.createElement('span');
+    name.textContent = t.name;
+    label.append(input, name);
+    return label;
+  }));
+  if (!res.ok) box.append(Object.assign(document.createElement('p'), { className: 'wait', textContent: res.error }));
+}
+const teamsText = (ids) => (ids.length ? ids.map((id) => teamNames.get(id) || id).join(', ') : 'Takım seçilmedi');
+
+$('teamsBtn').addEventListener('click', () => {
+  const box = $('teams');
+  box.hidden = !box.hidden;
+  $('teamsBtn').textContent = box.hidden ? 'Seç' : 'Kapat';
+  if (box.hidden) return;
+  fillTeams(box, state.settings.teams || [], async (ids, input) => {
+    if (ids.length > teamMax) { input.checked = false; $('teamsErr').hidden = false; $('teamsErr').textContent = `En fazla ${teamMax} takım seçebilirsin.`; return; }
+    const res = await window.masa.setSetting('teams', ids);
+    $('teamsErr').hidden = res.ok;
+    $('teamsErr').textContent = res.error || '';
+  });
+});
+
+// İlk açılış: 4 adım. Seçimler son adımda birlikte uygulanır; şehir ilk adımda doğrulanır.
+const setup = { step: 1, school: 'none', teams: BIG4.map((t) => t.id), started: false };
+const STEPS = 4;
+function showStep(n) {
+  setup.step = n;
+  document.querySelectorAll('#setup .step').forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
+  $('sBack').style.visibility = n === 1 ? 'hidden' : 'visible';
+  $('sNext').textContent = n === STEPS ? 'Başla' : 'İleri';
+  $('sDots').replaceChildren(...Array.from({ length: STEPS }, (_, i) => Object.assign(document.createElement('i'), { className: i + 1 === n ? 'on' : '' })));
+  if (n === 3 && !$('sTeams').childElementCount) {
+    fillTeams($('sTeams'), setup.teams, (ids, input) => {
+      if (ids.length > teamMax) { input.checked = false; return; }
+      setup.teams = ids;
+    });
+  }
+}
+function openSetup() {
+  setup.started = true;
+  toggleSettings(false);
+  const c = state.calendar;
+  const opts = [['none', 'Hayır, okul kartı olmasın'], ...c.presets.map((p) => [p.id, `Evet · ${p.name} takvimi`]), ['custom', 'Evet · takvimimi kendim gireceğim']];
+  $('sSchool').replaceChildren(...opts.map(([v, text]) => {
+    const label = document.createElement('label');
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'sSchool', value: v, checked: v === setup.school });
+    input.addEventListener('change', () => { setup.school = v; });
+    label.append(input, text);
+    return label;
+  }));
+  $('sCity').value = state.settings.city?.name || '';
+  $('setup').hidden = false;
+  showStep(1);
+  $('sCity').focus();
+}
+$('sBack').addEventListener('click', () => showStep(Math.max(1, setup.step - 1)));
+$('sCity').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sNext').click(); });
+$('sNext').addEventListener('click', async () => {
+  if (setup.step === 1) {
+    const city = $('sCity').value.trim();
+    if (city && city !== state.settings.city?.name) {
+      $('sNext').disabled = true;
+      const res = await window.masa.setCity(city);
+      $('sNext').disabled = false;
+      $('sCityErr').hidden = res.ok;
+      $('sCityErr').textContent = res.error || '';
+      if (!res.ok) return;
+    }
+  }
+  if (setup.step < STEPS) return showStep(setup.step + 1);
+  // Bitti: seçimleri uygula.
+  $('sNext').disabled = true;
+  const student = setup.school !== 'none';
+  await window.masa.setCalendar(setup.school);
+  await window.masa.setSetting('card', { id: 'classes', on: student });
+  await window.masa.setSetting('teams', setup.teams);
+  await window.masa.setSetting('music', $('sMusic').checked);
+  await window.masa.setSetting('lyrics', $('sMusic').checked);
+  await window.masa.setSetting('pixel', $('sPixel').checked);
+  await window.masa.setSetting('deals', $('sDeals').checked);
+  await window.masa.setSetting('lockClock', $('sLock').checked);
+  await window.masa.setSetting('startup', $('sStartup').checked);
+  await window.masa.setupDone();
+  $('sNext').disabled = false;
+  $('setup').hidden = true;
+  // Öğrenciyse sıradaki iş ders programı: Ders sekmesi, ekleme formu açık.
+  if (student) { setPane('Classes'); $('clsAdd').open = true; $('clsName').focus(); }
+});
+$('setupAgain').addEventListener('click', openSetup);
+
+window.masa.onState((s) => {
+  state = s;
+  render();
+  $('version').textContent = s.version || '';
+  $('teamsNote').textContent = `${teamsText(s.settings.teams || [])} · solda`;
+  if (!s.onboarded && !setup.started) openSetup();
+});
 window.masa.ready();

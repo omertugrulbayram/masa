@@ -1,5 +1,6 @@
 // Ayar penceresinden gelen değişiklikler: doğrulama + ilgili modülü uyarma.
 const { app } = require('electron');
+const store = require('../store');
 
 const ROOM_SIZES = ['s', 'm', 'l'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks'];
@@ -42,6 +43,10 @@ function createSettings(ctx) {
     } else if (key === 'matches') {
       s.matches = !!value;
       if (value) ctx.matches.find(); else ctx.matches.send();
+    } else if (key === 'teams') {
+      try { s.teams = store.cleanTeams(value); } catch (e) { return { ok: false, error: e.message }; }
+      s.matches = s.teams.length > 0;
+      ctx.matches.find();
     } else if (key === 'lyrics') {
       s.lyrics = !!value;
       ctx.lyrics.enable(!!value);

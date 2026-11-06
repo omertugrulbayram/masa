@@ -173,15 +173,68 @@ test('şarkı sözleri: LRC, satır bulma, arama adayı, seçim', () => {
   assert.equal(store.pickLyrics(null, 180), null);
 });
 
+const SUBU = () => store.academicEvents({ academic: { preset: 'subu-2026-27' } });
+
 test('akademik takvim: hafta, süren ve sıradaki olay', () => {
-  const v = store.academicView(at(2026, 11, 6));
+  const EV = SUBU();
+  const v = store.academicView(EV, at(2026, 11, 6));
   assert.equal(v.term.id, 'guz-2026');
   assert.equal(v.term.week, 8);
   assert.equal(v.next[0].name, 'Vize haftası');
   assert.equal(v.next[0].inDays, 1);
-  assert.deepEqual(store.academicView(at(2026, 11, 10)).current.map((e) => e.kind), ['midterm']);
-  assert.equal(store.academicView(at(2026, 10, 29)).holiday.name, 'Cumhuriyet Bayramı');
-  assert.equal(store.academicView(at(2027, 2, 1)).term, null);
+  assert.deepEqual(store.academicView(EV, at(2026, 11, 10)).current.map((e) => e.kind), ['midterm']);
+  assert.equal(store.academicView(EV, at(2026, 10, 29)).holiday.name, 'Cumhuriyet Bayramı');
+  assert.equal(store.academicView(EV, at(2027, 2, 1)).term, null);
+  // Takvimsiz kullanıcı: yalnız resmi tatiller.
+  const none = store.academicView(store.academicEvents({ academic: { preset: 'none' } }), at(2026, 11, 6));
+  assert.equal(none.term, null);
+  assert.ok(none.events.every((e) => e.kind === 'holiday'));
+  assert.equal(store.termFor(EV, at(2026, 11, 6)), 'guz-2026');
+  assert.equal(store.termFor(EV, at(2027, 1, 20)), 'bahar-2027'); // dönem arası → sıradaki dönem
+  assert.equal(store.termFor([], at(2027, 1, 20)), null);
+});
+
+test('akademik takvim: hazır takvim, kendi takvimim, olay ekle/sil', () => {
+  const data = store.DEFAULTS();
+  assert.throws(() => store.setAcademicPreset(data, 'yok-boyle'), /Bilinmeyen/);
+  store.setAcademicPreset(data, 'subu-2026-27');
+  const n = store.academicEvents(data).length;
+  // Hazır takvime olay eklemek onu kendi takvimine (kopya) çevirir.
+  store.addEvent(data, { kind: 'midterm', name: 'Ara sınav', from: '2026-11-20', to: '2026-11-21' }, 'u1');
+  assert.equal(data.academic.preset, 'custom');
+  assert.equal(store.academicEvents(data).length, n + 1);
+  assert.throws(() => store.addEvent(data, { name: '', from: '2026-11-20' }, 'u2'), /ad yaz/);
+  assert.throws(() => store.addEvent(data, { name: 'x', from: '2026-11-20', to: '2026-11-19' }, 'u2'), /Bitiş/);
+  assert.throws(() => store.addEvent(data, { name: 'x', from: '20.11.2026' }, 'u2'), /tarih/);
+  assert.equal(store.addEvent(data, { name: 'Tek gün', kind: 'uydurma', from: '2026-12-01' }, 'u3').kind, 'other');
+  const term = store.addEvent(data, { name: 'Yaz okulu', kind: 'term', from: '2027-07-20', to: '2027-08-30' }, 'u4');
+  assert.equal(term.id, 'term-2027-07-20');
+  // Sil: kendi olayı uid ile, kopyalanan olay tarih + adla.
+  store.removeEvent(data, 'u1');
+  store.removeEvent(data, store.eventKey({ kind: 'midterm', from: '2026-11-07', name: 'Vize haftası' }));
+  const names = store.academicEvents(data).map((e) => `${e.from} ${e.name}`);
+  assert.ok(!names.includes('2026-11-20 Ara sınav'));
+  assert.ok(!names.includes('2026-11-07 Vize haftası'));
+  assert.ok(names.includes('2027-04-17 Vize haftası'));
+  store.setAcademicPreset(data, 'none');
+  assert.deepEqual(data.academic, { preset: 'none', events: [] });
+});
+
+test('ders programı: ekle, doğrula, çakışma, sil', () => {
+  const data = store.DEFAULTS();
+  assert.throws(() => store.addClass(data, { day: 1, start: '09:00', end: '10:50' }, 'a'), /adını/);
+  assert.throws(() => store.addClass(data, { day: 8, start: '09:00', end: '10:50', name: 'X' }, 'a'), /gün/);
+  assert.throws(() => store.addClass(data, { day: 1, start: '9:00', end: '10:50', name: 'X' }, 'a'), /SS:DD/);
+  assert.throws(() => store.addClass(data, { day: 1, start: '11:00', end: '10:50', name: 'X' }, 'a'), /Bitiş/);
+  store.addClass(data, { day: 3, start: '11:00', end: '14:50', name: 'Veritabanı Güvenliği', short: 'Veritabanı', room: 'A-104' }, 'b');
+  store.addClass(data, { day: 1, start: '07:00', end: '10:50', name: 'İnkılap Tarihi', short: 'İnkılap Tarihi', online: 1 }, 'a');
+  assert.throws(() => store.addClass(data, { day: 3, start: '14:00', end: '15:00', name: 'Z' }, 'c'), /Veritabanı var/);
+  store.addClass(data, { day: 3, start: '14:50', end: '15:50', name: 'Bitişik' }, 'c'); // bitişik çakışma değil
+  assert.deepEqual(data.schedule.map((c) => c.id), ['a', 'b', 'c']);
+  assert.equal(data.schedule[0].online, true);
+  assert.equal('short' in data.schedule[0], false); // ad ile aynıysa kısa ad saklanmaz
+  store.removeClass(data, 'b');
+  assert.deepEqual(data.schedule.map((c) => c.id), ['a', 'c']);
 });
 
 test('ders programı: şu anki, sıradaki, tatil, dönem dışı, hafta bitti', () => {
@@ -192,26 +245,58 @@ test('ders programı: şu anki, sıradaki, tatil, dönem dışı, hafta bitti', 
     { day: 5, start: '14:00', end: '16:50', name: 'İletişim ve Etik' },
   ];
   const T = 'guz-2026';
-  let c = store.classNow(S, at(2026, 11, 2, 9), T); // Pazartesi
+  const EV = SUBU();
+  let c = store.classNow(S, at(2026, 11, 2, 9), T, EV); // Pazartesi
   assert.equal(c.current.name, 'İnkılap Tarihi');
   assert.equal(c.next.name, 'Sızma Testi');
   assert.equal(c.later, null);
-  c = store.classNow(S, at(2026, 11, 2, 14), T);
+  c = store.classNow(S, at(2026, 11, 2, 14), T, EV);
   assert.equal(c.current, null);
   assert.equal(c.later.name, 'Web Güvenliği');
   assert.equal(c.later.inDays, 3);
-  c = store.classNow(S, at(2026, 10, 29, 15, 30), T); // Perşembe, resmi tatil
+  c = store.classNow(S, at(2026, 10, 29, 15, 30), T, EV); // Perşembe, resmi tatil
   assert.equal(c.holiday, 'Cumhuriyet Bayramı');
   assert.deepEqual(c.today, []);
-  c = store.classNow(S, at(2026, 12, 28, 9), T); // final haftası, yarıyıl bitti
+  // Takvimsiz kullanıcıda da resmi tatilde ders yok.
+  assert.deepEqual(store.classNow(S, at(2026, 10, 29, 15, 30)).today, []);
+  c = store.classNow(S, at(2026, 12, 28, 9), T, EV); // final haftası, yarıyıl bitti
   assert.equal(c.outOfTerm, true);
   assert.deepEqual(c.today, []);
-  assert.equal(store.classNow(S, at(2026, 12, 28, 9)).current.name, 'İnkılap Tarihi'); // yarıyıl verilmezse filtre yok
+  assert.equal(store.classNow(S, at(2026, 12, 28, 9), null, EV).current.name, 'İnkılap Tarihi'); // döneme bağlı değilse filtre yok
 
-  assert.equal(store.weekEnd(S, at(2026, 11, 6, 16, 49), T), null);
-  assert.equal(store.weekEnd(S, at(2026, 11, 6, 16, 50), T).key, '2026-11-02');
-  assert.equal(store.weekEnd(S, at(2026, 11, 8, 23), T).key, '2026-11-02');
-  assert.equal(store.weekEnd([], at(2026, 11, 8, 23), T), null);
+  assert.equal(store.weekEnd(S, at(2026, 11, 6, 16, 49), T, EV), null);
+  assert.equal(store.weekEnd(S, at(2026, 11, 6, 16, 50), T, EV).key, '2026-11-02');
+  assert.equal(store.weekEnd(S, at(2026, 11, 8, 23), T, EV).key, '2026-11-02');
+  assert.equal(store.weekEnd([], at(2026, 11, 8, 23), T, EV), null);
+});
+
+test('takımlar: seçim temizliği, ESPN listesi, maçta seçili takım', () => {
+  assert.deepEqual(store.cleanTeams(['432', 432, 'x', '1895']), ['432', '1895']);
+  assert.throws(() => store.cleanTeams('432'), /geçersiz/);
+  assert.throws(() => store.cleanTeams(['1', '2', '3', '4', '5', '6', '7', '8', '9']), /En fazla 8/);
+  const list = store.parseTeams({ sports: [{ leagues: [{ teams: [
+    { team: { id: '1895', shortDisplayName: 'Besiktas' } }, { team: { id: '3', displayName: 'Antalyaspor' } }, { team: { id: 'x' } },
+  ] }] }] });
+  assert.deepEqual(list, [{ id: '3', name: 'Antalyaspor' }, { id: '1895', name: 'Beşiktaş' }]);
+  assert.deepEqual(store.parseTeams(null), []);
+  const ev = { id: '1', date: '2026-11-08T16:00Z', competitions: [{ competitors: [
+    { homeAway: 'home', team: { id: '3', displayName: 'Antalyaspor' } }, { homeAway: 'away', team: { id: '7', displayName: 'Rizespor' } },
+  ], status: { type: { state: 'pre' } } }] };
+  assert.equal(store.parseMatch(ev), null); // 4 büyüklerden biri yok
+  const m = store.parseMatch(ev, 'tur.1', ['3']);
+  assert.equal(m.home.big, true);
+  assert.equal(m.away.big, false);
+});
+
+test('eski veri dosyası taşınır', () => {
+  const old = store.migrate({ scheduleTerm: 'guz-2026', schedule: [{ day: 1 }], settings: { city: { name: 'Karasu' } } });
+  assert.equal(old.onboarded, true);
+  assert.equal(old.academic.preset, 'subu-2026-27');
+  assert.equal(old.v, store.DATA_VERSION);
+  assert.equal(store.migrate({ settings: {} }).academic.preset, 'none');
+  // Yeni dosya dokunulmaz.
+  const fresh = store.DEFAULTS();
+  assert.equal(store.migrate(fresh).onboarded, false);
 });
 
 test('not hesabı: harf, finalden en az, ortalama', () => {
@@ -222,6 +307,7 @@ test('not hesabı: harf, finalden en az, ortalama', () => {
   assert.deepEqual(store.gradeView({ mid: 60, w: 40 }).needs, [['DD', 44], ['CC', 69], ['BB', 94], ['AA', null]]);
   assert.deepEqual(store.gradeView({ mid: 100, w: 60 }).needs[0], ['DD', 0]);
   assert.equal(store.gradeView({ mid: 60, w: 33 }).w, 40); // geçersiz ağırlık → %40
+  assert.equal(store.gradeView({ mid: 60, w: 30 }).w, 30);
   const done = store.gradeView({ mid: 60, fin: 70, w: 40 });
   assert.equal(done.raw, 66);
   assert.equal(done.letter, 'CC');

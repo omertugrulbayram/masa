@@ -34,4 +34,12 @@ contextBridge.exposeInMainWorld('masa', {
   clockPreview: () => ipcRenderer.send('clock:preview'),
   weekParty: () => ipcRenderer.send('week:party'),
   setGrade: (name, field, value) => ipcRenderer.invoke('grades:set', name, field, value),
+  addClass: (c) => ipcRenderer.invoke('schedule:add', c),
+  removeClass: (id) => ipcRenderer.invoke('schedule:remove', id),
+  clearClasses: () => ipcRenderer.invoke('schedule:clear'),
+  setCalendar: (id) => ipcRenderer.invoke('academic:preset', id),
+  addEvent: (ev) => ipcRenderer.invoke('academic:add', ev),
+  removeEvent: (key) => ipcRenderer.invoke('academic:remove', key),
+  teamList: () => ipcRenderer.invoke('teams:list'),
+  setupDone: () => ipcRenderer.invoke('setup:done'),
 });

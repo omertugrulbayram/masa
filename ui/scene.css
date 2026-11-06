@@ -202,7 +202,7 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 #lyNow.gap { color: var(--dim); background: none; font-weight: 400; }
 #lyNext { color: rgba(253,251,247,.42); font-size: .84em; }
 .music.paused #lyNow { opacity: .65; }
-/* 3.12: 4 büyüklerin bugünkü maçları — kart sütununun solunda, en üstte tek başına. Sütun küçülse de bu kart
+/* 3.12: Seçili takımların bugünkü maçları — kart sütununun solunda, en üstte tek başına. Sütun küçülse de bu kart
    kendi ölçeğinde (--u0) kalır. Skorbord düzeni: üstte turnuva + durum, altta iki takım satırı, sağda saat ya da skor.
    Logolar açık bir yuvarlakta durur (siyah-beyaz armalar koyu camda kaybolmasın). */
 .aside { position: fixed; top: 16px; right: calc(20px + 34 * var(--u) + 14px); width: 17.5em; font-size: var(--u0); display: grid; gap: 1em; align-content: start; }
