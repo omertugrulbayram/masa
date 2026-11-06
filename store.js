@@ -208,6 +208,21 @@ function parseRates(j) {
   return out;
 }
 
+// truncgil'in dosyası dakikada bir yeniden yazılıyor ve sunucu eski uzunluğu bildiriyor: yanıtın sonu sık sık
+// eksik ya da fazla geliyor. Tam JSON değilse gereken üç kayıt metinden tek tek çıkarılır.
+function parseRatesText(text) {
+  const s = String(text || '');
+  let j;
+  try { j = JSON.parse(s); } catch {
+    j = {};
+    for (const k of ['USD', 'EUR', 'GRA']) {
+      const m = new RegExp(`"${k}"\\s*:\\s*(\\{[^{}]*\\})`).exec(s);
+      if (m) try { j[k] = JSON.parse(m[1]); } catch {}
+    }
+  }
+  return parseRates(j);
+}
+
 function setNote(data, text) {
   data.note = String(text ?? '').slice(0, 2000);
 }
@@ -537,4 +552,4 @@ function parseSteam(j, min = 30, count = 3) {
     }));
 }
 
-module.exports = { ACADEMIC, academicView, termOf, holidayOn, weekEnd, LETTERS, VIZE_W, letterOf, gradeView, termAverage, classMins, classesOn, classNow, parseEpic, parseSteam, BIG_IDS, parseMatch, matchShown, trTeam, compName, parseLrc, lineAt, songQuery, pickLyrics, DEFAULTS, dayKey, lastDays, addTodo, toggleTodo, removeTodo, load, save, addUsage, pruneUsage, today, week, daysUntil, dueReminders, validDate, addDate, removeDate, datesView, heatWatcher, addFocus, focusToday, pruneFocus, setNote, focusWeek, breakWatcher, addShortcut, removeShortcut, parsePing, parseRates, MAX_SHORTCUTS };
+module.exports = { ACADEMIC, academicView, termOf, holidayOn, weekEnd, LETTERS, VIZE_W, letterOf, gradeView, termAverage, classMins, classesOn, classNow, parseEpic, parseSteam, BIG_IDS, parseMatch, matchShown, trTeam, compName, parseLrc, lineAt, songQuery, pickLyrics, DEFAULTS, dayKey, lastDays, addTodo, toggleTodo, removeTodo, load, save, addUsage, pruneUsage, today, week, daysUntil, dueReminders, validDate, addDate, removeDate, datesView, heatWatcher, addFocus, focusToday, pruneFocus, setNote, focusWeek, breakWatcher, addShortcut, removeShortcut, parsePing, parseRates, parseRatesText, MAX_SHORTCUTS };

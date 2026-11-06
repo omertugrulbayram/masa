@@ -58,12 +58,9 @@ function createGuard(ctx) {
     });
     w.on('responsive', () => clearTimeout(hang));
     w.on('closed', () => clearTimeout(hang));
-    // Electron 33: (event, level 0-3, message, line, sourceId); yeni sürümler aynı bilgiyi event'te verir.
-    wc.on('console-message', (e, level, message, line, source) => {
-      const lv = e?.level ?? level;
-      if (lv !== 3 && lv !== 'error') return;
-      const where = `${String(e?.sourceId ?? source ?? '').split('/').pop()}:${e?.lineNumber ?? line}`;
-      report(`${name} sayfasında hata`, `${e?.message ?? message} (${where})`);
+    wc.on('console-message', (e) => {
+      if (e.level !== 'error') return;
+      report(`${name} sayfasında hata`, `${e.message} (${String(e.sourceId || '').split('/').pop()}:${e.lineNumber})`);
     });
   }
 

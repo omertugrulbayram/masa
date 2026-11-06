@@ -50,11 +50,19 @@ function createFeeds(ctx) {
     return { name: hit.name, lat: hit.latitude, lon: hit.longitude };
   }
 
+  // Sunucu dosyayı 10 yıl önbellekte tut diye gönderiyor: önbellek atlanır. Olmazsa 1 dk sonra bir kez daha denenir.
+  let ratesRetry = null;
   async function updateRates() {
+    clearTimeout(ratesRetry);
     try {
-      state.rates = { ...store.parseRates(await ctx.fetchJson('https://finans.truncgil.com/v4/today.json')), at: Date.now() };
+      const res = await net.fetch('https://finans.truncgil.com/v4/today.json', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      state.rates = { ...store.parseRatesText(await res.text()), at: Date.now() };
       ctx.pushState();
-    } catch (e) { ctx.logOnce(`kur alınamadı: ${e.message}`); }
+    } catch (e) {
+      ctx.logOnce(`kur alınamadı: ${e.message}`);
+      ratesRetry = setTimeout(updateRates, 60000);
+    }
   }
 
   async function updateSys() {

@@ -122,6 +122,16 @@ test('ping ve kur ayrıştırma', () => {
   assert.equal(store.parsePing('Request timed out.'), null);
   assert.deepEqual(store.parseRates({ USD: { Selling: 42.1, Change: '0.3' } }), { usd: { v: 42.1, ch: 0.3 }, eur: null, gold: null });
   assert.throws(() => store.parseRates({}), /boş/);
+
+  // truncgil yanıtı: tam, sonu eksik, sonunda artık bayt.
+  const full = '{"Update_Date":"2026-11-06 14:54:01","USD":{"Buying":50.1,"Selling":50.16,"Change":0.22},"EUR":{"Selling":56.11,"Change":-0.29},"GRA":{"Type":"Gold","Selling":4321.5,"Change":1.1},"GRAMPALADYUM":{"Selling":1660.3,"Change":-1.32}}';
+  const want = { usd: { v: 50.16, ch: 0.22 }, eur: { v: 56.11, ch: -0.29 }, gold: { v: 4321.5, ch: 1.1 } };
+  assert.deepEqual(store.parseRatesText(full), want);
+  assert.deepEqual(store.parseRatesText(full.slice(0, -1)), want);
+  assert.deepEqual(store.parseRatesText(full.slice(0, -30)), want);
+  assert.deepEqual(store.parseRatesText(`${full}1}`), want);
+  assert.deepEqual(store.parseRatesText(full.slice(0, full.indexOf('"GRA"') + 20)), { ...want, gold: null });
+  assert.throws(() => store.parseRatesText('<html>'), /boş/);
 });
 
 test('mola ve sıcaklık bekçileri', () => {

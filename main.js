@@ -26,6 +26,9 @@ const { createGuard } = require('./main/guard');
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
 app.setAppUserModelId('com.omerbayram.masa');
+// Bütün istekler açık bir kimlikle gider. Electron'un varsayılanı ("… Chrome/x Electron/y") bazı servislerde
+// (ESPN) bot sayılıp 403 alıyor.
+app.userAgentFallback = `Masa/${app.getVersion()} (+https://github.com/omertugrulbayram/masa)`;
 // Kaynaktan çalışınca (npm start) ayrı veri klasörü kullanılır; duvar kağıdına, kilit ekranına ve
 // Windows başlangıcına dokunulmaz. Böylece kurulu Masa açıkken yanında denenebilir.
 const DEV = !app.isPackaged;

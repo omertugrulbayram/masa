@@ -52,6 +52,9 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
 
     // Sayfalarda JavaScript hatası yok.
     assert.doesNotMatch(log(), /sayfasında hata|yakalanmayan/, log());
+    // Sayfadaki hata günlüğe düşer.
+    await onWindow(app, 'scene.html', (w) => w.webContents.executeJavaScript('console.error("e2e-deneme-hatası"); true'));
+    await until('sayfa hatası günlüğü', () => /kartlar sayfasında hata: e2e-deneme-hatası/.test(log()));
   } finally {
     await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
     await app.close().catch(() => {});
