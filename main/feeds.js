@@ -3,6 +3,7 @@
 const { app, net } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs');
+const https = require('https');
 const os = require('os');
 const store = require('../store');
 
@@ -52,25 +53,48 @@ function createFeeds(ctx) {
 
   // Sunucu dosyayı 10 yıl önbellekte tut diye gönderiyor: önbellek atlanır. Bildirdiği uzunluk da sık sık yanlış;
   // Chromium bunu HTTP/2'de protokol hatası sayıp yanıtı atıyor → Node'un fetch'iyle (HTTP/1.1) bir daha denenir.
-  // İkisi de olmazsa 1 dk sonra yeniden.
+  // Uzunluk tutmayınca Node'un fetch'i de yanıtı tamamen atıyor ("fetch failed"): bu yüzden ikinci yol ham https
+  // isteği, bağlantı erken kapansa bile gelen kadarını verir (parseRatesText yarım metinden de okur).
+  // İkisi de olmazsa 30 sn sonra yeniden (sunucu dakikanın bir kısmında bağlantıyı yanıtsız kapatıyor).
   const RATES_URL = 'https://finans.truncgil.com/v4/today.json';
+  function rawText(url) {
+    return new Promise((resolve, reject) => {
+      const req = https.get(url, { headers: { 'User-Agent': `Masa/${app.getVersion()}`, 'Accept-Encoding': 'identity' }, timeout: 10000 }, (res) => {
+        if (res.statusCode !== 200) { res.resume(); return reject(new Error(`HTTP ${res.statusCode}`)); }
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => { body += c; });
+        const done = () => (body ? resolve(body) : reject(new Error('boş yanıt')));
+        res.on('end', done);
+        res.on('aborted', done);
+        res.on('error', done);
+      });
+      req.on('timeout', () => req.destroy(new Error('zaman aşımı')));
+      req.on('error', reject);
+    });
+  }
   async function ratesText() {
-    const get = async (f, opts) => {
-      const res = await f(RATES_URL, { ...opts, signal: AbortSignal.timeout(10000) });
+    try {
+      const res = await net.fetch(RATES_URL, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.text();
-    };
-    try { return await get(net.fetch, { cache: 'no-store' }); } catch { return get(fetch, { headers: { 'User-Agent': `Masa/${app.getVersion()}` } }); }
+      return await res.text();
+    } catch (e) {
+      try { return await rawText(RATES_URL); } catch (e2) { throw new Error(`net: ${e.message}; https: ${e2.message}`); }
+    }
   }
   let ratesRetry = null;
+  let ratesFailing = false;
   async function updateRates() {
     clearTimeout(ratesRetry);
     try {
       state.rates = { ...store.parseRatesText(await ratesText()), at: Date.now() };
+      if (ratesFailing) ctx.log('kur yeniden alındı');
+      ratesFailing = false;
       ctx.pushState();
     } catch (e) {
+      ratesFailing = true;
       ctx.logOnce(`kur alınamadı: ${e.message}`);
-      ratesRetry = setTimeout(updateRates, 60000);
+      ratesRetry = setTimeout(updateRates, 30000);
     }
   }
 
