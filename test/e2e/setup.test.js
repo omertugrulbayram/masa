@@ -94,6 +94,18 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     d = data();
     assert.equal(d.academic.preset, 'custom');
     assert.ok(d.academic.events.some((e) => e.name === 'Proje teslimi' && e.from === '2026-12-15' && e.to === '2026-12-15'));
+
+    // Tema: ayarlardan seçilir, kaydedilir (tepsi menüsü de bu sırada yeniden kurulur); bilinmeyen tema koyuya döner.
+    await page.click('#gear');
+    await page.waitForSelector('#settings:not([hidden])');
+    await page.selectOption('#theme', 'ocean');
+    for (let i = 0; i < 40 && data().settings.theme !== 'ocean'; i++) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(data().settings.theme, 'ocean');
+    await page.evaluate(() => window.masa.setSetting('theme', 'yok-boyle-tema'));
+    for (let i = 0; i < 40 && data().settings.theme !== 'dark'; i++) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(data().settings.theme, 'dark');
+    const log = fs.existsSync(path.join(dir, 'yardimci.log')) ? fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8') : '';
+    assert.doesNotMatch(log, /uncaught|unhandled|TypeError|ReferenceError/i);
   } finally {
     await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
     await app.close().catch(() => {});

@@ -109,7 +109,7 @@ function demoState(T, opts = {}) {
     academic: store.academicView(events, T),
     calendar: { preset: 'custom', presets: Object.entries(store.ACADEMIC_PRESETS).map(([id, p]) => ({ id, name: p.name, source: p.source })), kinds: store.EVENT_KINDS },
     onboarded: opts.onboarded !== false,
-    version: '3.20.1',
+    version: '3.21.0',
     scheduleTerm: data.scheduleTerm,
     grades: {
       courses: [...new Set(data.schedule.map((c) => c.short || c.name))].sort((a, b) => a.localeCompare(b, 'tr'))

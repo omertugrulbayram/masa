@@ -2,6 +2,7 @@
 // Paneller gerçek pencere olarak çizilir: ekran ölçeğinde nettir, değerleri canlıdır.
 const { BrowserWindow, Menu, Tray, nativeImage, screen, app } = require('electron');
 const fs = require('fs');
+const store = require('../store');
 
 const CONTROL = { width: 340, height: 600 };
 const MATCH_EM = 19.5; // sütunun solundaki maç kartı (17.5em) + boşluk
@@ -151,6 +152,13 @@ function createWindows(ctx) {
     tray.setContextMenu(Menu.buildFromTemplate([
       ...(ready ? [{ label: `Yeniden başlat ve güncelle (${ready})`, click: () => ctx.updater.installNow() }, { type: 'separator' }] : []),
       { label: 'Tarihler ve ayarlar', click: toggleControl },
+      {
+        label: 'Tema',
+        submenu: store.THEMES.map((id) => ({
+          label: store.THEME_NAMES[id], type: 'radio', checked: (ctx.data.settings.theme || 'dark') === id,
+          click: () => ctx.settings.set('theme', id),
+        })),
+      },
       { label: 'Masaüstünü şimdi güncelle', click: redrawWall },
       { type: 'separator' },
       { label: 'Çıkış', click: () => app.quit() },

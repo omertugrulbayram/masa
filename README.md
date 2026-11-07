@@ -94,7 +94,8 @@ Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Ay evre
 </p>
 
 Duvar kağıdı ekranının gerçek çözünürlüğünde üretilir. **8 tema** var: Koyu, Renkli gün akışı, Okyanus, Kor,
-Orman, Kuzey ışıkları, Gül ve Grafit. Hepsinde renkler saate göre kayar; gün akışı gündüz aydınlanır, diğerleri koyu kalır. Dışarıda yağmur varsa camda damlalar, kar varsa kar taneleri, açık gecede yıldızlar belirir.
+Orman, Kuzey ışıkları, Gül ve Grafit. Hepsinde renkler saate göre kayar; gün akışı gündüz aydınlanır, diğerleri koyu kalır. Tema, tepsideki Masa simgesine
+sağ tıklayınca **Tema** menüsünden ya da Ayarlar'dan seçilir. Dışarıda yağmur varsa camda damlalar, kar varsa kar taneleri, açık gecede yıldızlar belirir.
 Yaklaşan tarihin dalgayı yükseltir, bilgisayar ısınınca çizgiler sıcak renklere döner.
 
 <br>

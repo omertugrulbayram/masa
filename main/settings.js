@@ -58,6 +58,7 @@ function createSettings(ctx) {
       if (value) ctx.lockClock.syncImage(true); else ctx.lockClock.undoImage();
     } else if (key === 'theme') {
       s.theme = store.THEMES.includes(value) ? value : 'dark';
+      ctx.windows.refreshTray(); // tepsideki tema işareti ayar penceresinden yapılan seçime uysun
     } else if (key === 'startup') {
       s.startup = !!value;
       applyStartup();

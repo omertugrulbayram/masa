@@ -3,8 +3,12 @@ const fs = require('fs');
 
 // 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor. Takımlar ayardan değişir.
 const DEFAULT_TEAMS = ['432', '436', '1895', '997'];
-// Duvar kağıdı temaları: paletler ui/flow.js'te, seçim ui/index.html'de (aynı kimlikler; test denetler).
-const THEMES = ['dark', 'flow', 'ocean', 'ember', 'forest', 'aurora', 'rose', 'mono'];
+// Duvar kağıdı temaları: paletler ui/flow.js'te, seçim ui/index.html'de ve tepsi menüsünde (aynı kimlik ve adlar; test denetler).
+const THEME_NAMES = {
+  dark: 'Koyu', flow: 'Renkli gün akışı', ocean: 'Okyanus', ember: 'Kor',
+  forest: 'Orman', aurora: 'Kuzey ışıkları', rose: 'Gül', mono: 'Grafit',
+};
+const THEMES = Object.keys(THEME_NAMES);
 const MAX_TEAMS = 8;
 
 const DATA_VERSION = 2;
@@ -714,7 +718,7 @@ function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
 }
 
 module.exports = {
-  DEFAULTS, DATA_VERSION, THEMES, migrate, load, save, dayKey, validDate,
+  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, today, week, lastDays,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,

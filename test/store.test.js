@@ -399,7 +399,7 @@ test('temalar: store, flow.js paletleri ve ayar seçimi aynı kimlikleri taşır
   const root = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
   const select = html.match(/<select id="theme">([\s\S]*?)<\/select>/)[1];
-  assert.deepEqual([...select.matchAll(/value="([a-z]+)"/g)].map((m) => m[1]), store.THEMES);
+  assert.deepEqual([...select.matchAll(/value="([a-z]+)">([^<]+)</g)].map((m) => [m[1], m[2]]), Object.entries(store.THEME_NAMES));
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'flow.js'), 'utf8'))(win);
   assert.deepEqual([...win.Flow.themes].sort(), [...store.THEMES].sort());

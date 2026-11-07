@@ -16,7 +16,7 @@ module.exports = [
   {
     // Playwright testlerinde sayfa içinde çalışan fonksiyonlar (waitForFunction) tarayıcı nesnelerini kullanır.
     files: ['test/e2e/**/*.js'],
-    languageOptions: { globals: { ...globals.node, document: 'readonly' } },
+    languageOptions: { globals: { ...globals.node, document: 'readonly', window: 'readonly' } },
   },
   {
     // Görsel betiği: sayfa içinde çalışan fonksiyonlar (evaluate, başlatma betiği) tarayıcı nesnelerini kullanır.
