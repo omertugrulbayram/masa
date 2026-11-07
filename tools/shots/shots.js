@@ -11,8 +11,14 @@ const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const fakeInit = require('./fake');
-const { demoState, demoMatches, demoDeals, SONG, LYRICS, ALBUM, TEAMS } = require('./demo');
+const { demoState, demoMatches, demoDeals, LYRICS, ALBUM, TEAMS } = require('./demo');
 const { liveData } = require('./live');
+
+// README'deki şarkı: gerçek bir çalma anı (sarki/sarki.json + kapak.png); sözler çekimde lrclib'den canlı alınır.
+const SONG_DIR = path.join(__dirname, 'sarki');
+const REAL_SONG = JSON.parse(fs.readFileSync(path.join(SONG_DIR, 'sarki.json'), 'utf8'));
+REAL_SONG.art = `data:image/png;base64,${fs.readFileSync(path.join(SONG_DIR, 'kapak.png')).toString('base64')}`;
+let songLines = null; // canlı sözler gelince dolar
 
 const ROOT = path.join(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'docs', 'img');
@@ -59,11 +65,13 @@ async function wallpaper(time, opts = {}) {
 // Kartlar sayfasını doldur: durum, kapak, sözler, maçlar, oyunlar, ses seviyesi.
 async function feedScene(target, time, opts = {}) {
   await target.waitForFunction(() => window.__ready);
-  const st = demoState(time, opts);
+  // Sözler bulunduysa gerçek şarkı çalar; bulunamazsa uydurma şarkı (söz kartı boş kalmasın).
+  const song = songLines ? REAL_SONG : null;
+  const st = demoState(time, { song, ...opts });
   await emit(target, 'state', st);
   if (st.media) {
-    await emit(target, 'media:art', { id: 1, data: ALBUM });
-    await emit(target, 'media:lyrics', { key: `${SONG.title}|${SONG.artist}`, lines: LYRICS });
+    await emit(target, 'media:art', { id: 1, data: song ? song.art : ALBUM });
+    await emit(target, 'media:lyrics', { key: `${st.media.title}|${st.media.artist}`, lines: song ? songLines : LYRICS });
   }
   await emit(target, 'matches', opts.liveMatches ?? (opts.matches === false ? [] : demoMatches(time)));
   await emit(target, 'deals', opts.liveDeals ?? demoDeals(time));
@@ -145,12 +153,12 @@ async function collage(items, name, { cols = items.length, cell, gap = 28, label
 function stampReadme(live) {
   const file = path.join(ROOT, 'README.md');
   const when = new Date(live.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const names = { matches: 'maçlar', deals: 'oyun fırsatları', weather: 'hava', rates: 'kurlar' };
+  const names = { matches: 'maçlar', deals: 'oyun fırsatları', weather: 'hava', rates: 'kurlar', lyrics: 'şarkı sözleri' };
   const ok = Object.keys(names).filter((k) => live[k]).map((k) => names[k]);
   const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} ve ${a.at(-1)}` : a[0] || '');
   let text = `Çekim: ${when} (İstanbul). `;
   const live1 = list(ok);
-  if (ok.length) text += `${live1[0].toLocaleUpperCase('tr-TR')}${live1.slice(1)} o an Masa'nın kendi koduyla canlı çekildi; dersler, tarihler ve şarkı örnek veridir.`;
+  if (ok.length) text += `${live1[0].toLocaleUpperCase('tr-TR')}${live1.slice(1)} o an Masa'nın kendi koduyla canlı çekildi. Çalan şarkı gerçek: ${REAL_SONG.artist} – ${REAL_SONG.title}. Dersler ve tarihler örnek veridir.`;
   if (live.failed.length) text += ` Alınamayan (örnek veriyle): ${list(live.failed.map((k) => names[k]))}.`;
   const src = fs.readFileSync(file, 'utf8');
   if (!src.includes('<!-- canli -->')) { console.warn('README içinde <!-- canli --> işareti yok'); return; }
@@ -165,7 +173,8 @@ async function main() {
   try {
     if (want('desktop')) {
       // 1) Masaüstünün tamamı + iki hareketli bölge, şu anın saati ve canlı veriyle.
-      const live = await liveData();
+      const live = await liveData(Date.now(), { song: REAL_SONG });
+      songLines = live.lyrics;
       const TL = new Date(live.at);
       const lopts = { weather: live.weather || undefined, rates: live.rates || undefined, liveMatches: live.matches ?? undefined, liveDeals: live.deals ?? undefined };
       if (live.weather) Object.assign(lopts, { wx: live.weather.code, isDay: live.weather.isDay });

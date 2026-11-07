@@ -1,5 +1,6 @@
 // README görselleri için örnek veri: uygulamanın pencerelere gönderdiği durum nesnesiyle aynı biçim (main/state.js).
-// Kişisel veri yok; dersler, tarihler, şarkı ve sözler uydurmadır. Takım armaları ve oyun kapakları burada çizilir.
+// Kişisel veri yok; dersler ve tarihler uydurmadır. Buradaki şarkı, armalar ve kapaklar yalnız canlı veri alınamazsa kullanılır
+// (gerçekleri: tools/shots/live.js ve tools/shots/sarki/).
 const store = require('../../store');
 
 const svg = (body, w, h) => `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`).toString('base64')}`;
@@ -85,7 +86,10 @@ function demoData(T) {
   return data;
 }
 
-// opts: { wx: open-meteo hava kodu, isDay, playing, focus, theme, weather, rates (canlı veri varsa onlar) }
+// Gerçek şarkı (tools/shots/sarki) verilirse kartta o çalar.
+const songMedia = (s) => (s ? { app: s.app, title: s.title, artist: s.artist, album: s.album, pos: s.pos, dur: s.dur } : {});
+
+// opts: { song, wx: open-meteo hava kodu, isDay, playing, focus, theme, weather, rates (canlı veri varsa onlar) }
 function demoState(T, opts = {}) {
   const data = demoData(T);
   if (opts.theme) data.settings.theme = opts.theme;
@@ -119,7 +123,7 @@ function demoState(T, opts = {}) {
       { id: 's4', name: 'Notlar', kind: 'file', icon: ICON('#a473e0', '✎') },
     ],
     net: { online: true, ms: 18, since: T.getTime() - 5 * 3600000 },
-    media: playing ? { app: 'Spotify.exe', title: SONG.title, artist: SONG.artist, album: SONG.album, status: 'Playing', pos: 58, dur: SONG.dur, at: T.getTime(), artId: 1 } : null,
+    media: playing ? { app: 'Spotify.exe', title: SONG.title, artist: SONG.artist, album: SONG.album, status: 'Playing', pos: 58, dur: SONG.dur, at: T.getTime(), artId: 1, ...songMedia(opts.song) } : null,
     rates: opts.rates || { usd: { v: 50.16, ch: 0.22 }, eur: { v: 56.1, ch: -0.29 }, gold: { v: 6563, ch: 0.84 }, at: T.getTime() },
     focus: { phase: opts.focus ? 'work' : 'idle', running: !!opts.focus, endsAt: T.getTime() + 14 * 60000, left: 840, total: 1500, today: { count: 3, mins: 75 }, week: 12 },
     cat: data.cat,

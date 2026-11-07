@@ -48,7 +48,7 @@ YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür.
 
 <p align="center">
   <img src="docs/img/kartlar.png" alt="Bugünün maçları, oyun fırsatları, hava ve günün dersleri kartları" width="100%">
-  <br><sub><!-- canli -->Çekim: 7 Kasım 2026 18:48 (İstanbul). Maçlar, oyun fırsatları, hava ve kurlar o an Masa'nın kendi koduyla canlı çekildi; dersler, tarihler ve şarkı örnek veridir.<!-- /canli --></sub>
+  <br><sub><!-- canli -->Çekim: 7 Kasım 2026 21:47 (İstanbul). Maçlar, oyun fırsatları, hava, kurlar ve şarkı sözleri o an Masa'nın kendi koduyla canlı çekildi. Çalan şarkı gerçek: Hayko Cepkin – Yol Gözümü Dağlıyor. Dersler ve tarihler örnek veridir.<!-- /canli --></sub>
 </p>
 
 <table>
@@ -192,7 +192,7 @@ npm start          # kaynaktan çalıştırır (geliştirme modu, aşağıya bak
 npm test           # store.js birim testleri
 npm run test:e2e   # Masa'yı açıp dener: kartlar, çökme toparlanması, ilk açılış (birkaç saniye pencere görünür)
 npm run lint
-npm run shots      # README görsellerini yeniden üretir (docs/img/; örnek veriyle, ffmpeg gerekir)
+npm run shots      # README görsellerini yeniden üretir (docs/img/; canlı veri + örnek dersler, ffmpeg gerekir)
 npm run pack       # dist/win-unpacked/
 npm run dist       # dist/Masa-Setup-<sürüm>.exe
 ```

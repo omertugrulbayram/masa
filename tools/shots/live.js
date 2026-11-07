@@ -79,9 +79,24 @@ async function rates(now) {
   return { ...store.parseRatesText(await rawText(src.RATES_URL)), at: now };
 }
 
-// { at, deals, matches, weather, rates, failed: [ad…] } — alınamayanlar null.
-async function liveData(now = Date.now(), city = { name: 'İstanbul', lat: 41.01, lon: 28.98 }) {
+// main/lyrics.js find ile aynı sıra: önce şarkı + sanatçı denemeleri, sonra serbest arama; süresi tutan senkron söz.
+async function lyrics(m) {
+  const search = (params) => getJson(`https://lrclib.net/api/search?${new URLSearchParams(params)}`);
+  const dur = m.dur > 0 ? m.dur : 0;
+  const tries = store.songQuery(m);
+  for (const q of tries) {
+    const hit = store.pickLyrics(await search(q.artist ? { track_name: q.track, artist_name: q.artist } : { track_name: q.track }), dur);
+    if (hit) return store.parseLrc(hit.syncedLyrics);
+  }
+  const hit = tries[0] && store.pickLyrics(await search({ q: `${tries[0].artist} ${tries[0].track}`.trim() }), dur);
+  if (hit) return store.parseLrc(hit.syncedLyrics);
+  throw new Error('senkron söz bulunamadı');
+}
+
+// { at, deals, matches, weather, rates, lyrics, failed: [ad…] } — alınamayanlar null. song verilirse sözleri de aranır.
+async function liveData(now = Date.now(), { city = { name: 'İstanbul', lat: 41.01, lon: 28.98 }, song } = {}) {
   const jobs = { deals: deals(now), matches: matches(now), weather: weather(city), rates: rates(now) };
+  if (song) jobs.lyrics = lyrics(song);
   const out = { at: now, failed: [] };
   for (const [k, p] of Object.entries(jobs)) {
     try { out[k] = await p; } catch (e) { out[k] = null; out.failed.push(k); console.warn(`canlı ${k} alınamadı: ${e.message}`); }
