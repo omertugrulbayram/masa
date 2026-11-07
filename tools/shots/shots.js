@@ -1,5 +1,8 @@
-// README görsellerini üretir: `npm run shots` → docs/img/. Masa'nın gerçek sayfaları (ui/) Chromium'da, örnek
-// veriyle (demo.js) ve sabit bir saatle açılır; Electron ve kişisel veri gerekmez. GIF için ffmpeg PATH'te olmalı.
+// README görsellerini üretir: `npm run shots` → docs/img/. Masa'nın gerçek sayfaları (ui/) Chromium'da açılır;
+// Electron ve kişisel veri gerekmez. GIF için ffmpeg PATH'te olmalı.
+// Masaüstü ve kartlar görseli o anın saatiyle ve CANLI veriyle çekilir (live.js: maçlar, oyun fırsatları, hava, kurlar);
+// dersler, tarihler, şarkı örnek veridir (demo.js). Çekim zamanı README'de <!-- canli --> işaretleri arasına yazılır.
+// Oda, tema, kilit saati ve ayar görselleri sabit saatle (T0) örnek veriyle çekilir.
 process.env.TZ = 'Europe/Istanbul';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -9,6 +12,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const fakeInit = require('./fake');
 const { demoState, demoMatches, demoDeals, SONG, LYRICS, ALBUM, TEAMS } = require('./demo');
+const { liveData } = require('./live');
 
 const ROOT = path.join(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'docs', 'img');
@@ -61,8 +65,8 @@ async function feedScene(target, time, opts = {}) {
     await emit(target, 'media:art', { id: 1, data: ALBUM });
     await emit(target, 'media:lyrics', { key: `${SONG.title}|${SONG.artist}`, lines: LYRICS });
   }
-  await emit(target, 'matches', opts.matches === false ? [] : demoMatches(time));
-  await emit(target, 'deals', demoDeals(time));
+  await emit(target, 'matches', opts.liveMatches ?? (opts.matches === false ? [] : demoMatches(time)));
+  await emit(target, 'deals', opts.liveDeals ?? demoDeals(time));
   // Durum ana süreçte saniyede birkaç kez gelir; ses seviyesi 50 ms'de bir.
   await target.evaluate(([s]) => {
     setInterval(() => { s.media && (s.media = { ...s.media }); window.__emit('state', s); }, 1000);
@@ -137,13 +141,35 @@ async function collage(items, name, { cols = items.length, cell, gap = 28, label
   console.log(`${name}.png`);
 }
 
+// README'de <!-- canli --> … <!-- /canli --> arasını çekim zamanı ve kaynaklarla günceller.
+function stampReadme(live) {
+  const file = path.join(ROOT, 'README.md');
+  const when = new Date(live.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const names = { matches: 'maçlar', deals: 'oyun fırsatları', weather: 'hava', rates: 'kurlar' };
+  const ok = Object.keys(names).filter((k) => live[k]).map((k) => names[k]);
+  const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} ve ${a.at(-1)}` : a[0] || '');
+  let text = `Çekim: ${when} (İstanbul). `;
+  const live1 = list(ok);
+  if (ok.length) text += `${live1[0].toLocaleUpperCase('tr-TR')}${live1.slice(1)} o an Masa'nın kendi koduyla canlı çekildi; dersler, tarihler ve şarkı örnek veridir.`;
+  if (live.failed.length) text += ` Alınamayan (örnek veriyle): ${list(live.failed.map((k) => names[k]))}.`;
+  const src = fs.readFileSync(file, 'utf8');
+  if (!src.includes('<!-- canli -->')) { console.warn('README içinde <!-- canli --> işareti yok'); return; }
+  const next = src.replace(/<!-- canli -->[\s\S]*?<!-- \/canli -->/, `<!-- canli -->${text}<!-- /canli -->`);
+  fs.writeFileSync(file, next);
+  console.log(`README: ${text}`);
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   browser = await chromium.launch({ args: ['--allow-file-access-from-files', '--force-color-profile=srgb'] });
   try {
     if (want('desktop')) {
-      // 1) Masaüstünün tamamı + iki hareketli bölge.
-      const d = await desktop(T0);
+      // 1) Masaüstünün tamamı + iki hareketli bölge, şu anın saati ve canlı veriyle.
+      const live = await liveData();
+      const TL = new Date(live.at);
+      const lopts = { weather: live.weather || undefined, rates: live.rates || undefined, liveMatches: live.matches ?? undefined, liveDeals: live.deals ?? undefined };
+      if (live.weather) Object.assign(lopts, { wx: live.weather.code, isDay: live.weather.isDay });
+      const d = await desktop(TL, lopts);
       const big = path.join(TMP, 'masaustu-2x.png');
       await d.page.screenshot({ path: big });
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', big, '-vf', 'scale=1920:-1:flags=lanczos', '-q:v', '2', path.join(OUT, 'masaustu.jpg')]);
@@ -153,19 +179,32 @@ async function main() {
       await d.ctx.close();
       // Kartlar saydam zeminli tek başına sayfadan çekilir (iframe'de arkadaki duvar kağıdı köşelere girer).
       const p = panel();
-      const ctx = await context(T0, { width: p.width, height: SH }, 2);
+      const ctx = await context(TL, { width: p.width, height: SH }, 2);
       const page = await ctx.newPage();
       await page.goto(ui('scene.html', p.query));
-      await feedScene(page, T0);
-      await sleep(2000);
+      await feedScene(page, TL, lopts);
+      await sleep(2500);
       const cards = [];
-      for (const [sel, label] of [['#matches', 'Bugünün maçları'], ['#deals', 'Oyun fırsatları'], ['#classes', 'Günün dersleri']]) {
+      const tag = (ok) => (ok ? ' · canlı' : ' · örnek');
+      for (const [sel, label] of [['#matches', `Bugünün maçları${tag(live.matches)}`], ['#deals', `Oyun fırsatları${tag(live.deals)}`],
+        ['.weather', `Hava${tag(live.weather)}`]]) {
+        if (await page.locator(sel).first().isHidden()) { console.warn(`${sel} kartı boş (bugün gösterecek bir şey yok), atlandı`); continue; }
         const file = path.join(TMP, `card-${cards.length}.png`);
-        await page.locator(sel).screenshot({ path: file, omitBackground: true });
+        await page.locator(sel).first().screenshot({ path: file, omitBackground: true });
         cards.push({ file, label });
       }
       await ctx.close();
-      await collage(cards, 'kartlar', { cols: 3, cell: { w: 300, h: 430 }, bg: d.wall });
+      // Dersler örnek veri: çekim hafta sonu ya da akşama denk gelse de program görünsün diye hafta içi öğleden sonra (T0).
+      const cctx = await context(T0, { width: p.width, height: SH }, 2);
+      const cpage = await cctx.newPage();
+      await cpage.goto(ui('scene.html', p.query));
+      await feedScene(cpage, T0);
+      await sleep(1500);
+      cards.push({ file: path.join(TMP, 'card-classes.png'), label: 'Günün dersleri · örnek' });
+      await cpage.locator('#classes').screenshot({ path: cards.at(-1).file, omitBackground: true });
+      await cctx.close();
+      await collage(cards, 'kartlar', { cols: cards.length, cell: { w: 300, h: 430 }, bg: d.wall });
+      stampReadme(live);
     }
 
     if (want('rooms')) {
@@ -195,11 +234,18 @@ async function main() {
     }
 
     if (want('themes')) {
-      // 3) Duvar kağıdı: koyu tema ve renkli gün akışı.
+      // 3) Duvar kağıdı: 8 tema, farklı saat ve havalarla.
+      const at = (h, m = 0) => new Date(2026, 10, 12, h, m);
       const items = [
-        { file: await wallpaper(new Date(2026, 10, 12, 15, 0), { theme: 'dark' }), label: 'Koyu tema' },
-        { file: await wallpaper(new Date(2026, 10, 12, 9, 0), { theme: 'flow', wx: 0 }), label: 'Gün akışı · sabah' },
-        { file: await wallpaper(new Date(2026, 10, 12, 18, 30), { theme: 'flow', wx: 61, isDay: false }), label: 'Gün akışı · yağmurlu akşam' },
+        { file: await wallpaper(at(15), { theme: 'dark' }), label: 'Koyu' },
+        { file: await wallpaper(at(9), { theme: 'flow', wx: 0 }), label: 'Gün akışı · sabah' },
+        { file: await wallpaper(at(18, 30), { theme: 'flow', wx: 61, isDay: false }), label: 'Gün akışı · yağmurlu akşam' },
+        { file: await wallpaper(at(13), { theme: 'ocean', wx: 0 }), label: 'Okyanus' },
+        { file: await wallpaper(at(19, 30), { theme: 'ember', wx: 3, isDay: false }), label: 'Kor' },
+        { file: await wallpaper(at(8), { theme: 'forest', wx: 45 }), label: 'Orman · sisli sabah' },
+        { file: await wallpaper(at(23), { theme: 'aurora', wx: 0, isDay: false }), label: 'Kuzey ışıkları · açık gece' },
+        { file: await wallpaper(at(17), { theme: 'rose', wx: 2 }), label: 'Gül' },
+        { file: await wallpaper(at(21), { theme: 'mono', wx: 73, isDay: false }), label: 'Grafit · kar' },
       ];
       await collage(items, 'temalar', { cols: 3, cell: { w: 520, h: 293 } });
     }

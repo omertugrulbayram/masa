@@ -5,8 +5,8 @@ const { net } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const store = require('../store');
+const { ESPN, logoUrl, scheduleUrl, scoreboardUrl } = require('./sources');
 
-const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
 
 function createMatches(ctx) {
@@ -28,7 +28,7 @@ function createMatches(ctx) {
       return url;
     } catch {}
     try {
-      const res = await net.fetch(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${id}.png&h=96&w=96`);
+      const res = await net.fetch(logoUrl(id));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const bytes = Buffer.from(await res.arrayBuffer());
       fs.mkdirSync(dir, { recursive: true });
@@ -72,7 +72,7 @@ function createMatches(ctx) {
     for (const board of new Set(due.map((m) => `${m.league}|${utcDay(m.at)}`))) {
       const [slug, d] = board.split('|');
       try {
-        const j = await ctx.fetchJson(`${ESPN}/${slug}/scoreboard?dates=${d}`);
+        const j = await ctx.fetchJson(scoreboardUrl(slug, d));
         for (const e of j.events || []) { const m = store.parseMatch(e, slug, ctx.data.settings.teams || store.DEFAULT_TEAMS); if (m) merge(m); }
       } catch (e) { ctx.logOnce(`canlı skor alınamadı (${slug}): ${e.message}`); }
     }
@@ -89,9 +89,9 @@ function createMatches(ctx) {
       let ok = 0;
       // Önce fikstür, sonra sonuçlar: bitmiş maçın skorlu hâli üstüne yazılır.
       const teams = ctx.data.settings.teams || store.DEFAULT_TEAMS;
-      for (const id of teams) for (const q of ['?fixture=true', '']) {
+      for (const id of teams) for (const q of [true, false]) {
         try {
-          const j = await ctx.fetchJson(`${ESPN}/all/teams/${id}/schedule${q}`);
+          const j = await ctx.fetchJson(scheduleUrl(id, q));
           ok++;
           for (const e of j.events || []) {
             const m = store.parseMatch(e, undefined, teams);

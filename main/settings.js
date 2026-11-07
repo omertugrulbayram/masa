@@ -57,7 +57,7 @@ function createSettings(ctx) {
       s.lockImage = !!value;
       if (value) ctx.lockClock.syncImage(true); else ctx.lockClock.undoImage();
     } else if (key === 'theme') {
-      s.theme = value === 'flow' ? 'flow' : 'dark';
+      s.theme = store.THEMES.includes(value) ? value : 'dark';
     } else if (key === 'startup') {
       s.startup = !!value;
       applyStartup();

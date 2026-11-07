@@ -3,11 +3,7 @@
 // Kapaklar küçültülüp dataURL olarak, liste ayrı kanaldan ve yalnızca değişince panele gider.
 const { net, shell } = require('electron');
 const store = require('../store');
-
-const EPIC_URL = 'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=tr&country=TR&allowCountries=TR';
-const STEAM_URL = 'https://store.steampowered.com/api/featuredcategories?cc=tr&l=turkish';
-const IMG_HOSTS = /^https:\/\/[a-z0-9.-]+\.(?:epicgames\.com|unrealengine\.com|steamstatic\.com|akamaihd\.net)\//i;
-const STORE_URL = /^https:\/\/store\.(?:epicgames\.com|steampowered\.com)\//;
+const { EPIC_URL, STEAM_URL, IMG_HOSTS, STORE_URL, coverUrl } = require('./sources');
 
 function createDeals(ctx) {
   let deals = null;
@@ -20,8 +16,7 @@ function createDeals(ctx) {
     if (!IMG_HOSTS.test(url)) return '';
     if (imgs.has(url)) return imgs.get(url);
     try {
-      const epic = /epicgames\.com|unrealengine\.com/i.test(url);
-      const res = await net.fetch(epic ? `${url}${url.includes('?') ? '&' : '?'}resize=1&w=320&h=180&quality=medium` : url, { signal: AbortSignal.timeout(10000) });
+      const res = await net.fetch(coverUrl(url), { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const type = (res.headers.get('content-type') || 'image/jpeg').split(';')[0];
       const bytes = Buffer.from(await res.arrayBuffer());

@@ -1,0 +1,17 @@
+// Masa'nın okuduğu açık (anahtarsız) servislerin adresleri. Electron gerektirmez: README görsel aracı
+// (tools/shots/live.js) da aynı adresleri kullanır, böylece görseldeki veri uygulamanın çektiğinin aynısıdır.
+const EPIC_URL = 'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=tr&country=TR&allowCountries=TR';
+const STEAM_URL = 'https://store.steampowered.com/api/featuredcategories?cc=tr&l=turkish';
+const IMG_HOSTS = /^https:\/\/[a-z0-9.-]+\.(?:epicgames\.com|unrealengine\.com|steamstatic\.com|akamaihd\.net)\//i;
+const STORE_URL = /^https:\/\/store\.(?:epicgames\.com|steampowered\.com)\//;
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
+const RATES_URL = 'https://finans.truncgil.com/v4/today.json';
+
+// Epic kapakları büyük gelir: sunucuya küçültülmüş hâli istenir.
+const coverUrl = (url) => (/epicgames\.com|unrealengine\.com/i.test(url) ? `${url}${url.includes('?') ? '&' : '?'}resize=1&w=320&h=180&quality=medium` : url);
+const logoUrl = (id) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${id}.png&h=96&w=96`;
+const scheduleUrl = (teamId, fixture) => `${ESPN}/all/teams/${teamId}/schedule${fixture ? '?fixture=true' : ''}`;
+const scoreboardUrl = (slug, day) => `${ESPN}/${slug}/scoreboard?dates=${day}`;
+const weatherUrl = (lat, lon) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4`;
+
+module.exports = { EPIC_URL, STEAM_URL, IMG_HOSTS, STORE_URL, ESPN, RATES_URL, coverUrl, logoUrl, scheduleUrl, scoreboardUrl, weatherUrl };

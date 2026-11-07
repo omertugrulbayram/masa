@@ -376,3 +376,45 @@ test('oyun fırsatları: Epic bedava, Steam indirim', () => {
   assert.equal(store.parseSteam(steam)[0].now, 10);
   assert.deepEqual(store.parseSteam({}), []);
 });
+
+test('parseClaudeUsage: kullanım yanıtını kart biçimine çevirir', () => {
+  const j = {
+    five_hour: { utilization: 46.0, resets_at: '2026-11-07T17:19:59.911717+00:00' },
+    seven_day: { utilization: 90, resets_at: '2026-11-09T02:59:59+00:00' },
+    seven_day_opus: null,
+  };
+  assert.deepEqual(store.parseClaudeUsage(j, 100), {
+    limits: {
+      five_hour: { used_percentage: 46, resets_at: Math.floor(Date.parse('2026-11-07T17:19:59.911Z') / 1000) },
+      seven_day: { used_percentage: 90, resets_at: Math.floor(Date.parse('2026-11-09T02:59:59Z') / 1000) },
+    },
+    at: 100,
+  });
+  assert.deepEqual(Object.keys(store.parseClaudeUsage({ seven_day: j.seven_day }, 1).limits), ['seven_day']);
+  assert.equal(store.parseClaudeUsage({ five_hour: { utilization: null, resets_at: null } }), null);
+  assert.equal(store.parseClaudeUsage(null), null);
+});
+
+test('temalar: store, flow.js paletleri ve ayar seçimi aynı kimlikleri taşır', () => {
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
+  const select = html.match(/<select id="theme">([\s\S]*?)<\/select>/)[1];
+  assert.deepEqual([...select.matchAll(/value="([a-z]+)"/g)].map((m) => m[1]), store.THEMES);
+  const win = {};
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'flow.js'), 'utf8'))(win);
+  assert.deepEqual([...win.Flow.themes].sort(), [...store.THEMES].sort());
+  assert.equal(win.Flow.viewFrom({ settings: { theme: 'ocean' }, dates: [] }).theme, 'ocean');
+  assert.equal(win.Flow.viewFrom({ settings: { theme: 'yok' }, dates: [] }).theme, 'dark');
+});
+
+test('parseWeather: open-meteo yanıtı hava kartına', () => {
+  const j = {
+    current: { temperature_2m: 13.6, weather_code: 61, is_day: 0 },
+    daily: { time: ['2026-11-07', '2026-11-08', '2026-11-09', '2026-11-10'], weather_code: [61, 3, 0, 2],
+      temperature_2m_max: [15.4, 14, 16, 17], temperature_2m_min: [9.2, 8, 9, 10], sunrise: ['2026-11-07T07:01'], sunset: ['2026-11-07T16:57'] },
+  };
+  const w = store.parseWeather(j, 'İstanbul');
+  assert.deepEqual([w.city, w.temp, w.code, w.isDay, w.max, w.min, w.sunset], ['İstanbul', 14, 61, false, 15, 9, '2026-11-07T16:57']);
+  assert.deepEqual(w.days.map((d) => [d.date, d.code]), [['2026-11-08', 3], ['2026-11-09', 0], ['2026-11-10', 2]]);
+  assert.throws(() => store.parseWeather({}, 'X'));
+});

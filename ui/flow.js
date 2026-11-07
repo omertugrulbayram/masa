@@ -29,8 +29,50 @@
     [24, '#04050a', '#0a0d1a', '#141a36', '#283368', '#5a7cb4'],
   ].map(([h, ...c]) => ({ h, c: c.map(hex) }));
 
+  // Ek temalar: koyu zeminli (kartlar koyu temadaki gibi), saatle şerit tonu ve parıltı kayar.
+  // Kimlikler store.js THEMES ve index.html'deki seçimle aynı olmalı (test denetler).
+  const day = (rows) => rows.concat([[24, ...rows[0].slice(1)]]).map(([h, ...c]) => ({ h, c: c.map(hex) }));
+  const PALETTES = {
+    flow: KEYS,
+    dark: DARK,
+    ocean: day([
+      [0, '#02080d', '#061a24', '#0b3344', '#1d6f80', '#5fc4c8'],
+      [7, '#041019', '#0c2c3a', '#11506a', '#3a9fb0', '#a8ece4'],
+      [13, '#03111c', '#0b3346', '#0f5c78', '#34b0c4', '#c8fbf2'],
+      [19, '#050b16', '#10203a', '#173f66', '#3d7fa8', '#f2c79a'],
+    ]),
+    ember: day([
+      [0, '#070403', '#140a06', '#3a1608', '#8a3a12', '#e09a4a'],
+      [8, '#080504', '#1a0e07', '#4a1e0a', '#a9521a', '#f5c27a'],
+      [14, '#080504', '#1c1008', '#55260c', '#c0661e', '#ffd99a'],
+      [19, '#070303', '#1a0907', '#4f160c', '#b8401c', '#ffb070'],
+    ]),
+    forest: day([
+      [0, '#030705', '#08140d', '#0f2a1b', '#2a5a3a', '#8ec9a0'],
+      [7, '#040806', '#0c1c12', '#173b25', '#4a7f48', '#e6e2a8'],
+      [13, '#040906', '#0d2014', '#1a472b', '#4f9a5a', '#d8f0b0'],
+      [19, '#050706', '#14180f', '#2e3a1c', '#7a7a34', '#f0c890'],
+    ]),
+    aurora: day([
+      [0, '#03040b', '#081024', '#0e3a3f', '#3ec28e', '#c4a6ff'],
+      [8, '#04060c', '#0b1428', '#163049', '#3d8ea0', '#b8e8ff'],
+      [16, '#05050d', '#120f2c', '#2b2356', '#5a6ad0', '#9ff0d0'],
+      [21, '#03040b', '#0a0f26', '#103e44', '#45d39a', '#d0a0ff'],
+    ]),
+    rose: day([
+      [0, '#08040a', '#1a0a1a', '#3d1230', '#8a3460', '#e8a0b0'],
+      [8, '#0a0508', '#241020', '#5a1e3c', '#c0567a', '#ffd0c0'],
+      [14, '#0b0609', '#2a1224', '#6a2444', '#d86a88', '#ffe2d2'],
+      [19, '#0a0408', '#26091c', '#621a3a', '#e0606a', '#ffc08a'],
+    ]),
+    mono: day([
+      [0, '#050506', '#0e0f12', '#1c1e24', '#3a3e48', '#aab0bc'],
+      [12, '#060607', '#121317', '#24272e', '#4a4f5a', '#d6dae2'],
+    ]),
+  };
+
   function palette(hour, theme) {
-    const keys = theme === 'flow' ? KEYS : DARK;
+    const keys = PALETTES[theme] || DARK;
     let i = 0;
     while (keys[i + 1].h <= hour && i < keys.length - 2) i++;
     const a = keys[i], b = keys[i + 1];
@@ -254,7 +296,7 @@
     const limit = state?.settings.tempLimit ?? 90;
     const days = next ? next.left : null;
     const near = days == null ? 0.1 : ease(1 - Math.min(Math.max(days, 0), 365) / 365);
-    const theme = state?.settings.theme === 'flow' ? 'flow' : 'dark';
+    const theme = PALETTES[state?.settings.theme] ? state.settings.theme : 'dark';
     const wx = state?.settings.wxWall === false ? 'none' : wxKind(state?.weather);
     const night = state?.weather ? !state.weather.isDay : hour < 6.5 || hour >= 19;
     return { hour, near, heat: clamp((temp - (limit - 15)) / 15), theme, wx, night, ...debug };
@@ -262,5 +304,5 @@
 
   const keyOf = (v) => [v.theme, v.wx, v.night, Math.floor(v.hour * 4), Math.round(v.near * 20), Math.round(v.heat * 4)].join('|');
 
-  window.Flow = { render, viewFrom, keyOf };
+  window.Flow = { render, viewFrom, keyOf, themes: Object.keys(PALETTES) };
 })();

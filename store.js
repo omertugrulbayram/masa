@@ -3,6 +3,8 @@ const fs = require('fs');
 
 // 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor. Takımlar ayardan değişir.
 const DEFAULT_TEAMS = ['432', '436', '1895', '997'];
+// Duvar kağıdı temaları: paletler ui/flow.js'te, seçim ui/index.html'de (aynı kimlikler; test denetler).
+const THEMES = ['dark', 'flow', 'ocean', 'ember', 'forest', 'aurora', 'rose', 'mono'];
 const MAX_TEAMS = 8;
 
 const DATA_VERSION = 2;
@@ -676,8 +678,43 @@ function parseSteam(j, min = 30, count = 3) {
     }));
 }
 
+// open-meteo tahmini → hava kartı: şimdiki durum + bugünün en yüksek/düşüğü + sonraki 3 gün.
+function parseWeather(j, city) {
+  if (!j?.current || !Array.isArray(j.daily?.time)) throw new Error('Hava verisi eksik geldi.');
+  const d = j.daily;
+  return {
+    city,
+    temp: Math.round(j.current.temperature_2m),
+    code: j.current.weather_code,
+    isDay: !!j.current.is_day,
+    max: Math.round(d.temperature_2m_max[0]),
+    min: Math.round(d.temperature_2m_min[0]),
+    sunrise: d.sunrise?.[0] || '',
+    sunset: d.sunset?.[0] || '',
+    days: d.time.slice(1, 4).map((t, i) => ({
+      date: t,
+      code: d.weather_code[i + 1],
+      max: Math.round(d.temperature_2m_max[i + 1]),
+      min: Math.round(d.temperature_2m_min[i + 1]),
+    })),
+  };
+}
+
+// Anthropic kullanım yanıtı (/api/oauth/usage) → durum çubuğu betiğinin yazdığı biçim:
+// { limits: { five_hour: { used_percentage, resets_at (sn) }, seven_day: {…} }, at (sn) }. Pencere yoksa null.
+function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
+  const win = (w) => {
+    const pct = Number(w?.utilization);
+    const reset = Date.parse(w?.resets_at);
+    return Number.isFinite(pct) && Number.isFinite(reset) ? { used_percentage: pct, resets_at: Math.floor(reset / 1000) } : null;
+  };
+  const limits = {};
+  for (const k of ['five_hour', 'seven_day']) { const w = win(j?.[k]); if (w) limits[k] = w; }
+  return Object.keys(limits).length ? { limits, at } : null;
+}
+
 module.exports = {
-  DEFAULTS, DATA_VERSION, migrate, load, save, dayKey, validDate,
+  DEFAULTS, DATA_VERSION, THEMES, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, today, week, lastDays,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,
@@ -686,7 +723,7 @@ module.exports = {
   parsePing, parseRates, parseRatesText,
   parseLrc, lineAt, songQuery, pickLyrics,
   DEFAULT_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, trTeam, compName,
-  parseEpic, parseSteam,
+  parseEpic, parseSteam, parseClaudeUsage, parseWeather,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,
   academicView, termOf, termFor, holidayOn,
   classMins, classesOn, classNow, weekEnd, addClass, removeClass, MAX_CLASSES,

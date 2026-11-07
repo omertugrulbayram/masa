@@ -105,6 +105,7 @@ app.whenReady().then(() => {
   feeds.pollNet();
   feeds.updateRates();
   claude.readLimits();
+  claude.fetchUsage();
   ctx.media.start();
   matches.find();
   deals.update();
@@ -112,6 +113,7 @@ app.whenReady().then(() => {
   ctx.updater.start();
 
   setInterval(claude.readLimits, 5000);
+  setInterval(claude.fetchUsage, 5 * 60000);
   setInterval(feeds.updateWeather, 1800000);
   setInterval(feeds.updateSys, 5000);
   setInterval(windows.trackCursor, 80);

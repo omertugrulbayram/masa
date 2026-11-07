@@ -61,7 +61,7 @@ function demoData(T) {
     { id: 'c1', day, start: '09:00', end: '10:50', name: 'Veri Yapıları', room: 'B-204', online: false },
     { id: 'c2', day, start: '11:00', end: '12:50', name: 'Ağ Güvenliği', room: 'Lab 2', online: false },
     { id: 'c3', day, start: '14:00', end: '15:50', name: 'Yapay Zekâya Giriş', short: 'Yapay Zekâ', room: 'A-108', online: false },
-    { id: 'c5', day: day === 5 ? 1 : day + 1, start: '10:00', end: '11:50', name: 'Veritabanı Yönetimi', short: 'Veritabanı', room: 'B-101', online: false },
+    { id: 'c5', day: day >= 5 ? 1 : day + 1, start: '10:00', end: '11:50', name: 'Veritabanı Yönetimi', short: 'Veritabanı', room: 'B-101', online: false },
   ];
   data.academic = { preset: 'custom', events: [
     { uid: 'e1', id: 'term-demo', kind: 'term', from: plusDays(T, -59), to: plusDays(T, 45), name: 'Güz yarıyılı' },
@@ -85,7 +85,7 @@ function demoData(T) {
   return data;
 }
 
-// opts: { wx: open-meteo hava kodu, isDay, playing, focus, theme }
+// opts: { wx: open-meteo hava kodu, isDay, playing, focus, theme, weather, rates (canlı veri varsa onlar) }
 function demoState(T, opts = {}) {
   const data = demoData(T);
   if (opts.theme) data.settings.theme = opts.theme;
@@ -120,10 +120,10 @@ function demoState(T, opts = {}) {
     ],
     net: { online: true, ms: 18, since: T.getTime() - 5 * 3600000 },
     media: playing ? { app: 'Spotify.exe', title: SONG.title, artist: SONG.artist, album: SONG.album, status: 'Playing', pos: 58, dur: SONG.dur, at: T.getTime(), artId: 1 } : null,
-    rates: { usd: { v: 50.16, ch: 0.22 }, eur: { v: 56.1, ch: -0.29 }, gold: { v: 6563, ch: 0.84 }, at: T.getTime() },
+    rates: opts.rates || { usd: { v: 50.16, ch: 0.22 }, eur: { v: 56.1, ch: -0.29 }, gold: { v: 6563, ch: 0.84 }, at: T.getTime() },
     focus: { phase: opts.focus ? 'work' : 'idle', running: !!opts.focus, endsAt: T.getTime() + 14 * 60000, left: 840, total: 1500, today: { count: 3, mins: 75 }, week: 12 },
     cat: data.cat,
-    weather: {
+    weather: opts.weather || {
       city: 'İstanbul', temp: opts.temp ?? 14, code: opts.wx ?? 2, isDay: opts.isDay ?? true, max: 16, min: 9,
       sunrise: sun(7, 2), sunset: sun(16, 56),
       days: [1, 2, 3].map((i) => ({ date: plusDays(T, i), code: [61, 3, 0][i - 1], max: [13, 15, 17][i - 1], min: [8, 9, 10][i - 1] })),

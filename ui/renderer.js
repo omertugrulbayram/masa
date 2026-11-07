@@ -123,7 +123,8 @@ function render() {
   $('wxWall').checked = state.settings.wxWall !== false;
   $('claudeLink').checked = state.claudeLinked;
   document.documentElement.dataset.theme = state.settings.theme === 'flow' ? 'flow' : 'dark';
-  $('theme').value = state.settings.theme === 'flow' ? 'flow' : 'dark';
+  $('theme').value = state.settings.theme || 'dark';
+  if (!$('theme').value) $('theme').value = 'dark';
   for (const k of ['focusMin', 'breakMin', 'breakEvery']) if (document.activeElement !== $(k)) $(k).value = state.settings[k];
   if (document.activeElement !== $('note')) $('note').value = state.note || '';
   renderFocus();

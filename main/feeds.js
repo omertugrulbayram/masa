@@ -6,6 +6,7 @@ const fs = require('fs');
 const https = require('https');
 const os = require('os');
 const store = require('../store');
+const { RATES_URL, weatherUrl } = require('./sources');
 
 function createFeeds(ctx) {
   const state = {
@@ -20,24 +21,7 @@ function createFeeds(ctx) {
   async function updateWeather() {
     const { lat, lon, name } = ctx.data.settings.city;
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4`;
-      const j = await ctx.fetchJson(url);
-      state.weather = {
-        city: name,
-        temp: Math.round(j.current.temperature_2m),
-        code: j.current.weather_code,
-        isDay: !!j.current.is_day,
-        max: Math.round(j.daily.temperature_2m_max[0]),
-        min: Math.round(j.daily.temperature_2m_min[0]),
-        sunrise: j.daily.sunrise?.[0] || '',
-        sunset: j.daily.sunset?.[0] || '',
-        days: j.daily.time.slice(1, 4).map((t, i) => ({
-          date: t,
-          code: j.daily.weather_code[i + 1],
-          max: Math.round(j.daily.temperature_2m_max[i + 1]),
-          min: Math.round(j.daily.temperature_2m_min[i + 1]),
-        })),
-      };
+      state.weather = store.parseWeather(await ctx.fetchJson(weatherUrl(lat, lon)), name);
       ctx.pushState();
     } catch (e) { ctx.logOnce(`hava durumu alınamadı: ${e.message}`); }
   }
@@ -56,7 +40,6 @@ function createFeeds(ctx) {
   // Uzunluk tutmayınca Node'un fetch'i de yanıtı tamamen atıyor ("fetch failed"): bu yüzden ikinci yol ham https
   // isteği, bağlantı erken kapansa bile gelen kadarını verir (parseRatesText yarım metinden de okur).
   // İkisi de olmazsa 30 sn sonra yeniden (sunucu dakikanın bir kısmında bağlantıyı yanıtsız kapatıyor).
-  const RATES_URL = 'https://finans.truncgil.com/v4/today.json';
   function rawText(url) {
     return new Promise((resolve, reject) => {
       const req = https.get(url, { headers: { 'User-Agent': `Masa/${app.getVersion()}`, 'Accept-Encoding': 'identity' }, timeout: 10000 }, (res) => {

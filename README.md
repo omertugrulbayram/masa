@@ -47,7 +47,8 @@ YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür.
 <br>
 
 <p align="center">
-  <img src="docs/img/kartlar.png" alt="Bugünün maçları, oyun fırsatları ve günün dersleri kartları" width="100%">
+  <img src="docs/img/kartlar.png" alt="Bugünün maçları, oyun fırsatları, hava ve günün dersleri kartları" width="100%">
+  <br><sub><!-- canli -->Çekim: 7 Kasım 2026 18:48 (İstanbul). Maçlar, oyun fırsatları, hava ve kurlar o an Masa'nın kendi koduyla canlı çekildi; dersler, tarihler ve şarkı örnek veridir.<!-- /canli --></sub>
 </p>
 
 <table>
@@ -89,11 +90,11 @@ Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Ay evre
 ### Kendi çizdiği duvar kağıdı
 
 <p align="center">
-  <img src="docs/img/temalar.png" alt="Duvar kağıdı: koyu tema, gün akışı sabah, gün akışı yağmurlu akşam" width="100%">
+  <img src="docs/img/temalar.png" alt="Duvar kağıdı temaları: koyu, gün akışı, okyanus, kor, orman, kuzey ışıkları, gül, grafit" width="100%">
 </p>
 
-Duvar kağıdı ekranının gerçek çözünürlüğünde üretilir. Koyu temada sakin kalır; **gün akışı** temasında renkler
-saate göre kayar. Dışarıda yağmur varsa camda damlalar, kar varsa kar taneleri, açık gecede yıldızlar belirir.
+Duvar kağıdı ekranının gerçek çözünürlüğünde üretilir. **8 tema** var: Koyu, Renkli gün akışı, Okyanus, Kor,
+Orman, Kuzey ışıkları, Gül ve Grafit. Hepsinde renkler saate göre kayar; gün akışı gündüz aydınlanır, diğerleri koyu kalır. Dışarıda yağmur varsa camda damlalar, kar varsa kar taneleri, açık gecede yıldızlar belirir.
 Yaklaşan tarihin dalgayı yükseltir, bilgisayar ısınınca çizgiler sıcak renklere döner.
 
 <br>
@@ -133,7 +134,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | 💱 **Piyasa** | Dolar, euro, gram altın ve günlük değişim. |
 | 🍅 **Odak** | Pomodoro sayacı; tur bitince mola. Aralıksız ekrandaysan mola hatırlatıcısı. |
 | ✅ **Yapılacaklar, not, kısayollar** | En çok kullandığın uygulama ve klasörler bir tık uzakta. |
-| 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım. |
+| 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım; 5 dakikada bir kendiliğinden yenilenir. |
 | 🌙 **Gece** | 01:00'den sonra hâlâ başındaysan kedi esner, bir kez "yatma vakti" der. |
 
 </details>
@@ -168,6 +169,10 @@ Masa hesap açtırmaz, reklam ve takip içermez, hiçbir veriyi bir sunucuya gö
 | finans.truncgil.com | döviz ve altın | — |
 | 1.1.1.1 (ping), google.com/generate_204 | internet var mı | — |
 | GitHub | güncelleme denetimi | Masa sürümü |
+| api.anthropic.com | Claude limiti (kart bağlıysa, 5 dk'da bir) | Claude Code'un oturum anahtarı |
+
+Claude limiti için Claude Code'un kendi oturum anahtarı (`~/.claude/.credentials.json`) yalnızca okunur ve yalnızca
+Anthropic'e gönderilir; Masa onu saklamaz, yenilemez. Kart bağlı değilse bu dosyaya hiç bakılmaz.
 
 Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Kapattığın kartın
 servisine istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
