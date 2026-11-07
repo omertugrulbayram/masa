@@ -18,6 +18,7 @@ const DEFAULTS = () => ({
   usage: {},
   dates: [],
   todos: [],
+  finder: { used: {} },
   note: '',
   shortcuts: [],
   schedule: [],
@@ -29,7 +30,7 @@ const DEFAULTS = () => ({
   notified: {},
   settings: {
     tempLimit: 90, mode: 'scene', startup: true, city: { name: 'İstanbul', lat: 41.01, lon: 28.98 },
-    theme: 'dark', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
+    finderRoots: [], theme: 'dark', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
   },
@@ -704,6 +705,110 @@ function parseWeather(j, city) {
   };
 }
 
+// ── Klasör bulucu ("ders notlarım klasörünü aç") ──
+// Türkçe harfler sadeleşir, büyük/küçük ve noktalama yok sayılır; "DersNotları" gibi bitişik adlar ayrılır.
+const FOLD_MAP = { ı: 'i', İ: 'i', I: 'i', ş: 's', Ş: 's', ğ: 'g', Ğ: 'g', ü: 'u', Ü: 'u', ö: 'o', Ö: 'o', ç: 'c', Ç: 'c' };
+function foldText(s) {
+  return String(s || '')
+    .replace(/([a-zçğıöşü0-9])([A-ZÇĞİÖŞÜ])/g, '$1 $2')
+    .replace(/[ıİIşŞğĞüÜöÖçÇ]/g, (c) => FOLD_MAP[c])
+    .toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2').trim();
+}
+
+// Komutun kalıp sözcükleri: "… klasörünü aç", "… göster", "şu … dosyasını açar mısın".
+const FINDER_STOP = new Set([
+  'klasor', 'klasoru', 'klasorunu', 'klasorum', 'klasorumu', 'klasore', 'klasorde', 'dosya', 'dosyasi', 'dosyasini',
+  'dizin', 'dizini', 'dizinini', 'ac', 'acar', 'acarmisin', 'acsana', 'acin', 'misin', 'goster', 'gosterir', 'git', 'bul',
+  'lutfen', 'su', 'bu', 'bir', 'benim', 'bana', 'icin', 've', 'open', 'folder', 'the', 'my',
+]);
+const finderTerms = (text) => foldText(text).split(' ').filter((w) => w && !FINDER_STOP.has(w));
+
+function editDistance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      low = Math.min(low, cur[j]);
+    }
+    if (low > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// Sorgu sözcüğü ile ad sözcüğü ne kadar tutuyor (0–1). Türkçe ekler ("notlarım", "notlarımı") ve yarım yazım
+// ("not") ön ek olarak, küçük yazım hataları düzeltme uzaklığıyla tutar.
+function termMatch(q, t) {
+  if (q === t) return 1;
+  if (q.length >= 2 && t.startsWith(q)) return 0.85;
+  if (t.length >= 3 && q.startsWith(t)) return 0.8;
+  let cp = 0;
+  while (cp < q.length && cp < t.length && q[cp] === t[cp]) cp++;
+  if (cp >= 4 && cp >= 0.7 * Math.min(q.length, t.length)) return 0.65;
+  if (q.length >= 4 && t.includes(q)) return 0.55;
+  if (q.length >= 3 && editDistance(q, t, 1) <= 1) return q.length >= 4 ? 0.6 : 0.5;
+  if (q.length >= 7 && editDistance(q, t, 2) <= 2) return 0.45;
+  return 0;
+}
+
+// entries: [{ path, name, parent, depth, alias? }]; used: { [path]: { n, at, q } } (q: son açılıştaki sorgu).
+// Her sorgu sözcüğü adda (yoksa yarım puanla üst klasörün adında) tutmalı. Fazla sözcük, derinlik eksi;
+// tam ad eşleşmesi ve sık/son açılan artı; aynı cümleyle daha önce açılan klasör en öne. Boş sorgu: en çok açılanlar.
+function rankFolders(entries, text, used = {}, now = Date.now(), limit = 7) {
+  const terms = finderTerms(text);
+  const asked = terms.join(' ');
+  const bonus = (p) => {
+    const u = used[p];
+    if (!u) return 0;
+    return Math.min(18, 6 * Math.log2(1 + (u.n || 0))) + (now - (u.at || 0) < 7 * 24 * HOUR ? 4 : 0) + (asked && u.q === asked ? 40 : 0);
+  };
+  if (!terms.length) {
+    return entries.filter((e) => used[e.path]).map((e) => ({ e, s: bonus(e.path) })).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.e);
+  }
+  const joined = terms.join('');
+  const out = [];
+  for (const e of entries) {
+    const tokens = foldText(e.name).split(' ').filter(Boolean);
+    if (e.alias) tokens.push(...foldText(e.alias).split(' '));
+    const ptokens = foldText(e.parent).split(' ').filter(Boolean);
+    let sum = 0, exact = 0;
+    const hit = new Set();
+    let ok = true;
+    for (const q of terms) {
+      let best = 0, at = -1;
+      tokens.forEach((t, i) => { const m = termMatch(q, t); if (m > best) { best = m; at = i; } });
+      if (!best) best = Math.max(0, ...ptokens.map((t) => termMatch(q, t))) * 0.5;
+      if (!best) { ok = false; break; }
+      if (at >= 0) hit.add(at);
+      if (best === 1) exact++;
+      sum += best;
+    }
+    if (!ok) continue;
+    let s = (sum / terms.length) * 100;
+    if (exact === terms.length && hit.size === tokens.length) s += 25;
+    else if (tokens.join('') === joined) s += 20;
+    s -= 6 * Math.max(0, tokens.length - (e.alias ? foldText(e.alias).split(' ').length : 0) - hit.size);
+    s -= 1.5 * (e.depth || 0);
+    s += bonus(e.path);
+    out.push({ e, s });
+  }
+  return out.sort((a, b) => b.s - a.s || a.e.name.length - b.e.name.length).slice(0, limit).map((x) => x.e);
+}
+
+// Açılan klasörü say ve hangi cümleyle açıldığını hatırla; en eski kayıtlar 300'ü geçince düşer.
+function useFolder(data, p, now = Date.now(), query = '') {
+  data.finder ||= { used: {} };
+  const u = data.finder.used;
+  const q = finderTerms(query).join(' ');
+  u[p] = { n: (u[p]?.n || 0) + 1, at: now, ...(q ? { q } : u[p]?.q ? { q: u[p].q } : {}) };
+  const keys = Object.keys(u);
+  if (keys.length > 300) keys.sort((a, b) => u[a].at - u[b].at).slice(0, keys.length - 300).forEach((k) => delete u[k]);
+}
+
 // Anthropic kullanım yanıtı (/api/oauth/usage) → durum çubuğu betiğinin yazdığı biçim:
 // { limits: { five_hour: { used_percentage, resets_at (sn) }, seven_day: {…} }, at (sn) }. Pencere yoksa null.
 function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
@@ -728,6 +833,7 @@ module.exports = {
   parseLrc, lineAt, songQuery, pickLyrics,
   DEFAULT_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather,
+  foldText, finderTerms, rankFolders, useFolder,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,
   academicView, termOf, termFor, holidayOn,
   classMins, classesOn, classNow, weekEnd, addClass, removeClass, MAX_CLASSES,

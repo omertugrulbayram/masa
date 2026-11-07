@@ -278,3 +278,18 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .cls-acad b { color: var(--ink); font-weight: 400; }
 .cls-acad.now b { color: #ffc9a0; }
 .cls-head-week { color: var(--dim); font-weight: 300; }
+
+/* Klasör aç: küçük terminal kutusu (masaüstü kartı ve Ctrl+Alt+Boşluk penceresi) */
+.finder { display: grid; gap: .6em; padding: 1em 1.1em 1.05em; }
+.fd-row { display: flex; align-items: center; gap: .5em; padding: .5em .7em; border-radius: .9em; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.12); font-family: "Cascadia Mono", Consolas, monospace; cursor: text; }
+.fd-row:focus-within { border-color: rgba(159,224,196,.55); }
+.fd-prompt { color: #9fe0c4; font-weight: 600; }
+.fd-in { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: .9em; }
+.fd-in::placeholder { color: rgba(253,251,247,.36); }
+.fd-msg { font-size: .8em; padding: 0 .2em; }
+.fd-list { display: grid; gap: .1em; }
+.fd-list li { display: grid; gap: .05em; padding: .42em .65em; border-radius: .75em; cursor: pointer; }
+.fd-list li.on { background: rgba(255,255,255,.12); }
+.fd-list b, .fd-list span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-list b { font-weight: 500; font-size: .95em; }
+.fd-list span { color: var(--dim); font-size: .74em; }

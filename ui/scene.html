@@ -111,6 +111,12 @@
   </section>
 </div>
 <div class="aside" id="aside">
+  <section class="glass finder" id="finder" data-card="finder">
+    <p class="label">Klasör aç <b>Ctrl+Alt+Boşluk</b></p>
+    <label class="fd-row"><span class="fd-prompt">›</span><input class="fd-in" type="text" spellcheck="false" autocomplete="off" placeholder="ders notlarım klasörünü aç" aria-label="Açılacak klasör"></label>
+    <p class="fd-msg dim" hidden></p>
+    <ul class="fd-list" hidden></ul>
+  </section>
   <section class="glass matches" id="matches" hidden>
     <p class="label">Bugünün maçları <b id="mxCount"></b></p>
     <ul id="mxList"></ul>
@@ -131,6 +137,7 @@
 </div>
 <script src="flow.js"></script>
 <script src="pixel.js"></script>
+<script src="finder.js"></script>
 <script src="scene.js"></script>
 </body>
 </html>

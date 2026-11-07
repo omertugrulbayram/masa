@@ -76,6 +76,21 @@ Epic'te bu hafta bedava olanlar, Steam'de büyük indirimler; fiyatlar ≈ ₺ o
 
 <br>
 
+### 📂 Yaz, klasör açılsın
+
+<p align="center">
+  <img src="docs/img/klasor-ac.png" alt="Klasör aç: masaüstü kartı ve Ctrl+Alt+Boşluk penceresi" width="100%">
+</p>
+
+Klasör aramakla uğraşma: **"ders notlarım klasörünü aç"** yaz, Enter'a bas, Gezgin'de açılır. Masaüstündeki
+küçük kutuya ya da hangi pencere açık olursa olsun **Ctrl+Alt+Boşluk** ile açılan kutuya yazabilirsin.
+Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır ("drs notlari" de olur). Masaüstü, Belgeler,
+İndirilenler ve OneDrive'daki klasör adlarına bakar, Ayarlar'dan başka yer de ekleyebilirsin. Sık açtıkların ve
+aynı cümleyle açtığın klasör öne gelir.
+Yalnızca klasör adları okunur, hiçbir şey bilgisayarından çıkmaz.
+
+<br>
+
 ### Günün her saati başka bir oda
 
 <p align="center">
@@ -214,7 +229,7 @@ main.js            giriş: yaşam döngüsü, modüllerin kurulumu, zamanlayıc�
 main/              ana süreç, özellik başına bir modül
   context.js       ortak bağlam (ctx): veri, pencereler, günlük, bildirim, kayıt
   state.js         pencerelere giden durum nesnesi
-  windows.js       duvar kağıdı / kartlar / ayar penceresi, tepsi
+  windows.js       duvar kağıdı / kartlar / ayar / klasör bulucu penceresi, tepsi
   guard.js         çökme koruması, günlük döndürme
   updater.js       otomatik güncelleme (GitHub Releases)
   ipc.js           pencerelerden gelen istekler (tek yer)
@@ -225,11 +240,13 @@ main/              ana süreç, özellik başına bir modül
   matches.js       ESPN maçları, takım listesi      deals.js    Epic/Steam fırsatları
   feeds.js         hava, kur, sistem, internet
   shortcuts.js     kısayollar        claude.js   Claude Code limiti
+  finder.js        klasör bulucu: klasör adları listesi, açma     sources.js  dış servis adresleri
   focus.js         odak + mola       reminders.js tarih hatırlatmaları, yatma vakti
   school.js        ders programı, akademik takvim, notlar     lockclock.js kilit saati, kilit ekranı resmi
 store.js           saf veri mantığı ve veri taşıma (Electron'a bağlı değil, test/store.test.js)
 preload.js         sayfalara açılan window.masa köprüsü
-ui/                sayfalar: scene (kartlar), index (ayarlar + ilk açılış), wall (duvar kağıdı), clock (kilit saati)
+ui/                sayfalar: scene (kartlar), index (ayarlar + ilk açılış), wall (duvar kağıdı), clock (kilit saati),
+                   finder (Ctrl+Alt+Boşluk; finder.js kartla ortak)
 helper/            PowerShell yardımcıları (UTF-8 BOM'lu, olduğu gibi saklanır)
 build/installer.nsh  kaldırınca: başlangıç kaydı, duvar kağıdı, kilit ekranı geri
 tools/shots/       README görselleri: örnek veri (demo.js), sahte köprü (fake.js), üretici (shots.js), başlık (banner.js)

@@ -1,0 +1,6 @@
+/* Ctrl+Alt+Boşluk penceresi: kartın büyük hâli. Pencere saydam; kutunun dışına tıklayınca kapanır. */
+html, body { height: 100%; }
+body { padding: 14px; font-size: 18px; cursor: default; }
+.finder.pop { width: 100%; gap: .7em; padding: 1.05em 1.15em; border-radius: 1.4em; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 18px 48px rgba(0,0,0,.45); }
+.finder.pop .fd-row { padding: .65em .85em; }
+.finder.pop .fd-in { font-size: 1.05em; }

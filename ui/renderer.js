@@ -122,6 +122,7 @@ function render() {
   $('pixelSize').value = state.settings.pixelSize || 'm';
   $('wxWall').checked = state.settings.wxWall !== false;
   $('claudeLink').checked = state.claudeLinked;
+  renderFinderRoots(state.settings.finderRoots || []);
   document.documentElement.dataset.theme = state.settings.theme === 'flow' ? 'flow' : 'dark';
   $('theme').value = state.settings.theme || 'dark';
   if (!$('theme').value) $('theme').value = 'dark';
@@ -608,3 +609,29 @@ window.masa.onState((s) => {
   if (!s.onboarded && !setup.started) openSetup();
 });
 window.masa.ready();
+
+// Klasör aç · ek arama yerleri: ad + yol, × ile çıkar (ana sürece yalnız sıra numarası gider).
+let fdRootsKey = '';
+function renderFinderRoots(roots) {
+  const key = JSON.stringify(roots);
+  if (key === fdRootsKey) return;
+  fdRootsKey = key;
+  $('fdRoots').replaceChildren(...roots.map((p, i) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = p.split(/[\\/]/).filter(Boolean).pop() || p;
+    const full = document.createElement('small');
+    full.textContent = p;
+    name.append(full);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del';
+    del.textContent = '×';
+    del.setAttribute('aria-label', `${name.firstChild.textContent} yerini çıkar`);
+    del.addEventListener('click', async () => showFdErr(await window.masa.finderRemoveRoot(i)));
+    li.append(name, del);
+    return li;
+  }));
+}
+const showFdErr = (res) => { $('fdErr').hidden = !!res?.ok; $('fdErr').textContent = res?.error || ''; };
+$('fdAdd').addEventListener('click', async () => showFdErr(await window.masa.finderAddRoot()));

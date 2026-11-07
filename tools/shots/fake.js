@@ -22,5 +22,13 @@ module.exports = function fakeInit({ time, teams }) {
     linkClaude: ok, setGrade: ok, addClass: ok, removeClass: ok, clearClasses: ok, setCalendar: ok, addEvent: ok, removeEvent: ok, setupDone: ok,
     toggleControl() {}, closeControl() {}, media() {}, feedCat() {}, openDeal() {}, openShortcut() {}, addShortcut() {}, shortcutMenu() {},
     sendRects() {}, clockWake() {}, clockPreview() {}, weekParty() {},
+    // Klasör bulucu: örnek klasörler, yazılana göre basitçe süzülür.
+    finderQuery: (text) => {
+      const all = [['Ders Notları', 'Masaüstü › Okul'], ['Ders Notları Eski', 'Masaüstü › Okul › Arşiv'], ['Vize Soruları', 'Belgeler › Okul'], ['Notlar', 'Belgeler'], ['İndirilenler', '']];
+      const q = String(text || '').toLocaleLowerCase('tr').replace(/klasörünü|klasörü|aç/g, '').trim().split(/\s+/).filter(Boolean);
+      const hit = all.filter(([n]) => q.every((w) => n.toLocaleLowerCase('tr').split(' ').some((t) => t.startsWith(w.slice(0, 4)))));
+      return Promise.resolve((q.length ? hit : all.slice(0, 2)).map(([name, where], i) => ({ id: String(i), name, where })));
+    },
+    finderOpen: ok, finderHide() {}, onFinderShow: on('finder:show'), finderAddRoot: ok, finderRemoveRoot: ok,
   };
 };

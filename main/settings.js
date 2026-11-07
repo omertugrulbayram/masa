@@ -3,7 +3,7 @@ const { app } = require('electron');
 const store = require('../store');
 
 const ROOM_SIZES = ['s', 'm', 'l'];
-const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks'];
+const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder'];
 const FLAGS = ['pixel', 'wxWall', 'lockClock'];
 
 // Sayı ayarları: [en az, en çok].

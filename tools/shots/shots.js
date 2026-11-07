@@ -259,6 +259,32 @@ async function main() {
       await collage(items, 'temalar', { cols: 3, cell: { w: 520, h: 293 } });
     }
 
+    if (want('finder')) {
+      // 4) Klasör aç: masaüstü kartı ve Ctrl+Alt+Boşluk penceresi (örnek klasörlerle).
+      const p = panel();
+      const shots = [];
+      const ctx = await context(T0, { width: p.width, height: SH }, 2);
+      const page = await ctx.newPage();
+      await page.goto(ui('scene.html', p.query));
+      await feedScene(page, T0);
+      await page.click('#finder .fd-in');
+      await page.type('#finder .fd-in', 'ders notlarım aç', { delay: 15 });
+      await sleep(700);
+      shots.push({ file: path.join(TMP, 'fd-card.png'), label: 'Masaüstü kartı' });
+      await page.locator('#finder').screenshot({ path: shots[0].file, omitBackground: true });
+      await ctx.close();
+      const pctx = await context(T0, { width: 600, height: 300 }, 2);
+      const pop = await pctx.newPage();
+      await pop.goto(ui('finder.html'));
+      await pop.evaluate(() => window.__emit('finder:show'));
+      await pop.type('.fd-in', 'vize', { delay: 15 });
+      await sleep(500);
+      shots.push({ file: path.join(TMP, 'fd-pop.png'), label: 'Her yerden: Ctrl+Alt+Boşluk' });
+      await pop.locator('#box').screenshot({ path: shots[1].file, omitBackground: true });
+      await pctx.close();
+      await collage(shots, 'klasor-ac', { cols: 2, cell: { w: 460, h: 250 }, bg: await wallpaper(T0) });
+    }
+
     if (want('clock')) {
       // 4) Kilit saati.
       const time = new Date(2026, 10, 12, 23, 47);

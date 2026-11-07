@@ -13,6 +13,7 @@ const { createMatches } = require('./main/matches');
 const { createDeals } = require('./main/deals');
 const { createFeeds } = require('./main/feeds');
 const { createShortcuts } = require('./main/shortcuts');
+const { createFinder } = require('./main/finder');
 const { createClaude } = require('./main/claude');
 const { createFocus } = require('./main/focus');
 const { createReminders } = require('./main/reminders');
@@ -52,6 +53,7 @@ ctx.matches = createMatches(ctx);
 ctx.deals = createDeals(ctx);
 ctx.feeds = createFeeds(ctx);
 ctx.shortcuts = createShortcuts(ctx);
+ctx.finder = createFinder(ctx);
 ctx.claude = createClaude(ctx);
 ctx.focus = createFocus(ctx);
 ctx.reminders = createReminders(ctx);
@@ -93,6 +95,7 @@ app.whenReady().then(() => {
   const { windows, sampler, feeds, matches, deals, focus, reminders, lockClock, claude } = ctx;
   windows.createWall();
   windows.createControl();
+  windows.createFinder();
   // İlk açılış: ayar penceresi kurulum sihirbazıyla kendiliğinden açılır.
   // Geliştirme/test kopyasında odak alınmaz: o sırada başka yerde yazılan tuşları yakalamasın.
   if (!ctx.data.onboarded) ctx.win.control.once('ready-to-show', () => windows.toggleControl(ctx.dev));
@@ -112,6 +115,9 @@ app.whenReady().then(() => {
   ctx.shortcuts.loadAll().then(ctx.pushState);
   ctx.updater.start();
 
+  // Klasör listesi açılıştan biraz sonra çıkarılır (ilk saniyelerde diski meşgul etmesin), sonra 10 dk'da bir.
+  setTimeout(ctx.finder.refresh, 8000);
+  setInterval(ctx.finder.refresh, 10 * 60000);
   setInterval(claude.readLimits, 5000);
   setInterval(claude.fetchUsage, 5 * 60000);
   setInterval(feeds.updateWeather, 1800000);
@@ -132,6 +138,8 @@ app.whenReady().then(() => {
   setInterval(ctx.guard.rotateLog, 6 * 3600000);
 
   globalShortcut.register(DEV ? 'Control+Alt+Shift+M' : 'Control+Alt+M', windows.toggleControl);
+  const finderKey = DEV ? 'Control+Alt+Shift+Space' : 'Control+Alt+Space';
+  if (!globalShortcut.register(finderKey, windows.toggleFinder)) ctx.log(`${finderKey} başka bir uygulamada kayıtlı; klasör bulucu yalnız masaüstü kartından açılır`);
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, windows.rebuild);
   powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; lockClock.onLock(); });
   powerMonitor.on('unlock-screen', () => {

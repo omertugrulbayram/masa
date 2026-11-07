@@ -141,6 +141,34 @@ function createWindows(ctx) {
     win.focus();
   }
 
+  // Klasör bulucu penceresi (Ctrl+Alt+Boşluk): ekranın üst üçte birinde, odağı kaybedince ya da Esc'le kapanır.
+  const FINDER = { width: 600, height: 420 };
+  function createFinder() {
+    const win = new BrowserWindow({
+      ...FINDER, frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
+      skipTaskbar: true, show: false, hasShadow: false, alwaysOnTop: true, icon: ctx.iconPath(), title: 'Masa · klasör aç',
+      webPreferences: webPreferences(),
+    });
+    ctx.win.finder = win;
+    win.setMenu(null);
+    win.loadFile(ctx.file('ui', 'finder.html'));
+    win.on('blur', () => win.hide());
+    win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); win.hide(); } });
+    harden(win, 'klasör bulucu');
+  }
+
+  function toggleFinder() {
+    const win = ctx.win.finder;
+    if (!win || win.isDestroyed()) return;
+    if (win.isVisible()) return win.hide();
+    const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+    win.setPosition(Math.round(a.x + (a.width - FINDER.width) / 2), Math.round(a.y + a.height * 0.18));
+    win.show();
+    win.focus();
+    ctx.send('finder', 'finder:show');
+  }
+
+  const hideFinder = () => ctx.win.finder?.hide();
   const hideControl = () => ctx.win.control?.hide();
   const redrawWall = () => ctx.send('wall', 'redraw');
 
@@ -152,6 +180,7 @@ function createWindows(ctx) {
     tray.setContextMenu(Menu.buildFromTemplate([
       ...(ready ? [{ label: `Yeniden başlat ve güncelle (${ready})`, click: () => ctx.updater.installNow() }, { type: 'separator' }] : []),
       { label: 'Tarihler ve ayarlar', click: toggleControl },
+      { label: `Klasör aç (${ctx.dev ? 'Ctrl+Alt+Shift+Boşluk' : 'Ctrl+Alt+Boşluk'})`, click: toggleFinder },
       {
         label: 'Tema',
         submenu: store.THEMES.map((id) => ({
@@ -172,8 +201,8 @@ function createWindows(ctx) {
   }
 
   return {
-    webPreferences, harden, wallFile, saveWall, createWall, createPanels, createControl, createTray,
-    trackCursor, setRects, rebuild, toggleControl, hideControl, redrawWall, refreshTray,
+    webPreferences, harden, wallFile, saveWall, createWall, createPanels, createControl, createTray, createFinder,
+    trackCursor, setRects, rebuild, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

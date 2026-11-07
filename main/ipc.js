@@ -104,6 +104,18 @@ function registerIpc(ctx) {
   });
   ipcMain.handle('claude:link', action((on) => ctx.claude.link(!!on)));
   ipcMain.handle('settings:set', (_e, key, value) => ctx.settings.set(key, value));
+
+  // Klasör bulucu: sorgu metni gelir, sonuçta yol değil kimlik gider; açınca bulucu penceresi kapanır.
+  ipcMain.handle('finder:query', (_e, text) => ctx.finder.query(typeof text === 'string' ? text : ''));
+  ipcMain.handle('finder:open', async (e, id, text) => {
+    const res = await ctx.finder.open(id, typeof text === 'string' ? text : '');
+    if (res.ok && e.sender === ctx.win.finder?.webContents) ctx.windows.hideFinder();
+    return res;
+  });
+  ipcMain.on('finder:hide', () => ctx.windows.hideFinder());
+  // Ek arama yeri: yol sayfadan gelmez, ana süreç klasör seçme penceresiyle alır; silmede yalnız sıra numarası.
+  ipcMain.handle('finder:addRoot', () => ctx.finder.addRoot());
+  ipcMain.handle('finder:removeRoot', (_e, i) => ctx.finder.removeRoot(i));
 }
 
 module.exports = { registerIpc };

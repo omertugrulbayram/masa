@@ -221,3 +221,11 @@ select.wide { width: 100%; min-width: 0; }
 .mini input[type=time] { padding-right: 4px; }
 .mini input[type=time]::-webkit-calendar-picker-indicator { display: none; }
 .mini input[type=date] { padding-right: 4px; }
+
+/* Klasör aç · ek arama yerleri */
+.fd-roots { display: grid; gap: 4px; margin: -4px 0 4px 14px; }
+.fd-roots li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; background: var(--sink); }
+.fd-roots span { min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-roots small { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.fd-roots .del { position: static; width: 22px; height: 22px; opacity: .7; font-size: 16px; }
+.fd-roots .del:hover, .fd-roots .del:focus-visible { opacity: 1; color: inherit; }

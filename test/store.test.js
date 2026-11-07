@@ -418,3 +418,36 @@ test('parseWeather: open-meteo yanıtı hava kartına', () => {
   assert.deepEqual(w.days.map((d) => [d.date, d.code]), [['2026-11-08', 3], ['2026-11-09', 0], ['2026-11-10', 2]]);
   assert.throws(() => store.parseWeather({}, 'X'));
 });
+
+test('klasör bulucu: Türkçe komuttan doğru klasör', () => {
+  const E = (path, name, parent, depth, alias) => ({ path, name, parent, depth, alias });
+  const entries = [
+    E('D', 'Masaüstü', '', 0, 'desktop'),
+    E('D/Okul', 'Okul', 'Masaüstü', 1),
+    E('D/Okul/Ders Notları', 'Ders Notları', 'Okul', 2),
+    E('D/Okul/Ders Notları Eski Yedek', 'Ders Notları Eski Yedek', 'Okul', 2),
+    E('B/DersNotlari2024', 'DersNotlari2024', 'Belgeler', 1),
+    E('I', 'İndirilenler', '', 0, 'downloads'),
+    E('D/Okul/Vize/Sorular', 'Sorular', 'Vize', 3),
+    E('B/Notlar', 'Notlar', 'Belgeler', 1),
+  ];
+  const top = (q, used) => store.rankFolders(entries, q, used).map((e) => e.path);
+  assert.deepEqual(store.finderTerms('Ders notlarım klasörünü aç lütfen'), ['ders', 'notlarim']);
+  assert.equal(store.foldText('DersNotları İŞÇİ'), 'ders notlari isci');
+  assert.equal(top('ders notlarım klasörünü aç')[0], 'D/Okul/Ders Notları');
+  assert.equal(top('ders notlari')[0], 'D/Okul/Ders Notları');
+  assert.equal(top('drs notlar')[0], 'D/Okul/Ders Notları', 'yazım hatası');
+  assert.equal(top('not')[0], 'B/Notlar', 'yarım yazınca kısa ve tam ad önce');
+  assert.equal(top('indirilenler')[0], 'I');
+  assert.equal(top('downloads aç')[0], 'I');
+  assert.equal(top('vize sorular')[0], 'D/Okul/Vize/Sorular', 'üst klasörün adı da sayılır');
+  assert.deepEqual(top('fizik'), []);
+  // Adı birebir tutan, sık açılandan önce gelir; ama aynı cümleyle açılan klasör en öne geçer.
+  const used = { 'B/DersNotlari2024': { n: 9, at: Date.now() } };
+  assert.equal(top('ders notları', used)[0], 'D/Okul/Ders Notları');
+  assert.equal(top('ders notları', { 'B/DersNotlari2024': { n: 1, at: Date.now(), q: 'ders notlari' } })[0], 'B/DersNotlari2024');
+  assert.deepEqual(top('', used), ['B/DersNotlari2024']);
+  const data = {};
+  store.useFolder(data, 'X', 5, 'ders notları klasörünü aç'); store.useFolder(data, 'X', 9);
+  assert.deepEqual(data.finder.used.X, { n: 2, at: 9, q: 'ders notlari' });
+});

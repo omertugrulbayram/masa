@@ -986,4 +986,12 @@ window.masa.onState((s) => {
 });
 renderClock();
 publishRects();
+// Klasör aç kartı: klasör açılınca ya da Esc'le odak bırakılır; kutudan çıkınca liste kapanır.
+{
+  const box = document.getElementById('finder');
+  const input = box.querySelector('.fd-in');
+  const fd = window.Finder.mount(box, { limit: 5, onEsc: () => input.blur(), onOpened: () => input.blur() });
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) fd.reset(); }, 150));
+}
+
 window.masa.ready();

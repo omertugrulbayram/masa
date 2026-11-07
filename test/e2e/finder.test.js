@@ -1,0 +1,94 @@
+// Klasör bulucu, uçtan uca: masaüstü kartına ve Ctrl+Alt+Boşluk penceresine yazılan komut doğru klasörü açar.
+// Arama geçici bir klasörde yapılır (MASA_FINDER_ROOTS); Gezgin açılmaz, shell.openPath yerine kayıt tutulur.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { _electron: electron } = require('playwright');
+
+const ROOT = path.join(__dirname, '..', '..');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-kok-'));
+  const extra = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-ekyer-'));
+  fs.mkdirSync(path.join(extra, 'Projeler', 'masa'), { recursive: true });
+  for (const p of ['Okul/Ders Notları', 'Okul/Ders Notları Eski', 'Okul/Vize/Sorular', 'Belgeler/Notlar', 'proje/node_modules/paket']) {
+    fs.mkdirSync(path.join(home, p), { recursive: true });
+  }
+  const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: home } });
+  try {
+    await app.evaluate(({ shell }) => { global.__opened = []; shell.openPath = async (p) => { global.__opened.push(p); return ''; }; });
+    const opened = () => app.evaluate(() => global.__opened);
+    const pageOf = async (file) => {
+      for (let i = 0; i < 80; i++) {
+        const p = app.windows().find((w) => w.url().includes(file));
+        if (p) return p;
+        await sleep(250);
+      }
+      throw new Error(`${file} açılmadı`);
+    };
+
+    // Masaüstü kartı
+    const scene = await pageOf('scene.html');
+    await scene.waitForSelector('#finder .fd-in');
+    await scene.click('#finder .fd-in');
+    await scene.fill('#finder .fd-in', 'ders notlarım klasörünü aç');
+    await scene.waitForFunction(() => document.querySelector('#finder .fd-list li b')?.textContent === 'Ders Notları', null, { timeout: 15000 });
+    assert.equal(await scene.textContent('#finder .fd-list li span'), `${path.basename(home)} › Okul`);
+    await scene.press('#finder .fd-in', 'Enter');
+    for (let i = 0; i < 40 && !(await opened()).length; i++) await sleep(100);
+    assert.deepEqual(await opened(), [path.join(home, 'Okul', 'Ders Notları')]);
+    assert.equal(await scene.inputValue('#finder .fd-in'), '', 'açınca kutu boşalır');
+    let used = data().finder.used[path.join(home, 'Okul', 'Ders Notları')];
+    assert.equal(used.n, 1);
+    assert.equal(used.q, 'ders notlarim');
+
+    // Bulunamayan ve listeye girmeyen (node_modules içi) klasör
+    await scene.fill('#finder .fd-in', 'paket');
+    await scene.waitForFunction(() => document.querySelector('#finder .fd-msg')?.textContent.includes('bulamadım'));
+
+    // Ctrl+Alt+Boşluk penceresi: yazım hatasıyla, Enter'a hemen basınca da güncel sonucu açar.
+    const pop = await pageOf('finder.html');
+    await pop.fill('.fd-in', 'vize sorulr');
+    await pop.press('.fd-in', 'Enter');
+    for (let i = 0; i < 40 && (await opened()).length < 2; i++) await sleep(100);
+    assert.equal((await opened())[1], path.join(home, 'Okul', 'Vize', 'Sorular'));
+    // Boş kutu son açılanları gösterir.
+    await pop.focus('.fd-in');
+    await pop.fill('.fd-in', '');
+    await pop.dispatchEvent('.fd-in', 'input');
+    await pop.waitForFunction(() => document.querySelector('.fd-msg')?.textContent === 'Son açılanlar');
+    assert.equal(await pop.locator('.fd-list li').count(), 2);
+    used = data().finder.used;
+    assert.equal(Object.keys(used).length, 2);
+
+    // Ayarlardan ek arama yeri: klasör seçme penceresi yerine sabit yanıt; eklenince oradaki klasör de bulunur.
+    await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, extra);
+    const control = await pageOf('index.html');
+    // Ayar penceresinde ilk açılış sihirbazı açık: düğmelere sayfa içinden basılır.
+    const press = (sel) => control.evaluate((q) => document.querySelector(q).click(), sel);
+    await press('#fdAdd');
+    await control.waitForFunction(() => document.querySelectorAll('#fdRoots li').length === 1);
+    assert.deepEqual(data().settings.finderRoots, [extra]);
+    await press('#fdAdd');
+    await control.waitForFunction(() => document.querySelector('#fdErr')?.textContent.includes('zaten'));
+    for (let i = 0; i < 40; i++) {
+      await scene.fill('#finder .fd-in', 'masa projesi');
+      await sleep(250);
+      if (await scene.locator('#finder .fd-list li b', { hasText: 'masa' }).count()) break;
+    }
+    assert.equal(await scene.textContent('#finder .fd-list li b'), 'masa');
+    await press('#fdRoots .del');
+    await control.waitForFunction(() => document.querySelectorAll('#fdRoots li').length === 0);
+    assert.deepEqual(data().settings.finderRoots, []);
+  } finally {
+    await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
+    await app.close().catch(() => {});
+    await sleep(500);
+    for (const d of [dir, home, extra]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  }
+});
