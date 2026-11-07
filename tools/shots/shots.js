@@ -38,10 +38,22 @@ function panel() {
   return { u, width, x: SW - width, query: { u: u.toFixed(2), x: String(SW - width), y: '0', sw: String(SW), sh: String(SH) } };
 }
 
+// Klasör aç görselleri için örnek klasörler; sıralama uygulamanın kendi kodu (store.rankFolders).
+const store = require('../../store');
+const FOLDERS = [
+  ['Masaüstü', '', '', 0, 'desktop'], ['Okul', 'Masaüstü', 'Masaüstü', 1], ['Ders Notları', 'Okul', 'Masaüstü › Okul', 2],
+  ['Ders Notları Eski', 'Arşiv', 'Masaüstü › Okul › Arşiv', 3], ['Vize Soruları', 'Okul', 'Belgeler › Okul', 2],
+  ['Notlar', 'Belgeler', 'Belgeler', 1], ['İndirilenler', '', '', 0, 'downloads'], ['Projeler', 'Belgeler', 'Belgeler', 1],
+  ['Fotoğraflar', 'Masaüstü', 'Masaüstü', 1], ['Staj Belgeleri', 'Belgeler', 'Belgeler', 1],
+].map(([name, parent, where, depth, alias], i) => ({ path: `F${i}`, name, parent, where, depth, alias }));
+const FOLDER_USED = { F2: { n: 6, at: Date.now() }, F4: { n: 3, at: Date.now() } };
+const finderRank = (text) => store.rankFolders(FOLDERS, text, FOLDER_USED).map((e) => ({ id: e.path, name: e.name, where: e.where }));
+
 let browser;
 async function context(time, viewport, scale = 1) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, timezoneId: 'Europe/Istanbul', locale: 'tr-TR' });
   await ctx.addInitScript(fakeInit, { time: time.getTime(), teams: TEAMS });
+  await ctx.exposeFunction('__finderRank', finderRank);
   return ctx;
 }
 
@@ -167,6 +179,43 @@ function stampReadme(live) {
   console.log(`README: ${text}`);
 }
 
+const at = (h, m = 0) => new Date(2026, 10, 12, h, m);
+
+// Duvar kağıdının üstüne küçük cam etiket (tema adı ya da saat) koyup kare olarak kaydeder.
+async function labeled(file, label, i) {
+  const W = 1280, H = 720;
+  const html = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;font:600 30px "Segoe UI",sans-serif;color:#f3f4fa}
+    body{background:url('${pathToFileURL(file).href}') center/cover}
+    b{position:absolute;left:44px;bottom:40px;padding:12px 24px;border-radius:22px;background:rgba(12,14,24,.55);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px)}</style><b>${label}</b>`;
+  const page = path.join(TMP, `lab-${i}.html`);
+  fs.writeFileSync(page, html);
+  const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+  const p = await ctx.newPage();
+  await p.goto(pathToFileURL(page).href);
+  await p.waitForFunction(() => getComputedStyle(document.body).backgroundImage !== 'none');
+  await sleep(150);
+  const out = path.join(TMP, `lab-${i}.png`);
+  await p.screenshot({ path: out });
+  await ctx.close();
+  return out;
+}
+
+// Kareler arasında yumuşak geçişli GIF (ffmpeg xfade).
+function slideshow(files, name, { hold = 1.6, fade = 0.6, width = 760, fps = 12 } = {}) {
+  const args = ['-y', '-loglevel', 'error'];
+  for (const f of files) args.push('-loop', '1', '-t', String(hold + fade), '-i', f);
+  let chain = '', last = '[0:v]';
+  files.slice(1).forEach((_, i) => {
+    const outL = `[x${i}]`;
+    chain += `${last}[${i + 1}:v]xfade=transition=fade:duration=${fade}:offset=${((i + 1) * hold + i * fade).toFixed(2)}${outL};`;
+    last = outL;
+  });
+  chain += `${last}fps=${fps},scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a`;
+  const out = path.join(OUT, `${name}.gif`);
+  execFileSync('ffmpeg', [...args, '-filter_complex', chain, '-loop', '0', out]);
+  console.log(`${name}.gif  ${files.length} kare, ${Math.round(fs.statSync(out).size / 1024)} KB`);
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   browser = await chromium.launch({ args: ['--allow-file-access-from-files', '--force-color-profile=srgb'] });
@@ -243,8 +292,7 @@ async function main() {
     }
 
     if (want('themes')) {
-      // 3) Duvar kağıdı: 8 tema, farklı saat ve havalarla.
-      const at = (h, m = 0) => new Date(2026, 10, 12, h, m);
+      // 3) Duvar kağıtları: 8 tema (kolaj + sırayla geçen GIF) ve gün akışı temasının bir günü (GIF).
       const items = [
         { file: await wallpaper(at(15), { theme: 'dark' }), label: 'Koyu' },
         { file: await wallpaper(at(9), { theme: 'flow', wx: 0 }), label: 'Gün akışı · sabah' },
@@ -257,32 +305,56 @@ async function main() {
         { file: await wallpaper(at(21), { theme: 'mono', wx: 73, isDay: false }), label: 'Grafit · kar' },
       ];
       await collage(items, 'temalar', { cols: 3, cell: { w: 520, h: 293 } });
+      // 8 tema sırayla (gün akışı bir kez, sabah).
+      const frames = [];
+      for (const [i, it] of items.filter((x) => !x.label.includes('akşam')).entries()) frames.push(await labeled(it.file, it.label.split(' · ')[0], `t${i}`));
+      slideshow(frames, 'duvar-kagitlari', { hold: 1.5, fade: 0.6 });
+      // Gün akışı teması bir gün boyunca: renkler saate göre kayar, gece yıldızlar.
+      const day = [[5, 30], [7, 0], [9, 0], [12, 0], [15, 0], [17, 30], [18, 30], [20, 0], [22, 0], [23, 30]];
+      const dayFrames = [];
+      for (const [i, [h, m]] of day.entries()) {
+        const night = h < 7 || h >= 18;
+        const file = await wallpaper(at(h, m), { theme: 'flow', wx: 0, isDay: !night });
+        dayFrames.push(await labeled(file, `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, `d${i}`));
+      }
+      slideshow(dayFrames, 'gun-akisi', { hold: 0.9, fade: 0.5 });
     }
 
     if (want('finder')) {
-      // 4) Klasör aç: masaüstü kartı ve Ctrl+Alt+Boşluk penceresi (örnek klasörlerle).
-      const p = panel();
-      const shots = [];
-      const ctx = await context(T0, { width: p.width, height: SH }, 2);
+      // 4) Klasör aç: Ctrl+Alt+Boşluk penceresine komut yazılır, sonuçlar yazdıkça değişir (hareketli).
+      // Pencere saydam: duvar kağıdının üstünde, masaüstündeki gibi çekilir. Sıralama store.rankFolders.
+      const wall = await wallpaper(at(16, 20), { theme: 'aurora', wx: 0 });
+      const GW = 680, GH = 360;
+      const host = path.join(TMP, 'finder-host.html');
+      fs.writeFileSync(host, `<!doctype html><meta charset="utf-8"><style>:root{color-scheme:dark}html,body{margin:0;width:${GW}px;height:${GH}px;overflow:hidden;background:#000 url('${pathToFileURL(wall).href}') 30% 60%/1400px auto}
+        iframe{position:absolute;left:40px;top:36px;width:600px;height:300px;border:0;background:transparent}</style>
+        <iframe src="${ui('finder.html')}" allowtransparency="true"></iframe>`);
+      // Yazım akıcı görünsün diye ekran görüntüsü döngüsü yerine video kaydı, sonra GIF.
+      const vdir = fs.mkdtempSync(path.join(TMP, 'video-'));
+      const ctx = await browser.newContext({ viewport: { width: GW, height: GH }, timezoneId: 'Europe/Istanbul', locale: 'tr-TR', recordVideo: { dir: vdir, size: { width: GW, height: GH } } });
+      await ctx.addInitScript(fakeInit, { time: T0.getTime(), teams: TEAMS });
+      await ctx.exposeFunction('__finderRank', finderRank);
       const page = await ctx.newPage();
-      await page.goto(ui('scene.html', p.query));
-      await feedScene(page, T0);
-      await page.click('#finder .fd-in');
-      await page.type('#finder .fd-in', 'ders notlarım aç', { delay: 15 });
-      await sleep(700);
-      shots.push({ file: path.join(TMP, 'fd-card.png'), label: 'Masaüstü kartı' });
-      await page.locator('#finder').screenshot({ path: shots[0].file, omitBackground: true });
+      const started = Date.now();
+      await page.goto(pathToFileURL(host).href);
+      const frame = page.frames().find((f) => f.url().includes('finder.html'));
+      await frame.waitForSelector('.fd-in');
+      await frame.evaluate(() => window.__emit('finder:show'));
+      const typing = (async () => {
+        await sleep(900);
+        for (const ch of 'ders notlarım klasörünü aç') { await frame.type('.fd-in', ch); await sleep(95); }
+        await sleep(1400);
+        await frame.press('.fd-in', 'ArrowDown'); await sleep(800);
+        await frame.press('.fd-in', 'ArrowUp'); await sleep(1600);
+      })();
+      const skip = (Date.now() - started) / 1000 + 0.2;
+      await typing;
+      const video = await page.video().path();
       await ctx.close();
-      const pctx = await context(T0, { width: 600, height: 300 }, 2);
-      const pop = await pctx.newPage();
-      await pop.goto(ui('finder.html'));
-      await pop.evaluate(() => window.__emit('finder:show'));
-      await pop.type('.fd-in', 'vize', { delay: 15 });
-      await sleep(500);
-      shots.push({ file: path.join(TMP, 'fd-pop.png'), label: 'Her yerden: Ctrl+Alt+Boşluk' });
-      await pop.locator('#box').screenshot({ path: shots[1].file, omitBackground: true });
-      await pctx.close();
-      await collage(shots, 'klasor-ac', { cols: 2, cell: { w: 460, h: 250 }, bg: await wallpaper(T0) });
+      const out = path.join(OUT, 'klasor-ac.gif');
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', skip.toFixed(2), '-i', video, '-vf',
+        `fps=10,scale=${GW}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle`, '-loop', '0', out]);
+      console.log(`klasor-ac.gif  ${Math.round(fs.statSync(out).size / 1024)} KB`);
     }
 
     if (want('clock')) {
@@ -293,7 +365,7 @@ async function main() {
       const page = await ctx.newPage();
       await page.goto(ui('clock.html'));
       await page.waitForFunction(() => window.__ready);
-      await emit(page, 'state', demoState(time, { isDay: false, wx: 0 }));
+      await emit(page, 'state', demoState(time, { isDay: false, wx: 0, song: REAL_SONG }));
       await emit(page, 'clock:bg', `data:image/png;base64,${fs.readFileSync(wall).toString('base64')}`);
       await emit(page, 'matches', demoMatches(new Date(2026, 10, 12, 22, 0)).slice(1).map((m) => ({ ...m, state: 'in', detail: "81'", home: { ...m.home, score: '1' }, away: { ...m.away, score: '1' } })));
       await sleep(1500);

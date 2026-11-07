@@ -22,7 +22,15 @@
   .bar { animation: prog 14s linear infinite; }
   @keyframes prog { from { width: 40px; } to { width: 150px; } }
   .t { font-family: Outfit, "Segoe UI", system-ui, -apple-system, sans-serif; fill: #f3f4fa; }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  /* Klasör aç kartı: komut harf harf yazılır (kırpma genişliği ve imleç aynı adımlarla), sonra sonuç belirir. */
+  .typed { animation: type 9s infinite; animation-timing-function: steps(13, end); }
+  @keyframes type { 0%, 10% { width: 0; } 42%, 88% { width: 98px; } 96%, 100% { width: 0; } }
+  .caret { animation: caret 9s infinite, blink 1s steps(1) infinite; animation-timing-function: steps(13, end), steps(1); }
+  @keyframes caret { 0%, 10% { transform: translateX(0); } 42%, 88% { transform: translateX(98px); } 96%, 100% { transform: translateX(0); } }
+  .hit { opacity: 0; animation: hit 9s ease-out infinite; }
+  @keyframes hit { 0%, 46% { opacity: 0; transform: translateY(4px); } 52%, 86% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; } }
+  .mono { font-family: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace; fill: #f3f4fa; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .typed { width: 98px; } .hit { opacity: 1; } }
 </style>
 <g clip-path="url(#clip)">
   <rect width="1280" height="380" fill="url(#bg)"/>
@@ -30,21 +38,21 @@
   <g><path class="w" style="animation-delay:-0.00s" d="M-40 350.0 C 260 380.0, 380 120.0, 640 160.0 S 980 330.0, 1320 30.0" stroke="url(#lg)" stroke-opacity="0.16"/><path class="w" style="animation-delay:-0.24s" d="M-40 344.0 C 260 374.0, 380 124.4, 640 164.4 S 980 326.4, 1320 36.0" stroke="url(#lg)" stroke-opacity="0.22"/><path class="w" style="animation-delay:-0.48s" d="M-40 338.0 C 260 368.0, 380 128.8, 640 168.8 S 980 322.8, 1320 42.0" stroke="url(#lg)" stroke-opacity="0.28"/><path class="w" style="animation-delay:-0.72s" d="M-40 332.0 C 260 362.0, 380 133.2, 640 173.2 S 980 319.2, 1320 48.0" stroke="url(#lg)" stroke-opacity="0.34"/><path class="w" style="animation-delay:-0.96s" d="M-40 326.0 C 260 356.0, 380 137.6, 640 177.6 S 980 315.6, 1320 54.0" stroke="url(#lg)" stroke-opacity="0.40"/><path class="w" style="animation-delay:-1.20s" d="M-40 320.0 C 260 350.0, 380 142.0, 640 182.0 S 980 312.0, 1320 60.0" stroke="url(#lg)" stroke-opacity="0.45"/><path class="w" style="animation-delay:-1.44s" d="M-40 314.0 C 260 344.0, 380 146.4, 640 186.4 S 980 308.4, 1320 66.0" stroke="url(#lg)" stroke-opacity="0.50"/><path class="w" style="animation-delay:-1.68s" d="M-40 308.0 C 260 338.0, 380 150.8, 640 190.8 S 980 304.8, 1320 72.0" stroke="url(#lg)" stroke-opacity="0.55"/><path class="w" style="animation-delay:-1.92s" d="M-40 302.0 C 260 332.0, 380 155.2, 640 195.2 S 980 301.2, 1320 78.0" stroke="url(#lg)" stroke-opacity="0.58"/><path class="w" style="animation-delay:-2.16s" d="M-40 296.0 C 260 326.0, 380 159.6, 640 199.6 S 980 297.6, 1320 84.0" stroke="url(#lg)" stroke-opacity="0.61"/><path class="w" style="animation-delay:-2.40s" d="M-40 290.0 C 260 320.0, 380 164.0, 640 204.0 S 980 294.0, 1320 90.0" stroke="url(#lg)" stroke-opacity="0.64"/><path class="w" style="animation-delay:-2.64s" d="M-40 284.0 C 260 314.0, 380 168.4, 640 208.4 S 980 290.4, 1320 96.0" stroke="url(#lg)" stroke-opacity="0.65"/><path class="w" style="animation-delay:-2.88s" d="M-40 278.0 C 260 308.0, 380 172.8, 640 212.8 S 980 286.8, 1320 102.0" stroke="url(#lg)" stroke-opacity="0.66"/><path class="w" style="animation-delay:-3.12s" d="M-40 272.0 C 260 302.0, 380 177.2, 640 217.2 S 980 283.2, 1320 108.0" stroke="url(#lg)" stroke-opacity="0.66"/><path class="w" style="animation-delay:-3.36s" d="M-40 266.0 C 260 296.0, 380 181.6, 640 221.6 S 980 279.6, 1320 114.0" stroke="url(#lg)" stroke-opacity="0.65"/><path class="w" style="animation-delay:-3.60s" d="M-40 260.0 C 260 290.0, 380 186.0, 640 226.0 S 980 276.0, 1320 120.0" stroke="url(#lg)" stroke-opacity="0.64"/><path class="w" style="animation-delay:-3.84s" d="M-40 254.0 C 260 284.0, 380 190.4, 640 230.4 S 980 272.4, 1320 126.0" stroke="url(#lg)" stroke-opacity="0.61"/><path class="w" style="animation-delay:-4.08s" d="M-40 248.0 C 260 278.0, 380 194.8, 640 234.8 S 980 268.8, 1320 132.0" stroke="url(#lg)" stroke-opacity="0.58"/><path class="w" style="animation-delay:-4.32s" d="M-40 242.0 C 260 272.0, 380 199.2, 640 239.2 S 980 265.2, 1320 138.0" stroke="url(#lg)" stroke-opacity="0.55"/><path class="w" style="animation-delay:-4.56s" d="M-40 236.0 C 260 266.0, 380 203.6, 640 243.6 S 980 261.6, 1320 144.0" stroke="url(#lg)" stroke-opacity="0.50"/><path class="w" style="animation-delay:-4.80s" d="M-40 230.0 C 260 260.0, 380 208.0, 640 248.0 S 980 258.0, 1320 150.0" stroke="url(#lg)" stroke-opacity="0.45"/><path class="w" style="animation-delay:-5.04s" d="M-40 224.0 C 260 254.0, 380 212.4, 640 252.4 S 980 254.4, 1320 156.0" stroke="url(#lg)" stroke-opacity="0.40"/><path class="w" style="animation-delay:-5.28s" d="M-40 218.0 C 260 248.0, 380 216.8, 640 256.8 S 980 250.8, 1320 162.0" stroke="url(#lg)" stroke-opacity="0.34"/><path class="w" style="animation-delay:-5.52s" d="M-40 212.0 C 260 242.0, 380 221.2, 640 261.2 S 980 247.2, 1320 168.0" stroke="url(#lg)" stroke-opacity="0.28"/><path class="w" style="animation-delay:-5.76s" d="M-40 206.0 C 260 236.0, 380 225.6, 640 265.6 S 980 243.6, 1320 174.0" stroke="url(#lg)" stroke-opacity="0.22"/><path class="w" style="animation-delay:-6.00s" d="M-40 200.0 C 260 230.0, 380 230.0, 640 270.0 S 980 240.0, 1320 180.0" stroke="url(#lg)" stroke-opacity="0.16"/></g>
 
   <text class="t" x="72" y="170" font-size="96" font-weight="600" letter-spacing="-2">Masa</text>
-  <text class="t" x="76" y="218" font-size="25" font-weight="300" fill-opacity=".78">Masaüstün için cam kartlar ve kendi çizdiği duvar kağıdı</text>
-  <text class="t" x="76" y="256" font-size="17" font-weight="400" fill-opacity=".5">pixel oda · çalan müzik + sözler · ders programı · maçlar · kilit saati</text>
+  <text class="t" x="76" y="218" font-size="25" font-weight="300" fill-opacity=".78">Masaüstün için cam kartlar ve yaşayan duvar kağıtları</text>
+  <text class="t" x="76" y="256" font-size="17" font-weight="400" fill-opacity=".5">pixel oda · müzik + sözler · ders programı · maçlar · klasör aç · 8 tema</text>
 
   <g transform="translate(800 52)"><g class="card">
     <rect width="190" height="96" rx="18" fill="url(#glass)" stroke="#fff" stroke-opacity=".16"/>
     <text class="t" x="22" y="34" font-size="13" fill-opacity=".6">Perşembe · 12 Kasım</text>
     <text class="t" x="20" y="80" font-size="44" font-weight="200">14<tspan class="colon">:</tspan>40</text>
   </g></g>
-  <g transform="translate(1010 96)"><g class="card c2">
-    <rect width="220" height="96" rx="18" fill="url(#glass)" stroke="#fff" stroke-opacity=".16"/>
+  <g transform="translate(1004 62)"><g class="card c2">
+    <rect width="236" height="96" rx="18" fill="url(#glass)" stroke="#fff" stroke-opacity=".16"/>
     <rect x="16" y="16" width="64" height="64" rx="12" fill="url(#cover)"/>
     <circle cx="48" cy="54" r="13" fill="#ffe3a3" fill-opacity=".9"/>
     <path d="M16 72 L40 54 L56 64 L80 48 V80 H16Z" fill="#2a1840"/>
-    <text class="t" x="94" y="38" font-size="14" font-weight="600">Gece Yarısı Treni</text>
-    <text class="t" x="94" y="57" font-size="12" fill-opacity=".6">Kuzey Işıkları</text>
+    <text class="t" x="94" y="38" font-size="13.5" font-weight="600">Yol Gözümü Dağlıyor</text>
+    <text class="t" x="94" y="57" font-size="12" fill-opacity=".6">Hayko Cepkin</text>
     <g transform="translate(94 64) scale(1 .6)"><rect class="eq" style="animation-delay:-0.00s;animation-duration:0.90s" x="0" y="0" width="4" height="22" rx="2"/><rect class="eq" style="animation-delay:-0.37s;animation-duration:1.13s" x="7" y="0" width="4" height="22" rx="2"/><rect class="eq" style="animation-delay:-0.74s;animation-duration:1.36s" x="14" y="0" width="4" height="22" rx="2"/><rect class="eq" style="animation-delay:-1.11s;animation-duration:0.90s" x="21" y="0" width="4" height="22" rx="2"/><rect class="eq" style="animation-delay:-1.48s;animation-duration:1.13s" x="28" y="0" width="4" height="22" rx="2"/><rect class="eq" style="animation-delay:-1.85s;animation-duration:1.36s" x="35" y="0" width="4" height="22" rx="2"/><rect class="eq" style="animation-delay:-2.22s;animation-duration:0.90s" x="42" y="0" width="4" height="22" rx="2"/></g>
     <rect x="94" y="84" width="110" height="3" rx="1.5" fill="#fff" fill-opacity=".15"/>
     <rect class="bar" x="94" y="84" width="60" height="3" rx="1.5" fill="#ffb3a7"/>
@@ -55,6 +63,18 @@
     <circle cx="75" cy="52" r="30" fill="none" stroke="url(#ring)" stroke-width="5" stroke-linecap="round" stroke-dasharray="160 189" transform="rotate(-90 75 52)"/>
     <text class="t" x="75" y="62" font-size="28" font-weight="300" text-anchor="middle">3</text>
     <text class="t" x="75" y="104" font-size="13" font-weight="600" text-anchor="middle" fill-opacity=".85">Proje teslimi</text>
+  </g></g>
+  <g transform="translate(1030 186)"><g class="card c2">
+    <rect width="210" height="132" rx="18" fill="url(#glass)" stroke="#fff" stroke-opacity=".16"/>
+    <text class="t" x="18" y="28" font-size="12" fill-opacity=".6">Klasör aç</text>
+    <rect x="14" y="38" width="182" height="30" rx="10" fill="#000" fill-opacity=".28" stroke="#9fe0c4" stroke-opacity=".45"/>
+    <text class="mono" x="24" y="58" font-size="13" fill="#9fe0c4" font-weight="700">›</text>
+    <clipPath id="typed"><rect class="typed" x="38" y="40" width="98" height="26"/></clipPath>
+    <text class="mono" x="38" y="58" font-size="12.5" textLength="96" lengthAdjust="spacingAndGlyphs" clip-path="url(#typed)">ders notlarım</text>
+    <rect class="caret" x="39" y="46" width="1.6" height="15" fill="#f3f4fa"/>
+    <g class="hit"><rect x="14" y="76" width="182" height="44" rx="10" fill="#fff" fill-opacity=".1"/>
+      <text class="t" x="26" y="95" font-size="13" font-weight="600">Ders Notları</text>
+      <text class="t" x="26" y="111" font-size="10.5" fill-opacity=".6">Masaüstü › Okul</text></g>
   </g></g>
 </g>
 <rect x=".5" y=".5" width="1279" height="379" rx="26" fill="none" stroke="#fff" stroke-opacity=".08"/>

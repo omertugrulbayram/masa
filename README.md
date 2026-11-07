@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="Masa — masaüstün için cam kartlar ve kendi çizdiği duvar kağıdı" width="100%">
+  <img src="docs/img/banner.svg" alt="Masa — masaüstün için cam kartlar ve yaşayan duvar kağıtları" width="100%">
 </p>
 
 <p align="center">
@@ -11,19 +11,64 @@
   <a href="https://github.com/omertugrulbayram/masa/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/omertugrulbayram/masa/ci.yml?branch=main&label=testler&style=flat-square" alt="Testler"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-5b8def?style=flat-square" alt="Windows 10 · 11">
   <img src="https://img.shields.io/badge/hesap-gerekmez-9fe0c4?style=flat-square" alt="Hesap gerekmez">
+  <img src="https://img.shields.io/badge/dil-T%C3%BCrk%C3%A7e-ff9f7f?style=flat-square" alt="Türkçe">
+  <img src="https://img.shields.io/badge/veri-bilgisayar%C4%B1nda%20kal%C4%B1r-b9b6ff?style=flat-square" alt="Veri bilgisayarında kalır">
 </p>
 
 <p align="center">
-  <b>Masa</b>, Windows masaüstüne cam kartlar koyar ve duvar kağıdını kendisi çizer.<br>
-  Saat ve hava, çalan şarkı ve sözleri, ders programın, takımının maçı, sınavına kaç gün kaldığı:<br>
-  hepsi masaüstünde, bir pencere açmadan.
+  <b>Masa</b>, Windows masaüstünü yaşayan bir çalışma masasına çevirir.<br>
+  Cam kartlar, saate ve havaya göre kendini yeniden çizen duvar kağıtları, kedili bir pixel oda;<br>
+  ders programın, takımının maçı, çalan şarkının sözleri, sınavına kaç gün kaldığı. Hepsi masaüstünde, bir pencere açmadan.
+</p>
+
+<p align="center">
+  <a href="#masa-nedir">Masa nedir</a> ·
+  <a href="#neler-var">Neler var</a> ·
+  <a href="#duvar-kağıtları">Duvar kağıtları</a> ·
+  <a href="#bütün-özellikler">Bütün özellikler</a> ·
+  <a href="#kurulum">Kurulum</a> ·
+  <a href="#gizlilik">Gizlilik</a> ·
+  <a href="#geliştirme">Geliştirme</a>
 </p>
 
 <br>
 
 <p align="center">
-  <img src="docs/img/masaustu.jpg" alt="Masa çalışırken: sağda kartlar, solda duvar kağıdı" width="100%">
+  <img src="docs/img/masaustu.jpg" alt="Masa çalışırken: sağda cam kartlar, solda duvar kağıdı" width="100%">
 </p>
+
+<br>
+
+## Masa nedir
+
+Masa, Windows'un masaüstüne yerleşen küçük bir uygulama. Açınca ekranın sağına **cam kartlar** dizilir: saat ve
+pixel oda, çalan müzik, yaklaşan sınavların, bugünün dersleri, hava, maçlar, oyun fırsatları, yapılacaklar.
+Kartlar gerçek, saydam pencerelerdir: ekranının ölçeğinde keskin görünür, değerler canlı akar. Kartların
+dışındaki her yere tıklama masaüstüne geçer, simgelerin ve dosyaların eskisi gibi çalışır.
+
+Arkadaki **duvar kağıdı bir resim dosyası değildir**. Masa onu ekranının gerçek çözünürlüğünde, kodla çizer ve gün
+boyunca yeniden çizer: sabah aydınlanır, akşam mora döner, dışarıda yağmur varsa camda damlalar belirir, sınavın
+yaklaştıkça dalga yükselir, bilgisayarın ısınınca çizgiler sıcak renklere kayar. 8 tema var.
+
+Masa önce **öğrenciler** düşünülerek yapıldı: ders programın, okulunun akademik takvimi, vize ve final haftaları,
+"finalden en az kaç almalıyım" hesabı. Ama okulla işi olmayan da kartları kapatıp istediğini bırakabilir.
+
+Her şey bilgisayarında kalır. Hesap yok, reklam yok, takip yok. Kartları doldurmak için yalnızca açık servislerden
+okur (hava, maçlar, kurlar…), hiçbir şey göndermez. Arayüz baştan sona Türkçe.
+
+### Bir gün Masa'da
+
+| Ne zaman | Masa'da ne olur |
+| :-: | --- |
+| 🌅 **07:00** | Odanın penceresinde gün doğar, duvar kağıdı sabah renklerine döner. Takvim yaprağında vizeye kalan gün. |
+| 📚 **09:00** | Ders kartında şu anki ders vurgulu: "Veri Yapıları · B-204". Sıradakine kaç dakika kaldığı yazar. |
+| 🎧 **13:30** | Spotify'da şarkı açarsın: kapak, ekolayzır, saniyesi saniyesine sözler. Kedi ritme göre baş sallar. |
+| 🍅 **15:00** | Odak turu başlatırsın: kedi masaya geçer, lamba yanar. Tur bitince mola, bitki büyür. |
+| 📂 **16:20** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd>, "vize soruları aç", Enter. Klasör önünde. |
+| ⚽ **19:00** | Takımının maçı başlar. Canlı skor ve dakika kartta; bilgisayardan kalkınca kilit saatinde de. |
+| 🌧️ **20:00** | Yağmur başlar: duvar kağıdında camda damlalar, odanın penceresinde yağmur. |
+| 🎉 **Cuma** | Haftanın son dersi bitince odada konfeti ve flamalar: "İyi hafta sonları". |
+| 🌙 **01:00** | Hâlâ başındaysan kedi esner, bir kez "yatma vakti" der. |
 
 <br>
 
@@ -38,7 +83,7 @@
 Penceredeki gökyüzü gerçek saate ve havaya göre değişir: gün doğumu, yağmur, kar, yıldızlar. Kedi müzik çalınca ritme göre baş sallar, sessizlikte uyur; tıklayınca uyanır. Odak turunda masaya geçer, lamba yanar.
 
 ### 🎵 Çalan müzik ve sözler
-YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür. Kartın camı kapağın renklerini alır, ekolayzır gerçek ses seviyesiyle oynar, **şarkı sözleri saniyesi saniyesine** akar.
+YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür. Kartın camı kapağın renklerini alır, ekolayzır gerçek ses seviyesiyle oynar, **şarkı sözleri saniyesi saniyesine** akar. Oynat, duraklat, ileri, geri kartın üstünde.
 
 </td>
 </tr>
@@ -48,7 +93,7 @@ YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür.
 
 <p align="center">
   <img src="docs/img/kartlar.png" alt="Bugünün maçları, oyun fırsatları, hava ve günün dersleri kartları" width="100%">
-  <br><sub><!-- canli -->Çekim: 7 Kasım 2026 21:47 (İstanbul). Maçlar, oyun fırsatları, hava, kurlar ve şarkı sözleri o an Masa'nın kendi koduyla canlı çekildi. Çalan şarkı gerçek: Hayko Cepkin – Yol Gözümü Dağlıyor. Dersler ve tarihler örnek veridir.<!-- /canli --></sub>
+  <br><sub><!-- canli -->Çekim: 7 Kasım 2026 22:29 (İstanbul). Maçlar, oyun fırsatları, hava, kurlar ve şarkı sözleri o an Masa'nın kendi koduyla canlı çekildi. Çalan şarkı gerçek: Hayko Cepkin – Yol Gözümü Dağlıyor. Dersler ve tarihler örnek veridir.<!-- /canli --></sub>
 </p>
 
 <table>
@@ -56,13 +101,13 @@ YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür.
 <td width="33%" valign="top">
 
 **⚽ Maçlar**<br>
-Seçtiğin takımların bugünkü maçları; canlı skor ve dakika. Gece yarısını geçen maç da bitene kadar kartta kalır.
+Seçtiğin takımların (en çok 8) bugünkü maçları; canlı skor ve dakika. Gece yarısını geçen maç da bitene kadar kartta kalır.
 
 </td>
 <td width="33%" valign="top">
 
 **🎮 Oyun fırsatları**<br>
-Epic'te bu hafta bedava olanlar, Steam'de büyük indirimler; fiyatlar ≈ ₺ olarak. Yeni bedava oyun çıkınca haber verir.
+Epic'te bu hafta bedava olanlar, Steam'de büyük indirimler; fiyatlar ≈ ₺ olarak. Yeni bedava oyun çıkınca haber verir, tıklayınca mağazada açılır.
 
 </td>
 <td width="33%" valign="top">
@@ -79,43 +124,78 @@ Epic'te bu hafta bedava olanlar, Steam'de büyük indirimler; fiyatlar ≈ ₺ o
 ### 📂 Yaz, klasör açılsın
 
 <p align="center">
-  <img src="docs/img/klasor-ac.png" alt="Klasör aç: masaüstü kartı ve Ctrl+Alt+Boşluk penceresi" width="100%">
+  <img src="docs/img/klasor-ac.gif" alt="Klasör aç penceresine 'ders notlarım klasörünü aç' yazılıyor, Ders Notları klasörü ilk sırada" width="80%">
 </p>
 
-Klasör aramakla uğraşma: **"ders notlarım klasörünü aç"** yaz, Enter'a bas, Gezgin'de açılır. Masaüstündeki
-küçük kutuya ya da hangi pencere açık olursa olsun **Ctrl+Alt+Boşluk** ile açılan kutuya yazabilirsin.
-Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır ("drs notlari" de olur). Masaüstü, Belgeler,
-İndirilenler ve OneDrive'daki klasör adlarına bakar, Ayarlar'dan başka yer de ekleyebilirsin. Sık açtıkların ve
-aynı cümleyle açtığın klasör öne gelir.
-Yalnızca klasör adları okunur, hiçbir şey bilgisayarından çıkmaz.
+Klasör aramakla uğraşma: **"ders notlarım klasörünü aç"** yaz, Enter'a bas, Gezgin'de açılır. Masaüstündeki küçük
+terminal kutusuna ya da hangi pencere açık olursa olsun <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd> ile açılan
+kutuya yazabilirsin.
+
+- Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır: "ders notlari", "drs notlar", "notlarımı" hep aynı klasörü bulur.
+- "klasörünü", "aç", "göster" gibi kalıp sözcükleri kendisi ayıklar; yazarken liste kaybolmaz.
+- Masaüstü, Belgeler, İndirilenler ve OneDrive'a bakar; Ayarlar'dan başka yer de eklersin.
+- Sık açtıkların öne gelir. Bir cümleyle bir klasörü açtıysan, aynı cümleyi yazınca o klasör en üstte.
+- Boş kutu son açtıklarını gösterir. Oklarla seç, Enter'la aç, Esc'le kapat.
+- Yalnızca klasör **adları** okunur, dosyaların içine bakılmaz, hiçbir şey bilgisayarından çıkmaz.
 
 <br>
 
-### Günün her saati başka bir oda
+### 🏠 Günün her saati başka bir oda
 
 <p align="center">
   <img src="docs/img/pixel-oda.png" alt="Pixel oda: sabah, öğle, gün batımı, yağmur, gece odak turu, kar" width="100%">
 </p>
 
 Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Ay evresi gerçek, gün doğumu ve batımı
-şehrine göre. Bitki bu hafta tamamladığın odak turlarıyla büyür, mama kabı boşalınca kedi balık ister.
+şehrine göre. Duvardaki poster çalan şarkının kapağı, takvim yaprağı sıradaki sınava kalan gün, pervazdaki LED
+saat gerçek saat. Bitki bu hafta tamamladığın odak turlarıyla büyür; mama kabı boşalınca kedi balık ister,
+kaba tıklayınca doyar.
 
 <br>
 
-### Kendi çizdiği duvar kağıdı
+## Duvar kağıtları
 
+<p align="center">
+  <img src="docs/img/duvar-kagitlari.gif" alt="8 duvar kağıdı teması sırayla: Koyu, Gün akışı, Okyanus, Kor, Orman, Kuzey ışıkları, Gül, Grafit" width="100%">
+</p>
+
+Masa'nın duvar kağıtları birer resim değil, **canlı çizimlerdir**. Ekranının gerçek çözünürlüğünde üretilir ve gün
+boyunca kendini günceller. **8 tema** var: **Koyu**, **Renkli gün akışı**, **Okyanus**, **Kor**, **Orman**,
+**Kuzey ışıkları**, **Gül** ve **Grafit**. Tepsideki Masa simgesine sağ tıkla → **Tema**, ya da Ayarlar'dan seç.
+
+<table>
+<tr>
+<td width="55%" valign="middle"><img src="docs/img/gun-akisi.gif" alt="Renkli gün akışı teması 05:30'dan 23:30'a: sabah mavisi, öğle, gün batımı moru, gece" width="100%"></td>
+<td width="45%" valign="middle">
+
+**Bir gün boyunca**<br>
+Renkler saatle kayar: şafakta mor ve pembe, öğlen açık mavi, gün batımında turuncu ve eflatun, gece lacivert.
+Gün akışı gündüz aydınlanır; diğer temalar gün boyu koyu kalır, yalnızca tonları değişir.
+
+**Dışarıda ne varsa**<br>
+Yağmurda camda damlalar, fırtınada şimşek, karda kar taneleri, siste bantlar, açık gecede yıldızlar.
+
+**Sana göre**<br>
+Yaklaşan sınavın dalgayı yükseltir. Bilgisayar ısınınca çizgiler sıcak renklere döner.
+
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>8 temanın hepsi yan yana</b></summary>
+<br>
 <p align="center">
   <img src="docs/img/temalar.png" alt="Duvar kağıdı temaları: koyu, gün akışı, okyanus, kor, orman, kuzey ışıkları, gül, grafit" width="100%">
 </p>
+</details>
 
-Duvar kağıdı ekranının gerçek çözünürlüğünde üretilir. **8 tema** var: Koyu, Renkli gün akışı, Okyanus, Kor,
-Orman, Kuzey ışıkları, Gül ve Grafit. Hepsinde renkler saate göre kayar; gün akışı gündüz aydınlanır, diğerleri koyu kalır. Tema, tepsideki Masa simgesine
-sağ tıklayınca **Tema** menüsünden ya da Ayarlar'dan seçilir. Dışarıda yağmur varsa camda damlalar, kar varsa kar taneleri, açık gecede yıldızlar belirir.
-Yaklaşan tarihin dalgayı yükseltir, bilgisayar ısınınca çizgiler sıcak renklere döner.
+Win+L ekranının resmi de istersen Masa'nın duvar kağıdı olur. Masa'yı kapatınca ya da kaldırınca eski duvar
+kağıdın geri gelir.
 
 <br>
 
-### Kilit saati
+### 🔒 Kilit saati
 
 <p align="center">
   <img src="docs/img/kilit-saati.jpg" alt="Kilit saati: büyük saat, tarih, sıradaki sınav, canlı maç, hava ve çalan şarkı" width="100%">
@@ -123,11 +203,11 @@ Yaklaşan tarihin dalgayı yükseltir, bilgisayar ısınınca çizgiler sıcak r
 
 Bilgisayara bir süre dokunmayınca (varsayılan 10 dakika) sade, tam ekran bir saat açılır: sıradaki tarihin,
 oynanan maç, hava, çalan şarkı. Dokununca Windows kilitlenir. Pildeyken, video izlerken ya da tam ekran bir
-oyundayken hiç açılmaz. İstersen Win+L ekranının resmi de Masa'nın duvar kağıdı olur.
+oyundayken hiç açılmaz.
 
 <br>
 
-### Kurulum birkaç saniye, sonra her şey ayarlardan
+### ⚙️ Kurulum birkaç saniye, sonra her şey ayarlardan
 
 <p align="center">
   <img src="docs/img/ayarlar.png" alt="İlk açılış soruları, takım seçimi, ders programı, not hesabı ve ayarlar" width="100%">
@@ -136,24 +216,71 @@ oyundayken hiç açılmaz. İstersen Win+L ekranının resmi de Masa'nın duvar 
 İlk açılışta dört soru: şehrin, öğrenci misin (okulunun takvimi), hangi takımlar, hangi kartlar. Sonrasında her
 kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden doldurur.
 
-<details>
-<summary><b>Diğer kartlar ve özellikler</b></summary>
-
 <br>
 
-| | |
-| --- | --- |
-| ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim. 30 / 7 / 3 / 1 gün kala ve günü gelince bildirim. |
-| 🖥️ **Ekran süresi** | Bugün ve bu hafta hangi uygulamada ne kadar kaldın; halka grafik. |
-| 🌤️ **Hava durumu** | Şimdi ve 3 gün; duvar kağıdına ve odaya da yansır. |
-| 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, internet gecikmesi; ısınınca ve internet kopunca uyarı. |
-| 💱 **Piyasa** | Dolar, euro, gram altın ve günlük değişim. |
-| 🍅 **Odak** | Pomodoro sayacı; tur bitince mola. Aralıksız ekrandaysan mola hatırlatıcısı. |
-| ✅ **Yapılacaklar, not, kısayollar** | En çok kullandığın uygulama ve klasörler bir tık uzakta. |
-| 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım; 5 dakikada bir kendiliğinden yenilenir. |
-| 🌙 **Gece** | 01:00'den sonra hâlâ başındaysan kedi esner, bir kez "yatma vakti" der. |
+## Bütün özellikler
 
-</details>
+#### 🗂️ Masaüstü kartları
+
+| Özellik | Ne yapar |
+| --- | --- |
+| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy. |
+| 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
+| 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
+| ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
+| 🖥️ **Bugün ekranda** | Bugün ve bu hafta hangi uygulamada ne kadar kaldın; halka grafik. |
+| 🍅 **Odak** | Pomodoro sayacı; yalnızca tur sürerken görünür, tıklayınca durur. |
+| 🌤️ **Hava durumu** | Şimdi, bugünün en yüksek / düşüğü ve 3 günlük tahmin. |
+| 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, en çok güç yiyen uygulama, internet gecikmesi, açık kalma süresi. |
+| 💱 **Piyasa** | Dolar, euro, gram altın ve günlük değişim. |
+| 🔗 **Kısayollar** | En çok kullandığın uygulama, dosya ve klasörler; gerçek simgeleriyle, bir tık uzakta. |
+| 📂 **Klasör aç** | Küçük terminal: yaz, klasör açılsın. |
+| 📝 **Not ve yapılacaklar** | Hızlı not kendiliğinden kaydedilir; yapılacaklar işaretlenir. |
+| ⚽ **Bugünün maçları** | Seçtiğin takımlar, canlı skor ve dakika. |
+| 🎮 **Oyun fırsatları** | Epic bedava, Steam indirim, fiyat ≈ ₺. |
+| 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım; 5 dakikada bir kendiliğinden yenilenir. |
+
+#### 🎓 Okul
+
+| Özellik | Ne yapar |
+| --- | --- |
+| 📅 **Ders programı** | Gün gün dersler, saat ve derslik ya da çevrimiçi; bugünün çizelgesi, şu anki ve sıradaki ders. |
+| 🗓️ **Akademik takvim** | Hazır takvim (SUBÜ 2026–2027) ya da kendi takvimin: yarıyıl, vize, final, bütünleme, tatiller ve resmi bayramlar. |
+| 🧮 **Not hesabı** | Ders başına vize, final, ağırlık, AKTS. "Finalden en az: DD 37 · CC 62 · BB 87" ve dönem ortalaması. |
+| 🎉 **Hafta bitti** | Haftanın son dersi bitince odada konfeti ve flamalar; kart "İyi hafta sonları" der. |
+
+#### 🖼️ Duvar kağıdı ve kilit ekranı
+
+| Özellik | Ne yapar |
+| --- | --- |
+| 🎨 **8 tema** | Koyu, Renkli gün akışı, Okyanus, Kor, Orman, Kuzey ışıkları, Gül, Grafit; renkler saate göre kayar. |
+| 🌧️ **Havaya göre** | Yağmur, fırtına, kar, sis, bulut, açık gecede yıldızlar. İstersen kapatılır. |
+| 🌡️ **Sana göre** | Yaklaşan tarih dalgayı yükseltir, bilgisayar ısınınca sıcak renkler. |
+| 🔒 **Kilit saati** | Dokunmayınca tam ekran saat; dokununca kilitlenir. Süresi ayarlanır, önizlenebilir. |
+| 🖼️ **Kilit ekranı resmi** | Win+L ekranında da Masa'nın duvar kağıdı. |
+
+#### 🔔 Bildirimler
+
+| Özellik | Ne yapar |
+| --- | --- |
+| ⏳ **Tarih hatırlatma** | 30 / 7 / 3 / 1 gün kala ve günü gelince. |
+| 🎮 **Bedava oyun** | Epic'te yeni bedava oyun çıkınca bir kez. |
+| 🌐 **İnternet** | Koptuğunda ve geri geldiğinde, ne kadar koptuğuyla. |
+| 🌡️ **Sıcaklık** | İşlemci ya da ekran kartı belirlediğin sınırı geçince. |
+| ☕ **Mola** | Belirlediğin süre aralıksız ekrandaysan (varsayılan 50 dk). |
+| 🌙 **Yatma vakti** | 01:00'den sonra hâlâ başındaysan, gecede bir kez. |
+
+#### ⚡ Kolaylık
+
+| Özellik | Ne yapar |
+| --- | --- |
+| ⌨️ **Kısayol tuşları** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> ayarlar, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd> klasör aç. |
+| 🧷 **Tepsi menüsü** | Tarihler ve ayarlar, Klasör aç, Tema, Masaüstünü şimdi güncelle, Çıkış. |
+| 🧩 **Kartları aç / kapa** | Her kart tek tıkla; kalanlar boşluğu kendiliğinden doldurur. |
+| 👋 **İlk açılış** | Dört soruda hazır: şehir, okul takvimi, takımlar, kartlar. |
+| 🔄 **Güncelleme** | Yeni sürümü kendisi indirir, tepsiden "Yeniden başlat ve güncelle". |
+| 🛟 **Kendini toparlar** | Bir kart sayfası çökerse ya da donarsa kendiliğinden yeniden yüklenir; ekran çözünürlüğü değişince her şey yeniden kurulur. |
+| 🚀 **Başlangıçta** | İstersen Windows açılınca Masa da açılır. |
 
 <br>
 
@@ -190,8 +317,8 @@ Masa hesap açtırmaz, reklam ve takip içermez, hiçbir veriyi bir sunucuya gö
 Claude limiti için Claude Code'un kendi oturum anahtarı (`~/.claude/.credentials.json`) yalnızca okunur ve yalnızca
 Anthropic'e gönderilir; Masa onu saklamaz, yenilemez. Kart bağlı değilse bu dosyaya hiç bakılmaz.
 
-Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Kapattığın kartın
-servisine istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
+Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Klasör aç yalnızca klasör
+adlarını okur, dosyaların içine bakmaz. Kapattığın kartın servisine istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
 
 <br>
 
@@ -249,7 +376,8 @@ ui/                sayfalar: scene (kartlar), index (ayarlar + ilk açılış), 
                    finder (Ctrl+Alt+Boşluk; finder.js kartla ortak)
 helper/            PowerShell yardımcıları (UTF-8 BOM'lu, olduğu gibi saklanır)
 build/installer.nsh  kaldırınca: başlangıç kaydı, duvar kağıdı, kilit ekranı geri
-tools/shots/       README görselleri: örnek veri (demo.js), sahte köprü (fake.js), üretici (shots.js), başlık (banner.js)
+tools/shots/       README görselleri: canlı veri (live.js), örnek veri (demo.js), sahte köprü (fake.js), üretici (shots.js),
+                   hareketli başlık (banner.js), README şarkısı (sarki/)
 ```
 
 Modüller birbirini `require` etmez; `ctx.media`, `ctx.matches` gibi `ctx` üzerinden ulaşır. Yeni özellik:
@@ -274,4 +402,4 @@ Modüller birbirini `require` etmez; `ctx.media`, `ctx.matches` gibi `ctx` üzer
 
 </details>
 
-<p align="center"><sub>README'deki görüntüler uygulamanın kendi sayfalarından, örnek veriyle üretildi (<code>npm run shots</code>). Takım armaları, oyunlar ve şarkı temsilîdir.</sub></p>
+<p align="center"><sub>README'deki bütün görüntüler Masa'nın kendi sayfalarından üretildi (<code>npm run shots</code>). Maçlar, oyun fırsatları, hava, kurlar ve şarkı sözleri çekim anında canlı; dersler, tarihler ve klasörler örnek veridir.</sub></p>

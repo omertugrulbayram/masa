@@ -433,6 +433,11 @@ test('klasör bulucu: Türkçe komuttan doğru klasör', () => {
   ];
   const top = (q, used) => store.rankFolders(entries, q, used).map((e) => e.path);
   assert.deepEqual(store.finderTerms('Ders notlarım klasörünü aç lütfen'), ['ders', 'notlarim']);
+  // Yazılırken: yarım kalıp sözcük sayılmaz; tek sözcükse ya da bitmişse (boşluk) sayılır.
+  assert.deepEqual(store.finderTerms('ders notlarım kla'), ['ders', 'notlarim']);
+  assert.deepEqual(store.finderTerms('ders notlarım klasörünü a'), ['ders', 'notlarim']);
+  assert.deepEqual(store.finderTerms('gos'), ['gos']);
+  assert.deepEqual(store.finderTerms('ders gos '), ['ders', 'gos']);
   assert.equal(store.foldText('DersNotları İŞÇİ'), 'ders notlari isci');
   assert.equal(top('ders notlarım klasörünü aç')[0], 'D/Okul/Ders Notları');
   assert.equal(top('ders notlari')[0], 'D/Okul/Ders Notları');

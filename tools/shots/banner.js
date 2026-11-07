@@ -1,5 +1,5 @@
 // README başlığı: docs/img/banner.svg (hareketli SVG; GitHub <img> içinde CSS animasyonlarını oynatır).
-// Masa'nın duvar kağıdındaki dalga çizgileri salınır, üstünde küçük cam kartlar süzülür.
+// Masa'nın duvar kağıdındaki dalga çizgileri salınır, üstünde küçük cam kartlar süzülür; klasör aç kartına komut yazılır.
 const fs = require('fs');
 const path = require('path');
 
@@ -41,7 +41,15 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
   .bar { animation: prog 14s linear infinite; }
   @keyframes prog { from { width: 40px; } to { width: 150px; } }
   .t { font-family: Outfit, "Segoe UI", system-ui, -apple-system, sans-serif; fill: #f3f4fa; }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  /* Klasör aç kartı: komut harf harf yazılır (kırpma genişliği ve imleç aynı adımlarla), sonra sonuç belirir. */
+  .typed { animation: type 9s infinite; animation-timing-function: steps(13, end); }
+  @keyframes type { 0%, 10% { width: 0; } 42%, 88% { width: 98px; } 96%, 100% { width: 0; } }
+  .caret { animation: caret 9s infinite, blink 1s steps(1) infinite; animation-timing-function: steps(13, end), steps(1); }
+  @keyframes caret { 0%, 10% { transform: translateX(0); } 42%, 88% { transform: translateX(98px); } 96%, 100% { transform: translateX(0); } }
+  .hit { opacity: 0; animation: hit 9s ease-out infinite; }
+  @keyframes hit { 0%, 46% { opacity: 0; transform: translateY(4px); } 52%, 86% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; } }
+  .mono { font-family: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace; fill: #f3f4fa; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .typed { width: 98px; } .hit { opacity: 1; } }
 </style>
 <g clip-path="url(#clip)">
   <rect width="${W}" height="${H}" fill="url(#bg)"/>
@@ -49,21 +57,21 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
   <g>${lines.join('')}</g>
 
   <text class="t" x="72" y="170" font-size="96" font-weight="600" letter-spacing="-2">Masa</text>
-  <text class="t" x="76" y="218" font-size="25" font-weight="300" fill-opacity=".78">Masaüstün için cam kartlar ve kendi çizdiği duvar kağıdı</text>
-  <text class="t" x="76" y="256" font-size="17" font-weight="400" fill-opacity=".5">pixel oda · çalan müzik + sözler · ders programı · maçlar · kilit saati</text>
+  <text class="t" x="76" y="218" font-size="25" font-weight="300" fill-opacity=".78">Masaüstün için cam kartlar ve yaşayan duvar kağıtları</text>
+  <text class="t" x="76" y="256" font-size="17" font-weight="400" fill-opacity=".5">pixel oda · müzik + sözler · ders programı · maçlar · klasör aç · 8 tema</text>
 
   <g transform="translate(800 52)"><g class="card">
     <rect width="190" height="96" rx="18" fill="url(#glass)" stroke="#fff" stroke-opacity=".16"/>
     <text class="t" x="22" y="34" font-size="13" fill-opacity=".6">Perşembe · 12 Kasım</text>
     <text class="t" x="20" y="80" font-size="44" font-weight="200">14<tspan class="colon">:</tspan>40</text>
   </g></g>
-  <g transform="translate(1010 96)"><g class="card c2">
-    <rect width="220" height="96" rx="18" fill="url(#glass)" stroke="#fff" stroke-opacity=".16"/>
+  <g transform="translate(1004 62)"><g class="card c2">
+    <rect width="236" height="96" rx="18" fill="url(#glass)" stroke="#fff" stroke-opacity=".16"/>
     <rect x="16" y="16" width="64" height="64" rx="12" fill="url(#cover)"/>
     <circle cx="48" cy="54" r="13" fill="#ffe3a3" fill-opacity=".9"/>
     <path d="M16 72 L40 54 L56 64 L80 48 V80 H16Z" fill="#2a1840"/>
-    <text class="t" x="94" y="38" font-size="14" font-weight="600">Gece Yarısı Treni</text>
-    <text class="t" x="94" y="57" font-size="12" fill-opacity=".6">Kuzey Işıkları</text>
+    <text class="t" x="94" y="38" font-size="13.5" font-weight="600">Yol Gözümü Dağlıyor</text>
+    <text class="t" x="94" y="57" font-size="12" fill-opacity=".6">Hayko Cepkin</text>
     <g transform="translate(94 64) scale(1 .6)">${bars}</g>
     <rect x="94" y="84" width="110" height="3" rx="1.5" fill="#fff" fill-opacity=".15"/>
     <rect class="bar" x="94" y="84" width="60" height="3" rx="1.5" fill="#ffb3a7"/>
@@ -74,6 +82,18 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
     <circle cx="75" cy="52" r="30" fill="none" stroke="url(#ring)" stroke-width="5" stroke-linecap="round" stroke-dasharray="160 189" transform="rotate(-90 75 52)"/>
     <text class="t" x="75" y="62" font-size="28" font-weight="300" text-anchor="middle">3</text>
     <text class="t" x="75" y="104" font-size="13" font-weight="600" text-anchor="middle" fill-opacity=".85">Proje teslimi</text>
+  </g></g>
+  <g transform="translate(1030 186)"><g class="card c2">
+    <rect width="210" height="132" rx="18" fill="url(#glass)" stroke="#fff" stroke-opacity=".16"/>
+    <text class="t" x="18" y="28" font-size="12" fill-opacity=".6">Klasör aç</text>
+    <rect x="14" y="38" width="182" height="30" rx="10" fill="#000" fill-opacity=".28" stroke="#9fe0c4" stroke-opacity=".45"/>
+    <text class="mono" x="24" y="58" font-size="13" fill="#9fe0c4" font-weight="700">›</text>
+    <clipPath id="typed"><rect class="typed" x="38" y="40" width="98" height="26"/></clipPath>
+    <text class="mono" x="38" y="58" font-size="12.5" textLength="96" lengthAdjust="spacingAndGlyphs" clip-path="url(#typed)">ders notlarım</text>
+    <rect class="caret" x="39" y="46" width="1.6" height="15" fill="#f3f4fa"/>
+    <g class="hit"><rect x="14" y="76" width="182" height="44" rx="10" fill="#fff" fill-opacity=".1"/>
+      <text class="t" x="26" y="95" font-size="13" font-weight="600">Ders Notları</text>
+      <text class="t" x="26" y="111" font-size="10.5" fill-opacity=".6">Masaüstü › Okul</text></g>
   </g></g>
 </g>
 <rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="26" fill="none" stroke="#fff" stroke-opacity=".08"/>

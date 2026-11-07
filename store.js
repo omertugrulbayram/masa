@@ -722,7 +722,15 @@ const FINDER_STOP = new Set([
   'dizin', 'dizini', 'dizinini', 'ac', 'acar', 'acarmisin', 'acsana', 'acin', 'misin', 'goster', 'gosterir', 'git', 'bul',
   'lutfen', 'su', 'bu', 'bir', 'benim', 'bana', 'icin', 've', 'open', 'folder', 'the', 'my',
 ]);
-const finderTerms = (text) => foldText(text).split(' ').filter((w) => w && !FINDER_STOP.has(w));
+// Yazılmakta olan son sözcük bir kalıp sözcüğün başıysa ("ders notlarım kla…", "… a") o da sayılmaz:
+// yazarken liste bir an "bulunamadı"ya düşmesin. Sonda boşluk varsa sözcük bitmiştir, kalır.
+function finderTerms(text) {
+  const words = foldText(text).split(' ').filter((w) => w && !FINDER_STOP.has(w));
+  const last = words[words.length - 1];
+  const typing = !/\s$/.test(String(text || ''));
+  if (typing && words.length > 1 && [...FINDER_STOP].some((s) => s.length > last.length && s.startsWith(last))) words.pop();
+  return words;
+}
 
 function editDistance(a, b, max) {
   if (Math.abs(a.length - b.length) > max) return max + 1;
