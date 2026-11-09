@@ -41,7 +41,8 @@ const PROD_DATA = app.getPath('userData');
 const DATA_DIR = process.env.MASA_DATA_DIR || '';
 if (DATA_DIR) app.setPath('userData', DATA_DIR);
 else if (DEV) app.setPath('userData', `${PROD_DATA}-dev`);
-if (!app.requestSingleInstanceLock()) app.quit();
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
 
 // Geliştirme kopyası ya da test (geçici veri klasörü): yan etkisi olan işler kapalı.
 const ctx = createContext({ dev: DEV || !!DATA_DIR });
@@ -89,6 +90,8 @@ function loadData() {
 }
 
 app.whenReady().then(() => {
+  // Masa zaten açıksa bu kopya kapanıyor: başlangıç kaydına kendi yolunu yazmasın, veriye ve pencerelere dokunmasın.
+  if (!primary) return;
   ctx.guard.rotateLog();
   loadData();
   ctx.settings.applyStartup();
