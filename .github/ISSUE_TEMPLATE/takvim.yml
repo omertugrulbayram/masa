@@ -1,0 +1,30 @@
+name: Okul takvimi
+description: Üniversitenin akademik takvimi Masa'da hazır gelsin
+labels: [takvim]
+body:
+  - type: input
+    id: okul
+    attributes:
+      label: Üniversite
+      placeholder: Sakarya Uygulamalı Bilimler Üniversitesi
+    validations:
+      required: true
+  - type: input
+    id: yil
+    attributes:
+      label: Eğitim yılı
+      placeholder: 2026–2027
+    validations:
+      required: true
+  - type: input
+    id: bag
+    attributes:
+      label: Resmî takvimin bağlantısı
+      description: Üniversitenin kendi sitesindeki sayfa ya da PDF.
+    validations:
+      required: true
+  - type: textarea
+    id: not
+    attributes:
+      label: Not
+      description: Fakülteye göre farklı tarihler varsa buraya yaz.

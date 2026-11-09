@@ -1,8 +1,10 @@
 // Pencereler: görünmez duvar kağıdı penceresi, masaüstü kartları (panels), ayar penceresi (control), tepsi simgesi.
 // Paneller gerçek pencere olarak çizilir: ekran ölçeğinde nettir, değerleri canlıdır.
-const { BrowserWindow, Menu, Tray, nativeImage, screen, app } = require('electron');
+const { BrowserWindow, Menu, Tray, nativeImage, screen, app, shell } = require('electron');
 const fs = require('fs');
+const os = require('os');
 const store = require('../store');
+const { issueUrl } = require('./sources');
 
 const CONTROL = { width: 340, height: 600 };
 const MATCH_EM = 19.5; // sütunun solundaki maç kartı (17.5em) + boşluk
@@ -224,6 +226,13 @@ function createWindows(ctx) {
         })),
       },
       { label: 'Masaüstünü şimdi güncelle', click: redrawWall },
+      {
+        label: 'Yardım',
+        submenu: [
+          { label: 'Hata bildir', click: () => shell.openExternal(issueUrl(app.getVersion(), os.release())) },
+          { label: 'Günlük dosyasını göster', click: () => shell.showItemInFolder(ctx.userFile('yardimci.log')) },
+        ],
+      },
       { type: 'separator' },
       { label: 'Çıkış', click: () => app.quit() },
     ]));

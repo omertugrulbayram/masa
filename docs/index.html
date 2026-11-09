@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masa</title>
+<meta name="description" content="Windows masaüstün için cam kartlar, saate ve havaya göre değişen duvar kağıtları ve kedili bir pixel oda. Ücretsiz, açık kaynak, hesap gerekmez.">
+<meta property="og:title" content="Masa">
+<meta property="og:description" content="Windows masaüstün için cam kartlar ve yaşayan duvar kağıtları.">
+<meta property="og:image" content="https://omertugrulbayram.github.io/masa/img/sosyal.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="img/ikon.png">
+<style>
+@font-face { font-family: Outfit; font-weight: 300; font-display: swap; src: url(fonts/outfit-latin-300-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 300; font-display: swap; src: url(fonts/outfit-latin-ext-300-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Outfit; font-weight: 400; font-display: swap; src: url(fonts/outfit-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 400; font-display: swap; src: url(fonts/outfit-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Outfit; font-weight: 600; font-display: swap; src: url(fonts/outfit-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 600; font-display: swap; src: url(fonts/outfit-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+
+:root {
+  --bg: #0b0d16; --ink: #f3f4fa; --dim: #b3b5c9; --line: rgba(255, 255, 255, .11);
+  --glass: rgba(255, 255, 255, .055); --lilac: #b9b6ff; --warm: #ffc09a; color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font: 300 18px/1.6 Outfit, "Segoe UI", system-ui, sans-serif; overflow-x: hidden; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+.wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+
+.hero { position: relative; padding: 96px 0 56px; text-align: center; isolation: isolate; }
+.hero::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 720px; z-index: -1;
+  background: radial-gradient(60% 70% at 50% 0, rgba(108, 111, 184, .38), transparent 72%), radial-gradient(34% 44% at 80% 26%, rgba(255, 159, 127, .13), transparent 74%);
+}
+h1 { font-size: clamp(72px, 15vw, 136px); font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+.lead { font-size: clamp(21px, 3vw, 28px); line-height: 1.35; max-width: 660px; margin: 20px auto 0; color: #dfe0f0; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 34px; }
+.btn { display: inline-block; padding: 14px 28px; border-radius: 13px; font-weight: 400; text-decoration: none; border: 1px solid var(--line); background: var(--glass); transition: background .18s, transform .18s; }
+.btn:hover { background: rgba(255, 255, 255, .11); transform: translateY(-1px); }
+.btn:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; }
+.btn.go { background: var(--lilac); border-color: transparent; color: #15152a; font-weight: 600; }
+.btn.go:hover { background: #cfccff; }
+.note { margin-top: 14px; font-size: 15px; color: var(--dim); }
+.shot { margin-top: 56px; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 34px 90px rgba(0, 0, 0, .58); }
+
+.row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; padding: 56px 0; }
+.row:nth-of-type(even) > img { order: 2; }
+.row img { border-radius: 14px; border: 1px solid var(--line); }
+h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 600; letter-spacing: -.01em; line-height: 1.16; }
+.row p { margin-top: 12px; color: var(--dim); }
+
+.trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 40px 0 64px; }
+.trust div { padding: 24px; border: 1px solid var(--line); border-radius: 15px; background: var(--glass); }
+.trust b { display: block; font-size: 20px; font-weight: 600; color: var(--warm); }
+.trust span { display: block; margin-top: 6px; color: var(--dim); font-size: 16px; }
+
+.faq { padding-bottom: 72px; max-width: 760px; }
+.faq h2 { margin-bottom: 18px; }
+details { border-top: 1px solid var(--line); padding: 15px 0; }
+details:last-child { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 400; }
+details p { margin-top: 9px; color: var(--dim); }
+
+.end { text-align: center; padding: 20px 0 80px; }
+footer { border-top: 1px solid var(--line); padding: 26px 0 38px; font-size: 15px; color: var(--dim); }
+footer .wrap { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+footer a { margin-left: 16px; }
+footer a:first-child { margin-left: 0; }
+
+@media (max-width: 760px) {
+  body { font-size: 17px; }
+  .hero { padding-top: 60px; }
+  .row { grid-template-columns: 1fr; gap: 20px; padding: 34px 0; }
+  .row:nth-of-type(even) > img { order: 0; }
+  .trust { grid-template-columns: 1fr; padding-bottom: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } .btn:hover { transform: none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Masa</h1>
+    <p class="lead">Windows masaüstün için cam kartlar, kendini yeniden çizen duvar kağıtları ve kedili bir pixel oda.</p>
+    <div class="cta">
+      <a class="btn go" href="https://github.com/omertugrulbayram/masa/releases/latest">Windows için indir</a>
+      <a class="btn" href="https://github.com/omertugrulbayram/masa">Kaynak kod</a>
+    </div>
+    <p class="note">Ücretsiz · Açık kaynak · Hesap gerekmez</p>
+    <img class="shot" src="img/masaustu.jpg" width="1920" height="1080" alt="Masa çalışırken: sağda cam kartlar, solda duvar kağıdı">
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="row">
+    <img src="img/oda-muzik.gif" loading="lazy" alt="Pixel oda ve senkron şarkı sözleriyle çalan müzik kartı">
+    <div><h2>Kedin müziğe eşlik eder</h2><p>Penceredeki gökyüzü gerçek saate ve havaya göre değişir. Çalan şarkı kapağıyla görünür, sözler saniyesi saniyesine akar, kedi ritme göre baş sallar.</p></div>
+  </section>
+  <section class="row">
+    <img src="img/duvar-kagitlari.gif" loading="lazy" alt="Masa'nın 8 duvar kağıdı teması">
+    <div><h2>Duvar kağıdın bir resim değil</h2><p>Ekranının çözünürlüğünde kodla çizilir. Sabah aydınlanır, akşam mora döner, yağmur yağınca camda damlalar belirir. 8 tema var.</p></div>
+  </section>
+  <section class="row">
+    <img src="img/kartlar.png" loading="lazy" alt="Maçlar, oyun fırsatları, hava ve günün dersleri kartları">
+    <div><h2>Günün tek bakışta</h2><p>Takımının maçı, bugünkü derslerin, sınavına kalan gün, hava, Epic'te bedava oyunlar. Bir pencere açmadan, masaüstünde.</p></div>
+  </section>
+  <section class="row">
+    <img src="img/klasor-ac.gif" loading="lazy" alt="Klasör aç kutusuna 'ders notlarım klasörünü aç' yazılıyor">
+    <div><h2>Yaz, klasör açılsın</h2><p>Ctrl+Alt+Boşluk, "ders notlarım aç", Enter. Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır.</p></div>
+  </section>
+
+  <section class="trust" aria-label="Gizlilik">
+    <div><b>Hesap yok</b><span>Kurar, dört soruyu cevaplar, kullanırsın.</span></div>
+    <div><b>Takip yok</b><span>Reklam yok, verilerin bilgisayarında kalır.</span></div>
+    <div><b>Kodu açık</b><span>MIT lisansı. Ne yaptığını okuyabilirsin.</span></div>
+  </section>
+
+  <section class="faq">
+    <h2>Sık sorulanlar</h2>
+    <details><summary>Windows neden "bilgisayarınızı korudu" diyor?</summary><p>Kurulum dosyası dijital olarak imzalı değil, Windows yayıncıyı tanımıyor. Ek bilgi → Yine de çalıştır ile devam edebilirsin.</p></details>
+    <details><summary>Duvar kağıdım ne olur?</summary><p>Masa eskisini hatırlar. Kapatınca ya da kaldırınca geri gelir.</p></details>
+    <details><summary>Öğrenci değilim, işime yarar mı?</summary><p>Ders kartları kapalı kalır. Kalan her kart tek tıkla açılıp kapanır.</p></details>
+    <details><summary>Hangi sistemlerde çalışır?</summary><p>Yalnızca Windows. Masa şimdiye kadar çoğunlukla Windows 11'de kullanıldı.</p></details>
+  </section>
+
+  <section class="end">
+    <h2>Masaüstün boş kalmasın</h2>
+    <div class="cta"><a class="btn go" href="https://github.com/omertugrulbayram/masa/releases/latest">Windows için indir</a></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Ömer Bayram · MIT lisansı</span>
+    <nav><a href="https://github.com/omertugrulbayram/masa">GitHub</a><a href="https://github.com/omertugrulbayram/masa#gizlilik">Gizlilik</a><a href="https://github.com/omertugrulbayram/masa/issues">Sorun bildir</a></nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -11,6 +11,15 @@ const store = require('../store');
 
 const at = (y, mo, d, h = 12, mi = 0) => new Date(y, mo - 1, d, h, mi);
 
+test('hata bildirme adresi yalnız sürüm ve Windows bilgisini taşır', () => {
+  const url = new URL(require('../main/sources').issueUrl('3.24.0', '10.0.26200'));
+  assert.equal(url.origin + url.pathname, 'https://github.com/omertugrulbayram/masa/issues/new');
+  assert.deepEqual([...url.searchParams.keys()], ['template', 'surum', 'windows']);
+  assert.equal(url.searchParams.get('template'), 'hata.yml');
+  assert.equal(url.searchParams.get('surum'), '3.24.0');
+  assert.equal(url.searchParams.get('windows'), '10.0.26200');
+});
+
 test('kayıt: yoksa varsayılan, bozuksa yedek + varsayılan, ayarlar birleşir', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-test-'));
   const file = path.join(dir, 'veri.json');

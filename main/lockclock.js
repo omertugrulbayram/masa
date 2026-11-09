@@ -101,7 +101,8 @@ function createLockClock(ctx) {
   // Win+L ekranı: arka planı Masa'nın duvar kağıdı olur (2 saatte bir yenilenir). Spotlight kapatılır,
   // eski değerler kilit-geri-al.ps1'e yazılır; ayar kapatılınca o betik çalışır.
   function syncImage(force) {
-    if (ctx.dev || ctx.data.settings.lockImage === false || process.platform !== 'win32' || !ctx.wantsScene()) return;
+    // İlk açılış sorusu cevaplanmadan Windows'un kilit ekranına ve Spotlight'a dokunulmaz.
+    if (ctx.dev || !ctx.data.onboarded || ctx.data.settings.lockImage === false || process.platform !== 'win32' || !ctx.wantsScene()) return;
     if (!force && Date.now() - imgAt < 2 * 3600000) return;
     const src = ctx.windows.wallFile();
     if (!fs.existsSync(src)) return;

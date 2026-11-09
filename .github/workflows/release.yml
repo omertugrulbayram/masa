@@ -18,11 +18,14 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - run: npm run test:e2e
       # Sürüm yokken electron-builder dosyaları paralel yüklerken aynı etikete iki sürüm açıyor (3.21.0'da oldu):
       # sürüm önceden açılır, electron-builder dosyaları ona ekler.
       - name: Sürümü aç
         shell: bash
-        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "${GITHUB_REF_NAME#v}" --notes ""
+        run: |
+          notes=$(awk -v v="${GITHUB_REF_NAME#v}" '$1=="##" && $2==v {f=1; next} $1=="##" {f=0} f' CHANGELOG.md)
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "${GITHUB_REF_NAME#v}" --notes "$notes"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Kurulum dosyası + yayın

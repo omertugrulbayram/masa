@@ -594,6 +594,7 @@ $('sNext').addEventListener('click', async () => {
   await window.masa.setSetting('lockClock', $('sLock').checked);
   await window.masa.setSetting('startup', $('sStartup').checked);
   await window.masa.setupDone();
+  await window.masa.setSetting('lockImage', $('sLockImage').checked); // kurulum bitmeden uygulanmaz
   $('sNext').disabled = false;
   $('setup').hidden = true;
   // Öğrenciyse sıradaki iş ders programı: Ders sekmesi, ekleme formu açık.

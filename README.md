@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/hesap-gerekmez-9fe0c4?style=flat-square" alt="Hesap gerekmez">
   <img src="https://img.shields.io/badge/dil-T%C3%BCrk%C3%A7e-ff9f7f?style=flat-square" alt="Türkçe">
   <img src="https://img.shields.io/badge/veri-bilgisayar%C4%B1nda%20kal%C4%B1r-b9b6ff?style=flat-square" alt="Veri bilgisayarında kalır">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-MIT-e8c98f?style=flat-square" alt="MIT lisansı"></a>
 </p>
 
 <p align="center">
@@ -28,7 +29,9 @@
   <a href="#bütün-özellikler">Bütün özellikler</a> ·
   <a href="#kurulum">Kurulum</a> ·
   <a href="#gizlilik">Gizlilik</a> ·
-  <a href="#geliştirme">Geliştirme</a>
+  <a href="#sık-sorulanlar">Sık sorulanlar</a> ·
+  <a href="#geliştirme">Geliştirme</a> ·
+  <a href="CHANGELOG.md">Sürüm notları</a>
 </p>
 
 <br>
@@ -36,6 +39,17 @@
 <p align="center">
   <img src="docs/img/masaustu.jpg" alt="Masa çalışırken: sağda cam kartlar, solda duvar kağıdı" width="100%">
 </p>
+
+<details>
+<summary><b>In English</b></summary>
+<br>
+
+Masa ("desk" in Turkish) turns the Windows desktop into a living workspace: glass cards for your music with synced
+lyrics, weather, classes, football scores and countdowns, wallpapers drawn in code that follow the time of day and the
+weather, and a pixel room with a cat. No account, no ads, no tracking; your data stays on your computer. Windows only,
+and the interface is in Turkish for now. Free and open source under the MIT license.
+
+</details>
 
 <br>
 
@@ -53,8 +67,9 @@ yaklaştıkça dalga yükselir, bilgisayarın ısınınca çizgiler sıcak renkl
 Masa önce **öğrenciler** düşünülerek yapıldı: ders programın, okulunun akademik takvimi, vize ve final haftaları,
 "finalden en az kaç almalıyım" hesabı. Ama okulla işi olmayan da kartları kapatıp istediğini bırakabilir.
 
-Her şey bilgisayarında kalır. Hesap yok, reklam yok, takip yok. Kartları doldurmak için yalnızca açık servislerden
-okur (hava, maçlar, kurlar…), hiçbir şey göndermez. Arayüz baştan sona Türkçe.
+Her şey bilgisayarında kalır. Hesap yok, reklam yok, takip yok. Kartları doldurmak için açık servislerden veri çeker
+(hava, maçlar, kurlar…); bu isteklerde yalnızca gereken bilgi gider, tam listesi [Gizlilik](#gizlilik) bölümünde.
+Arayüz baştan sona Türkçe.
 
 ### Bir gün Masa'da
 
@@ -236,7 +251,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | 🔗 **Kısayollar** | En çok kullandığın uygulama, dosya ve klasörler; gerçek simgeleriyle, bir tık uzakta. |
 | 📂 **Klasör aç** | Küçük terminal: yaz, klasör açılsın. |
 | 📝 **Not ve yapılacaklar** | Hızlı not kendiliğinden kaydedilir; yapılacaklar işaretlenir. |
-| ⚽ **Bugünün maçları** | Seçtiğin takımlar, canlı skor ve dakika. |
+| ⚽ **Maçlar** | Seçtiğin takımlar ve Türkiye Milli Takımı; canlı skor, sıradaki maç, gol anı, maç günü odası. |
 | 🎮 **Oyun fırsatları** | Epic bedava, Steam indirim, fiyat ≈ ₺. |
 | 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım; 5 dakikada bir kendiliğinden yenilenir. |
 
@@ -257,7 +272,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | 🌧️ **Havaya göre** | Yağmur, fırtına, kar, sis, bulut, açık gecede yıldızlar. İstersen kapatılır. |
 | 🌡️ **Sana göre** | Yaklaşan tarih dalgayı yükseltir, bilgisayar ısınınca sıcak renkler. |
 | 🔒 **Kilit saati** | Dokunmayınca tam ekran saat; dokununca kilitlenir. Süresi ayarlanır, önizlenebilir. |
-| 🖼️ **Kilit ekranı resmi** | Win+L ekranında da Masa'nın duvar kağıdı. |
+| 🖼️ **Kilit ekranı resmi** | İstersen Win+L ekranında da Masa'nın duvar kağıdı. İlk açılışta sorulur, Ayarlar'dan geri alınır. |
 
 #### 🔔 Bildirimler
 
@@ -275,7 +290,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | Özellik | Ne yapar |
 | --- | --- |
 | ⌨️ **Kısayol tuşları** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> ayarlar, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd> klasör aç. |
-| 🧷 **Tepsi menüsü** | Tarihler ve ayarlar, Klasör aç, Tema, Masaüstünü şimdi güncelle, Çıkış. |
+| 🧷 **Tepsi menüsü** | Tarihler ve ayarlar, Klasör aç, Tema, Masaüstünü şimdi güncelle, Yardım (hata bildir), Çıkış. |
 | 🧩 **Kartları aç / kapa** | Her kart tek tıkla; kalanlar boşluğu kendiliğinden doldurur. |
 | 👋 **İlk açılış** | Dört soruda hazır: şehir, okul takvimi, takımlar, kartlar. |
 | 🔄 **Güncelleme** | Yeni sürümü kendisi indirir, tepsiden "Yeniden başlat ve güncelle". |
@@ -298,10 +313,23 @@ Yeni sürüm çıkınca Masa kendisi indirir ve bir sonraki açılışta kurar.
 **Kaldırma:** Ayarlar → Uygulamalar → Masa → Kaldır. Masa'dan önceki duvar kağıdın ve kilit ekranın geri gelir.
 Verin (`%APPDATA%\Masa`) silinmez; tamamen temizlemek için o klasörü de sil.
 
+### Sistem gereksinimi
+
+| Gereksinim | Değer |
+| --- | --- |
+| **İşletim sistemi** | Windows 10 ya da 11, 64 bit |
+| **Yönetici izni** | Gerekmez |
+| **Disk** | Kurulum dosyası yaklaşık 120 MB, kurulu hâli yaklaşık 370 MB |
+| **Bellek** | Yaklaşık 335 MB |
+| **İşlemci** | Boştayken yaklaşık %0,3 |
+
+Bellek ve işlemci 16 çekirdekli bir Windows 11 bilgisayarda ölçüldü; senin bilgisayarında farklı olabilir.
+
 ## Gizlilik
 
-Masa hesap açtırmaz, reklam ve takip içermez, hiçbir veriyi bir sunucuya göndermez. Her şey bilgisayarında,
-`%APPDATA%\Masa\` içinde durur. Kartları doldurmak için şu açık servislerden yalnızca **okur** (anahtarsız):
+Masa hesap açtırmaz, reklam ve takip içermez, senin verilerini toplayan bir sunucusu yoktur. Her şey bilgisayarında,
+`%APPDATA%\Masa\` içinde durur. Kartları doldurmak için şu servislere istek gider, yanında yalnızca tablodaki bilgi
+gönderilir (anahtar gerekmez):
 
 | Servis | Ne için | Giden bilgi |
 | --- | --- | --- |
@@ -319,6 +347,85 @@ Anthropic'e gönderilir; Masa onu saklamaz, yenilemez. Kart bağlı değilse bu 
 
 Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Klasör aç yalnızca klasör
 adlarını okur, dosyaların içine bakmaz. Kapattığın kartın servisine istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
+
+<br>
+
+## Sık sorulanlar
+
+<details>
+<summary><b>Ücretsiz mi?</b></summary>
+<br>
+Evet. Reklam, abonelik ya da hesap yok. Kodu MIT lisansıyla açık.
+</details>
+
+<details>
+<summary><b>Windows neden "bilgisayarınızı korudu" diyor? Antivirüs uyarı verirse?</b></summary>
+<br>
+Kurulum dosyası dijital olarak imzalı değil; imza ücretli olduğu için Windows yayıncıyı tanımıyor. <b>Ek bilgi → Yine de çalıştır</b> ile devam edebilirsin. Masa, sistem bilgilerini okumak ve duvar kağıdını değiştirmek için arka planda PowerShell betikleri çalıştırır; bazı antivirüsler bunu şüpheli bulabilir. Betiklerin hepsi <a href="helper">helper</a> klasöründe, okuyabilirsin. Yanlış alarm görürsen bildir.
+</details>
+
+<details>
+<summary><b>Oyunları ya da bilgisayarı yavaşlatır mı?</b></summary>
+<br>
+Boştayken işlemcinin yaklaşık %0,3'ünü kullanır. Bellek kullanımı daha yüksektir (yaklaşık 335 MB). Tam ekran oyun ya da video sırasında kilit saati açılmaz.
+</details>
+
+<details>
+<summary><b>İki monitörde çalışır mı?</b></summary>
+<br>
+Kartlar ve duvar kağıdı ana ekran için hazırlanır. Birden çok ekranda henüz yeterince denenmedi; garip bir görüntü görürsen ekran görüntüsüyle bildirmen çok yardımcı olur.
+</details>
+
+<details>
+<summary><b>Windows 10'da çalışır mı?</b></summary>
+<br>
+Desteklenmesi hedefleniyor, ama Masa şimdiye kadar çoğunlukla Windows 11'de kullanıldı. Sorun görürsen bildir.
+</details>
+
+<details>
+<summary><b>Duvar kağıdım ne olur?</b></summary>
+<br>
+Masa önceki duvar kağıdını hatırlar. Ayarlar'dan "Masaüstü arka planı"nı kapatınca, Masa'yı kapatınca ya da kaldırınca eskisi geri gelir.
+</details>
+
+<details>
+<summary><b>Öğrenci değilim, işime yarar mı?</b></summary>
+<br>
+Ders kartları ilk açılışta öğrenci değilim dersen görünmez. Kalan her kart tek tıkla açılıp kapanır.
+</details>
+
+<details>
+<summary><b>Okulum listede yok.</b></summary>
+<br>
+Şimdilik hazır takvim yalnızca SUBÜ için var. Ayarlar → Ders → Takvim'den kendi tarihlerini ekleyebilirsin ya da aşağıdan okulunu önerebilirsin.
+</details>
+
+<details>
+<summary><b>Mac ya da Linux sürümü olacak mı?</b></summary>
+<br>
+Şimdilik hayır. Müzik, kilit ekranı, duvar kağıdı ve sistem bilgileri doğrudan Windows'un özelliklerini kullanıyor.
+</details>
+
+<br>
+
+## Okulunu ekle
+
+Masa'da hazır takvimi olan okullar çoğaldıkça herkes ilk açılışta tek tıkla hazır olur. Kod bilmen gerekmiyor:
+**[okul takvimi formunu](https://github.com/omertugrulbayram/masa/issues/new?template=takvim.yml)** doldur, üniversitenin
+resmî takvim bağlantısını yapıştır. Hata ve öneriler için tepsideki **Yardım → Hata bildir**; kod göndermek için
+[katkı rehberi](CONTRIBUTING.md).
+
+## Yol haritası
+
+Söz değil, sıradaki adaylar:
+
+- Daha çok üniversitenin hazır takvimi
+- Birden çok ekran desteği
+- Maç kartında puan durumu ve maç detayı
+- Daha az bellek kullanan arka plan yardımcıları
+- İmzalı kurulum dosyası
+
+Çıkanların listesi: [sürüm notları](CHANGELOG.md).
 
 <br>
 
@@ -401,5 +508,18 @@ Modüller birbirini `require` etmez; `ctx.media`, `ctx.matches` gibi `ctx` üzer
 `yardimci.log` (1 MB'ta `yardimci.log.1`'e döner), `sozler.json`, `logolar\`, duvar kağıdı ve kilit resimleri.
 
 </details>
+
+<br>
+
+## Lisans ve teşekkürler
+
+Masa [MIT lisansı](LICENSE) ile açık kaynaktır.
+
+Hava durumu verisi [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
+şarkı sözleri [LRCLIB](https://lrclib.net/), yazı tipi [Outfit](https://github.com/Outfitio/Outfit-Fonts)
+([SIL OFL 1.1](ui/fonts/OFL.txt)). [Electron](https://www.electronjs.org/) üzerine kuruludur.
+
+Maç bilgileri ESPN'den, oyun fırsatları Epic Games ve Steam'den gelir. Masa bu kuruluşlarla bağlantılı değildir;
+takım armaları, oyun kapakları ve şarkılar sahiplerine aittir.
 
 <p align="center"><sub>README'deki bütün görüntüler Masa'nın kendi sayfalarından üretildi (<code>npm run shots</code>). Maçlar, oyun fırsatları, hava, kurlar ve şarkı sözleri çekim anında canlı; dersler, tarihler ve klasörler örnek veridir.</sub></p>

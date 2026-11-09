@@ -1,0 +1,42 @@
+# Sürüm notları
+
+Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
+
+## 3.24.0
+
+- Tepsi menüsüne **Yardım** eklendi: "Hata bildir" sorun formunu açar, "Günlük dosyasını göster" günlüğü bulur.
+- İlk açılışta Win+L ekranının değişip değişmeyeceği soruluyor. Sorulmadan kilit ekranına ve Spotlight'a dokunulmuyor.
+- İkinci bir Masa açılınca başlangıç kaydını değiştirmeden kapanıyor.
+- Masa artık MIT lisanslı.
+
+## 3.23.0 — 9 Kasım 2026
+
+- Türkiye Milli Takımı'nın maçları maç kartında ve kilit saatinde.
+- Bugün maç yoksa kartta **sıradaki maç** görünüyor.
+- **Gol anı:** kart "GOL" der, takımın attıysa kedi konfetiyle sevinir.
+- **Maç günü odası:** takım renginde flama, milli maçta pervazda bayrak.
+- Bellek kullanımı yaklaşık 100 MB azaldı: ayar ve klasör pencereleri yalnızca gerektiğinde kurulur.
+
+## 3.22.0 — 7 Kasım 2026
+
+- **Klasör aç:** masaüstü kartı ve Ctrl+Alt+Boşluk ile yazarak klasör açma. Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır.
+
+## 3.21.0 — 7 Kasım 2026
+
+- Altı yeni duvar kağıdı teması (toplam 8) ve tepsi menüsünde tema seçimi.
+- Claude limiti kartı, kart bağlıysa 5 dakikada bir kendiliğinden yenilenir.
+
+## 3.20.1 — 6 Kasım 2026
+
+- Döviz servisinin yanıtsız kaldığı anlar atlatılıyor; son geçerli değer korunuyor.
+
+## 3.20.0 — 6 Kasım 2026
+
+- İlk açılış sihirbazı: şehir, okul takvimi, takımlar, kartlar.
+- Ders programı düzenleyici, kendi akademik takvimini kurma, takım seçimi.
+
+## 3.19.0 — 6 Kasım 2026
+
+- Kurulum dosyası ve otomatik güncelleme.
+- Kaldırınca eski duvar kağıdı ve kilit ekranı geri geliyor.
+- Electron 44.

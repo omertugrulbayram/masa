@@ -1,4 +1,4 @@
-# Her gönderimde lint + birim testleri. (Uçtan uca test masaüstü ister, yerelde: npm run test:e2e)
+# Her gönderimde lint + birim testleri; uçtan uca testler gerçek Electron ile Windows'ta.
 name: CI
 on:
   push:
@@ -20,3 +20,13 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+  e2e:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e

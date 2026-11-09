@@ -14,4 +14,8 @@ const scheduleUrl = (teamId, fixture) => `${ESPN}/all/teams/${teamId}/schedule${
 const scoreboardUrl = (slug, day) => `${ESPN}/${slug}/scoreboard?dates=${day}`;
 const weatherUrl = (lat, lon) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4`;
 
-module.exports = { EPIC_URL, STEAM_URL, IMG_HOSTS, STORE_URL, ESPN, RATES_URL, coverUrl, logoUrl, scheduleUrl, scoreboardUrl, weatherUrl };
+// Tepsideki "Hata bildir": sorun formu sürüm ve Windows bilgisi dolu açılır (başka hiçbir şey eklenmez).
+const REPO_URL = 'https://github.com/omertugrulbayram/masa';
+const issueUrl = (version, windows) => `${REPO_URL}/issues/new?template=hata.yml&surum=${encodeURIComponent(version)}&windows=${encodeURIComponent(windows)}`;
+
+module.exports = { EPIC_URL, STEAM_URL, IMG_HOSTS, STORE_URL, ESPN, RATES_URL, REPO_URL, coverUrl, logoUrl, scheduleUrl, scoreboardUrl, weatherUrl, issueUrl };

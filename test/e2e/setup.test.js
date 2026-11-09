@@ -48,6 +48,7 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.equal(d.academic.preset, 'subu-2026-27');
     assert.deepEqual([...d.settings.teams].sort(), ['1895', '432', '436', '465']);
     assert.equal(d.settings.deals, false);
+    assert.equal(d.settings.lockImage, false, 'kilit ekranı resmi sorulmadan açılmaz');
     assert.ok(!d.settings.hidden.includes('classes'));
     // Öğrenci: Ders sekmesi açık, ders ekleme formu açık.
     assert.equal(await page.isVisible('#paneClasses'), true);
