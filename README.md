@@ -1,5 +1,6 @@
 <p align="center">
   <img src="docs/img/banner.svg" alt="Masa — masaüstün için cam kartlar ve yaşayan duvar kağıtları" width="100%">
+  <img src="docs/img/fx/daktilo.svg" alt="Takımın gol atınca kedin konfetiyle sevinir. Yağmur başlayınca duvar kağıdında damlalar belirir." width="100%">
 </p>
 
 <p align="center">
@@ -23,21 +24,25 @@
 </p>
 
 <p align="center">
-  <a href="#masa-nedir">Masa nedir</a> ·
-  <a href="#neler-var">Neler var</a> ·
-  <a href="#duvar-kağıtları">Duvar kağıtları</a> ·
-  <a href="#bütün-özellikler">Bütün özellikler</a> ·
-  <a href="#kurulum">Kurulum</a> ·
-  <a href="#gizlilik">Gizlilik</a> ·
-  <a href="#sık-sorulanlar">Sık sorulanlar</a> ·
-  <a href="#geliştirme">Geliştirme</a> ·
-  <a href="CHANGELOG.md">Sürüm notları</a>
+  <a href="#masa-nedir"><img src="docs/img/fx/nav-nedir.svg" alt="Masa nedir" height="38"></a>
+  <a href="#neler-var"><img src="docs/img/fx/nav-neler.svg" alt="Neler var" height="38"></a>
+  <a href="#duvar-kağıtları"><img src="docs/img/fx/nav-duvar.svg" alt="Duvar kağıtları" height="38"></a>
+  <a href="#bütün-özellikler"><img src="docs/img/fx/nav-hepsi.svg" alt="Bütün özellikler" height="38"></a>
+  <a href="#kurulum"><img src="docs/img/fx/nav-kurulum.svg" alt="Kurulum" height="38"></a>
+  <a href="#gizlilik"><img src="docs/img/fx/nav-gizlilik.svg" alt="Gizlilik" height="38"></a>
+  <a href="#sık-sorulanlar"><img src="docs/img/fx/nav-sss.svg" alt="Sık sorulanlar" height="38"></a>
+  <a href="#geliştirme"><img src="docs/img/fx/nav-gelistirme.svg" alt="Geliştirme" height="38"></a>
+  <a href="CHANGELOG.md"><img src="docs/img/fx/nav-notlar.svg" alt="Sürüm notları" height="38"></a>
 </p>
 
 <br>
 
 <p align="center">
   <img src="docs/img/masaustu.jpg" alt="Masa çalışırken: sağda cam kartlar, solda duvar kağıdı" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/img/fx/sayilar.svg" alt="8 duvar kağıdı teması, 15 masaüstü kartı, 4 soruda kurulum, 0 hesap, reklam, takip" width="100%">
 </p>
 
 <details>
@@ -51,7 +56,7 @@ and the interface is in Turkish for now. Free and open source under the MIT lice
 
 </details>
 
-<br>
+<p align="center"><img src="docs/img/fx/sabah.svg" alt="" width="100%"></p>
 
 ## Masa nedir
 
@@ -85,7 +90,7 @@ Arayüz baştan sona Türkçe.
 | 🎉 **Cuma** | Haftanın son dersi bitince odada konfeti ve flamalar: "İyi hafta sonları". |
 | 🌙 **01:00** | Hâlâ başındaysan kedi esner, bir kez "yatma vakti" der. |
 
-<br>
+<p align="center"><img src="docs/img/fx/ogle.svg" alt="" width="100%"></p>
 
 ## Neler var
 
@@ -134,6 +139,11 @@ Epic'te bu hafta bedava olanlar, Steam'de büyük indirimler; fiyatlar ≈ ₺ o
 </tr>
 </table>
 
+<p align="center">
+  <img src="docs/img/fx/gol-ani.svg" alt="Gol anı: skor değişir, kart GOL der, kedi konfetiyle zıplar" width="78%">
+  <br><sub>Gol anı ve maç günü odası, temsilî animasyon</sub>
+</p>
+
 <br>
 
 ### 📂 Yaz, klasör açılsın
@@ -166,7 +176,7 @@ Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Ay evre
 saat gerçek saat. Bitki bu hafta tamamladığın odak turlarıyla büyür; mama kabı boşalınca kedi balık ister,
 kaba tıklayınca doyar.
 
-<br>
+<p align="center"><img src="docs/img/fx/yagmur.svg" alt="" width="100%"></p>
 
 ## Duvar kağıtları
 
@@ -176,7 +186,10 @@ kaba tıklayınca doyar.
 
 Masa'nın duvar kağıtları birer resim değil, **canlı çizimlerdir**. Ekranının gerçek çözünürlüğünde üretilir ve gün
 boyunca kendini günceller. **8 tema** var: **Koyu**, **Renkli gün akışı**, **Okyanus**, **Kor**, **Orman**,
-**Kuzey ışıkları**, **Gül** ve **Grafit**. Tepsideki Masa simgesine sağ tıkla → **Tema**, ya da Ayarlar'dan seç.
+**Kuzey ışıkları**, **Gül** ve **Grafit**.
+
+> [!TIP]
+> Temayı değiştirmenin en kısa yolu: tepsideki Masa simgesine sağ tıkla → **Tema**.
 
 <table>
 <tr>
@@ -231,7 +244,7 @@ oyundayken hiç açılmaz.
 İlk açılışta dört soru: şehrin, öğrenci misin (okulunun takvimi), hangi takımlar, hangi kartlar. Sonrasında her
 kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden doldurur.
 
-<br>
+<p align="center"><img src="docs/img/fx/aksam.svg" alt="" width="100%"></p>
 
 ## Bütün özellikler
 
@@ -297,15 +310,17 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | 🛟 **Kendini toparlar** | Bir kart sayfası çökerse ya da donarsa kendiliğinden yeniden yüklenir; ekran çözünürlüğü değişince her şey yeniden kurulur. |
 | 🚀 **Başlangıçta** | İstersen Windows açılınca Masa da açılır. |
 
-<br>
+<p align="center"><img src="docs/img/fx/kar.svg" alt="" width="100%"></p>
 
 ## Kurulum
 
 1. **[Son sürümü indir](https://github.com/omertugrulbayram/masa/releases/latest)**: `Masa-Setup-<sürüm>.exe`
 2. Çalıştır. Yönetici izni istemez, birkaç saniyede kurulur ve açılır.
-   > Kurulum dosyası imzalı olmadığı için Windows **"Windows bilgisayarınızı korudu"** diyebilir:
-   > **Ek bilgi → Yine de çalıştır**.
 3. Dört soruyu cevapla, hazır.
+
+> [!IMPORTANT]
+> Kurulum dosyası imzalı olmadığı için Windows **"Windows bilgisayarınızı korudu"** diyebilir:
+> **Ek bilgi → Yine de çalıştır**.
 
 Ayar penceresi: masaüstündeki ayar düğmesi, tepsi simgesi ya da <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 Yeni sürüm çıkınca Masa kendisi indirir ve bir sonraki açılışta kurar.
@@ -458,6 +473,18 @@ kısıtlar geçerlidir (testler bunu kullanır).
 
 ### Yapı
 
+```mermaid
+flowchart LR
+  S["Açık servisler<br/>hava, maçlar, kurlar"] --> M["Ana süreç<br/>main/"]
+  P["PowerShell yardımcıları<br/>müzik, sistem, duvar kağıdı"] <--> M
+  M <--> D[("veri.json")]
+  M -- durum --> K["Kartlar"]
+  M -- durum --> A["Ayarlar"]
+  M -- durum --> W["Duvar kağıdı"]
+  K -- "yalnızca id" --> M
+  A -- "yalnızca id" --> M
+```
+
 ```
 main.js            giriş: yaşam döngüsü, modüllerin kurulumu, zamanlayıcılar
 main/              ana süreç, özellik başına bir modül
@@ -521,5 +548,13 @@ Hava durumu verisi [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://cr
 
 Maç bilgileri ESPN'den, oyun fırsatları Epic Games ve Steam'den gelir. Masa bu kuruluşlarla bağlantılı değildir;
 takım armaları, oyun kapakları ve şarkılar sahiplerine aittir.
+
+<br>
+
+<p align="center">
+  <a href="https://github.com/omertugrulbayram/masa/releases/latest"><img src="docs/img/indir.svg" alt="Windows için indir" height="56"></a>
+</p>
+
+<p align="center"><img src="docs/img/fx/gece.svg" alt="" width="100%"></p>
 
 <p align="center"><sub>README'deki bütün görüntüler Masa'nın kendi sayfalarından üretildi (<code>npm run shots</code>). Maçlar, oyun fırsatları, hava, kurlar ve şarkı sözleri çekim anında canlı; dersler, tarihler ve klasörler örnek veridir.</sub></p>

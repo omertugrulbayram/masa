@@ -14,7 +14,7 @@
     "pack": "electron-builder --win --dir",
     "dist": "electron-builder --win --publish never",
     "release": "electron-builder --win --publish always",
-    "shots": "node tools/shots/banner.js && node tools/shots/shots.js && node tools/shots/social.js"
+    "shots": "node tools/shots/banner.js && node tools/shots/shots.js && node tools/shots/social.js && node tools/shots/fx.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
