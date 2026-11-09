@@ -34,7 +34,7 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await page.click('#sNext');
     await page.waitForSelector('#sTeams label', { timeout: 20000 });
     await shot(page, '3-takimlar');
-    // Varsayılan 4 büyükten Trabzonspor'u çıkar.
+    // Varsayılan listeden (milli takım + 4 büyükler) Trabzonspor'u çıkar.
     await page.uncheck('#sTeams input[value="997"]');
     await page.click('#sNext');
     await page.uncheck('#sDeals');
@@ -46,7 +46,7 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.equal(d.onboarded, true);
     assert.equal(d.settings.city.name, 'Ankara');
     assert.equal(d.academic.preset, 'subu-2026-27');
-    assert.deepEqual([...d.settings.teams].sort(), ['1895', '432', '436']);
+    assert.deepEqual([...d.settings.teams].sort(), ['1895', '432', '436', '465']);
     assert.equal(d.settings.deals, false);
     assert.ok(!d.settings.hidden.includes('classes'));
     // Öğrenci: Ders sekmesi açık, ders ekleme formu açık.

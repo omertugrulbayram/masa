@@ -288,6 +288,57 @@ test('takımlar: seçim temizliği, ESPN listesi, maçta seçili takım', () => 
   assert.equal(m.away.big, false);
 });
 
+test('milli takım: varsayılanda, Türkçe rakip ve turnuva adı, eski kuruluma eklenir', () => {
+  assert.ok(store.DEFAULT_TEAMS.includes('465'));
+  assert.ok(store.DEFAULTS().settings.teams.includes('465'));
+  const ev = { id: '401861145', date: '2026-11-12T17:00Z', league: { slug: 'uefa.nations', name: 'UEFA Nations League' }, competitions: [{ competitors: [
+    { homeAway: 'home', team: { id: '465', shortDisplayName: 'Türkiye' } }, { homeAway: 'away', team: { id: '459', shortDisplayName: 'Belgium' } },
+  ], status: { type: { state: 'pre' } } }] };
+  const m = store.parseMatch(ev);
+  assert.equal(m.comp, 'UEFA Uluslar Ligi');
+  assert.equal(m.league, 'uefa.nations');
+  assert.equal(m.home.name, 'Türkiye');
+  assert.equal(m.home.big, true);
+  assert.equal(m.away.name, 'Belçika');
+  assert.equal(store.trTeam('USA'), 'ABD');
+  assert.equal(store.trTeam('Rep Ireland'), 'İrlanda');
+  assert.equal(store.compName('fifa.worldq.uefa', 'x'), 'Dünya Kupası Elemeleri');
+
+  const add = (teams) => store.migrate({ v: 2, settings: { teams } }).settings.teams;
+  assert.deepEqual(add(['432', '436']), ['432', '436', '465']);
+  assert.deepEqual(add(['465', '432']), ['465', '432']); // zaten var
+  assert.deepEqual(add([]), []); // maçları kapatmış
+  assert.equal(add(['1', '2', '3', '4', '5', '6', '7', '8']).length, 8); // liste dolu
+  assert.equal(store.migrate({ v: 2, settings: {} }).v, store.DATA_VERSION);
+  assert.deepEqual(store.migrate({ settings: { teams: ['432'] } }).settings.teams, ['432', '465']); // v'siz çok eski dosya
+  assert.deepEqual(store.migrate({ v: 3, settings: { teams: ['432'] } }).settings.teams, ['432']); // çıkardıysa geri eklenmez
+});
+
+test('sıradaki maç: bugün olmayan en yakın, saati belli maç', () => {
+  const now = new Date(2026, 10, 9, 12).getTime();
+  const day = (d, h = 20) => new Date(2026, 10, d, h).getTime();
+  const m = (id, at, extra) => ({ id, at, state: 'pre', status: 'STATUS_SCHEDULED', tbd: false, ...extra });
+  assert.equal(store.nextMatch([m('b', day(15)), m('a', day(12))], now).id, 'a');
+  assert.equal(store.nextMatch([m('bugun', day(9)), m('a', day(12))], now).id, 'a'); // bugünkü kartta zaten var
+  assert.equal(store.nextMatch([m('tbd', day(10), { tbd: true }), m('ert', day(11), { status: 'STATUS_POSTPONED' }), m('a', day(12))], now).id, 'a');
+  assert.equal(store.nextMatch([m('gecti', day(5), { state: 'post' })], now), null);
+  assert.equal(store.nextMatch([], now), null);
+});
+
+test('gol: canlı maçta skor artınca atan taraf yazılır', () => {
+  const t = (home, away, state = 'in') => ({ state, home: { score: home }, away: { score: away } });
+  assert.deepEqual(store.noteGoal(t('0', '0'), t('1', '0'), 5).goal, { sides: ['home'], at: 5 });
+  assert.deepEqual(store.noteGoal(t('1', '0'), t('1', '1'), 6).goal, { sides: ['away'], at: 6 });
+  assert.deepEqual(store.noteGoal(t('0', '0'), t('1', '1'), 7).goal.sides, ['home', 'away']);
+  assert.deepEqual(store.noteGoal(t(null, null, 'pre'), t('1', '0'), 8).goal.sides, ['home']); // ilk ölçümde 1-0
+  assert.equal(store.noteGoal(t('1', '0'), t('1', '0')).goal, undefined); // değişmedi
+  assert.equal(store.noteGoal(t('1', '0'), t('0', '0')).goal, undefined); // VAR iptali kutlanmaz
+  assert.equal(store.noteGoal(t(null, null), t('1', '0')).goal, undefined); // önceki skor bilinmiyor
+  assert.equal(store.noteGoal(t('1', '0'), t('2', '0', 'post')).goal, undefined); // maç bitmiş
+  const old = { ...t('1', '0'), goal: { sides: ['home'], at: 1 } };
+  assert.equal(store.noteGoal(old, t('1', '0')).goal.at, 1); // önceki gol silinmez
+});
+
 test('eski veri dosyası taşınır', () => {
   const old = store.migrate({ scheduleTerm: 'guz-2026', schedule: [{ day: 1 }], settings: { city: { name: 'Karasu' } } });
   assert.equal(old.onboarded, true);

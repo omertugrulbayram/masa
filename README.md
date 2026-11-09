@@ -101,7 +101,7 @@ YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür.
 <td width="33%" valign="top">
 
 **⚽ Maçlar**<br>
-Seçtiğin takımların (en çok 8) bugünkü maçları; canlı skor ve dakika. Gece yarısını geçen maç da bitene kadar kartta kalır.
+Seçtiğin takımların (en çok 8) ve Türkiye Milli Takımı'nın bugünkü maçları; canlı skor ve dakika. Bugün maç yoksa sıradaki maç görünür. Takımın gol atınca kart "GOL" der, kedi konfetiyle sevinir; maç günü odaya takım renginde flama asılır, milli maçta pervaza bayrak gelir. Gece yarısını geçen maç da bitene kadar kartta kalır.
 
 </td>
 <td width="33%" valign="top">

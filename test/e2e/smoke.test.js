@@ -38,9 +38,9 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
     // Kartlar sayfası yüklendi, kartlar DOM'da.
     const cards = await until('kartlar', () => cardCount(app));
     assert.ok(cards >= 10, `kart sayısı: ${cards}`);
-    // Ayar penceresi ve görünmez duvar kağıdı penceresi de açık.
+    // Görünmez duvar kağıdı penceresi de açık.
     const urls = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.webContents.getURL().split('/').pop().split('?')[0]));
-    for (const page of ['scene.html', 'index.html', 'wall.html']) assert.ok(urls.includes(page), `${page} yok: ${urls}`);
+    for (const page of ['scene.html', 'wall.html']) assert.ok(urls.includes(page), `${page} yok: ${urls}`);
     // İlk durum kaydedildi (veri dosyası varsayılanlarla oluştu).
     await until('veri.json', () => fs.existsSync(path.join(dir, 'veri.json')));
 

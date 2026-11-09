@@ -224,6 +224,13 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .mx-time { grid-column: 3; grid-row: 2 / 4; font-weight: 300; font-size: 1.55em; line-height: 1; font-variant-numeric: tabular-nums; }
 .mx-score { grid-column: 3; min-width: 1em; text-align: right; font-size: 1.15em; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--dim); }
 .mx-score.win, .mx-live-row .mx-score { color: var(--ink); font-weight: 600; }
+.mx-next { opacity: .72; }
+/* Gol anı: atan takımın yanında kısa "GOL" etiketi, skor bir kez büyür. */
+.mx-goal { margin-left: .5em; padding: .08em .4em; border-radius: .3em; background: #ffd76a; color: #1a1408; font-size: .72em; font-weight: 700; letter-spacing: .04em; animation: mxGoalTag 12s steps(40) forwards; }
+.mx-score.hit { color: #ffd76a; }
+@keyframes mxGoalTag { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mxGoalPop { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.55); } }
+@media (prefers-reduced-motion: no-preference) { .mx-score.hit { transform-origin: right center; animation: mxGoalPop .7s steps(10) 3; } }
 @keyframes lyIn { from { opacity: 0; transform: translateY(.45em); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .lyric .in { animation: lyIn .45s cubic-bezier(.2, .8, .2, 1); }

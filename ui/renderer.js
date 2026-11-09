@@ -493,14 +493,14 @@ $('cityForm').addEventListener('submit', async (e) => {
   $('cityErr').textContent = res.error || '';
 });
 
-// Takım seçimi (Ayarlar ve ilk açılış): Süper Lig takımları ana süreçten gelir, internet yoksa 4 büyükler.
-const BIG4 = [{ id: '432', name: 'Galatasaray' }, { id: '436', name: 'Fenerbahçe' }, { id: '1895', name: 'Beşiktaş' }, { id: '997', name: 'Trabzonspor' }];
-const teamNames = new Map(BIG4.map((t) => [t.id, t.name]));
+// Takım seçimi (Ayarlar ve ilk açılış): milli takım + Süper Lig takımları ana süreçten gelir, internet yoksa milli takım + 4 büyükler.
+const BASE_TEAMS = [{ id: '465', name: 'Türkiye' }, { id: '432', name: 'Galatasaray' }, { id: '436', name: 'Fenerbahçe' }, { id: '1895', name: 'Beşiktaş' }, { id: '997', name: 'Trabzonspor' }];
+const teamNames = new Map(BASE_TEAMS.map((t) => [t.id, t.name]));
 let teamMax = 8;
 async function fillTeams(box, selected, onChange) {
   box.replaceChildren(Object.assign(document.createElement('p'), { className: 'wait', textContent: 'Takımlar yükleniyor…' }));
   const res = await window.masa.teamList();
-  const list = res.ok ? res.list : BIG4;
+  const list = res.ok ? res.list : BASE_TEAMS;
   if (res.ok) teamMax = res.max;
   for (const t of list) teamNames.set(t.id, t.name);
   const sel = new Set(selected);
@@ -534,7 +534,7 @@ $('teamsBtn').addEventListener('click', () => {
 });
 
 // İlk açılış: 4 adım. Seçimler son adımda birlikte uygulanır; şehir ilk adımda doğrulanır.
-const setup = { step: 1, school: 'none', teams: BIG4.map((t) => t.id), started: false };
+const setup = { step: 1, school: 'none', teams: BASE_TEAMS.map((t) => t.id), started: false };
 const STEPS = 4;
 function showStep(n) {
   setup.step = n;

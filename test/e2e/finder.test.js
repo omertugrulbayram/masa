@@ -52,6 +52,12 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     await scene.waitForFunction(() => document.querySelector('#finder .fd-msg')?.textContent.includes('bulamadım'));
 
     // Ctrl+Alt+Boşluk penceresi: yazım hatasıyla, Enter'a hemen basınca da güncel sonucu açar.
+    // Pencere ilk istekte kurulur. Test odağı almaz (o sırada başka yerde yazılan tuşları yakalamasın).
+    await app.evaluate(({ app: a, BrowserWindow }) => {
+      BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive;
+      BrowserWindow.prototype.focus = () => {};
+      a.emit('second-instance', {}, ['--klasor-ac']);
+    });
     const pop = await pageOf('finder.html');
     await pop.fill('.fd-in', 'vize sorulr');
     await pop.press('.fd-in', 'Enter');
@@ -61,7 +67,8 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     await pop.focus('.fd-in');
     await pop.fill('.fd-in', '');
     await pop.dispatchEvent('.fd-in', 'input');
-    await pop.waitForFunction(() => document.querySelector('.fd-msg')?.textContent === 'Son açılanlar');
+    // Açınca pencere gizlenir; gizli sayfada requestAnimationFrame çalışmaz, zamanlayıcıyla yoklanır.
+    await pop.waitForFunction(() => document.querySelector('.fd-msg')?.textContent === 'Son açılanlar', null, { polling: 100 });
     assert.equal(await pop.locator('.fd-list li').count(), 2);
     used = data().finder.used;
     assert.equal(Object.keys(used).length, 2);

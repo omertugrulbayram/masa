@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('masa', {
   onLevel: (cb) => ipcRenderer.on('media:level', (_e, v) => cb(v)),
   onLyrics: (cb) => ipcRenderer.on('media:lyrics', (_e, l) => cb(l)),
   onMatches: (cb) => ipcRenderer.on('matches', (_e, list) => cb(list)),
+  onNextMatch: (cb) => ipcRenderer.on('match:next', (_e, m) => cb(m)),
   onDeals: (cb) => ipcRenderer.on('deals', (_e, d) => cb(d)),
   openDeal: (id) => ipcRenderer.send('deal:open', id),
   openShortcut: (id) => ipcRenderer.send('shortcut:open', id),

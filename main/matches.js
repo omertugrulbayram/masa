@@ -1,4 +1,4 @@
-// Seçili takımların (varsayılan 4 büyükler) bugünkü maçları: ESPN'in açık (anahtarsız) verisi. Takım takvimlerinden bugünün maçları bulunur;
+// Seçili takımların (varsayılan milli takım + 4 büyükler) bugünkü maçları: ESPN'in açık (anahtarsız) verisi. Takım takvimlerinden bugünün maçları bulunur;
 // maç saati yaklaşınca lig skor tablosundan skor ve dakika 1 dk'da bir yenilenir. Logolar bir kez indirilip saklanır.
 // Panele ayrı kanaldan ve yalnızca değişince gider (logolar her saniyelik state'e girmesin).
 const { net } = require('electron');
@@ -11,6 +11,7 @@ const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '')
 
 function createMatches(ctx) {
   let matches = [];
+  let next = null;
   let day = '';
   let sent = '';
   let busy = false;
@@ -40,13 +41,15 @@ function createMatches(ctx) {
   }
 
   async function send() {
-    const list = enabled() ? matches : [];
+    const withLogos = async (m) => ({ ...m, home: { ...m.home, logo: await logoOf(m.home.id) }, away: { ...m.away, logo: await logoOf(m.away.id) } });
     const out = [];
-    for (const m of list) out.push({ ...m, home: { ...m.home, logo: await logoOf(m.home.id) }, away: { ...m.away, logo: await logoOf(m.away.id) } });
-    const text = JSON.stringify(out);
+    for (const m of enabled() ? matches : []) out.push(await withLogos(m));
+    const upcoming = enabled() && next ? await withLogos(next) : null;
+    const text = JSON.stringify([out, upcoming]);
     ctx.send('clock', 'matches', out);
     if (text === sent) return;
     sent = text;
+    ctx.send('panels', 'match:next', upcoming);
     ctx.send('panels', 'matches', out);
   }
 
@@ -61,7 +64,7 @@ function createMatches(ctx) {
     if (i < 0) return false;
     const old = matches[i];
     const endedAt = old.endedAt || (old.state !== 'post' && m.state === 'post' ? Date.now() : undefined);
-    matches[i] = { ...old, ...m, league: m.league || old.league, comp: m.comp || old.comp, endedAt };
+    matches[i] = store.noteGoal(old, { ...old, ...m, league: m.league || old.league, comp: m.comp || old.comp, endedAt });
     return true;
   }
 
@@ -82,10 +85,11 @@ function createMatches(ctx) {
     if (busy) return;
     busy = true;
     try {
-      if (!enabled()) { matches = []; return; }
+      if (!enabled()) { matches = []; next = null; return; }
       const today = store.dayKey();
       const now = Date.now();
       const found = new Map();
+      const all = new Map();
       let ok = 0;
       // Önce fikstür, sonra sonuçlar: bitmiş maçın skorlu hâli üstüne yazılır.
       const teams = ctx.data.settings.teams || store.DEFAULT_TEAMS;
@@ -95,17 +99,19 @@ function createMatches(ctx) {
           ok++;
           for (const e of j.events || []) {
             const m = store.parseMatch(e, undefined, teams);
+            if (m) all.set(m.id, m);
             if (m && store.matchShown(m, now)) found.set(m.id, { ...found.get(m.id), ...m });
           }
         } catch (e) { ctx.logOnce(`maç takvimi alınamadı (${id}): ${e.message}`); }
       }
       if (!ok) return; // İnternet yoksa eldeki liste kalır.
+      next = store.nextMatch([...all.values()], now);
       const old = new Map(matches.map((m) => [m.id, m]));
       matches = [...found.values()].map((m) => {
         const o = old.get(m.id);
         if (!o) return m;
         if (o.state !== 'pre' && m.state === 'pre') return o;
-        return { ...m, endedAt: o.endedAt || (o.state !== 'post' && m.state === 'post' ? now : undefined) };
+        return store.noteGoal(o, { ...m, endedAt: o.endedAt || (o.state !== 'post' && m.state === 'post' ? now : undefined) }, now);
       }).filter((m) => store.matchShown(m, now)).sort((a, b) => a.at - b.at);
       day = today;
       await live();
@@ -128,7 +134,7 @@ function createMatches(ctx) {
     await send();
   }
 
-  // Ayar penceresi için Süper Lig takımları (günde bir kez çekilir). Seçili olup listede olmayan
+  // Ayar penceresi için milli takım + Süper Lig takımları (günde bir kez çekilir). Seçili olup listede olmayan
   // (küme düşmüş ya da yabancı) takımlar da adıyla görünür.
   let teamCache = null;
   async function teamList() {
@@ -141,10 +147,10 @@ function createMatches(ctx) {
       }
     }
     const selected = ctx.data.settings.teams || store.DEFAULT_TEAMS;
-    const known = new Set(teamCache.list.map((t) => t.id));
+    const known = new Set([...store.NATIONAL_TEAMS, ...teamCache.list].map((t) => t.id));
     const seen = (id) => matches.flatMap((m) => [m.home, m.away]).find((t) => t.id === id)?.name;
     const extra = selected.filter((id) => !known.has(id)).map((id) => ({ id, name: seen(id) || `Takım ${id}` }));
-    return { ok: true, list: [...teamCache.list, ...extra], selected, max: store.MAX_TEAMS };
+    return { ok: true, list: [...store.NATIONAL_TEAMS, ...teamCache.list, ...extra], selected, max: store.MAX_TEAMS };
   }
 
   return { find, tick, send, resend, teamList };

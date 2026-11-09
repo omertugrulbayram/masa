@@ -1,8 +1,9 @@
 // Saf veri mantığı: Electron'a bağlı değil, testten doğrudan çağrılır.
 const fs = require('fs');
 
-// 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor. Takımlar ayardan değişir.
-const DEFAULT_TEAMS = ['432', '436', '1895', '997'];
+// Milli takım + 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor, Türkiye. Takımlar ayardan değişir.
+const NATIONAL_TEAMS = [{ id: '465', name: 'Türkiye' }];
+const DEFAULT_TEAMS = ['432', '436', '1895', '997', '465'];
 // Duvar kağıdı temaları: paletler ui/flow.js'te, seçim ui/index.html'de ve tepsi menüsünde (aynı kimlik ve adlar; test denetler).
 const THEME_NAMES = {
   dark: 'Koyu', flow: 'Renkli gün akışı', ocean: 'Okyanus', ember: 'Kor',
@@ -11,7 +12,7 @@ const THEME_NAMES = {
 const THEMES = Object.keys(THEME_NAMES);
 const MAX_TEAMS = 8;
 
-const DATA_VERSION = 2;
+const DATA_VERSION = 3;
 const DEFAULTS = () => ({
   v: DATA_VERSION,
   onboarded: false,
@@ -46,7 +47,14 @@ function migrate(raw) {
   if (!raw.v) {
     raw.onboarded = true;
     if (!raw.academic) raw.academic = { preset: raw.scheduleTerm || raw.schedule?.length ? 'subu-2026-27' : 'none', events: [] };
-    raw.v = DATA_VERSION;
+    raw.v = 2;
+  }
+  if (raw.v < 3) {
+    // v3: milli takım maçları mevcut kurulumlara da eklenir. Takım seçimi boş bırakılmış ya da liste doluysa dokunulmaz.
+    const teams = raw.settings?.teams;
+    const id = NATIONAL_TEAMS[0].id;
+    if (Array.isArray(teams) && teams.length && teams.length < MAX_TEAMS && !teams.includes(id)) teams.push(id);
+    raw.v = 3;
   }
   return raw;
 }
@@ -378,8 +386,41 @@ const TR_NAMES = {
 const COMPS = {
   'tur.1': 'Süper Lig', 'uefa.champions': 'Şampiyonlar Ligi', 'uefa.europa': 'Avrupa Ligi',
   'uefa.europa.conf': 'Konferans Ligi', 'club.friendly': 'Hazırlık maçı',
+  'uefa.nations': 'UEFA Uluslar Ligi', 'fifa.friendly': 'Hazırlık maçı', 'fifa.world': 'Dünya Kupası', 'fifa.worldq.uefa': 'Dünya Kupası Elemeleri',
+  'uefa.euro': 'Avrupa Şampiyonası', 'uefa.euroq': 'Avrupa Şampiyonası Elemeleri',
 };
-const trTeam = (n) => TR_NAMES[n] || n;
+// ESPN milli takım adları (kısa adlarıyla) → Türkçe. Türkçesi aynı olanlar yazılmaz.
+const COUNTRY_NAMES = {
+  Afghanistan: 'Afganistan', Albania: 'Arnavutluk', Algeria: 'Cezayir', 'American Samoa': 'Amerikan Samoası', Argentina: 'Arjantin', Armenia: 'Ermenistan',
+  Australia: 'Avustralya', Austria: 'Avusturya', Azerbaijan: 'Azerbaycan', Bahamas: 'Bahamalar', Bahrain: 'Bahreyn', Bangladesh: 'Bangladeş',
+  Belgium: 'Belçika', Bhutan: 'Butan', Bolivia: 'Bolivya', 'Bosnia-Herz': 'Bosna Hersek', Botswana: 'Botsvana', 'Br Virgin Isl': 'Britanya Virjin Adaları',
+  Brazil: 'Brezilya', Bulgaria: 'Bulgaristan', Cambodia: 'Kamboçya', Cameroon: 'Kamerun', Canada: 'Kanada', 'Cape Verde': 'Yeşil Burun Adaları',
+  'Cayman Isl': 'Cayman Adaları', 'Cent Afr Rep': 'Orta Afrika Cumhuriyeti', Chile: 'Şili', China: 'Çin', Colombia: 'Kolombiya', Comoros: 'Komorlar',
+  'Congo DR': 'Kongo DC', 'Cook Isl': 'Cook Adaları', 'Costa Rica': 'Kosta Rika', Croatia: 'Hırvatistan', Cuba: 'Küba', Cyprus: 'Güney Kıbrıs',
+  Czechia: 'Çekya', Denmark: 'Danimarka', Djibouti: 'Cibuti', Dominica: 'Dominika', 'Dominican Rep': 'Dominik Cumhuriyeti', Ecuador: 'Ekvador',
+  Egypt: 'Mısır', England: 'İngiltere', 'Eq. Guinea': 'Ekvator Ginesi', Estonia: 'Estonya', Eswatini: 'Esvatini', Ethiopia: 'Etiyopya',
+  'Faroe Islands': 'Faroe Adaları', Finland: 'Finlandiya', France: 'Fransa', Gambia: 'Gambiya', Georgia: 'Gürcistan', Germany: 'Almanya', Ghana: 'Gana',
+  Gibraltar: 'Cebelitarık', Greece: 'Yunanistan', Guinea: 'Gine', Hungary: 'Macaristan', Iceland: 'İzlanda', India: 'Hindistan', Indonesia: 'Endonezya',
+  Iran: 'İran', Iraq: 'Irak', Israel: 'İsrail', Italy: 'İtalya', 'Ivory Coast': 'Fildişi Sahili', Jamaica: 'Jamaika', Japan: 'Japonya', Jordan: 'Ürdün',
+  Kazakhstan: 'Kazakistan', Kuwait: 'Kuveyt', 'Kyrgyz Rep.': 'Kırgızistan', Lebanon: 'Lübnan', Liberia: 'Liberya', Liechtenstein: 'Lihtenştayn',
+  Lithuania: 'Litvanya', Luxembourg: 'Lüksemburg', Macau: 'Makao', Madagascar: 'Madagaskar', Malawi: 'Malavi', Malaysia: 'Malezya', Maldives: 'Maldivler',
+  Martinique: 'Martinik', Mauritania: 'Moritanya', Mexico: 'Meksika', Mongolia: 'Moğolistan', Montenegro: 'Karadağ', Morocco: 'Fas', Mozambique: 'Mozambik',
+  'N Ireland': 'Kuzey İrlanda', Namibia: 'Namibya', Netherlands: 'Hollanda', 'New Caledonia': 'Yeni Kaledonya', 'New Zealand': 'Yeni Zelanda',
+  Nicaragua: 'Nikaragua', Niger: 'Nijer', Nigeria: 'Nijerya', 'North Macedonia': 'Kuzey Makedonya', Norway: 'Norveç', Oman: 'Umman', Palestine: 'Filistin',
+  'Papua New Guinea': 'Papua Yeni Gine', Philippines: 'Filipinler', Poland: 'Polonya', Portugal: 'Portekiz', 'Puerto Rico': 'Porto Riko', Qatar: 'Katar',
+  'Rep Ireland': 'İrlanda', Romania: 'Romanya', Russia: 'Rusya', Rwanda: 'Ruanda', 'Sao Tome & P': 'Sao Tome ve Principe', 'Saudi Arabia': 'Suudi Arabistan',
+  Scotland: 'İskoçya', Serbia: 'Sırbistan', Seychelles: 'Seyşeller', Singapore: 'Singapur', Slovakia: 'Slovakya', Slovenia: 'Slovenya',
+  'Solomon Islands': 'Solomon Adaları', 'South Africa': 'Güney Afrika', 'South Korea': 'Güney Kore', Spain: 'İspanya', 'St Kitts & Nevis': 'Saint Kitts ve Nevis',
+  'St Lucia': 'Saint Lucia', 'St. Martin': 'Saint Martin', 'St. Vincent ': 'Saint Vincent', Suriname: 'Surinam', Sweden: 'İsveç', Switzerland: 'İsviçre',
+  Syria: 'Suriye', Taipei: 'Çin Taipei', Tajikistan: 'Tacikistan', Tanzania: 'Tanzanya', Thailand: 'Tayland', 'Trin & Tob': 'Trinidad ve Tobago',
+  Tunisia: 'Tunus', Turkmenistan: 'Türkmenistan', UAE: 'BAE', 'US Virgin Isl': 'ABD Virjin Adaları', USA: 'ABD', Ukraine: 'Ukrayna', Uzbekistan: 'Özbekistan',
+  Wales: 'Galler', Zambia: 'Zambiya',
+};
+const trTeam = (n) => TR_NAMES[n] || COUNTRY_NAMES[n] || n;
+// Maç günü flamaları ve gol konfetisi. Listede olmayan takımda oda karışık renk kullanır.
+const TEAM_COLORS = {
+  465: ['#e30a17', '#ffffff'], 432: ['#fdb912', '#a90432'], 436: ['#ffed00', '#163a7d'], 1895: ['#1c1d24', '#f2f2f2'], 997: ['#7a1f3d', '#6cb4e4'],
+};
 function compName(slug, name) {
   if (COMPS[slug]) return COMPS[slug];
   if (/super cup/i.test(name) && /turk/i.test(name)) return 'Süper Kupa';
@@ -633,14 +674,31 @@ function parseMatch(e, slug, teams = DEFAULT_TEAMS) {
   };
   const team = (x) => ({
     id: String(x.team.id), name: trTeam(x.team.shortDisplayName || x.team.displayName || ''),
-    big: teams.includes(String(x.team.id)), score: score(x),
+    big: teams.includes(String(x.team.id)), score: score(x), colors: TEAM_COLORS[x.team.id],
   });
   const league = slug || e.league?.slug || '';
   return {
     id: String(e.id), at, league, comp: compName(league, e.league?.name || ''), state,
     detail: String(st.shortDetail || ''), clock: String(c.status?.displayClock || ''), status: String(st.name || ''),
-    home: team(home), away: team(away),
+    home: team(home), away: team(away), tbd: e.timeValid === false,
   };
+}
+
+// Bugün kartta görünmeyen, saati belli en yakın maç (bugün maç yokken "Sıradaki maç" olarak gösterilir).
+function nextMatch(list, now = Date.now()) {
+  const off = ['STATUS_POSTPONED', 'STATUS_CANCELED'];
+  return list.filter((m) => m.state === 'pre' && m.at > now && !m.tbd && !off.includes(m.status) && !matchShown(m, now))
+    .sort((a, b) => a.at - b.at)[0] || null;
+}
+
+// Canlı maçta skor arttıysa hangi takımın attığını yazar. Bilgisi eksik önceki skordan gol çıkarılmaz; yeniden açılışta eski kayıt olmadığı için kutlama olmaz.
+function noteGoal(old, m, now = Date.now()) {
+  const out = old.goal ? { ...m, goal: old.goal } : { ...m };
+  if (m.state !== 'in' || old.state === 'post') return out;
+  const before = (s) => (old.state === 'pre' ? 0 : old[s].score == null ? Infinity : Number(old[s].score));
+  const sides = ['home', 'away'].filter((s) => m[s].score != null && Number(m[s].score) > before(s));
+  if (sides.length) out.goal = { sides, at: now };
+  return out;
 }
 
 // Epic'in bedava oyunları: indirim yüzdesi 0 olan (fiyatı sıfırlanan) şu anki ve sıradaki teklifler.
@@ -839,7 +897,7 @@ module.exports = {
   addShortcut, removeShortcut, MAX_SHORTCUTS,
   parsePing, parseRates, parseRatesText,
   parseLrc, lineAt, songQuery, pickLyrics,
-  DEFAULT_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, trTeam, compName,
+  DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather,
   foldText, finderTerms, rankFolders, useFolder,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,

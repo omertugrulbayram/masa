@@ -1,8 +1,8 @@
 // Görünmeyen pencere: arka planı ekranın gerçek çözünürlüğünde üretip PNG olarak kaydettirir.
 const params = new URLSearchParams(location.search);
 const cv = document.getElementById('c');
-cv.width = Number(params.get('w')) || 1920;
-cv.height = Number(params.get('h')) || 1080;
+const W = Number(params.get('w')) || 1920;
+const H = Number(params.get('h')) || 1080;
 const g = cv.getContext('2d');
 let state = null;
 let key = '';
@@ -22,8 +22,14 @@ function refresh(force) {
   key = next;
   base = nextBase;
   drawnAt = Date.now();
-  window.Flow.render(g, cv.width, cv.height, view);
-  cv.toBlob(async (blob) => window.masa.saveWall(await blob.arrayBuffer()), 'image/png');
+  cv.width = W;
+  cv.height = H;
+  window.Flow.render(g, W, H, view);
+  cv.toBlob(async (blob) => {
+    // Çizimler arasında (en az 15 dk) tam ekran tuval bellekte durmaz.
+    cv.width = cv.height = 1;
+    window.masa.saveWall(await blob.arrayBuffer());
+  }, 'image/png');
 }
 
 window.masa.onRedraw(() => refresh(true));

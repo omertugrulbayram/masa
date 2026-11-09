@@ -580,13 +580,46 @@ window.PixelRoom.start($('pixCanvas'), () => {
   const acc = getComputedStyle($('music')).getPropertyValue('--acc').trim();
   const media = window.masaShownMedia;
   const cover = media && coverImg.naturalWidth ? coverImg : null;
-  return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric };
+  return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric, matchDay: matchDay(), cheer };
 }, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() });
 
 // Seçili takımların bugünkü maçları: ana süreç listeyi (logolarla) yalnızca değişince gönderir.
 let matchList = [];
+let upcomingMatch = null;
 let matchKey = null;
-window.masa.onMatches((list) => { matchList = Array.isArray(list) ? list : []; renderMatches(); });
+// Son gol: odadaki kedi kutlar. Yalnız seçili takımın golü, sayfa yeniden yüklenince eski gol yeniden kutlanmaz.
+let cheer = null;
+const seenGoals = new Set();
+const GOAL_FRESH_MS = 90000;
+const GOAL_SHOW_MS = 12000;
+
+function noticeGoals() {
+  for (const m of matchList) {
+    if (!m.goal) continue;
+    const key = `${m.id}:${m.goal.at}`;
+    if (seenGoals.has(key)) continue;
+    seenGoals.add(key);
+    if (Date.now() - m.goal.at > GOAL_FRESH_MS) continue;
+    const team = m.goal.sides.map((s) => m[s]).find((t) => t.big);
+    if (team) cheer = { key, at: m.goal.at, colors: team.colors || null };
+  }
+}
+
+// Maç günü: seçili takımın maçı bitip bir saat geçene kadar odada flama; milli maçta bayrak da çıkar.
+function matchDay() {
+  if (state?.settings.matches === false) return null;
+  const now = Date.now();
+  const on = matchList.filter((m) => (m.home.big || m.away.big) && !['STATUS_POSTPONED', 'STATUS_CANCELED'].includes(m.status)
+    && (m.state !== 'post' || now - (m.endedAt || m.at + 2 * 3600000) < 3600000));
+  if (!on.length) return null;
+  const milli = on.find((m) => m.home.id === '465' || m.away.id === '465');
+  const m = milli || on[0];
+  const team = milli ? (m.home.id === '465' ? m.home : m.away) : (m.home.big ? m.home : m.away);
+  return { colors: team.colors || null, flag: !!milli };
+}
+
+window.masa.onMatches((list) => { matchList = Array.isArray(list) ? list : []; noticeGoals(); renderMatches(); });
+window.masa.onNextMatch((m) => { upcomingMatch = m || null; renderMatches(); });
 
 function crest(t) {
   const c = el('span', 'crest');
@@ -611,41 +644,67 @@ function matchState(m) {
   return ['', ''];
 }
 
+// Sıradaki maçın günü: "Yarın", hafta içindeyse gün adı, daha uzaksa "21 Kasım".
+function nextDayText(ms) {
+  const d = new Date(ms), now = new Date();
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(d) - day(now)) / 86400000);
+  if (diff === 1) return 'Yarın';
+  return d.toLocaleDateString('tr-TR', diff > 1 && diff < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
+}
+
+function matchRow(m, dayText) {
+  const li = el('li');
+  const [cls, text] = dayText ? ['', dayText] : matchState(m);
+  const head = el('p', 'mx-head');
+  head.append(el('span', '', m.comp || 'Maç'));
+  if (text) head.append(el('span', cls, text));
+  li.append(head);
+  const scored = m.state !== 'pre' && m.home.score != null && m.away.score != null;
+  if (m.state === 'in') li.classList.add('mx-live-row');
+  const h = Number(m.home.score), a = Number(m.away.score);
+  const goal = m.goal && Date.now() - m.goal.at < GOAL_SHOW_MS ? m.goal.sides : [];
+  [[m.home, h > a, 'home'], [m.away, a > h, 'away']].forEach(([t, win, side], i) => {
+    const n = el('span', t.big ? 'mx-name big' : 'mx-name', t.name);
+    const c = crest(t);
+    c.style.gridRow = n.style.gridRow = String(i + 2);
+    const hit = goal.includes(side);
+    if (hit) n.append(el('span', 'mx-goal', 'GOL'));
+    li.append(c, n);
+    if (scored) {
+      const s = el('b', `${win && m.state === 'post' ? 'mx-score win' : 'mx-score'}${hit ? ' hit' : ''}`, t.score);
+      s.style.gridRow = String(i + 2);
+      li.append(s);
+    }
+  });
+  if (!scored) li.append(el('b', 'mx-time', new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })));
+  li.title = `${m.home.name} - ${m.away.name}${m.comp ? ` · ${m.comp}` : ''}`;
+  return li;
+}
+
 function renderMatches() {
   const on = state?.settings.matches !== false;
   const list = on ? matchList : [];
+  // Bugün oynanacak ya da süren maç yoksa sıradaki maç gösterilir.
+  const next = on && !list.some((m) => m.state !== 'post') ? upcomingMatch : null;
   const card = $('matches');
-  const toggled = card.hidden === !!list.length;
-  if (toggled) card.hidden = !list.length;
-  const key = JSON.stringify(list.map((m) => [m.id, m.state, m.home.score, m.away.score, m.clock, m.status, !!m.home.logo, !!m.away.logo]));
+  const empty = !list.length && !next;
+  const toggled = card.hidden !== empty;
+  if (toggled) card.hidden = empty;
+  const nextDay = next ? nextDayText(next.at) : '';
+  const key = JSON.stringify([list.map((m) => [m.id, m.state, m.home.score, m.away.score, m.clock, m.status, !!m.home.logo, !!m.away.logo, m.goal?.at]),
+    next && [next.id, nextDay, !!next.home.logo, !!next.away.logo]]);
   if (key === matchKey && !toggled) return;
   matchKey = key;
+  $('mxTitle').textContent = list.length ? 'Bugünün maçları' : 'Sıradaki maç';
   $('mxCount').textContent = list.length > 1 ? `${list.length} maç` : '';
-  $('mxList').replaceChildren(...list.map((m) => {
-    const li = el('li');
-    const [cls, text] = matchState(m);
-    const head = el('p', 'mx-head');
-    head.append(el('span', '', m.comp || 'Maç'));
-    if (text) head.append(el('span', cls, text));
-    li.append(head);
-    const scored = m.state !== 'pre' && m.home.score != null && m.away.score != null;
-    if (m.state === 'in') li.classList.add('mx-live-row');
-    const h = Number(m.home.score), a = Number(m.away.score);
-    [[m.home, h > a], [m.away, a > h]].forEach(([t, win], i) => {
-      const n = el('span', t.big ? 'mx-name big' : 'mx-name', t.name);
-      const c = crest(t);
-      c.style.gridRow = n.style.gridRow = String(i + 2);
-      li.append(c, n);
-      if (scored) {
-        const s = el('b', win && m.state === 'post' ? 'mx-score win' : 'mx-score', t.score);
-        s.style.gridRow = String(i + 2);
-        li.append(s);
-      }
-    });
-    if (!scored) li.append(el('b', 'mx-time', new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })));
-    li.title = `${m.home.name} - ${m.away.name}${m.comp ? ` · ${m.comp}` : ''}`;
-    return li;
-  }));
+  const rows = list.map((m) => matchRow(m));
+  if (next) {
+    const row = matchRow(next, nextDay);
+    if (list.length) row.classList.add('mx-next');
+    rows.push(row);
+  }
+  $('mxList').replaceChildren(...rows);
   paintGlass();
   publishRects();
 }

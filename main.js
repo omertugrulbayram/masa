@@ -27,6 +27,8 @@ const { createUpdater } = require('./main/updater');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
+// Sayfalarda V8 bellek öncelikli çalışır: ölçümde kartlar sayfası ~25 MB az tuttu, işlemci kullanımı değişmedi.
+app.commandLine.appendSwitch('js-flags', '--optimize-for-size');
 app.setAppUserModelId('com.omerbayram.masa');
 // Bütün istekler açık bir kimlikle gider. Electron'un varsayılanı ("… Chrome/x Electron/y") bazı servislerde
 // (ESPN) bot sayılıp 403 alıyor.
@@ -66,7 +68,9 @@ registerIpc(ctx);
 
 app.on('second-instance', (_e, argv) => {
   if (argv.includes('--saat-onizle')) return ctx.data && ctx.lockClock.open(true);
-  if (ctx.win.control) ctx.windows.toggleControl();
+  if (!ctx.data) return;
+  if (argv.includes('--klasor-ac')) return ctx.windows.toggleFinder();
+  ctx.windows.toggleControl();
 });
 // Yardımcı burada öldürülmez: Masa kapanınca eski duvar kağıdını kendisi geri koyup çıkar.
 app.on('before-quit', () => { ctx.flags.quitting = true; ctx.persist(); });
@@ -94,11 +98,9 @@ app.whenReady().then(() => {
   }
   const { windows, sampler, feeds, matches, deals, focus, reminders, lockClock, claude } = ctx;
   windows.createWall();
-  windows.createControl();
-  windows.createFinder();
   // İlk açılış: ayar penceresi kurulum sihirbazıyla kendiliğinden açılır.
   // Geliştirme/test kopyasında odak alınmaz: o sırada başka yerde yazılan tuşları yakalamasın.
-  if (!ctx.data.onboarded) ctx.win.control.once('ready-to-show', () => windows.toggleControl(ctx.dev));
+  if (!ctx.data.onboarded) windows.toggleControl(ctx.dev);
   windows.createTray();
   windows.createPanels();
   sampler.pollGpu();

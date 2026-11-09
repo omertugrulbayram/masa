@@ -14,7 +14,7 @@ module.exports = function fakeInit({ time, teams }) {
   const ok = () => Promise.resolve({ ok: true });
   window.masa = {
     onState: on('state'), onRedraw: on('redraw'), onArt: on('media:art'), onLevel: on('media:level'), onLyrics: on('media:lyrics'),
-    onMatches: on('matches'), onDeals: on('deals'), onClockBg: on('clock:bg'),
+    onMatches: on('matches'), onNextMatch: on('match:next'), onDeals: on('deals'), onClockBg: on('clock:bg'),
     ready: () => { window.__ready = true; },
     saveWall: (bytes) => { window.__wall = new Uint8Array(bytes); return ok(); },
     teamList: () => Promise.resolve({ ok: true, list: teams, selected: ['432', '436', '1895', '997'], max: 8 }),

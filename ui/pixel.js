@@ -194,7 +194,13 @@
     let dateUntil = 0, lastLyric = '';
     // Hafta bitti: pencerede flamalar; haftada bir kez konfeti + kedi zıplar.
     let partyUntil = 0, partyKey = '', confetti = [];
+    // Gol: aynı parti, atan takımın renkleriyle ve daha kısa.
+    let cheerKey = '', partyColors = null;
     const FLAGS = ['#ffc48c', '#8cc3ff', '#a0e1aa', '#ffa5c3', '#fae178'].map(hex);
+    const CHEER_MS = 9000;
+    const CHEER_FRESH_MS = 30000;
+    const TR_FLAG = ['rrrrrrrrrrrrr', 'rrrwwwrrrrrrr', 'rrwwrrrrwrrrr', 'rrwwrrrwwwrrr', 'rrwwrrrrwrrrr', 'rrrwwwrrrrrrr', 'rrrrrrrrrrrrr'];
+    const FLAG_RED = hex('#e30a17'), FLAG_WHITE = hex('#fbf7ef'), FLAG_POLE = hex('#a7abc0');
 
     const P = (g, x, y, c) => { g.fillStyle = css(c); g.fillRect(x, y, 1, 1); };
     const sprite = (g, rows, x, y, c, ch) => rows.forEach((row, j) => [...row].forEach((v, i) => { if (v === ch) P(g, x + i, y + j, c); }));
@@ -558,18 +564,30 @@
     }
 
     // Pencerenin üst kenarından sarkan ip ve üçgen flamalar (hafif salınır).
-    function drawBunting(g, now) {
+    function drawBunting(g, now, palette = FLAGS) {
       const { wx0, iw, wy0 } = G;
       const rope = hex('#7a7f99');
       const sway = Math.round(Math.sin(now / 900));
       const ropeY = (x) => wy0 + 1 + Math.round(Math.sin(((x - wx0) / iw) * Math.PI) * 3);
       for (let x = wx0 + 1; x < wx0 + iw; x++) P(g, x, ropeY(x), rope);
       for (let k = 0, x = wx0 + 3; x < wx0 + iw - 3; k++, x += 5) {
-        const y = ropeY(x + 1) + 1, c = FLAGS[k % FLAGS.length], dx = k % 2 ? sway : 0;
+        const y = ropeY(x + 1) + 1, c = palette[k % palette.length], dx = k % 2 ? sway : 0;
         for (let i = 0; i < 3; i++) P(g, x + i + dx, y, c);
         P(g, x + 1 + dx, y + 1, c);
         P(g, x + 1 + dx, y + 2, mix(c, env.bot, 0.3));
       }
+    }
+
+    // Milli maç günü: pervazda, saatin yanında dalgalanan küçük bayrak.
+    function drawFlag(g, now) {
+      const x0 = G.clockX + 26, top = G.wy1 - 19;
+      for (let y = top; y < G.wy1; y++) P(g, x0, y, FLAG_POLE);
+      for (let x = x0 - 1; x <= x0 + 1; x++) P(g, x, G.wy1 - 1, FLAG_POLE);
+      TR_FLAG.forEach((row, j) => [...row].forEach((v, i) => {
+        // Yalnız uç kısım dalgalanır; hilal ve yıldız bozulmasın.
+        const wave = i < 10 ? 0 : Math.round(Math.sin(now / 350 - i * 0.8));
+        P(g, x0 + 1 + i, top + j + wave, v === 'r' ? FLAG_RED : FLAG_WHITE);
+      }));
     }
 
     function frameDraw() {
@@ -577,7 +595,7 @@
       if (card.hidden) return;
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const { state, level, acc, cover, lyric = '' } = read();
+      const { state, level, acc, cover, lyric = '', matchDay = null, cheer = null } = read();
       if (!state) return;
       frame++;
       const dpr = devicePixelRatio;
@@ -612,7 +630,15 @@
       if (cls.weekEnd?.party && partyKey !== cls.weekEnd.key) {
         partyKey = cls.weekEnd.key;
         partyUntil = now + 12000;
+        partyColors = null;
         actions.party?.();
+      }
+      if (cheer && cheer.key !== cheerKey) {
+        cheerKey = cheer.key;
+        if (now - cheer.at < CHEER_FRESH_MS) {
+          partyUntil = Math.max(partyUntil, now + CHEER_MS);
+          partyColors = cheer.colors ? cheer.colors.map(hex) : null;
+        }
       }
 
       const nextKey = [W, H, Math.floor(c * 12), kind, lamp, stage, focusing, calNum, calExam].join('|');
@@ -680,7 +706,9 @@
       const fullness = clamp(1 - (now - fedAt) / FED_MS);
       drawBowl(g, fullness);
       drawClock(g, env, d, now);
-      if (weekDone) drawBunting(g, now);
+      if (matchDay) drawBunting(g, now, matchDay.colors ? matchDay.colors.map(hex) : FLAGS);
+      else if (weekDone) drawBunting(g, now);
+      if (matchDay?.flag) drawFlag(g, now);
 
       // Odakta kupadan buhar tüter.
       if (focusing) {
@@ -733,7 +761,8 @@
       // Konfeti: partinin ilk 6 saniyesi boyunca yukarıdan yağar, sallanarak düşer.
       if (now < partyUntil - 6000 || (now < partyUntil && frame % 3 === 0)) {
         for (let i = 0; i < (now < partyUntil - 6000 ? 4 : 1); i++) {
-          confetti.push({ x: Math.random() * W, y: -1 - Math.random() * 4, vy: 0.35 + Math.random() * 0.45, ph: Math.random() * 6.28, c: FLAGS[Math.floor(Math.random() * FLAGS.length)] });
+          const pal = partyColors || FLAGS;
+          confetti.push({ x: Math.random() * W, y: -1 - Math.random() * 4, vy: 0.35 + Math.random() * 0.45, ph: Math.random() * 6.28, c: pal[Math.floor(Math.random() * pal.length)] });
         }
         if (frame % 6 === 0) hearts.push({ g: 'heart', x: G.wx1 - 13, y: G.wy1 - 20, life: 18, c: C.heart, vx: Math.random() < 0.5 ? -0.15 : 0.15 });
       }

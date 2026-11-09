@@ -6,12 +6,42 @@ const store = require('../store');
 
 const CONTROL = { width: 340, height: 600 };
 const MATCH_EM = 19.5; // sütunun solundaki maç kartı (17.5em) + boşluk
+const IDLE_CLOSE_MS = Number(process.env.MASA_IDLE_MS) || 5 * 60000; // gizli pencerenin belleği bu kadar sonra boşaltılır
 
 function createWindows(ctx) {
   let wallNo = 0;
   let rects = [];
   let catching = false;
   let tray = null;
+  const loaded = new WeakSet();
+  const waiting = new WeakMap();
+
+  // Ayar ve klasör pencereleri çoğu zaman gizlidir: gerektiğinde kurulur, bir süre gizli kalınca kapatılır.
+  // Sihirbaz bitmeden kapatılmaz (yarım kalan seçimler kaybolmasın).
+  function manage(name, win) {
+    let timer = null;
+    win.webContents.on('did-finish-load', () => {
+      loaded.add(win);
+      const fn = waiting.get(win);
+      waiting.delete(win);
+      if (fn) fn(win);
+    });
+    win.on('show', () => clearTimeout(timer));
+    win.on('hide', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (!win.isDestroyed() && !win.isVisible() && ctx.data.onboarded) win.destroy(); }, IDLE_CLOSE_MS);
+    });
+    win.on('closed', () => {
+      clearTimeout(timer);
+      if (ctx.win[name] === win) ctx.win[name] = null;
+    });
+  }
+
+  // Pencere yoksa kurar, sayfası yüklenince fn çalışır. Yüklenirken ikinci kez çağrılırsa son istek geçerlidir.
+  function whenReady(name, create, fn) {
+    const win = ctx.win[name] || create();
+    if (loaded.has(win)) fn(win); else waiting.set(win, fn);
+  }
 
   const webPreferences = (extra = {}) => ({
     preload: ctx.file('preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, ...extra,
@@ -128,17 +158,20 @@ function createWindows(ctx) {
     win.loadFile(ctx.file('ui', 'index.html'), { query: { side: 'right' } });
     win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); win.hide(); } });
     harden(win, 'ayarlar');
+    manage('control', win);
+    return win;
   }
 
   // inactive: odağı almadan göster (kullanıcı o an başka yerde yazıyor olabilir).
   function toggleControl(inactive = false) {
-    const win = ctx.win.control;
-    if (win.isVisible()) return win.hide();
-    const p = panelBounds();
-    win.setPosition(p.stackX - CONTROL.width + 8, p.y + 12);
-    if (inactive === true) return win.showInactive();
-    win.show();
-    win.focus();
+    if (ctx.win.control?.isVisible()) return ctx.win.control.hide();
+    whenReady('control', createControl, (win) => {
+      const p = panelBounds();
+      win.setPosition(p.stackX - CONTROL.width + 8, p.y + 12);
+      if (inactive === true) return win.showInactive();
+      win.show();
+      win.focus();
+    });
   }
 
   // Klasör bulucu penceresi (Ctrl+Alt+Boşluk): ekranın üst üçte birinde, odağı kaybedince ya da Esc'le kapanır.
@@ -155,17 +188,19 @@ function createWindows(ctx) {
     win.on('blur', () => win.hide());
     win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); win.hide(); } });
     harden(win, 'klasör bulucu');
+    manage('finder', win);
+    return win;
   }
 
   function toggleFinder() {
-    const win = ctx.win.finder;
-    if (!win || win.isDestroyed()) return;
-    if (win.isVisible()) return win.hide();
-    const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-    win.setPosition(Math.round(a.x + (a.width - FINDER.width) / 2), Math.round(a.y + a.height * 0.18));
-    win.show();
-    win.focus();
-    ctx.send('finder', 'finder:show');
+    if (ctx.win.finder?.isVisible()) return ctx.win.finder.hide();
+    whenReady('finder', createFinder, (win) => {
+      const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+      win.setPosition(Math.round(a.x + (a.width - FINDER.width) / 2), Math.round(a.y + a.height * 0.18));
+      win.show();
+      win.focus();
+      ctx.send('finder', 'finder:show');
+    });
   }
 
   const hideFinder = () => ctx.win.finder?.hide();
@@ -201,7 +236,7 @@ function createWindows(ctx) {
   }
 
   return {
-    webPreferences, harden, wallFile, saveWall, createWall, createPanels, createControl, createTray, createFinder,
+    webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray,
     trackCursor, setRects, rebuild, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
