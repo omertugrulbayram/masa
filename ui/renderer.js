@@ -224,6 +224,17 @@ $('dateForm').addEventListener('submit', async (e) => {
 });
 
 $('closeControl').addEventListener('click', () => window.masa.closeControl());
+// Geçiş: pencere gösterilince sayfa içeri süzülür, kapanırken dışarı (main/windows.js toggleControl/hideControl).
+// Önizleme sayfalarında (sahte window.masa) bu olaylar yok, sayfa düz görünür.
+if (window.masa.onControlIn) {
+  const body = document.body;
+  const enter = () => requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove('out')));
+  body.classList.add('out');
+  window.masa.onControlIn(enter);
+  window.masa.onControlOut(() => body.classList.add('out'));
+  // Olay kaçarsa sayfa görünmez kalmasın.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(enter, 120); });
+}
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.masa.closeControl(); });
 
 const PANES = ['Dates', 'Classes', 'Todos', 'Focus', 'Note'];

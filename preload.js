@@ -49,4 +49,9 @@ contextBridge.exposeInMainWorld('masa', {
   finderAddRoot: () => ipcRenderer.invoke('finder:addRoot'),
   finderRemoveRoot: (i) => ipcRenderer.invoke('finder:removeRoot', i),
   onFinderShow: (cb) => ipcRenderer.on('finder:show', () => cb()),
+  onFinderOut: (cb) => ipcRenderer.on('finder:out', () => cb()),
+  // Geçişler: ayar sayfası içeri/dışarı süzülür, kartlar ayarlar açıkken çekilir.
+  onControlIn: (cb) => ipcRenderer.on('control:in', () => cb()),
+  onControlOut: (cb) => ipcRenderer.on('control:out', () => cb()),
+  onAway: (cb) => ipcRenderer.on('scene:away', (_e, on) => cb(!!on)),
 });

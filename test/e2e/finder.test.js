@@ -21,6 +21,8 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
   }
   fs.writeFileSync(path.join(home, 'Okul', 'Vize', 'vize.pdf'), '');
   fs.writeFileSync(path.join(home, 'Okul', 'Vize', 'kayit.txt'), ''); // .txt listeye girmez
+  // Sihirbaz bitmiş say: ayar penceresi açılışta açılmasın (açıkken kartlar çekilir, karta tıklanamaz).
+  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: {} }));
   const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: home } });
   try {
@@ -109,8 +111,11 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
 
     // Ayarlardan ek arama yeri: klasör seçme penceresi yerine sabit yanıt; eklenince oradaki klasör de bulunur.
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, extra);
+    // Ayar penceresi açılınca kartlar çekilir, kapanınca geri gelir.
+    await app.evaluate(({ ipcMain }) => ipcMain.emit('control:toggle', {}));
     const control = await pageOf('index.html');
-    // Ayar penceresinde ilk açılış sihirbazı açık: düğmelere sayfa içinden basılır.
+    await scene.waitForFunction(() => document.body.classList.contains('away'), null, { polling: 100 });
+    // Pencere odak almadan gösterildi: düğmelere sayfa içinden basılır.
     const press = (sel) => control.evaluate((q) => document.querySelector(q).click(), sel);
     await press('#fdAdd');
     await control.waitForFunction(() => document.querySelectorAll('#fdRoots li').length === 1);
@@ -126,6 +131,13 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     await press('#fdRoots .del');
     await control.waitForFunction(() => document.querySelectorAll('#fdRoots li').length === 0);
     assert.deepEqual(data().settings.finderRoots, []);
+    await press('#closeControl');
+    await scene.waitForFunction(() => !document.body.classList.contains('away'), null, { polling: 100 });
+    const ctlVisible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .some((x) => x.webContents.getURL().includes('index.html') && x.isVisible()));
+    assert.equal(await ctlVisible(), true, 'çıkış animasyonu sürerken pencere hâlâ açık');
+    for (let i = 0; i < 30 && (await ctlVisible()); i++) await sleep(100);
+    assert.equal(await ctlVisible(), false, 'çıkış animasyonundan sonra ayar penceresi gizlenir');
   } finally {
     await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
     await app.close().catch(() => {});

@@ -9,11 +9,15 @@ const { issueUrl } = require('./sources');
 const CONTROL = { width: 340, height: 600 };
 const MATCH_EM = 19.5; // sütunun solundaki maç kartı (17.5em) + boşluk
 const IDLE_CLOSE_MS = Number(process.env.MASA_IDLE_MS) || 5 * 60000; // gizli pencerenin belleği bu kadar sonra boşaltılır
+// Geçişler: pencere gizlenmeden önce sayfanın çıkış animasyonu oynar (CSS'teki süreyle aynı ya da biraz uzun).
+const CONTROL_OUT_MS = 260;
+const FINDER_OUT_MS = 150;
 
 function createWindows(ctx) {
   let wallNo = 0;
   let rects = [];
   let catching = false;
+  let away = false; // ayarlar açıkken kartlar ekranın dışına çekilir, tıklama almaz
   let tray = null;
   const loaded = new WeakSet();
   const waiting = new WeakMap();
@@ -118,7 +122,18 @@ function createWindows(ctx) {
         sw: String(display.bounds.width), sh: String(display.bounds.height),
       },
     });
-    win.webContents.once('did-finish-load', () => ctx.sampler.start());
+    win.webContents.once('did-finish-load', () => {
+      ctx.sampler.start();
+      if (away) ctx.send('panels', 'scene:away', true); // ayarlar açıkken yeniden kurulduysa
+    });
+  }
+
+  // Kartlar ayarlar açılınca sağa kayıp gider, kapanınca geri gelir (scene.css body.away).
+  function setAway(on) {
+    if (away === on) return;
+    away = on;
+    ctx.send('panels', 'scene:away', on);
+    if (on && catching && ctx.win.panels && !ctx.win.panels.isDestroyed()) { catching = false; ctx.win.panels.setIgnoreMouseEvents(true); }
   }
 
   // İmleç kartın üstündeyse pencere tıklama alır, değilse tıklama masaüstüne geçer.
@@ -128,7 +143,7 @@ function createWindows(ctx) {
     const p = screen.getCursorScreenPoint();
     const b = win.getBounds();
     const x = p.x - b.x, y = p.y - b.y;
-    const inside = rects.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+    const inside = !away && rects.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
     if (inside !== catching) {
       catching = inside;
       win.setIgnoreMouseEvents(!inside);
@@ -158,22 +173,47 @@ function createWindows(ctx) {
     ctx.win.control = win;
     win.setMenu(null);
     win.loadFile(ctx.file('ui', 'index.html'), { query: { side: 'right' } });
-    win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); win.hide(); } });
+    win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); hideControl(); } });
+    // Başka bir yoldan gizlenirse ya da kapanırsa kartlar yine geri gelsin.
+    win.on('hide', () => setAway(false));
+    win.on('closed', () => setAway(false));
     harden(win, 'ayarlar');
     manage('control', win);
     return win;
   }
 
+  // Açılış: kartlar sağa çekilir, ayar penceresi görünür olur ve sayfası içeri süzülür (style.css body.out).
+  // Kapanış: sayfa dışarı süzülür, kartlar aynı anda geri gelir, animasyon bitince pencere gizlenir.
+  let controlLeaving = null;
+  const controlShown = () => !!ctx.win.control?.isVisible() && !controlLeaving;
+
   // inactive: odağı almadan göster (kullanıcı o an başka yerde yazıyor olabilir).
   function toggleControl(inactive = false) {
-    if (ctx.win.control?.isVisible()) return ctx.win.control.hide();
+    if (controlShown()) return hideControl();
     whenReady('control', createControl, (win) => {
-      const p = panelBounds();
-      win.setPosition(p.stackX - CONTROL.width + 8, p.y + 12);
-      if (inactive === true) return win.showInactive();
-      win.show();
-      win.focus();
+      const wasLeaving = !!controlLeaving;
+      clearTimeout(controlLeaving);
+      controlLeaving = null;
+      setAway(true);
+      if (!wasLeaving) {
+        const p = panelBounds();
+        win.setPosition(p.stackX - CONTROL.width + 8, p.y + 12);
+      }
+      if (inactive === true) win.showInactive();
+      else { win.show(); win.focus(); }
+      ctx.send('control', 'control:in');
     });
+  }
+
+  function hideControl() {
+    const win = ctx.win.control;
+    if (!win || win.isDestroyed() || !win.isVisible() || controlLeaving) return;
+    ctx.send('control', 'control:out');
+    setAway(false);
+    controlLeaving = setTimeout(() => {
+      controlLeaving = null;
+      if (!win.isDestroyed()) win.hide();
+    }, CONTROL_OUT_MS);
   }
 
   // Klasör bulucu penceresi (Ctrl+Alt+Boşluk): ekranın üst üçte birinde, odağı kaybedince ya da Esc'le kapanır.
@@ -187,16 +227,19 @@ function createWindows(ctx) {
     ctx.win.finder = win;
     win.setMenu(null);
     win.loadFile(ctx.file('ui', 'finder.html'));
-    win.on('blur', () => win.hide());
-    win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); win.hide(); } });
+    win.on('blur', () => hideFinder());
+    win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); hideFinder(); } });
     harden(win, 'klasör bulucu');
     manage('finder', win);
     return win;
   }
 
+  let finderLeaving = null;
   function toggleFinder() {
-    if (ctx.win.finder?.isVisible()) return ctx.win.finder.hide();
+    if (ctx.win.finder?.isVisible() && !finderLeaving) return hideFinder();
     whenReady('finder', createFinder, (win) => {
+      clearTimeout(finderLeaving);
+      finderLeaving = null;
       const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
       win.setPosition(Math.round(a.x + (a.width - FINDER.width) / 2), Math.round(a.y + a.height * 0.18));
       win.show();
@@ -205,8 +248,16 @@ function createWindows(ctx) {
     });
   }
 
-  const hideFinder = () => ctx.win.finder?.hide();
-  const hideControl = () => ctx.win.control?.hide();
+  // Klasör penceresi de kısa bir çıkışla kapanır (finder.css body.out).
+  function hideFinder() {
+    const win = ctx.win.finder;
+    if (!win || win.isDestroyed() || !win.isVisible() || finderLeaving) return;
+    ctx.send('finder', 'finder:out');
+    finderLeaving = setTimeout(() => {
+      finderLeaving = null;
+      if (!win.isDestroyed()) win.hide();
+    }, FINDER_OUT_MS);
+  }
   const redrawWall = () => ctx.send('wall', 'redraw');
 
   // Tepsi menüsü; indirilmiş bir güncelleme varsa en üstte "Yeniden başlat ve güncelle".

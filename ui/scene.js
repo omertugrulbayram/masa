@@ -1053,4 +1053,13 @@ publishRects();
   input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) fd.reset(); }, 150));
 }
 
+// Ayarlar açılınca kartlar çekilir: sağdaki sütun önce, sonra soldaki; her kart bir öncekinden biraz sonra.
+if (window.masa.onAway) {
+  window.masa.onAway((on) => {
+    const cards = [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => !c.hidden);
+    cards.forEach((c, i) => c.style.setProperty('--d', `${(on ? i : cards.length - 1 - i) * 0.022}s`));
+    document.body.classList.toggle('away', on);
+  });
+}
+
 window.masa.ready();
