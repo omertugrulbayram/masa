@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.29.1
+
+- Düzen modunda geçişler yumuşadı: kartların sürekli titremesi kalktı; sürüklerken yer tutucu artık ileri geri sekmiyor (kararlar kartların gerçek yerinden, kısa bekleme ile). Süren kayma yenisi başlayınca kaldığı yerden sürüyor. Sürüklenen kart imleci yaylı bir gecikmeyle izliyor, hızına göre hafifçe yatıyor, bırakınca yerine süzülüyor. Bütün hareketler iOS eğrisiyle; araç çubuğu süzülerek giriyor, sönerek çıkıyor.
+- Sürüklenen kart araç çubuğunun altında kalıyordu, düzeldi.
+
 ## 3.29.0
 
 - **Düzen modu**: kartları masaüstünde sürükleyip bırakarak kendi düzenini kur. Öbür kartlar yumuşakça kayıp yer açar; her kart yarım ya da tam genişlik (⤢), sol dar sütuna da taşınabilir. × ya da rafa sürükleyerek gizle, raftan geri sürükle. Boş kartların yeri yer tutucuyla görünür. Hazır düzenler: Varsayılan, Sade, Öğrenci, Müzik. Sığmayan sütun için uyarı. Ayarlar → Düzeni değiştir; kurulumun sonunda da önerilir.

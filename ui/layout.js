@@ -37,19 +37,25 @@
   let localHidden = null;
   const hiddenSet = () => new Set(localHidden || api?.state()?.settings.hidden || []);
 
-  // FLIP: değişiklikten önceki ve sonraki konum farkını kısa bir kayma animasyonuyla kapatır.
+  // FLIP: değişiklikten önceki ve sonraki konum farkını kayma animasyonuyla kapatır. "Önce" konumu ekranda o an
+  // görünen konumdur (süren animasyon dahil); süren kayma iptal edilip yenisi oradan başlar: hareket kesilmez, sekmez.
+  // Eğri iOS'un yaprak eğrisi: hızlı başlar, çok yumuşak yavaşlayarak oturur.
+  const EASE = 'cubic-bezier(.32, .72, 0, 1)';
+  const MOVE_MS = 460, DROP_MS = 520;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function flip(mutate, skip) {
     const els = [...document.querySelectorAll('.stack > *, .aside > *')].filter((e) => e !== skip);
     const first = new Map(els.map((e) => [e, e.getBoundingClientRect()]));
+    for (const e of els) for (const an of e.getAnimations()) if (an.id === 'flip') an.cancel();
     mutate();
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduced()) return;
     for (const e of els) {
-      const a = first.get(e);
-      if (!a || !e.isConnected || !a.width) continue;
-      const b = e.getBoundingClientRect();
-      const dx = a.left - b.left, dy = a.top - b.top;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-      e.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      const r0 = first.get(e);
+      if (!r0 || !e.isConnected || !r0.width) continue;
+      const r1 = e.getBoundingClientRect();
+      const dx = r0.left - r1.left, dy = r0.top - r1.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      e.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: MOVE_MS, easing: EASE, id: 'flip' });
     }
   }
 
@@ -244,51 +250,64 @@
   }
 
   // ── Sürükle bırak ──
+  // Kararlar kartların gerçek yerinden (offset*) verilir; animasyonun ortasındaki görüntüden değil. Böylece kayan kartlar
+  // imlecin altında yer değiştirip yer tutucuyu geri itmez (ileri geri sekme). İmleç yer tutucunun üstündeyse hiçbir şey
+  // değişmez; her taşımadan sonra kısa bir bekleme vardır. Sürüklenen kart imleci yay gibi yumuşak bir gecikmeyle izler,
+  // hızına göre hafifçe yatar; bırakınca iOS eğrisiyle yerine süzülür.
+  const SETTLE_MS = 140; // yer tutucu taşındıktan sonra yeni karar için bekleme
+  function slotRect(el) {
+    const zr = el.parentElement.getBoundingClientRect();
+    const left = zr.left + el.offsetLeft, top = zr.top + el.offsetTop;
+    return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight, width: el.offsetWidth, height: el.offsetHeight };
+  }
+  const inside = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+
   function target(x, y) {
-    const shelfEl = document.getElementById('lbShelf');
     const br = bar().getBoundingClientRect();
-    if (y <= br.bottom + 4 && x >= br.left && x <= br.right) return { shelf: true, over: !!shelfEl };
+    if (y <= br.bottom + 4 && x >= br.left && x <= br.right) return { shelf: true };
     const z = zones();
-    const mr = z.main.getBoundingClientRect(), sr = z.side.getBoundingClientRect();
-    const zone = x >= mr.left - 7 ? z.main : x >= sr.left - 30 ? z.side : z.side;
+    const mr = z.main.getBoundingClientRect();
+    const zone = x >= mr.left - 7 ? z.main : z.side;
     const items = [...zone.children].filter((e) => e !== drag.el && !e.classList.contains('ph') && shown(e));
     if (!items.length) return { zone, ref: null };
     for (const it of items) {
-      const r = it.getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
-        const half = zone === z.main && getComputedStyle(it).gridColumnEnd === 'auto';
-        const before = half ? x < r.left + r.width / 2 : y < r.top + r.height / 2;
-        return { zone, ref: before ? it : it.nextElementSibling };
-      }
+      const r = slotRect(it);
+      if (!inside(r, x, y)) continue;
+      const half = zone === z.main && getComputedStyle(it).gridColumnEnd === 'auto';
+      const before = half ? x < r.left + r.width / 2 : y < r.top + r.height / 2;
+      return { zone, ref: before ? it : it.nextElementSibling };
     }
-    const first = items[0].getBoundingClientRect();
-    if (y < first.top) return { zone, ref: items[0] };
-    // En yakın kartın altına.
+    if (y < slotRect(items[0]).top) return { zone, ref: items[0] };
     let best = items[items.length - 1], dist = Infinity;
     for (const it of items) {
-      const r = it.getBoundingClientRect();
+      const r = slotRect(it);
       const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
       if (d < dist) { dist = d; best = it; }
     }
     return { zone, ref: best.nextElementSibling };
   }
 
-  function movePlaceholder(t) {
+  function movePlaceholder(x, y, now) {
     const { ph } = drag;
     const shelfEl = document.getElementById('lbShelf');
-    shelfEl?.classList.toggle('drop', !!t.shelf && drag.hidable);
-    if (!drag.chip) drag.el.classList.toggle('to-shelf', !!t.shelf && drag.hidable); // rafın üstünde küçülür: bırakınca gizlenir
+    if (ph.isConnected && inside(slotRect(ph), x, y)) return; // yer tutucunun üstünde: yerinde kal
+    if (now < drag.settleUntil) return;
+    const t = target(x, y);
+    const toShelf = !!t.shelf && drag.hidable;
+    shelfEl?.classList.toggle('drop', toShelf);
+    if (!drag.chip) drag.el.classList.toggle('to-shelf', toShelf); // rafın üstünde küçülür: bırakınca gizlenir
     if (t.shelf) {
-      if (drag.hidable && ph.isConnected) flip(() => ph.remove(), drag.el);
+      if (toShelf && ph.isConnected) { flip(() => ph.remove(), drag.el); drag.settleUntil = now + SETTLE_MS; }
       return;
     }
     let ref = t.ref;
     while (ref && (ref === ph || ref === drag.el || ref.classList.contains('carried'))) ref = ref.nextElementSibling;
-    if (ph.parentElement === t.zone && (ph.nextElementSibling === ref || (ref && ph.nextElementSibling === drag.el && drag.el.nextElementSibling === ref))) return;
+    if (ph.parentElement === t.zone && ph.nextElementSibling === ref) return;
     flip(() => {
       if (t.zone === zones().main) ph.dataset.size = drag.size; else delete ph.dataset.size;
       t.zone.insertBefore(ph, ref);
     }, drag.el);
+    drag.settleUntil = now + SETTLE_MS;
   }
 
   function begin(e, el, chip) {
@@ -299,9 +318,13 @@
     const sized = groupOf(slot).find((x) => !fixedSize(x));
     const size = sized?.dataset.size || 'half';
     ph.style.height = `${el ? r.height : 90}px`;
-    drag = { slot, el: el || chip, chip: !!chip, ph, size, hidable: !NO_HIDE.has(slot), dx: e.clientX - r.left, dy: e.clientY - r.top };
+    drag = {
+      slot, el: el || chip, chip: !!chip, ph, size, hidable: !NO_HIDE.has(slot), dx: e.clientX - r.left, dy: e.clientY - r.top,
+      px: e.clientX, py: e.clientY, x: r.left, y: r.top, tilt: 0, settleUntil: 0, raf: 0,
+    };
     if (el) {
       for (const g of groupOf(slot)) if (g !== el) g.classList.add('carried');
+      for (const a of el.getAnimations()) if (a.id === 'flip') a.cancel();
       el.parentElement.insertBefore(ph, el);
       if (el.parentElement === zones().main) ph.dataset.size = size;
       Object.assign(el.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
@@ -310,23 +333,35 @@
       chip.classList.add('flying');
       Object.assign(chip.style, { left: `${r.left}px`, top: `${r.top}px` });
     }
+    loop();
   }
 
-  function moveTo(e) {
-    const { el, dx, dy } = drag;
-    el.style.left = `${e.clientX - dx}px`;
-    el.style.top = `${e.clientY - dy}px`;
-    movePlaceholder(target(e.clientX, e.clientY));
+  // Her karede: kart hedefe doğru yaklaşır (yaylı gecikme), hıza göre hafifçe yatar; yer tutucu kararı da karede bir.
+  function loop() {
+    if (!drag) return;
+    const d = drag;
+    const tx = d.px - d.dx, ty = d.py - d.dy;
+    const vx = (tx - d.x) * 0.38;
+    d.x += vx;
+    d.y += (ty - d.y) * 0.38;
+    d.tilt += (Math.max(-4, Math.min(4, vx * 0.35)) - d.tilt) * 0.2;
+    d.el.style.left = `${d.x.toFixed(1)}px`;
+    d.el.style.top = `${d.y.toFixed(1)}px`;
+    d.el.style.rotate = `${d.tilt.toFixed(2)}deg`;
+    movePlaceholder(d.px, d.py, performance.now());
+    d.raf = requestAnimationFrame(loop);
   }
 
   function end() {
     const { el, ph, slot, chip } = drag;
+    cancelAnimationFrame(drag.raf);
     const shelfEl = document.getElementById('lbShelf');
     const toShelf = shelfEl?.classList.contains('drop');
     shelfEl?.classList.remove('drop');
     const last = el.getBoundingClientRect();
     const d = drag;
     drag = null;
+    el.style.rotate = '';
     if (chip) {
       el.classList.remove('flying'); el.style.left = ''; el.style.top = '';
       if (ph.isConnected) { const zone = ph.parentElement; const before = ph.nextElementSibling; ph.remove(); show(slot, before, zone); }
@@ -335,13 +370,12 @@
     el.classList.remove('dragging', 'to-shelf');
     for (const k of ['left', 'top', 'width', 'height']) el.style[k] = '';
     if (toShelf || !ph.isConnected) {
-      // Rafa: kart eski yerine döner ve gizlenir.
       for (const g of groupOf(slot)) g.classList.remove('carried');
       ph.remove();
       hide(slot);
       return;
     }
-    // Yerine oturur: yuvanın kartları yer tutucunun yerine, kart imleçteki yerinden süzülerek iner.
+    // Yerine oturur: yuvanın kartları yer tutucunun yerine; kart bırakıldığı yerden (biraz büyük, yatık) süzülerek iner.
     const zone = ph.parentElement;
     flip(() => {
       for (const g of groupOf(slot)) {
@@ -354,8 +388,13 @@
       api.relayout();
       api.fit();
     }, el);
-    const now = el.getBoundingClientRect();
-    el.animate([{ translate: `${last.left - now.left}px ${last.top - now.top}px`, scale: 1.03 }, { translate: '0 0', scale: 1 }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    if (!reduced()) {
+      const now = el.getBoundingClientRect();
+      el.animate([
+        { translate: `${last.left - now.left}px ${last.top - now.top}px`, scale: 1.04, rotate: `${d.tilt.toFixed(2)}deg` },
+        { translate: '0 0', scale: 1, rotate: '0deg' },
+      ], { duration: DROP_MS, easing: EASE, id: 'flip' });
+    }
     save();
     afterChange();
   }
@@ -375,7 +414,8 @@
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
       begin(e, press.el, press.chip);
     }
-    moveTo(e);
+    drag.px = e.clientX;
+    drag.py = e.clientY;
   }
   function onUp() {
     if (!press) return;
@@ -395,23 +435,35 @@
   }, true);
   addEventListener('keydown', (e) => { if (editing && e.key === 'Escape') window.masa.layoutEdit(false); });
 
+  // Girişte araç çubuğu yukarıdan süzülür, kartlar onun altına kayar; çıkışta çubuk söner, kartlar yukarı kayar.
+  let barTimer = 0;
   function setEditing(on) {
     if (on === editing) return;
     editing = on;
-    document.body.classList.toggle('editing', on);
-    bar().hidden = !on;
-    if (on) {
-      renderBar(hiddenSet(), true);
-      syncStands();
-      // Titreme kart kart biraz farklı zamanda başlasın.
-      document.querySelectorAll('.stack > .glass, .aside > .glass').forEach((el, i) => el.style.setProperty('--jd', `${-(i * 0.07) % 0.32}s`));
-    } else {
-      document.querySelectorAll('.ed-tools, .glass.stand, .ph').forEach((x) => x.remove());
-      document.querySelectorAll('.carried, .dragging').forEach((x) => {
-        x.classList.remove('carried', 'dragging');
-        for (const k of ['left', 'top', 'width', 'height']) x.style[k] = '';
-      });
-      drag = null; press = null;
+    clearTimeout(barTimer);
+    const b = bar();
+    flip(() => {
+      document.body.classList.toggle('editing', on);
+      if (on) {
+        b.classList.remove('out');
+        b.hidden = false;
+        renderBar(hiddenSet(), true);
+        syncStands();
+      } else {
+        document.querySelectorAll('.ed-tools, .glass.stand, .ph').forEach((x) => x.remove());
+        document.querySelectorAll('.carried, .dragging').forEach((x) => {
+          x.classList.remove('carried', 'dragging', 'to-shelf');
+          for (const k of ['left', 'top', 'width', 'height', 'rotate']) x.style[k] = '';
+        });
+        if (drag) cancelAnimationFrame(drag.raf);
+        drag = null; press = null;
+      }
+      api.relayout();
+      api.fit();
+    });
+    if (!on) {
+      b.classList.add('out');
+      barTimer = setTimeout(() => { if (!editing) b.hidden = true; }, 260);
     }
     afterChange();
   }

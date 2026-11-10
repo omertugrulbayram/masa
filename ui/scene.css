@@ -418,8 +418,8 @@ body.dark .poem { background: transparent; border: 0; box-shadow: none; }
 @keyframes ink { to { opacity: 1; } }
 
 /* ── Düzen modu (layout.js) ──
-   Üstte araç çubuğu (hazır düzenler, raf, Bitti); kartlar onun altına iner. Kartlar hafifçe titrer, kesikli çizgiyle
-   çevrilir; içleri tıklama almaz, kartın kendisi sürüklenir. Bırakılacak yer mor kesikli kutu (.ph); şu an boş olan
+   Üstte araç çubuğu (hazır düzenler, raf, Bitti); kartlar onun altına iner. Kartlar kesikli çizgiyle çevrilir (titreme
+   yok: göz yoruyordu); içleri tıklama almaz, kartın kendisi sürüklenir. Bütün hareketler iOS eğrisiyle. Bırakılacak yer mor kesikli kutu (.ph); şu an boş olan
    kartın yerini soluk bir yer tutucu (.stand) gösterir. */
 body.editing { --top: calc(16px + var(--barH, 96px)); }
 .layout-bar { position: fixed; z-index: 70; top: 10px; right: 20px; box-sizing: border-box; width: calc(34 * var(--u) + 14px + 17.5 * var(--u0));
@@ -446,16 +446,26 @@ body.editing { --top: calc(16px + var(--barH, 96px)); }
 body.editing .stack > .glass, body.editing .aside > .glass { cursor: grab; touch-action: none; outline: 1px dashed rgba(255,255,255,.3); outline-offset: 3px; }
 body.editing .glass > *:not(.ed-tools) { pointer-events: none; }
 body.editing .glass::after { display: none; }
+body.editing .stack > .glass:hover, body.editing .aside > .glass:hover { outline-color: rgba(255,255,255,.6); }
 @media (prefers-reduced-motion: no-preference) {
-  body.editing .stack > .glass:not(.dragging), body.editing .aside > .glass:not(.dragging) { animation: jig .32s ease-in-out infinite alternate; animation-delay: var(--jd, 0s); }
+  body.editing .stack > .glass, body.editing .aside > .glass { transition: outline-color .25s ease; }
+  .layout-bar:not([hidden]) { animation: barIn .5s cubic-bezier(.32, .72, 0, 1) both; }
+  .layout-bar.out { animation: barOut .24s ease both; }
+  .ph { animation: phIn .35s cubic-bezier(.32, .72, 0, 1) both; }
 }
-@keyframes jig { from { rotate: -.22deg; } to { rotate: .22deg; } }
+@keyframes barIn { from { opacity: 0; translate: 0 -14px; scale: .98; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes barOut { to { opacity: 0; translate: 0 -10px; } }
+@keyframes phIn { from { opacity: 0; scale: .96; } to { opacity: 1; scale: 1; } }
 .ed-tools { position: absolute; z-index: 6; top: .55em; right: .55em; display: flex; gap: .3em; }
 .ed-tools button { width: 2em; height: 2em; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(10,12,22,.88); color: #fff; font: 500 .82em/1 Outfit, "Segoe UI", sans-serif; cursor: pointer; display: grid; place-items: center; }
 .ed-tools button:hover { background: rgba(40,44,70,.95); }
 .ed-tools .ed-x:hover { background: rgba(120,30,40,.95); }
-.glass.dragging { position: fixed !important; z-index: 90; margin: 0; pointer-events: none; cursor: grabbing; outline: 0; scale: 1.03; box-shadow: 0 26px 54px -12px rgba(0,0,0,.65); transition: scale .15s; }
-.glass.dragging.to-shelf { scale: .55; opacity: .7; }
+.glass.dragging { position: fixed !important; z-index: 90; margin: 0; pointer-events: none; cursor: grabbing; outline: 0; scale: 1.04; box-shadow: 0 30px 60px -14px rgba(0,0,0,.7); transition: scale .35s cubic-bezier(.32, .72, 0, 1), opacity .3s ease, box-shadow .35s ease !important; animation: lift .35s cubic-bezier(.32, .72, 0, 1); }
+@keyframes lift { from { scale: 1; box-shadow: 0 0 0 rgba(0,0,0,0); } }
+.glass.dragging.to-shelf { scale: .5; opacity: .65; }
+/* Sütunlar sabit konumlu olduğu için kendi katmanlarıdır: sürüklenen kartın sütunu araç çubuğunun üstüne çıkar. */
+.stack:has(> .dragging), .aside:has(> .dragging) { z-index: 80; }
+body.editing .glass.dragging { outline: 0; }
 .glass.carried { display: none !important; }
 .ph { box-sizing: border-box; border-radius: 1.6em; border: 2px dashed rgba(165,180,252,.65); background: rgba(165,180,252,.08); }
 .stack > .ph[data-size="full"] { grid-column: 1 / -1; }
