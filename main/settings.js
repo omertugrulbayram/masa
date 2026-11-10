@@ -5,7 +5,8 @@ const store = require('../store');
 const ROOM_SIZES = ['s', 'm', 'l'];
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'focusScene', 'postcards', 'notify'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify'];
+const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
 // Sayı ayarları: [en az, en çok].
 const RANGES = { tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };
@@ -28,6 +29,9 @@ function createSettings(ctx) {
       s.mode = value ? 'scene' : 'text';
       if (value) ctx.windows.redrawWall();
       else ctx.sampler.applyWallpaper(ctx.data.originalWallpaper || '');
+    } else if (key === 'focusView') {
+      if (!FOCUS_VIEWS.includes(value)) return { ok: false, error: 'Bilinmeyen görünüm.' };
+      s.focusView = value;
     } else if (key === 'poemTheme') {
       if (!POEM_THEMES.includes(value)) return { ok: false, error: 'Bilinmeyen tema.' };
       s.poemTheme = value;

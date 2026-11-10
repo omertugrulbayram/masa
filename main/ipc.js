@@ -27,6 +27,7 @@ function registerIpc(ctx) {
   ipcMain.handle('wall:save', (_e, bytes) => ctx.windows.saveWall(bytes));
   ipcMain.on('panel:rects', (_e, rects) => ctx.windows.setRects(rects));
   ipcMain.on('hang:rect', (_e, r) => ctx.hang.setRect(r));
+  ipcMain.on('chooser:close', () => ctx.chooser.close());
   ipcMain.on('control:toggle', () => ctx.windows.toggleControl());
   ipcMain.on('control:hide', () => ctx.windows.hideControl());
 
@@ -89,6 +90,7 @@ function registerIpc(ctx) {
   });
   ipcMain.handle('focus:do', (_e, what) => {
     ctx.focus.act(what);
+    if (String(what).startsWith('start:')) ctx.chooser.close();
     if (ctx.focus.locked()) ctx.windows.hideControl();
     ctx.pushState();
     return { ok: true };

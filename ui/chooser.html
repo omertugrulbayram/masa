@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'">
+<title>Masa · odak seçimi</title>
+<link rel="stylesheet" href="chooser.css">
+</head>
+<body>
+<main class="card" id="card">
+  <header>
+    <h1>Nasıl odaklanalım?</h1>
+    <p class="sub" id="sub">25 dk odak · 5 dk mola</p>
+  </header>
+  <div class="opts" role="radiogroup" aria-label="Odak görünümü">
+    <button class="opt" type="button" data-view="hang" role="radio" aria-checked="true">
+      <span class="pv pv-hang" aria-hidden="true"><i class="cord l"></i><i class="cord r"></i><i class="cap"><b>24:59</b></i></span>
+      <span class="name"><kbd>1</kbd> Sarkan saat</span>
+      <span class="desc">Masaüstün açık kalır, saat üstten sarkar</span>
+    </button>
+    <button class="opt" type="button" data-view="full" role="radio" aria-checked="false">
+      <span class="pv pv-full" aria-hidden="true"><b>24:59</b><i class="ln"></i></span>
+      <span class="name"><kbd>2</kbd> Tam ekran</span>
+      <span class="desc">Ekran kararır, ortada yalnız süre</span>
+    </button>
+  </div>
+  <footer>
+    <label class="keep"><input type="checkbox" id="keep"> Hep bunu kullan</label>
+    <span class="acts"><button type="button" class="quiet" id="cancel">Vazgeç</button><button type="button" class="go" id="go">Başla</button></span>
+  </footer>
+</main>
+<script src="chooser.js"></script>
+</body>
+</html>

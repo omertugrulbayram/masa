@@ -186,17 +186,22 @@ Oda takvimi de izler: kar yağarken pencerenin dibinde kar birikir, yağış dur
 kitap yığını büyür; tarihlerinde bugün bir doğum günü varsa pervazda mumlu bir pasta yanar. Ramazan ve Kurban
 bayramında pencereden fenerler sarkar, milli bayramlarda bayrak dalgalanır. Gece 23'ten sonra kupadan buhar tüter.
 
-### 🍅 Sarkan saat
+### 🍅 Odak: sarkan saat ya da tam ekran
 
-Odak turu başlayınca ekranın üst ortasından iki ince ipe asılı koyu bir kapsül iner: solda ilerleme halkası, ortada
-büyük ince rakamlar, altta renkli ince bir ilerleme çizgisi (molada nane yeşili). Kapsüle tıklayınca durur ya da
-devam eder. Süre dolunca kapsül öne çıkar, aşağı doğru büyüyerek "Bitirmek mi istiyorsun, devam mı
-edeceksin?" diye sorar; oradan yeni tura geçilir, mola verilir ya da bitirilir. Bu sırada oda akşama döner, lamba
-yanar, kedi masada kıvrılır. İstemezsen Ayarlar'dan kapatılır, o zaman kartların arasında küçük bir sayaç görünür.
+Odağı başlatınca Masa "Nasıl odaklanalım?" diye sorar (1/2, ←/→, Enter; "Hep bunu kullan" ile bir daha sormaz,
+Ayarlar → Odak görünümü'nden değişir):
 
-**Odak kilidi:** tur sürerken Masa masaüstünden çekilir: kartlar sırayla sağa kayıp gider, ekranda yalnız sarkan saat
-kalır. Ayar ekranı da açılmaz (panel düğmesi, tepsi, Ctrl+Alt+M); denersen sarkan saat sallanıp "önce duraklat" der.
-Saate tıklayıp duraklatınca, molada ya da tur bitince kartlar geri gelir.
+- **Sarkan saat:** ekranın üst ortasından iki ince ipe asılı koyu bir kapsül iner: solda ilerleme halkası, ortada
+  büyük ince rakamlar, altta renkli ince bir ilerleme çizgisi (molada nane yeşili). Kapsüle tıklayınca durur ya da
+  devam eder. Süre dolunca kapsül öne çıkar, aşağı doğru büyüyerek "Bitirmek mi istiyorsun, devam mı edeceksin?"
+  diye sorar.
+- **Tam ekran:** ekran dümdüz siyaha döner, ortada yalnız büyük ince rakamlarla süre azalır, altında ince bir
+  ilerleme çizgisi. Fare oynayınca altta Duraklat / Bitir / Sarkan saate geç belirir; Boşluk duraklatır, Esc sarkan
+  saate geçirir. Süre dolunca aynı siyah ekranda bitir / devam / mola sorulur.
+
+**Odak kilidi:** tur sürerken Masa masaüstünden çekilir: kartlar sırayla sağa kayıp gider. Ayar ekranı da açılmaz
+(panel düğmesi, tepsi, Ctrl+Alt+M); denersen sarkan saat sallanıp "önce duraklat" der. Duraklatınca, molada ya da tur
+bitince kartlar geri gelir. Odakta oda akşama döner, lamba yanar, kedi masada kıvrılır.
 
 ### 📜 Günün şiiri
 

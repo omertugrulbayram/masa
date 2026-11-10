@@ -2,13 +2,17 @@
 // Çalışırken bitiş anı, duraklatılmışken kalan süre tutulur.
 // Süre dolunca tur kendiliğinden ilerlemez: 'done' aşamasında beklenir, sarkan saat "bitir / devam / mola" diye sorar
 // (after: biten aşama, 'work' ya da 'break').
+// Görünüm (view): 'hang' sarkan saat ya da 'full' tam ekran siyah sayaç. Yeni tur başlarken ayar 'ask' ise seçim
+// penceresi sorar (main/chooser.js); "devam" ve duraklatıp sürdürme aynı görünümle devam eder.
 const { powerMonitor } = require('electron');
 const store = require('../store');
 
 const IDLE = () => ({ phase: 'idle', running: false, endsAt: 0, left: 0, total: 0 });
+const VIEWS = ['hang', 'full'];
 
 function createFocus(ctx) {
   let focus = IDLE();
+  let view = 'hang';
   let lastRest = Date.now();
   const restCheck = store.breakWatcher();
 
@@ -37,10 +41,29 @@ function createFocus(ctx) {
     focus = { phase: 'break', running: true, total: mins * 60, left: mins * 60, endsAt: Date.now() + mins * 60000 };
   }
 
+  // Yeni tur: görünüm ayardan; 'ask' (varsayılan) ise önce seçim penceresi açılır, tur seçilince başlar.
+  function fresh() {
+    const pref = ctx.data.settings.focusView;
+    if (VIEWS.includes(pref)) { view = pref; start(); } else ctx.chooser.open();
+  }
+
   function act(what) {
-    if (what === 'start') start();
-    else if (what === 'pause') pause();
-    else if (what === 'toggle') { if (focus.running) pause(); else start(); }
+    what = String(what);
+    if (what.startsWith('start:')) {
+      const v = what.slice(6);
+      if (!VIEWS.includes(v) || focus.running) return;
+      view = v;
+      if (focus.phase === 'done') focus = IDLE();
+      start();
+    } else if (what.startsWith('view:')) {
+      const v = what.slice(5);
+      if (VIEWS.includes(v) && focus.phase !== 'idle') view = v;
+    } else if (what === 'start' || what === 'toggle') {
+      if (focus.running) { if (what === 'toggle') pause(); }
+      else if (focus.phase === 'idle') fresh();
+      else if (focus.phase === 'done') { focus = IDLE(); start(); }
+      else start(); // duraklatılmış tur sürer
+    } else if (what === 'pause') pause();
     else if (what === 'stop') stop();
     else if (what === 'continue') { focus = IDLE(); start(); }
     else if (what === 'break') rest();
@@ -90,7 +113,7 @@ function createFocus(ctx) {
     tick,
     checkRest,
     resetRest: () => { lastRest = Date.now(); },
-    state: () => ({ ...focus, today: store.focusToday(ctx.data), week: store.focusWeek(ctx.data) }),
+    state: () => ({ ...focus, view, today: store.focusToday(ctx.data), week: store.focusWeek(ctx.data) }),
   };
 }
 

@@ -15,7 +15,7 @@ let debug = null;
 let away = false;
 const gone = () => away;
 // Odak turu sürerken oda akşama döner, kedi masada uyur (sayaç ekranın üstünden sarkan ayrı pencerede).
-const focusMood = () => state?.focus?.phase === 'work' && state.settings.focusScene !== false;
+const focusMood = () => state?.focus?.phase === 'work';
 let bgKey = '';
 const blurred = document.createElement('canvas');
 
@@ -361,7 +361,7 @@ const clock = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${Str
 function renderFocus() {
   const f = state?.focus;
   const card = $('focusCard');
-  const show = !!f && f.phase !== 'idle' && state.settings.focusScene === false;
+  const show = !!f && f.phase !== 'idle' && !f.view; // sarkan saat ya da tam ekran varken gizli
   if (card.hidden === show) { card.hidden = !show; fit(); publishRects(); }
   if (!show) return;
   const done = f.phase === 'done';

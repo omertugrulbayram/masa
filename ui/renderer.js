@@ -115,7 +115,7 @@ function render() {
   $('matchesOn').checked = state.settings.matches !== false;
   $('dealsOn').checked = state.settings.deals !== false;
   $('lockClock').checked = state.settings.lockClock !== false;
-  $('focusScene').checked = state.settings.focusScene !== false;
+  $('focusView').value = state.settings.focusView || 'ask';
   $('notify').checked = state.settings.notify !== false;
   $('poemTheme').value = state.settings.poemTheme || 'parsomen';
   $('postcards').checked = state.settings.postcards !== false;
@@ -211,7 +211,7 @@ $('lyrics').addEventListener('change', (e) => window.masa.setSetting('lyrics', e
 $('matchesOn').addEventListener('change', (e) => window.masa.setSetting('matches', e.target.checked));
 $('dealsOn').addEventListener('change', (e) => window.masa.setSetting('deals', e.target.checked));
 $('lockClock').addEventListener('change', (e) => window.masa.setSetting('lockClock', e.target.checked));
-$('focusScene').addEventListener('change', (e) => window.masa.setSetting('focusScene', e.target.checked));
+$('focusView').addEventListener('change', (e) => window.masa.setSetting('focusView', e.target.value));
 $('notify').addEventListener('change', (e) => window.masa.setSetting('notify', e.target.checked));
 $('poemTheme').addEventListener('change', (e) => window.masa.setSetting('poemTheme', e.target.value));
 $('postcards').addEventListener('change', (e) => window.masa.setSetting('postcards', e.target.checked));

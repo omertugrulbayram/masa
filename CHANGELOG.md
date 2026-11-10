@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.28.0
+
+- Odak başlarken **"Nasıl odaklanalım?"** sorusu: sarkan saat ya da **tam ekran**. Tam ekranda ekran dümdüz siyah, ortada yalnız geri sayan süre ve ince bir çizgi; fare oynayınca Duraklat / Bitir / Sarkan saate geç, Esc sarkan saate geçirir, süre dolunca bitir / devam / mola sorulur. "Hep bunu kullan" ile soru atlanır; Ayarlar → Odak görünümü (Her seferinde sor / Sarkan saat / Tam ekran).
+
 ## 3.27.1
 
 - **Masa artık masaüstünün bir parçası**: kart penceresi masaüstüne bağlanıyor (sahibi masaüstü). Hep masaüstünde görünüyor, uygulamaların arkasında kalıyor; masaüstüne tıklamadan da görünüyor. Odak durdurulunca kartların gelmemesi (masaüstüne tıklayınca gelmesi) düzeldi.

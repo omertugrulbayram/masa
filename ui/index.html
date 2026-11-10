@@ -166,7 +166,7 @@
     <div class="set"><span>Odak / mola (dk)</span><span class="pair"><input id="focusMin" type="number" min="1" max="180" aria-label="Odak süresi"><input id="breakMin" type="number" min="1" max="180" aria-label="Mola süresi"></span></div>
     <label class="set"><span>Mola hatırlatıcı (dk)<small>Bu kadar dakika aralıksız ekrandaysan uyarır. 0 kapalı.</small></span><input id="breakEvery" type="number" min="0" max="240"></label>
     <p class="err" id="numErr" role="alert" hidden></p>
-    <label class="set"><span>Sarkan saat<small>Odakta ekranın üstünden bir saat sarkar, süre dolunca ne yapacağını sorar</small></span><input id="focusScene" type="checkbox"></label>
+    <label class="set"><span>Odak görünümü<small>Sarkan saat: masaüstü açık kalır. Tam ekran: siyah ekran, ortada süre.</small></span><select id="focusView"><option value="ask">Her seferinde sor</option><option value="hang">Sarkan saat</option><option value="full">Tam ekran</option></select></label>
     <label class="set"><span>Sıcaklık uyarı sınırı (°C)</span><input id="limit" type="number" min="50" max="105"></label>
     <p class="err" id="limitErr" role="alert" hidden></p>
     <label class="set"><span>Masaüstü arka planı<small>Kapalıysa eski duvar kağıdın döner</small></span><input id="scene" type="checkbox"></label>

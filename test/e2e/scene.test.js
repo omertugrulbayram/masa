@@ -50,8 +50,33 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     await scene.waitForFunction(() => document.getElementById('poem').dataset.theme === 'gece', null, opts);
     assert.equal((await scene.evaluate(() => window.masa.setSetting('poemTheme', 'neon'))).ok, false);
 
-    // Sarkan saat: odak başlayınca ayrı pencerede ekranın üstünden iner; Masa'nın kartları çekilir, tıklama almaz.
+    // Başlat: önce "nasıl odaklanalım?" sorulur. Tam ekran seçilince siyah ekran açılır; Esc sarkan saate geçirir.
+    const winOf = (page) => app.windows().find((w) => w.url().includes(page));
+    const waitWin = async (page, on = true) => { for (let i = 0; i < 60 && !!winOf(page) !== on; i++) await sleep(150); return winOf(page); };
+    // Test odak çalmaz (seçim penceresi başka yere tıklanınca kapanır; testte odak başka pencerede olabilir).
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive;
+      BrowserWindow.prototype.focus = () => {};
+    });
     await scene.evaluate(() => window.masa.focus('start'));
+    const chooser = await waitWin('chooser.html');
+    assert.ok(chooser, 'odak seçimi açılmadı');
+    await chooser.waitForFunction(() => document.querySelectorAll('.opt').length === 2, null, opts);
+    await chooser.evaluate(() => document.querySelector('.opt[data-view="full"]').click());
+    const full = await waitWin('full.html');
+    assert.ok(full, 'tam ekran açılmadı');
+    assert.ok(!(await waitWin('chooser.html', false)), 'seçim penceresi kapanmadı');
+    await full.waitForFunction(() => /^\d\d:\d\d$/.test(document.getElementById('time').textContent), null, opts);
+    // Bütün ekranı kaplar ve her şeyin üstündedir (çerçevesiz pencerede isFullScreen() false döner).
+    const cover = await app.evaluate(({ BrowserWindow, screen }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('full.html'));
+      return { same: JSON.stringify(w.getBounds()) === JSON.stringify(screen.getPrimaryDisplay().bounds), top: w.isAlwaysOnTop() };
+    });
+    assert.deepEqual(cover, { same: true, top: true });
+    await full.evaluate(() => window.masa.focus('view:hang'));
+    assert.ok(!(await waitWin('full.html', false)), 'tam ekran kapanmadı');
+
+    // Sarkan saat: ayrı pencerede ekranın üstünden iner; Masa'nın kartları çekilir, tıklama almaz.
     const hangWin = () => app.windows().find((w) => w.url().includes('hang.html'));
     let hang = null;
     for (let i = 0; i < 60 && !hang; i++) { hang = hangWin(); if (!hang) await sleep(250); }

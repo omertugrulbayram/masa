@@ -15,7 +15,7 @@ function createHang(ctx) {
 
   const wanted = () => {
     const f = ctx.focus.state();
-    return f.phase !== 'idle' && ctx.data.settings.focusScene !== false;
+    return f.phase !== 'idle' && f.view === 'hang';
   };
 
   function create() {

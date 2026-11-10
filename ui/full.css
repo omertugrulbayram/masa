@@ -1,0 +1,53 @@
+@font-face { font-family: Outfit; font-weight: 200; src: url(fonts/outfit-latin-200-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 200; src: url(fonts/outfit-latin-ext-200-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Outfit; font-weight: 300; src: url(fonts/outfit-latin-300-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 300; src: url(fonts/outfit-latin-ext-300-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Outfit; font-weight: 400; src: url(fonts/outfit-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 400; src: url(fonts/outfit-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Outfit; font-weight: 500; src: url(fonts/outfit-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 500; src: url(fonts/outfit-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+
+/* Tam ekran odak: dümdüz siyah; ortada büyük ince rakamlar, altında ince ilerleme çizgisi. Fare durunca imleç ve
+   düğmeler kaybolur. Molada çizgi nane yeşili. */
+:root { --ink: #f2f2f2; --dim: #6b6b6b; --acc: #e5e5e5; color-scheme: dark; }
+body.rest { --acc: #6ee7b7; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+body { font-family: Outfit, "Segoe UI", sans-serif; color: var(--ink); user-select: none; -webkit-font-smoothing: antialiased; cursor: default; }
+body.still { cursor: none; }
+button { font: inherit; color: inherit; }
+.center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2.2vh; }
+.phase { margin: 0; font-size: max(12px, 1.25vh); font-weight: 500; letter-spacing: .32em; text-transform: uppercase; color: var(--dim); }
+.time { margin: 0; font-size: min(26vw, 34vh); font-weight: 200; line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+body.paused .time { opacity: .4; }
+body.done .time { font-size: min(9vw, 12vh); font-weight: 300; letter-spacing: -.01em; padding: 2vh 0 1vh; }
+.line { width: min(30vw, 520px); height: 2px; border-radius: 1px; background: #1c1c1c; overflow: hidden; }
+.line i { display: block; height: 100%; width: 0; background: var(--acc); transition: width 1s linear, background .6s; }
+body.done .line { opacity: 0; }
+.note { margin: 0; min-height: 1.4em; font-size: max(13px, 1.5vh); font-weight: 300; color: var(--dim); }
+
+/* Süre doldu: soru ve düğmeler ortada, her zaman görünür. */
+.ask { display: none; justify-items: center; gap: 2vh; margin-top: 1vh; }
+body.done .ask { display: grid; }
+.ask p { margin: 0; font-size: max(15px, 1.9vh); font-weight: 300; color: #bdbdbd; }
+.btns { display: flex; gap: 12px; }
+.btns button, .ctl button { height: 44px; padding: 0 26px; border-radius: 22px; border: 1px solid #2a2a2a; background: transparent; font-size: 15px; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.btns button:hover, .ctl button:hover { background: #141414; border-color: #3a3a3a; }
+.btns .go { background: var(--ink); color: #000; border-color: transparent; font-weight: 500; }
+.btns .go:hover { background: #fff; }
+.link { padding: 4px 10px; border: 0; background: none; color: var(--dim); font-size: 14px; cursor: pointer; }
+.link:hover { color: var(--ink); }
+.link[hidden] { display: none; }
+
+/* Alt düğmeler: fare oynayınca belirir. */
+.ctl { position: absolute; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center; gap: 10px; opacity: 0; transition: opacity .4s; }
+body:not(.still) .ctl { opacity: 1; }
+body.done .ctl { display: none; }
+.ctl button { color: #9a9a9a; }
+.ctl button:hover { color: var(--ink); }
+kbd { margin-left: 6px; padding: 1px 6px; border-radius: 5px; background: #161616; font: 400 12px Outfit, sans-serif; color: var(--dim); }
+
+/* Giriş ve çıkış: siyahtan belirip kararır (full.js açılışta "on" ekler, çıkışta kaldırır). */
+.center { transition: opacity .7s ease, transform .7s ease; }
+body:not(.on) .center { opacity: 0; transform: scale(.985); }
+body:not(.on) .ctl { opacity: 0; }
+body.out .center { transition: opacity .3s ease, transform .3s ease; }
