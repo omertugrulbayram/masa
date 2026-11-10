@@ -1,5 +1,6 @@
-// Kartlar sayfası, uçtan uca: günün şiiri görünür ve ↻ ile değişir; odak başlayınca kartlar çekilir, büyük sayaç
-// çıkar, bitince geri gelir; "şimdi yap" gün sonu kartpostalını PNG olarak veri klasörüne yazar.
+// Kartlar sayfası, uçtan uca: günün şiiri görünür ve ↻ ile değişir, parşömen kapalı rulo olarak durur ve tıklayınca
+// açılır; odak başlayınca ekranın üstünden saat sarkar ve saniyeler atlamaz, bitirince kapanır; "şimdi yap" gün sonu
+// kartpostalını PNG olarak veri klasörüne yazar.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,7 +11,7 @@ const { _electron: electron } = require('playwright');
 const ROOT = path.join(__dirname, '..', '..');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('şiir kartı, odak sahnesi, kartpostal', { timeout: 120000 }, async () => {
+test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
   fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: {} }));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: dir } });
@@ -28,22 +29,44 @@ test('şiir kartı, odak sahnesi, kartpostal', { timeout: 120000 }, async () => 
     await scene.waitForFunction((t) => document.getElementById('poemLines').textContent !== t, first, opts);
     const data = JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
     assert.equal(data.poem.offset, 1);
-    // Tema: varsayılan Masa camı; ◐ sırayla değiştirir, ayardan da seçilir; bilinmeyen tema reddedilir.
-    assert.equal(await scene.getAttribute('#poem', 'data-theme'), 'masa');
+    // Parşömen (varsayılan) kapalı rulo: tıklayınca açılır ve uzar, yine tıklayınca kapanır.
+    assert.equal(await scene.getAttribute('#poem', 'data-theme'), 'parsomen');
+    const rolled = (open) => scene.waitForFunction((o) => {
+      const c = document.getElementById('poem');
+      return c.classList.contains('open') === o && !c.classList.contains('rolling');
+    }, open, opts);
+    const height = () => scene.evaluate(() => document.getElementById('poem').getBoundingClientRect().height);
+    const shut = await height();
+    await scene.evaluate(() => document.getElementById('poem').click());
+    await rolled(true);
+    const open = await height();
+    assert.ok(open > shut * 2, `rulo açılmadı: ${shut} → ${open}`);
+    await scene.evaluate(() => document.getElementById('poem').click());
+    await rolled(false);
+    // Tema: ◐ sırayla değiştirir, ayardan da seçilir; bilinmeyen tema reddedilir.
     await scene.evaluate(() => document.getElementById('poemTheme').click());
-    await scene.waitForFunction(() => document.getElementById('poem').dataset.theme === 'parsomen', null, opts);
+    await scene.waitForFunction(() => document.getElementById('poem').dataset.theme === 'masa', null, opts);
     await scene.evaluate(() => window.masa.setSetting('poemTheme', 'gece'));
     await scene.waitForFunction(() => document.getElementById('poem').dataset.theme === 'gece', null, opts);
     assert.equal((await scene.evaluate(() => window.masa.setSetting('poemTheme', 'neon'))).ok, false);
 
-    // Odak sahnesi: odak başlayınca kartlar çekilir ve tıklama almaz, oda ile büyük sayaç kalır.
+    // Sarkan saat: odak başlayınca ayrı pencerede ekranın üstünden iner, kartlar yerinde kalır; bitirince kapanır.
     await scene.evaluate(() => window.masa.focus('start'));
-    await scene.waitForFunction(() => document.body.classList.contains('focus-scene'), null, opts);
-    await scene.waitForFunction(() => /^\d\d:\d\d$/.test(document.getElementById('fbLeft').textContent), null, opts);
-    assert.equal(await scene.evaluate(() => window.getComputedStyle(document.getElementById('focusBig')).pointerEvents), 'auto');
-    assert.equal(await scene.evaluate(() => window.getComputedStyle(document.getElementById('poem')).pointerEvents), 'none', 'çekilen kart tıklama almaz');
-    await scene.evaluate(() => window.masa.focus('stop'));
-    await scene.waitForFunction(() => !document.body.classList.contains('focus-scene'), null, opts);
+    const hangWin = () => app.windows().find((w) => w.url().includes('hang.html'));
+    let hang = null;
+    for (let i = 0; i < 60 && !hang; i++) { hang = hangWin(); if (!hang) await sleep(250); }
+    assert.ok(hang, 'sarkan saat açılmadı');
+    await hang.waitForFunction(() => /^\d\d:\d\d$/.test(document.getElementById('time').textContent), null, opts);
+    assert.equal(await scene.evaluate(() => window.getComputedStyle(document.getElementById('poem')).pointerEvents), 'auto', 'kartlar çekilmez');
+    // Saniyeler atlamadan ilerler: değişen her değer bir öncekinden tam 1 sn az.
+    const ticks = [];
+    for (let i = 0; i < 26; i++) { ticks.push(await hang.textContent('#time')); await sleep(100); }
+    const secs = ticks.filter((t, i) => t !== ticks[i - 1]).map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
+    assert.ok(secs.length >= 2, `sayaç ilerlemedi: ${ticks.join(' ')}`);
+    for (let i = 1; i < secs.length; i++) assert.equal(secs[i - 1] - secs[i], 1, `saniye atladı: ${ticks.join(' ')}`);
+    await hang.evaluate(() => document.getElementById('stop').click());
+    for (let i = 0; i < 40 && hangWin(); i++) await sleep(100);
+    assert.ok(!hangWin(), 'sarkan saat kapanmadı');
 
     // Kartpostal: şimdi yap → veri klasöründe bugünün PNG'si (1600×1000).
     const res = await scene.evaluate(() => window.masa.postcardNow());

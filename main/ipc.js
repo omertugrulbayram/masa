@@ -26,6 +26,7 @@ function registerIpc(ctx) {
   // Duvar kağıdı ve paneller
   ipcMain.handle('wall:save', (_e, bytes) => ctx.windows.saveWall(bytes));
   ipcMain.on('panel:rects', (_e, rects) => ctx.windows.setRects(rects));
+  ipcMain.on('hang:rect', (_e, r) => ctx.hang.setRect(r));
   ipcMain.on('control:toggle', () => ctx.windows.toggleControl());
   ipcMain.on('control:hide', () => ctx.windows.hideControl());
 

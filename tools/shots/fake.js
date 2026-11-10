@@ -22,6 +22,7 @@ module.exports = function fakeInit({ time, teams }) {
     linkClaude: ok, setGrade: ok, addClass: ok, removeClass: ok, clearClasses: ok, setCalendar: ok, addEvent: ok, removeEvent: ok, setupDone: ok,
     toggleControl() {}, closeControl() {}, media() {}, feedCat() {}, openDeal() {}, openShortcut() {}, addShortcut() {}, shortcutMenu() {},
     sendRects() {}, clockWake() {}, clockPreview() {}, weekParty() {},
+    sendHangRect() {}, onHangIn: on('hang:in'), onHangOut: on('hang:out'),
     // Klasör bulucu: shots.js örnek klasörleri uygulamanın gerçek eşleştirmesiyle (store.rankFolders) sıralar.
     finderQuery: (text) => (window.__finderRank ? window.__finderRank(text) : Promise.resolve([])),
     finderOpen: ok, finderHide() {}, onFinderShow: on('finder:show'), finderAddRoot: ok, finderRemoveRoot: ok,

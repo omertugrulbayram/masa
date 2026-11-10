@@ -116,7 +116,7 @@ function render() {
   $('dealsOn').checked = state.settings.deals !== false;
   $('lockClock').checked = state.settings.lockClock !== false;
   $('focusScene').checked = state.settings.focusScene !== false;
-  $('poemTheme').value = state.settings.poemTheme || 'masa';
+  $('poemTheme').value = state.settings.poemTheme || 'parsomen';
   $('postcards').checked = state.settings.postcards !== false;
   $('pcNote').textContent = state.postcard?.last ? `Son: ${new Date(`${state.postcard.last}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}` : 'Henüz yok';
   $('lockImage').checked = state.settings.lockImage !== false;
@@ -140,12 +140,13 @@ const clock = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${Str
 function renderFocus() {
   const f = state.focus;
   const idle = f.phase === 'idle';
-  const left = idle ? state.settings.focusMin * 60 : f.running ? Math.max(0, Math.round((f.endsAt - Date.now()) / 1000)) : f.left;
-  $('phase').textContent = idle ? 'Hazır' : f.phase === 'work' ? (f.running ? 'Odaklan' : 'Duraklatıldı') : 'Mola';
+  const done = f.phase === 'done';
+  const left = idle ? state.settings.focusMin * 60 : done ? 0 : f.running ? Math.max(0, Math.ceil((f.endsAt - Date.now()) / 1000)) : f.left;
+  $('phase').textContent = idle ? 'Hazır' : done ? 'Süre doldu' : f.phase === 'work' ? (f.running ? 'Odaklan' : 'Duraklatıldı') : 'Mola';
   $('timeLeft').textContent = clock(left);
   $('fbar').style.width = idle ? '0%' : `${(1 - left / (f.total || 1)) * 100}%`;
   $('timer').classList.toggle('rest', f.phase === 'break');
-  $('focusGo').textContent = f.running ? 'Duraklat' : idle ? 'Başlat' : 'Devam';
+  $('focusGo').textContent = f.running ? 'Duraklat' : idle ? 'Başlat' : done ? 'Yeni tur' : 'Devam';
   $('focusStop').disabled = idle;
   const t = f.today;
   $('focusToday').textContent = t.count ? `Bugün ${t.count} odak turu · ${duration(t.mins * 60)}` : 'Bir tur bitince süre burada birikir.';

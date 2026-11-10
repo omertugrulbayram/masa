@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.26.5
+
+- **Günün şiiri** kapalı bir parşömen rulosu olarak duruyor: kurdele ve mum mührüyle, solda "Günün şiiri", sağda şair. Tıklayınca rulo aşağı doğru açılıyor (alttaki rulo inip inceliyor), dizeler açılırken harf harf yazılıyor; yine tıklayınca sarılıp kapanıyor. Uzun dizelerin devamı içeriden başlıyor.
+- **Sarkan saat**: odak turu başlayınca ekranın üst ortasından ipe asılı, yuvarlak cam bir saat iner. Süre dolunca öne çıkıp "Bitirmek mi istiyorsun, devam mı edeceksin?" diye soruyor (Bitir / Devam et / mola). Eski odak sahnesi (kartların çekilip büyük sayacın kalması) kalktı.
+- Odak sayacında saniyeler artık atlamıyor: sayaç saniye sınırlarına hizalı güncelleniyor.
+
 ## 3.26.4
 
 - Günün şiirine **Masa** teması eklendi ve varsayılan oldu: kart diğer kartlarla aynı cam, kenar ve köşede. Dizeler beyaz serif yazıyla, solda ince bir çizgiyle duruyor; şair adı alttaki ayırıcının altında. Parşömen, ebru, defter ve gece temaları ◐ ile ya da Ayarlar'dan hâlâ seçilebiliyor.

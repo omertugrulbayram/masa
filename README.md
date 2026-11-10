@@ -186,10 +186,12 @@ Oda takvimi de izler: kar yağarken pencerenin dibinde kar birikir, yağış dur
 kitap yığını büyür; tarihlerinde bugün bir doğum günü varsa pervazda mumlu bir pasta yanar. Ramazan ve Kurban
 bayramında pencereden fenerler sarkar, milli bayramlarda bayrak dalgalanır. Gece 23'ten sonra kupadan buhar tüter.
 
-### 🍅 Odak sahnesi
+### 🍅 Sarkan saat
 
-Odak turu başlayınca kartlar sırayla sağa çekilir; ekranda yalnız oda ve büyük, sade bir sayaç kalır. Oda akşama
-döner, lamba yanar, kedi masada kıvrılır. Tur bitince kartlar ters sırayla yerine gelir. İstemezsen Ayarlar'dan kapatılır.
+Odak turu başlayınca ekranın üst ortasından ince bir ipe asılı, yuvarlak cam bir saat iner ve hafifçe sallanır.
+Saate tıklayınca durur ya da devam eder. Süre dolunca saat öne çıkar ve "Bitirmek mi istiyorsun, devam mı
+edeceksin?" diye sorar; oradan yeni tura geçilir, mola verilir ya da bitirilir. Bu sırada oda akşama döner, lamba
+yanar, kedi masada kıvrılır. İstemezsen Ayarlar'dan kapatılır, o zaman kartların arasında küçük bir sayaç görünür.
 
 ### 📜 Günün şiiri
 
@@ -298,7 +300,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
 | 🖥️ **Bugün ekranda** | Bugün ve bu hafta hangi uygulamada ne kadar kaldın; halka grafik. |
-| 🍅 **Odak** | Pomodoro sayacı; yalnızca tur sürerken görünür, tıklayınca durur. Odak sahnesinde kartlar çekilir, oda ve büyük sayaç kalır. |
+| 🍅 **Odak** | Pomodoro sayacı; tur sürerken ekranın üstünden saat sarkar, tıklayınca durur. Süre dolunca bitir / devam / mola diye sorar. |
 | 📜 **Günün şiiri** | Her gün dört dizelik bir şiir, ↻ ile başkası; dört tema (parşömen, ebru, defter, gece); kamu malı şiirler, internetsiz. |
 | 🖼️ **Gün sonu kartpostalı** | Her akşam günün özeti PNG olarak; pazar haftanın kolajı. |
 | 🌤️ **Hava durumu** | Şimdi, bugünün en yüksek / düşüğü ve 3 günlük tahmin. |

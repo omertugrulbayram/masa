@@ -39,7 +39,8 @@ function createState(ctx) {
     // Sayfalar store.js'i kullanamaz: odanın bugünkü özel durumları ve kilit saatinin cümlesi burada hesaplanır.
     state.room = store.roomEvents(state);
     state.quiet = store.quietLine(new Date(), state.weather);
-    for (const name of ['wall', 'panels', 'control', 'clock']) ctx.send(name, 'state', state);
+    ctx.hang.sync(); // odak turu varsa sarkan saat açılır, bitince kapanır
+    for (const name of ['wall', 'panels', 'control', 'clock', 'hang']) ctx.send(name, 'state', state);
   };
 }
 

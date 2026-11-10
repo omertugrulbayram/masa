@@ -2,6 +2,10 @@
 // tam sayı ölçekle büyütülür. Üstte ve altta sarılı rulo ve tahta topuzlar, yıpranmış kenarlar, şiire göre değişen
 // lekeler; sağ altta pirinç tabaklı bir mum: alevi titrer, ışığı parşömene vurur (ışık titretmeli/dithered).
 // Kartın yazıları HTML'de, bu tuvalin üstünde. --px (bir pikselin CSS boyu) kartın iç boşluklarını ayarlar.
+// Kapalı rulo (3.26.5): kart kapalıyken üstte çubuk, altta kalın sarılı kâğıt, ortada kurdele ve mum mührü çizilir.
+// Açılırken kart uzar; alttaki rulo aşağı iner ve kâğıt açıldıkça incelir (kalınlık açılma oranına göre).
+// Oran kartın yüksekliğinden: data-roll varken p = (yükseklik - data-h0) / (data-h1 - data-h0); yoksa tam açık.
+// --rollB: alttaki rulonun CSS yüksekliği, yazı onun altına taşmasın diye (scene.css).
 // Ebru teması da burada: kartın kenarında yavaşça akan ebru (renk düzeni şiire göre); ortadaki sayfa CSS'te.
 // Defter ve gece temaları yalnız CSS, tuval çizilmez.
 (() => {
@@ -29,6 +33,7 @@
   const WAX = hex('#f3ead6'), WAX_LO = hex('#d6c7a8'), WICK = hex('#3a2a1f');
   const FLAME_CORE = hex('#fff7cf'), FLAME = hex('#ffc35a'), FLAME_TIP = hex('#ff7d36');
   const LIGHT = hex('#ffd98e');
+  const SEAL = hex('#a3262a'), SEAL_LO = hex('#6e1416'), SEAL_HI = hex('#d4504a'), RIBBON = hex('#8e1f22'), RIBBON_HI = hex('#b83a36');
   const ROLL = 6; // rulo yüksekliği (native piksel)
   // Ebru renk düzenleri: lacivert-turkuaz, bordo-altın, yeşil-toprak.
   const EBRU = [
@@ -41,11 +46,22 @@
     const base = document.createElement('canvas');
     const native = document.createElement('canvas');
     let W = 0, H = 0, S = 2, seed = 1, built = '';
+    let thick = ROLL, p = 1; // alttaki rulonun kalınlığı (native piksel) ve açılma oranı
     let frame = 0;
 
     const P = (g, x, y, c) => { g.fillStyle = css(c); g.fillRect(x, y, 1, 1); };
 
-    function candleAt() { return { x: W - 12, y: H - ROLL }; }
+    function candleAt() { return { x: W - 12, y: H - thick }; }
+    const lit = () => p > 0.97; // mum yalnız rulo tam açılınca yanar
+
+    // Açılma oranı ve alttaki rulonun kalınlığı (kapalıyken çubuğun altındaki her şey sarılı kâğıt).
+    function rollState(rect, dpr) {
+      if (card.dataset.roll !== '1') return { p: 1, thick: ROLL };
+      const h0 = Number(card.dataset.h0) || 0, h1 = Number(card.dataset.h1) || 0;
+      const k = h1 > h0 ? clamp((rect.height - h0) / (h1 - h0)) : 0;
+      const closed = Math.max(ROLL + 4, Math.round((h0 * dpr) / S) - ROLL);
+      return { p: k, thick: Math.round(closed + (ROLL - closed) * k) };
+    }
 
     function build() {
       base.width = W; base.height = H;
@@ -53,19 +69,22 @@
       g.clearRect(0, 0, W, H);
       const r = rng(seed);
       // Lekeler: şiire göre 4 yumuşak leke, biri hafif kahve halkası.
-      const stains = Array.from({ length: 4 }, () => ({ x: 4 + r() * (W - 8), y: ROLL + 3 + r() * (H - ROLL * 2 - 6), rad: 5 + r() * 9, k: 0.25 + r() * 0.35 }));
-      const ring = { x: 10 + r() * (W - 30), y: ROLL + 6 + r() * Math.max(1, H - ROLL * 2 - 16), rad: 4 + r() * 3 };
+      // Lekelerin yeri tam açık kâğıda göre seçilir (açılırken yerinde kalsın, kaymasın).
+      const full = Number(card.dataset.h1) ? Math.round((Number(card.dataset.h1) * devicePixelRatio) / S) : H;
+      const stains = Array.from({ length: 4 }, () => ({ x: 4 + r() * (W - 8), y: ROLL + 3 + r() * (full - ROLL * 2 - 6), rad: 5 + r() * 9, k: 0.25 + r() * 0.35 }));
+      const ring = { x: 10 + r() * (W - 30), y: ROLL + 6 + r() * Math.max(1, full - ROLL * 2 - 16), rad: 4 + r() * 3 };
       const tornL = Array.from({ length: H }, () => r()), tornR = Array.from({ length: H }, () => r());
       // Gövde.
-      for (let y = ROLL; y < H - ROLL; y++) {
+      const bottom = H - thick;
+      for (let y = ROLL; y < bottom; y++) {
         for (let x = 2; x < W - 2; x++) {
-          const edge = Math.min(x - 2, W - 3 - x, (y - ROLL) * 1.6, (H - ROLL - 1 - y) * 1.6);
+          const edge = Math.min(x - 2, W - 3 - x, (y - ROLL) * 1.6, (bottom - 1 - y) * 1.6);
           let v = 0.55 * clamp(1 - edge / 9) + 0.12; // kenara doğru koyulaşır
           for (const s of stains) { const d = Math.hypot(x - s.x, (y - s.y) * 1.3); if (d < s.rad) v += s.k * (1 - d / s.rad) ** 2; }
           const dr = Math.hypot(x - ring.x, y - ring.y);
           if (Math.abs(dr - ring.rad) < 0.7) v += 0.22;
           if (y === ROLL || y === ROLL + 1) v += y === ROLL ? 0.5 : 0.25; // rulonun gölgesi
-          if (y === H - ROLL - 1) v += 0.35;
+          if (y === bottom - 1) v += 0.35;
           const lv = clamp(v, 0, 0.999) * (PAPER.length - 1);
           const lo = Math.floor(lv);
           const idx = lv - lo > th(x, y) ? lo + 1 : lo;
@@ -75,15 +94,46 @@
         if (tornL[y] < 0.3) { g.clearRect(2, y, 1, 1); P(g, 3, y, BURN); } else if (tornL[y] < 0.55) P(g, 2, y, BURN);
         if (tornR[y] < 0.3) { g.clearRect(W - 3, y, 1, 1); P(g, W - 4, y, BURN); } else if (tornR[y] < 0.55) P(g, W - 3, y, BURN);
       }
-      // Rulolar: sarılı kâğıt (silindir gölgesi) ve iki uçta tahta topuz.
-      const rows = [PAPER[4], PAPER[2], PAPER[1], PAPER[0], PAPER[2], PAPER[3]];
-      for (const y0 of [0, H - ROLL]) {
-        rows.forEach((c, j) => { for (let x = 3; x < W - 3; x++) P(g, x, y0 + j, (x + j) % 9 === 0 && j > 1 && j < 5 ? mix(c, PAPER[3], 0.5) : c); });
-        for (const kx of [0, W - 3]) {
-          for (let j = 1; j < ROLL - 1; j++) for (let i = 0; i < 3; i++) P(g, kx + i, y0 + j, j === 1 ? WOOD_HI : j === ROLL - 2 ? WOOD_LO : WOOD);
-          P(g, kx + 1, y0, WOOD_LO); P(g, kx + 1, y0 + ROLL - 1, WOOD_LO);
+      // Rulolar: sarılı kâğıt (silindir gölgesi) ve iki uçta tahta topuz. Alttaki rulo kalınsa silindir gölgesi
+      // kalınlığa yayılır, sarım katları ince çizgilerle görünür; topuzlar rulonun ortasında, çubuk boyunda kalır.
+      const roll = (y0, n) => {
+        for (let j = 0; j < n; j++) {
+          const t = n > 1 ? j / (n - 1) : 0.5;
+          const lv = clamp(Math.abs(t - 0.38) * 2.1, 0, 1) * (PAPER.length - 1);
+          for (let x = 3; x < W - 3; x++) {
+            const lo = Math.floor(lv);
+            let idx = lv - lo > th(x, y0 + j) ? lo + 1 : lo;
+            const wrap = n > ROLL && (x * 2 + j * 5) % 23 === 0 && j > 1 && j < n - 2; // sarım katları
+            if ((x + j) % 9 === 0 && j > 1 && j < n - 2 && n <= ROLL) idx = Math.min(4, idx + 1);
+            P(g, x, y0 + j, wrap ? mix(PAPER[Math.min(4, idx)], PAPER[4], 0.55) : PAPER[Math.min(4, idx)]);
+          }
         }
+        const ky = y0 + Math.round((n - ROLL) / 2);
+        for (const kx of [0, W - 3]) {
+          for (let j = 1; j < ROLL - 1; j++) for (let i = 0; i < 3; i++) P(g, kx + i, ky + j, j === 1 ? WOOD_HI : j === ROLL - 2 ? WOOD_LO : WOOD);
+          P(g, kx + 1, ky, WOOD_LO); P(g, kx + 1, ky + ROLL - 1, WOOD_LO);
+        }
+      };
+      roll(0, ROLL);
+      roll(H - thick, thick);
+      // Kurdele ve mum mührü: yalnız kapalıyken (açılmaya başlayınca mühür kalkar).
+      if (p < 0.06) {
+        const cx = Math.floor(W / 2), cy = Math.round(ROLL + (H - ROLL) / 2) - 1;
+        for (let y = 0; y < H; y++) for (let i = -2; i < 2; i++) P(g, cx + i, y, i === -2 ? RIBBON_HI : i === 1 ? SEAL_LO : RIBBON);
+        const R = 6;
+        for (let y = -R; y <= R; y++) {
+          for (let x = -R; x <= R; x++) {
+            const d = Math.hypot(x, y * 1.05) + (((x * 7 + y * 3) & 3) === 0 ? 0.35 : 0); // kenarı biraz düzensiz
+            if (d > R) continue;
+            let col = d > R - 1.2 ? SEAL_LO : SEAL;
+            if (d < R - 1.2 && x + y < -3 && d > 2) col = SEAL_HI;
+            if (d <= 2.2 && d > 1.2) col = SEAL_LO; // ortadaki baskı halkası
+            P(g, cx + x, cy + y, col);
+          }
+        }
+        P(g, cx, cy, SEAL_HI);
       }
+      if (!lit()) return;
       // Mum: pirinç tabak, mum gövdesi, damlalar (alev ve ışık her karede).
       const c = candleAt();
       for (let i = 0; i < 9; i++) { P(g, c.x - 1 + i, c.y - 1, i === 0 || i === 8 ? BRASS_LO : BRASS); P(g, c.x - 1 + i, c.y - 2, i > 0 && i < 8 ? BRASS_HI : BRASS); }
@@ -150,7 +200,9 @@
       if (built === 'ebru') built = '';
       S = Math.max(2, Math.round((rect.width * dpr) / 110));
       const w = Math.ceil((rect.width * dpr) / S), h = Math.ceil((rect.height * dpr) / S);
-      const key = `${w}x${h}|${seed}`;
+      ({ p, thick } = rollState(rect, dpr));
+      card.style.setProperty('--rollB', `${(thick * S) / dpr}px`);
+      const key = `${w}x${h}|${seed}|${thick}|${p < 0.06 ? 0 : 1}|${lit() ? 1 : 0}`;
       if (key !== built) {
         W = w; H = h;
         native.width = W; native.height = H;
@@ -165,6 +217,13 @@
       const g = native.getContext('2d');
       g.clearRect(0, 0, W, H);
       g.drawImage(base, 0, 0);
+      if (!lit()) {
+        const out0 = canvas.getContext('2d');
+        out0.imageSmoothingEnabled = false;
+        out0.clearRect(0, 0, canvas.width, canvas.height);
+        out0.drawImage(native, 0, 0, W * S, H * S);
+        return;
+      }
       // Mum ışığı: alevin çevresinde parşömen sıcak tona kayar, titreşimle nefes alır.
       const c = candleAt();
       const fx = c.x + 3, fy = c.y - 13;

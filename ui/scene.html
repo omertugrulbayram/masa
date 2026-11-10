@@ -14,12 +14,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
     </button>
   </section>
-  <section class="glass focus-big" id="focusBig" hidden>
-    <p class="label"><span id="fbPhase">Odak</span> <b id="fbToday"></b></p>
-    <p class="fb-left" id="fbLeft">25:00</p>
-    <div class="focus-bar"><i id="fbBar"></i></div>
-    <small class="dim" id="fbNote">Duraklatmak için tıkla</small>
-  </section>
   <section class="glass date" hidden>
     <b id="dayNo"></b>
     <div><p id="month"></p><p id="weekday" class="dim"></p></div>
@@ -125,6 +119,7 @@
   </section>
   <section class="glass poem" id="poem" data-card="poem" hidden>
     <canvas class="pm-scroll" id="poemScroll" aria-hidden="true"></canvas>
+    <p class="pm-shut" id="poemShut" aria-hidden="true"><span>Günün şiiri</span><span id="poemShutBy"></span></p>
     <div class="pm-body">
       <p class="pm-head"><span>Günün şiiri</span><span class="pm-tools"><button class="pm-next" id="poemTheme" type="button" title="Temayı değiştir" aria-label="Temayı değiştir">◐</button><button class="pm-next" id="poemNext" type="button" title="Başka bir şiir" aria-label="Başka bir şiir">↻</button></span></p>
       <div class="pm-lines" id="poemLines"></div>

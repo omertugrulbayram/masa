@@ -1,5 +1,7 @@
 // Odak zamanlayıcısı (pomodoro) ve mola hatırlatıcısı.
 // Çalışırken bitiş anı, duraklatılmışken kalan süre tutulur.
+// Süre dolunca tur kendiliğinden ilerlemez: 'done' aşamasında beklenir, sarkan saat "bitir / devam / mola" diye sorar
+// (after: biten aşama, 'work' ya da 'break').
 const { powerMonitor } = require('electron');
 const store = require('../store');
 
@@ -12,7 +14,7 @@ function createFocus(ctx) {
 
   function start() {
     if (focus.running) return;
-    if (focus.phase === 'idle') {
+    if (focus.phase === 'idle' || focus.phase === 'done') {
       const mins = ctx.data.settings.focusMin;
       focus = { phase: 'work', running: true, total: mins * 60, left: mins * 60, endsAt: 0 };
     }
@@ -30,11 +32,18 @@ function createFocus(ctx) {
     focus = IDLE();
   }
 
+  function rest() {
+    const mins = ctx.data.settings.breakMin;
+    focus = { phase: 'break', running: true, total: mins * 60, left: mins * 60, endsAt: Date.now() + mins * 60000 };
+  }
+
   function act(what) {
     if (what === 'start') start();
     else if (what === 'pause') pause();
     else if (what === 'toggle') { if (focus.running) pause(); else start(); }
     else if (what === 'stop') stop();
+    else if (what === 'continue') { focus = IDLE(); start(); }
+    else if (what === 'break') rest();
   }
 
   function tick() {
@@ -42,12 +51,11 @@ function createFocus(ctx) {
     if (focus.phase === 'work') {
       store.addFocus(ctx.data, Math.round(focus.total / 60));
       ctx.persist();
-      const mins = ctx.data.settings.breakMin;
-      ctx.notify('Odak bitti', `Güzel iş. ${mins} dakika mola ver.`);
-      focus = { phase: 'break', running: true, total: mins * 60, left: mins * 60, endsAt: Date.now() + mins * 60000 };
+      ctx.notify('Odak bitti', 'Güzel iş. Bitirmek mi istiyorsun, devam mı edeceksin?');
+      focus = { phase: 'done', after: 'work', running: false, total: focus.total, left: 0, endsAt: 0 };
     } else {
       ctx.notify('Mola bitti', 'Yeni bir odak turuna hazırsın.');
-      stop();
+      focus = { phase: 'done', after: 'break', running: false, total: focus.total, left: 0, endsAt: 0 };
     }
     ctx.pushState();
   }

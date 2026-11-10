@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'">
+<title>Masa · odak</title>
+<link rel="stylesheet" href="hang.css">
+</head>
+<body>
+<div class="swing" id="swing"><div class="bob" id="bob">
+  <i class="rope" aria-hidden="true"></i>
+  <button class="face" id="face" type="button" aria-label="Duraklat ya da devam et">
+    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="track" cx="100" cy="100" r="92"></circle>
+      <circle class="fill" id="fill" cx="100" cy="100" r="92"></circle>
+    </svg>
+    <span class="phase" id="phase">Odak</span>
+    <span class="time" id="time">25:00</span>
+    <span class="note" id="note"></span>
+  </button>
+  <button class="stop" id="stop" type="button" title="Turu bitir" aria-label="Turu bitir"><i></i></button>
+  <div class="ask" id="ask" hidden>
+    <p id="askText">Tur bitti. Bitirmek mi istiyorsun, devam mı edeceksin?</p>
+    <div class="btns">
+      <button type="button" class="quiet" id="askStop">Bitir</button>
+      <button type="button" class="go" id="askGo">Devam et</button>
+    </div>
+    <button type="button" class="link" id="askBreak"></button>
+  </div>
+</div></div>
+<script src="hang.js"></script>
+</body>
+</html>

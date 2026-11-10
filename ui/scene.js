@@ -11,10 +11,11 @@ document.documentElement.style.setProperty('--u0', `${U}px`);
 
 let state = null;
 let debug = null;
-// Çekilmiş kartlar: ayarlar açıkken hepsi, odak sahnesinde oda ve büyük sayaç dışındakiler.
-let away = false, scene = false;
-const KEEP_IN_SCENE = new Set(['pix', 'focusBig']);
-const gone = (card) => away || (scene && !KEEP_IN_SCENE.has(card.id));
+// Çekilmiş kartlar: ayarlar açıkken hepsi.
+let away = false;
+const gone = () => away;
+// Odak turu sürerken oda akşama döner, kedi masada uyur (sayaç ekranın üstünden sarkan ayrı pencerede).
+const focusMood = () => state?.focus?.phase === 'work' && state.settings.focusScene !== false;
 let bgKey = '';
 const blurred = document.createElement('canvas');
 
@@ -358,19 +359,20 @@ function renderLinks() {
 const clock = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 
 function renderFocus() {
-  renderFocusScene();
   const f = state?.focus;
   const card = $('focusCard');
-  card.hidden = !f || f.phase === 'idle';
-  if (card.hidden) return;
-  const left = f.running ? Math.max(0, Math.round((f.endsAt - Date.now()) / 1000)) : f.left;
-  $('focusPhase').textContent = f.phase === 'work' ? 'Odak' : 'Mola';
+  const show = !!f && f.phase !== 'idle' && state.settings.focusScene === false;
+  if (card.hidden === show) { card.hidden = !show; fit(); publishRects(); }
+  if (!show) return;
+  const done = f.phase === 'done';
+  const left = done ? 0 : f.running ? Math.max(0, Math.ceil((f.endsAt - Date.now()) / 1000)) : f.left;
+  $('focusPhase').textContent = done ? 'Süre doldu' : f.phase === 'work' ? 'Odak' : 'Mola';
   $('focusLeft').textContent = clock(left);
   $('focusBar').style.width = `${Math.max(1, (1 - left / (f.total || 1)) * 100)}%`;
   card.classList.toggle('rest', f.phase === 'break');
   card.classList.toggle('paused', !f.running);
   const t = f.today;
-  $('focusNote').textContent = `${f.running ? 'Duraklatmak için tıkla' : 'Duraklatıldı · devam için tıkla'}${t.count ? ` · bugün ${t.count} tur` : ''}`;
+  $('focusNote').textContent = `${done ? 'Yeni tur için tıkla' : f.running ? 'Duraklatmak için tıkla' : 'Duraklatıldı · devam için tıkla'}${t.count ? ` · bugün ${t.count} tur` : ''}`;
 }
 
 const mmss = (s) => {
@@ -585,7 +587,7 @@ window.PixelRoom.start($('pixCanvas'), () => {
   const acc = getComputedStyle($('music')).getPropertyValue('--acc').trim();
   const media = window.masaShownMedia;
   const cover = media && coverImg.naturalWidth ? coverImg : null;
-  return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric, matchDay: matchDay(), cheer, focusScene: scene, room: state?.room || null };
+  return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric, matchDay: matchDay(), cheer, focusScene: focusMood(), room: state?.room || null };
 }, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() });
 
 // Seçili takımların bugünkü maçları: ana süreç listeyi (logolarla) yalnızca değişince gönderir.
@@ -980,7 +982,7 @@ function relayout() {
   let run = [];
   const flush = () => { if (run.length % 2) run[run.length - 1].classList.add('lone'); run = []; };
   for (const c of cards) {
-    if (c.hidden || c.classList.contains('off') || c.id === 'focusBig') continue;
+    if (c.hidden || c.classList.contains('off')) continue;
     if (getComputedStyle(c).gridColumnEnd === 'auto') run.push(c); else flush();
   }
   flush();
@@ -1028,7 +1030,7 @@ function fit() {
 
 let lastRects = '';
 function publishRects() {
-  const rects = [...document.querySelectorAll('.glass')].filter((c) => !gone(c) && (c.id !== 'focusBig' || scene)).map((c) => {
+  const rects = [...document.querySelectorAll('.glass')].filter((c) => !gone(c)).map((c) => {
     const r = c.getBoundingClientRect();
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   });
@@ -1052,7 +1054,13 @@ $('dealsBody').addEventListener('transitionend', (e) => {
 const glassWatch = new ResizeObserver(() => { paintGlass(); publishRects(); });
 glassWatch.observe(document.querySelector('.stack'));
 glassWatch.observe($('aside'));
-setInterval(() => { renderClock(); renderFocus(); renderMusic(); renderDeals(); }, 1000);
+setInterval(() => { renderClock(); renderMusic(); renderDeals(); }, 1000);
+// Odak sayacı saniye sınırının hemen arkasında güncellenir (setInterval kayınca saniye atlıyordu).
+(function focusLoop() {
+  renderFocus();
+  const f = state?.focus;
+  setTimeout(focusLoop, f?.running ? ((((f.endsAt - Date.now()) % 1000) + 1000) % 1000) + 15 : 500);
+})();
 setInterval(() => { if (state) refreshBackground(false); }, 60000);
 window.sceneDebug = (v) => { debug = v; refreshBackground(true); };
 window.masa.onRedraw(() => refreshBackground(true));
@@ -1073,7 +1081,7 @@ publishRects();
   input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) fd.reset(); }, 150));
 }
 
-// ── Kartların çekilmesi: ayarlar açıkken (away) hepsi, odak sahnesinde oda ve sayaç dışındakiler ──
+// ── Kartların çekilmesi: ayarlar açıkken (away) hepsi ──
 // Sağdaki sütun önce, sonra soldaki; her kart bir öncekinden biraz sonra, dönüşte ters sırayla.
 // Çekilen kart tıklama almaz; geri gelince camı yeniden boyanır, tıklama alanları yeniden gönderilir.
 function stagger(on, keep) {
@@ -1095,37 +1103,6 @@ function setAway(on) {
 }
 if (window.masa.onAway) window.masa.onAway(setAway);
 
-// Odak sahnesi: odak turu başlayınca kartlar çekilir, odanın altında büyük sayaç kalır; oda akşama döner.
-function placeFocusBig() {
-  const pix = $('pix');
-  const gap = parseFloat(getComputedStyle(document.querySelector('.stack')).rowGap) || 16;
-  $('focusBig').style.setProperty('--pixH', `${pix.offsetTop + pix.offsetHeight + gap}px`);
-}
-function setScene(on) {
-  if (scene === on) return;
-  scene = on;
-  stagger(on, KEEP_IN_SCENE);
-  if (on) { placeFocusBig(); $('focusBig').hidden = false; }
-  document.body.classList.toggle('focus-scene', on);
-  publishRects();
-  settle();
-}
-function renderFocusScene() {
-  const f = state?.focus;
-  const pix = $('pix');
-  const on = !!f && f.phase === 'work' && state.settings.focusScene !== false && !pix.hidden && !pix.classList.contains('off');
-  setScene(on);
-  if (!on) return;
-  const left = f.running ? Math.max(0, Math.round((f.endsAt - Date.now()) / 1000)) : f.left;
-  $('fbLeft').textContent = clock(left);
-  $('fbBar').style.width = `${Math.max(1, (1 - left / (f.total || 1)) * 100)}%`;
-  $('fbPhase').textContent = f.running ? 'Odak' : 'Odak · duraklatıldı';
-  $('fbToday').textContent = f.today?.count ? `bugün ${f.today.count} tur` : '';
-  $('fbNote').textContent = f.running ? 'Duraklatmak için tıkla' : 'Devam için tıkla';
-  $('focusBig').classList.toggle('paused', !f.running);
-}
-$('focusBig').addEventListener('click', () => window.masa.focus('toggle'));
-
 // ── Günün şiiri: Masa camı (varsayılan), pixel parşömen, ebru, defter, gece ──
 let poemKey = '';
 const parchment = window.PoemScroll.start($('poemScroll'), $('poem'));
@@ -1135,8 +1112,8 @@ function renderPoem() {
   const show = !!(p && Array.isArray(p.l));
   if (card.hidden === show) { card.hidden = !show; fit(); publishRects(); }
   if (!show) return;
-  const theme = POEM_THEMES.includes(state.settings.poemTheme) ? state.settings.poemTheme : 'masa';
-  if (card.dataset.theme !== theme) { card.dataset.theme = theme; parchment.redraw(); fit(); paintGlass(); publishRects(); }
+  const theme = POEM_THEMES.includes(state.settings.poemTheme) ? state.settings.poemTheme : 'parsomen';
+  if (card.dataset.theme !== theme) { card.dataset.theme = theme; setupRoll(); parchment.redraw(); fit(); paintGlass(); publishRects(); }
   const key = p.l.join('|');
   if (key === poemKey) return;
   poemKey = key;
@@ -1154,6 +1131,7 @@ function renderPoem() {
     n += 8; // satır sonu: kalem bir an durur
     return line;
   }));
+  $('poemShutBy').textContent = p.a;
   const by = $('poemBy');
   by.replaceChildren(`— `, Object.assign(document.createElement('b'), { textContent: p.a }));
   if (p.t) by.append(Object.assign(document.createElement('span'), { textContent: ` · ${p.t}` }));
@@ -1163,11 +1141,66 @@ function renderPoem() {
   publishRects();
 }
 $('poemNext').addEventListener('click', (e) => { e.stopPropagation(); window.masa.poemNext?.(); });
+
+// Parşömen kapalı bir rulo olarak durur; tıklayınca aşağı doğru açılır, yine tıklayınca sarılıp kapanır.
+// Yükseklik JS ile canlandırılır (kapalı → içeriğin doğal boyu); tuval (scroll.js) her karede bu boydan açılma
+// oranını hesaplar: alttaki rulo iner ve incelir. Açılınca dizeler yeniden harf harf yazılır.
+const ROLL_EM = 3.3;
+let rollEnd = null;
+const isRoll = () => $('poem').dataset.theme === 'parsomen';
+const rollH0 = () => (parseFloat(getComputedStyle($('poem')).fontSize) || 14) * ROLL_EM;
+function setupRoll() {
+  const card = $('poem');
+  clearTimeout(rollEnd);
+  card.classList.remove('open', 'rolling');
+  if (!isRoll()) { card.style.height = ''; delete card.dataset.roll; return; }
+  card.style.height = `${ROLL_EM}em`;
+  card.dataset.roll = '1';
+  card.dataset.h0 = String(rollH0());
+}
+function naturalHeight(card) {
+  const was = card.style.height;
+  card.style.height = 'auto';
+  const h = card.getBoundingClientRect().height;
+  card.style.height = was;
+  return h;
+}
+function rollPoem(open) {
+  const card = $('poem');
+  if (!isRoll() || card.hidden || card.classList.contains('open') === open) return;
+  clearTimeout(rollEnd);
+  const from = card.getBoundingClientRect().height;
+  card.classList.add('open'); // ölçü açık düzenle alınır
+  const full = naturalHeight(card);
+  card.classList.toggle('open', open);
+  card.dataset.roll = '1';
+  card.dataset.h0 = String(rollH0());
+  card.dataset.h1 = String(full);
+  card.style.height = `${from}px`;
+  void card.offsetHeight;
+  card.classList.add('rolling');
+  card.style.height = open ? `${full}px` : `${ROLL_EM}em`;
+  parchment.redraw();
+  if (open) for (const el of [$('poemLines'), $('poemBy')]) { el.classList.remove('ink'); void el.offsetWidth; el.classList.add('ink'); }
+  const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : open ? 950 : 650;
+  rollEnd = setTimeout(() => {
+    card.classList.remove('rolling');
+    // Tam açıkken boy içeriğe bırakılır (↻ ile şiir değişince kart kendiliğinden uyar).
+    if (open) { card.style.height = ''; delete card.dataset.roll; }
+    parchment.redraw();
+    fitClasses();
+    publishRects();
+  }, ms + 30);
+}
+$('poem').addEventListener('click', (e) => {
+  if (!isRoll() || e.target.closest('button')) return;
+  rollPoem(!$('poem').classList.contains('open'));
+});
 // ◐: temalar sırayla (ayar olarak kaydedilir, Ayarlar'daki seçimle aynı).
-const POEM_THEMES = ['masa', 'parsomen', 'ebru', 'defter', 'gece'];
+const POEM_THEMES = ['parsomen', 'masa', 'ebru', 'defter', 'gece'];
 $('poemTheme').addEventListener('click', (e) => {
   e.stopPropagation();
-  const now = $('poem').dataset.theme || 'masa';
+  const now = $('poem').dataset.theme || 'parsomen';
   window.masa.setSetting('poemTheme', POEM_THEMES[(POEM_THEMES.indexOf(now) + 1) % POEM_THEMES.length]);
 });
 
@@ -1215,10 +1248,10 @@ $('poemTheme').addEventListener('click', (e) => {
     }
   });
   for (const c of document.querySelectorAll('.stack > .glass, .aside > .glass')) {
-    if (c.id !== 'focusBig') cardWatch.observe(c, { attributes: true, attributeFilter: ['hidden', 'class'], attributeOldValue: true });
+    cardWatch.observe(c, { attributes: true, attributeFilter: ['hidden', 'class'], attributeOldValue: true });
   }
   // Sık değişen yerler (saniyede bir: odak, müzik, sözler; 5 sn'de bir: sistem) nefes almaz, göz yorulmasın.
-  const CALM = '#pix, #music, #lyric, #focusCard, #focusBig, .sys, .finder, #clsTime, #poem';
+  const CALM = '#pix, #music, #lyric, #focusCard, .sys, .finder, #clsTime, #poem';
   const tickedAt = new WeakMap();
   const textWatch = new MutationObserver((list) => {
     const now = Date.now();
