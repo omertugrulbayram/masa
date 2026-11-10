@@ -131,13 +131,22 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     await press('#fdRoots .del');
     await control.waitForFunction(() => document.querySelectorAll('#fdRoots li').length === 0);
     assert.deepEqual(data().settings.finderRoots, []);
+    // Kapanış: pencere çıkış animasyonu (CONTROL_OUT_MS) bitince gizlenir. Gizlenme anı ana süreçte ölçülür; dışarıdan
+    // "hâlâ açık mı" yoklaması yavaş makinede (CI) animasyon süresiyle yarışıyordu.
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('index.html'));
+      const t0 = Date.now();
+      globalThis.__ctlHidAfter = null;
+      w.once('hide', () => { globalThis.__ctlHidAfter = Date.now() - t0; });
+    });
     await press('#closeControl');
     await scene.waitForFunction(() => !document.body.classList.contains('away'), null, { polling: 100 });
     const ctlVisible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
       .some((x) => x.webContents.getURL().includes('index.html') && x.isVisible()));
-    assert.equal(await ctlVisible(), true, 'çıkış animasyonu sürerken pencere hâlâ açık');
     for (let i = 0; i < 30 && (await ctlVisible()); i++) await sleep(100);
     assert.equal(await ctlVisible(), false, 'çıkış animasyonundan sonra ayar penceresi gizlenir');
+    const hidAfter = await app.evaluate(() => globalThis.__ctlHidAfter);
+    assert.ok(hidAfter >= 200, `pencere çıkış animasyonunu beklemeden gizlendi (${hidAfter} ms)`);
   } finally {
     await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
     await app.close().catch(() => {});
