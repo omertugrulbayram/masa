@@ -4,7 +4,7 @@ const store = require('../store');
 
 const ROOM_SIZES = ['s', 'm', 'l'];
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
-const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem'];
+const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals'];
 const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
@@ -29,6 +29,10 @@ function createSettings(ctx) {
       s.mode = value ? 'scene' : 'text';
       if (value) ctx.windows.redrawWall();
       else ctx.sampler.applyWallpaper(ctx.data.originalWallpaper || '');
+    } else if (key === 'layout') {
+      // Düzen modu: kartların yeri ve boyutu; hidden verilirse gizlenen kartlar da (yalnız bilinen kartlar).
+      s.layout = store.cleanLayout(value);
+      if (Array.isArray(value?.hidden)) s.hidden = [...new Set(value.hidden.map(String).filter((id) => CARD_IDS.includes(id)))];
     } else if (key === 'focusView') {
       if (!FOCUS_VIEWS.includes(value)) return { ok: false, error: 'Bilinmeyen görünüm.' };
       s.focusView = value;

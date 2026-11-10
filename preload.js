@@ -50,6 +50,8 @@ contextBridge.exposeInMainWorld('masa', {
   removeEvent: (key) => ipcRenderer.invoke('academic:remove', key),
   teamList: () => ipcRenderer.invoke('teams:list'),
   setupDone: () => ipcRenderer.invoke('setup:done'),
+  layoutEdit: (on = true) => ipcRenderer.send('layout:edit', on),
+  onLayoutEdit: (cb) => ipcRenderer.on('layout:edit', (_e, on) => cb(!!on)),
   finderQuery: (text) => ipcRenderer.invoke('finder:query', text),
   finderOpen: (id, text, reveal) => ipcRenderer.invoke('finder:open', id, text, reveal),
   finderHide: () => ipcRenderer.send('finder:hide'),

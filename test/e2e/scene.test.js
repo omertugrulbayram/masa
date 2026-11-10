@@ -113,6 +113,22 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     for (let i = 0; i < 40 && hangWin(); i++) await sleep(100);
     assert.ok(!hangWin(), 'sarkan saat kapanmadı');
 
+    // Düzen modu: panel bütün tıklamaları alır; kaydedilen düzen kartları taşır, rafa alınan kart gizlenir; Bitti normale döner.
+    await scene.evaluate(() => window.masa.layoutEdit(true));
+    await scene.waitForFunction(() => document.body.classList.contains('editing') && !document.getElementById('layoutBar').hidden, null, opts);
+    assert.ok(await scene.evaluate(() => document.querySelectorAll('.ed-tools').length > 5), 'kart düğmeleri yok');
+    const layout = { main: [{ id: 'pix', size: 'full' }, { id: 'weather', size: 'full' }], side: ['classes', 'poem'], hidden: ['fx'] };
+    assert.equal((await scene.evaluate((l) => window.masa.setSetting('layout', l), layout)).ok, true);
+    await scene.waitForFunction(() => document.querySelector('[data-slot="weather"]').parentElement.classList.contains('stack')
+      && document.querySelector('[data-slot="weather"]').dataset.size === 'full'
+      && document.getElementById('aside').firstElementChild.dataset.slot === 'classes'
+      && document.querySelector('[data-slot="fx"]').classList.contains('off'), null, opts);
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8')).settings;
+    assert.deepEqual(saved.layout.main.slice(0, 2), [{ id: 'pix', size: 'full' }, { id: 'weather', size: 'full' }]);
+    assert.deepEqual(saved.hidden, ['fx']);
+    await scene.evaluate(() => window.masa.layoutEdit(false));
+    await scene.waitForFunction(() => !document.body.classList.contains('editing') && !document.querySelector('.ed-tools, .glass.stand'), null, opts);
+
     // Kartpostal: şimdi yap → veri klasöründe bugünün PNG'si (1600×1000).
     const res = await scene.evaluate(() => window.masa.postcardNow());
     assert.equal(res.ok, true);

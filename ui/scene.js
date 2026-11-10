@@ -969,16 +969,19 @@ function renderClock() {
 
 // Ayarlardan kapatılan kartlar: renderer'ların kullandığı `hidden`dan ayrı bir sınıf (.off), birbirini ezmesin.
 const offCards = () => new Set(state?.settings.hidden || []);
+// Gizlenen kartlar (Ayarlar ya da Düzen modu): yuvanın bütün kartları. Oda gizlenmez (ayar düğmesi orada).
 function applyCards() {
   const off = offCards();
-  document.querySelectorAll('[data-card]').forEach((c) => c.classList.toggle('off', off.has(c.dataset.card)));
+  document.querySelectorAll('[data-slot]').forEach((c) => c.classList.toggle('off', off.has(c.dataset.slot) && c.dataset.slot !== 'pix'));
 }
 
 // Yarım kartlar ikişer ikişer yan yana dizilir. Bir kart kapanınca eşi tek kalırsa (tam genişlik kartlar arasında
 // tek sayıda yarım kart), boşluk kalmasın diye o kart satırı tek başına doldurur.
+// Varsayılanı yarım olan kartlar Düzen modunda tam boyuta getirilince satırı dolduran (lone) görünümlerini alır.
+const HALF_SLOTS = new Set(['dates', 'usage', 'weather', 'sys', 'fx', 'links', 'note']);
 function relayout() {
   const cards = [...document.querySelectorAll('.stack > .glass')];
-  cards.forEach((c) => c.classList.remove('lone'));
+  cards.forEach((c) => c.classList.toggle('lone', c.dataset.size === 'full' && HALF_SLOTS.has(c.dataset.slot)));
   let run = [];
   const flush = () => { if (run.length % 2) run[run.length - 1].classList.add('lone'); run = []; };
   for (const c of cards) {
@@ -990,6 +993,7 @@ function relayout() {
 
 function renderWords() {
   if (!state) return;
+  window.Layout.apply();
   applyCards();
   renderHero(state.dates.filter((d) => d.left >= 0));
   renderWeek();
@@ -1038,6 +1042,7 @@ function publishRects() {
   if (text !== lastRects) { lastRects = text; window.masa.sendRects(rects); }
 }
 $('open').addEventListener('click', () => window.masa.toggleControl());
+window.Layout.attach({ fit, fitClasses, paintGlass, publishRects, relayout, state: () => state });
 $('focusCard').addEventListener('click', () => window.masa.focus('toggle'));
 // Oyun fırsatları açılır/kapanır. Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;
 // bitince ders çizelgesi kalan yere göre yeniden ölçülür.
@@ -1068,6 +1073,7 @@ window.masa.onState((s) => {
   state = s;
   renderWords();
   fit();
+  window.Layout.onState();
   refreshBackground(false);
   publishRects();
 });

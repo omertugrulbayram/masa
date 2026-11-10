@@ -359,6 +359,30 @@ function pickLyrics(list, dur) {
 }
 
 // Takım seçimi: ESPN numaraları, rakam dizisi, tekrarsız, en fazla MAX_TEAMS.
+// ── Kart düzeni (Düzen modu) ──
+// Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
+// Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
+// data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes'];
+const DEFAULT_LAYOUT = {
+  main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
+    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half']].map(([id, size]) => ({ id, size })),
+  side: ['finder', 'poem', 'matches', 'deals', 'classes'],
+};
+function cleanLayout(value) {
+  const seen = new Set();
+  const ok = (id) => LAYOUT_SLOTS.includes(id) && !seen.has(id) && seen.add(id);
+  const main = (Array.isArray(value?.main) ? value.main : [])
+    .map((e) => (typeof e === 'string' ? { id: e, size: 'half' } : e))
+    .filter((e) => e && ok(String(e.id)))
+    .map((e) => ({ id: String(e.id), size: e.size === 'full' ? 'full' : 'half' }));
+  const side = (Array.isArray(value?.side) ? value.side : []).map(String).filter(ok);
+  // Kayıtta olmayan yuvalar (yeni sürümde eklenen kartlar) varsayılan bölgelerine, sona.
+  for (const e of DEFAULT_LAYOUT.main) if (!seen.has(e.id)) { seen.add(e.id); main.push({ ...e }); }
+  for (const id of DEFAULT_LAYOUT.side) if (!seen.has(id)) { seen.add(id); side.push(id); }
+  return { main, side };
+}
+
 function cleanTeams(list) {
   if (!Array.isArray(list)) throw new Error('Takım listesi geçersiz.');
   const out = [...new Set(list.map(String).filter((id) => /^\d{1,7}$/.test(id)))];
@@ -1058,6 +1082,7 @@ function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
 }
 
 module.exports = {
+  LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
   DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, today, week, lastDays,
   daysUntil, dueReminders, addDate, removeDate, datesView,

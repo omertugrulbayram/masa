@@ -623,10 +623,12 @@ $('sNext').addEventListener('click', async () => {
   await window.masa.setSetting('lockImage', $('sLockImage').checked); // kurulum bitmeden uygulanmaz
   $('sNext').disabled = false;
   $('setup').hidden = true;
-  // Öğrenciyse sıradaki iş ders programı: Ders sekmesi, ekleme formu açık.
-  if (student) { setPane('Classes'); $('clsAdd').open = true; $('clsName').focus(); }
+  // İstediyse masaüstünde Düzen modu açılır (ayar penceresi kapanır); yoksa öğrenciye sıradaki iş ders programı.
+  if ($('sLayout').checked) window.masa.layoutEdit(true);
+  else if (student) { setPane('Classes'); $('clsAdd').open = true; $('clsName').focus(); }
 });
 $('setupAgain').addEventListener('click', openSetup);
+$('layoutEdit').addEventListener('click', () => window.masa.layoutEdit(true));
 
 window.masa.onState((s) => {
   state = s;

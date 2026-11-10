@@ -30,7 +30,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 body { color: var(--ink); font: 300 16px/1.3 Outfit, "Segoe UI", sans-serif; }
 p { margin: 0; }
 ul { list-style: none; margin: 0; padding: 0; }
-.stack { position: fixed; top: 16px; right: 20px; width: 28em; font-size: var(--u); display: grid; grid-template-columns: 11em 1fr; gap: 1em; }
+.stack { position: fixed; top: var(--top, 16px); right: 20px; width: 28em; font-size: var(--u); display: grid; grid-template-columns: 11em 1fr; gap: 1em; }
 .glass { position: relative; isolation: isolate; min-width: 0; padding: 1.15em 1.25em; border-radius: 1.6em; overflow: hidden; background: rgba(24, 30, 62, .72); border: 1px solid rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
 .glass > canvas.bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 body.solid .glass > canvas.bg { display: none; }
@@ -219,7 +219,7 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 /* 3.12: Seçili takımların bugünkü maçları — kart sütununun solunda, en üstte tek başına. Sütun küçülse de bu kart
    kendi ölçeğinde (--u0) kalır. Skorbord düzeni: üstte turnuva + durum, altta iki takım satırı, sağda saat ya da skor.
    Logolar açık bir yuvarlakta durur (siyah-beyaz armalar koyu camda kaybolmasın). */
-.aside { position: fixed; top: 16px; right: calc(20px + 34 * var(--u) + 14px); width: 17.5em; font-size: var(--u0); display: grid; gap: 1em; align-content: start; }
+.aside { position: fixed; top: var(--top, 16px); right: calc(20px + 34 * var(--u) + 14px); width: 17.5em; font-size: var(--u0); display: grid; gap: 1em; align-content: start; }
 .matches { display: grid; gap: .7em; padding: 1em 1.1em 1.05em; }
 #mxList { display: grid; gap: .8em; }
 #mxList li { min-width: 0; display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; column-gap: .65em; row-gap: .42em; align-items: center; }
@@ -283,6 +283,9 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 
 /* 3.14: ayarlardan kapatılan kartlar ve eşi kapanınca satırı tek başına dolduran yarım kart. */
 .glass.off { display: none !important; }
+/* Düzen modunda seçilen boyut (layout.js): yarım ya da tam. Tek kalan yarım kart yine satırı doldurur (lone). */
+.stack > .glass[data-size="full"] { grid-column: 1 / -1; }
+.stack > .glass[data-size="half"] { grid-column: auto; }
 .stack > .glass.lone { grid-column: 1 / -1; }
 .wide.lone { grid-template-columns: 6.9em minmax(0, 1fr); gap: 1.25em; align-items: center; }
 .wide.lone .dial { justify-self: start; }
@@ -413,3 +416,49 @@ body.dark .poem { background: transparent; border: 0; box-shadow: none; }
   .pm-by.ink { opacity: 0; animation: ink .5s ease forwards; animation-delay: var(--after, 0ms); }
 }
 @keyframes ink { to { opacity: 1; } }
+
+/* ── Düzen modu (layout.js) ──
+   Üstte araç çubuğu (hazır düzenler, raf, Bitti); kartlar onun altına iner. Kartlar hafifçe titrer, kesikli çizgiyle
+   çevrilir; içleri tıklama almaz, kartın kendisi sürüklenir. Bırakılacak yer mor kesikli kutu (.ph); şu an boş olan
+   kartın yerini soluk bir yer tutucu (.stand) gösterir. */
+body.editing { --top: calc(16px + var(--barH, 96px)); }
+.layout-bar { position: fixed; z-index: 70; top: 10px; right: 20px; box-sizing: border-box; width: calc(34 * var(--u) + 14px + 17.5 * var(--u0));
+  padding: .7em .8em .75em; border-radius: 1.1em; font-size: var(--u0); color: var(--ink);
+  background: rgba(10, 12, 22, .92); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 14px 34px -10px rgba(0,0,0,.6); display: grid; gap: .55em; }
+.lb-top { display: flex; align-items: center; gap: .6em; }
+.lb-title { font-weight: 500; font-size: 1em; white-space: nowrap; }
+.lb-hint { flex: 1; min-width: 0; color: var(--dim); font-size: .8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-btn { height: 2.2em; padding: 0 .95em; border: 1px solid rgba(255,255,255,.14); border-radius: 1.1em; background: rgba(255,255,255,.05); color: var(--ink); font: inherit; font-size: .82em; cursor: pointer; white-space: nowrap; transition: background .2s, border-color .2s; }
+.lb-btn:hover { background: rgba(255,255,255,.12); }
+.lb-btn.go { background: linear-gradient(90deg, #a5b4fc, #d8b4fe); color: #0d0e17; border-color: transparent; font-weight: 500; }
+.lb-presets { display: flex; gap: .35em; flex-wrap: wrap; }
+.lb-shelf { display: flex; align-items: center; flex-wrap: wrap; gap: .35em; min-height: 2.3em; padding: .3em .45em; border-radius: .8em; border: 1px dashed rgba(255,255,255,.18); transition: background .2s, border-color .2s; }
+.lb-shelf.drop { background: rgba(252,165,165,.12); border-color: rgba(252,165,165,.7); }
+.lb-shelf > b { color: var(--dim); font-weight: 500; font-size: .78em; margin-right: .2em; }
+.lb-shelf > small { color: var(--dim); font-size: .78em; }
+.chip { display: inline-flex; align-items: center; gap: .35em; height: 1.95em; padding: 0 .75em; border-radius: 1em; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: var(--ink); font: inherit; font-size: .8em; cursor: grab; touch-action: none; }
+.chip::before { content: "+"; color: #a5b4fc; font-weight: 600; }
+.chip:hover { background: rgba(255,255,255,.12); }
+.chip.flying { position: fixed; z-index: 80; pointer-events: none; box-shadow: 0 10px 24px rgba(0,0,0,.5); cursor: grabbing; }
+.lb-warn { margin: 0; color: #fca5a5; font-size: .78em; }
+.lb-warn[hidden] { display: none; }
+
+body.editing .stack > .glass, body.editing .aside > .glass { cursor: grab; touch-action: none; outline: 1px dashed rgba(255,255,255,.3); outline-offset: 3px; }
+body.editing .glass > *:not(.ed-tools) { pointer-events: none; }
+body.editing .glass::after { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  body.editing .stack > .glass:not(.dragging), body.editing .aside > .glass:not(.dragging) { animation: jig .32s ease-in-out infinite alternate; animation-delay: var(--jd, 0s); }
+}
+@keyframes jig { from { rotate: -.22deg; } to { rotate: .22deg; } }
+.ed-tools { position: absolute; z-index: 6; top: .55em; right: .55em; display: flex; gap: .3em; }
+.ed-tools button { width: 2em; height: 2em; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(10,12,22,.88); color: #fff; font: 500 .82em/1 Outfit, "Segoe UI", sans-serif; cursor: pointer; display: grid; place-items: center; }
+.ed-tools button:hover { background: rgba(40,44,70,.95); }
+.ed-tools .ed-x:hover { background: rgba(120,30,40,.95); }
+.glass.dragging { position: fixed !important; z-index: 90; margin: 0; pointer-events: none; cursor: grabbing; outline: 0; scale: 1.03; box-shadow: 0 26px 54px -12px rgba(0,0,0,.65); transition: scale .15s; }
+.glass.dragging.to-shelf { scale: .55; opacity: .7; }
+.glass.carried { display: none !important; }
+.ph { box-sizing: border-box; border-radius: 1.6em; border: 2px dashed rgba(165,180,252,.65); background: rgba(165,180,252,.08); }
+.stack > .ph[data-size="full"] { grid-column: 1 / -1; }
+.glass.stand { display: none; min-height: 5.4em; place-content: center; text-align: center; color: var(--dim); font-size: .9em; background: rgba(10,12,22,.55); border-style: dashed; }
+body.editing .glass.stand { display: grid; }
+.glass.stand b { color: var(--ink); font-weight: 500; }

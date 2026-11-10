@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.29.0
+
+- **Düzen modu**: kartları masaüstünde sürükleyip bırakarak kendi düzenini kur. Öbür kartlar yumuşakça kayıp yer açar; her kart yarım ya da tam genişlik (⤢), sol dar sütuna da taşınabilir. × ya da rafa sürükleyerek gizle, raftan geri sürükle. Boş kartların yeri yer tutucuyla görünür. Hazır düzenler: Varsayılan, Sade, Öğrenci, Müzik. Sığmayan sütun için uyarı. Ayarlar → Düzeni değiştir; kurulumun sonunda da önerilir.
+
 ## 3.28.0
 
 - Odak başlarken **"Nasıl odaklanalım?"** sorusu: sarkan saat ya da **tam ekran**. Tam ekranda ekran dümdüz siyah, ortada yalnız geri sayan süre ve ince bir çizgi; fare oynayınca Duraklat / Bitir / Sarkan saate geç, Esc sarkan saate geçirir, süre dolunca bitir / devam / mola sorulur. "Hep bunu kullan" ile soru atlanır; Ayarlar → Odak görünümü (Her seferinde sor / Sarkan saat / Tam ekran).

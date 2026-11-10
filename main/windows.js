@@ -19,6 +19,7 @@ function createWindows(ctx) {
   let catching = false;
   let away = false; // kartlar ekranın dışına çekilmiş, tıklama almaz: ayarlar açıkken ya da odak turu sürerken
   let controlAway = false, focusAway = false;
+  let editing = false; // Düzen modu: panel bütün tıklamaları alır (kartlar sürüklenir)
   let tray = null;
   const loaded = new WeakSet();
   const planned = new WeakSet(); // bilerek kapatılan pencereler (yeniden kurulmaz)
@@ -120,6 +121,7 @@ function createWindows(ctx) {
     // Kartlar penceresinin sahibi masaüstüdür (sampler.ps1 AttachToDesktop). Explorer yeniden başlarken Windows sahipli
     // pencereyi de kapatabilir: beklenmedik kapanışta pencere kısa bir süre sonra yeniden kurulur.
     win.on('closed', () => {
+      editing = false;
       if (ctx.win.panels !== win || ctx.flags.quitting || planned.has(win)) return;
       ctx.win.panels = null;
       ctx.log('kartlar penceresi beklenmedik şekilde kapandı, yeniden kuruluyor');
@@ -153,7 +155,7 @@ function createWindows(ctx) {
   // İmleç kartın üstündeyse pencere tıklama alır, değilse tıklama masaüstüne geçer.
   function trackCursor() {
     const win = ctx.win.panels;
-    if (!win || win.isDestroyed()) return;
+    if (!win || win.isDestroyed() || editing) return;
     const p = screen.getCursorScreenPoint();
     const b = win.getBounds();
     const x = p.x - b.x, y = p.y - b.y;
@@ -163,6 +165,26 @@ function createWindows(ctx) {
       win.setIgnoreMouseEvents(!inside);
       ctx.send('panels', 'scene:hover', inside);
     }
+  }
+
+  // Düzen modu: ayarlar kapanır, panel tıklamayı geçirmeyi bırakır ve odağı alır (Esc, sürükleme). Odak turu
+  // sürerken açılmaz.
+  function setEditing(on) {
+    const win = ctx.win.panels;
+    if (!win || win.isDestroyed()) return;
+    if (on && ctx.focus.locked()) return ctx.focus.nudge();
+    if (on === editing) return;
+    editing = on;
+    if (on) {
+      hideControl();
+      win.setIgnoreMouseEvents(false);
+      catching = true;
+      win.focus();
+    } else {
+      catching = false;
+      win.setIgnoreMouseEvents(true);
+    }
+    ctx.send('panels', 'layout:edit', on);
   }
 
   function setRects(list) {
@@ -313,7 +335,7 @@ function createWindows(ctx) {
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray,
-    trackCursor, setRects, rebuild, setFocusAway, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
+    trackCursor, setRects, rebuild, setFocusAway, setEditing, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

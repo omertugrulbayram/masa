@@ -33,6 +33,7 @@ function createState(ctx) {
       claudeLinked: !!data.settings.claudeLinked,
       live: ctx.sampler.live,
       settings: data.settings,
+      layout: store.cleanLayout(data.settings.layout), // kartların yeri (Düzen modu); kayıt yoksa varsayılan
       poem: ctx.poem.today(),
       postcard: data.postcard || null,
     };

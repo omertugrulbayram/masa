@@ -7,22 +7,23 @@
 <link rel="stylesheet" href="scene.css">
 </head>
 <body>
+<div class="layout-bar" id="layoutBar" hidden></div>
 <div class="stack">
-  <section class="glass pix" id="pix">
+  <section data-slot="pix" class="glass pix" id="pix">
     <canvas id="pixCanvas" title="Kediye tıkla, mama kabına tıklayınca doyar"></canvas>
     <button class="tool" id="open" type="button" aria-label="Tarihler ve ayarlar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
     </button>
   </section>
-  <section class="glass date" hidden>
+  <section data-slot="pix" class="glass date" hidden>
     <b id="dayNo"></b>
     <div><p id="month"></p><p id="weekday" class="dim"></p></div>
   </section>
-  <section class="glass week" hidden>
+  <section data-slot="pix" class="glass week" hidden>
     <p class="label">Bu hafta <b id="weekTotal"></b></p>
     <div class="bars" id="bars"></div>
   </section>
-  <section class="glass music" id="music" hidden>
+  <section data-slot="music" class="glass music" id="music" hidden>
     <div class="deck">
       <div class="disc"><div class="spin"><img id="discLabel" alt="" hidden></div><i class="sheen"></i></div>
       <div class="cover" id="coverBox"><img id="cover" alt="" hidden><span id="coverPh">♪</span></div>
@@ -44,7 +45,7 @@
       <p id="lyNext"></p>
     </div>
   </section>
-  <section class="glass wide" id="hero" data-card="dates" hidden>
+  <section data-slot="dates" class="glass wide" id="hero" data-card="dates" hidden>
     <div class="dial">
       <svg id="ring" viewBox="0 0 120 120" aria-hidden="true"></svg>
       <div class="dial-in"><b id="nextDays"></b><small id="nextUnit"></small></div>
@@ -55,10 +56,10 @@
       <ul id="more" class="rows"></ul>
     </div>
   </section>
-  <section class="glass wide empty" id="heroEmpty" data-card="dates" hidden>
+  <section data-slot="dates" class="glass wide empty" id="heroEmpty" data-card="dates" hidden>
     <p>Yukarıdaki ayar düğmesinden ilk tarihini ekle.</p>
   </section>
-  <section class="glass wide" data-card="usage">
+  <section data-slot="usage" class="glass wide" data-card="usage">
     <div class="dial">
       <svg id="donut" viewBox="0 0 120 120" aria-hidden="true"></svg>
       <div class="dial-in small"><b id="total"></b></div>
@@ -68,18 +69,18 @@
       <ul id="legend" class="rows"></ul>
     </div>
   </section>
-  <section class="glass wide-plain focus" id="focusCard" data-card="focus" hidden>
+  <section data-slot="focus" class="glass wide-plain focus" id="focusCard" data-card="focus" hidden>
     <p class="label"><span id="focusPhase">Odak</span> <b id="focusLeft"></b></p>
     <div class="focus-bar"><i id="focusBar"></i></div>
     <small id="focusNote" class="dim"></small>
   </section>
-  <section class="glass weather" data-card="weather">
+  <section data-slot="weather" class="glass weather" data-card="weather">
     <div class="wx-top"><span class="wx-icon" id="wxIcon"></span><b id="wxTemp">--°</b></div>
     <p id="wxText">Hava durumu</p>
     <p id="wxRange" class="dim"></p>
     <ul id="wxDays" class="wx-days"></ul>
   </section>
-  <section class="glass sys" data-card="sys">
+  <section data-slot="sys" class="glass sys" data-card="sys">
     <p class="label">Sistem <b id="cpuV"></b></p>
     <div class="meter"><span>Bellek</span><b id="ramV"></b><div><i id="ram"></i></div></div>
     <div class="meter"><span>Disk</span><b id="diskV"></b><div><i id="disk"></i></div></div>
@@ -87,37 +88,37 @@
     <p class="top dim" id="topApp"></p>
     <p class="top dim net" id="netLine"><i id="netDot"></i><span id="netText"></span></p>
   </section>
-  <section class="glass fx" data-card="fx">
+  <section data-slot="fx" class="glass fx" data-card="fx">
     <p class="label">Piyasa <b id="fxAge"></b></p>
     <ul class="fx-rows" id="fxRows"></ul>
   </section>
-  <section class="glass links" data-card="links">
+  <section data-slot="links" class="glass links" data-card="links">
     <p class="label">Kısayollar</p>
     <div class="tiles" id="tiles"></div>
   </section>
-  <section class="glass wide-plain limits" data-card="limits">
+  <section data-slot="limits" class="glass wide-plain limits" data-card="limits">
     <p class="label">Claude <b id="limitAge"></b></p>
     <div class="limit"><span>5 saatlik</span><b id="fiveV"></b><div><i id="five"></i></div><small id="fiveAt" class="dim"></small></div>
     <div class="limit"><span>Haftalık</span><b id="weekV"></b><div><i id="week"></i></div><small id="weekAt" class="dim"></small></div>
     <p class="none" id="limitNone" hidden>Ayar düğmesinden Claude limitini aç.</p>
   </section>
-  <section class="glass note" id="noteCard" data-card="note" hidden>
+  <section data-slot="note" class="glass note" id="noteCard" data-card="note" hidden>
     <p class="label">Not</p>
     <p id="noteText"></p>
   </section>
-  <section class="glass tasks" id="tasks" data-card="tasks">
+  <section data-slot="tasks" class="glass tasks" id="tasks" data-card="tasks">
     <p class="label">Yapılacaklar <b id="taskCount"></b></p>
     <ul id="taskList"></ul>
   </section>
 </div>
 <div class="aside" id="aside">
-  <section class="glass finder" id="finder" data-card="finder">
+  <section data-slot="finder" class="glass finder" id="finder" data-card="finder">
     <p class="label">Klasör aç <b>Ctrl+Alt+Boşluk</b></p>
     <label class="fd-row"><span class="fd-prompt">›</span><input class="fd-in" type="text" spellcheck="false" autocomplete="off" placeholder="ders notlarım aç" aria-label="Açılacak klasör ya da dosya"></label>
     <p class="fd-msg dim" hidden></p>
     <ul class="fd-list" hidden></ul>
   </section>
-  <section class="glass poem" id="poem" data-card="poem" hidden>
+  <section data-slot="poem" class="glass poem" id="poem" data-card="poem" hidden>
     <canvas class="pm-scroll" id="poemScroll" aria-hidden="true"></canvas>
     <p class="pm-shut" id="poemShut" aria-hidden="true"><span>Günün şiiri</span><span id="poemShutBy"></span></p>
     <div class="pm-body">
@@ -126,11 +127,11 @@
       <p class="pm-by" id="poemBy"></p>
     </div>
   </section>
-  <section class="glass matches" id="matches" hidden>
+  <section data-slot="matches" class="glass matches" id="matches" hidden>
     <p class="label"><span id="mxTitle">Bugünün maçları</span> <b id="mxCount"></b></p>
     <ul id="mxList"></ul>
   </section>
-  <section class="glass deals" id="deals" hidden>
+  <section data-slot="deals" class="glass deals" id="deals" hidden>
     <button class="label dl-toggle" id="dealsToggle" type="button" aria-expanded="false" aria-controls="dealsBody"><span>Oyun fırsatları</span><b><span id="dealsSum"></span><i class="dl-chev" aria-hidden="true"></i></b></button>
     <div class="dl-body" id="dealsBody">
       <div class="dl-inner">
@@ -141,7 +142,7 @@
       </div>
     </div>
   </section>
-  <section class="glass classes" id="classes" data-card="classes" hidden>
+  <section data-slot="classes" class="glass classes" id="classes" data-card="classes" hidden>
     <p class="label"><span id="clsHead">Bugünün dersleri</span> <b id="clsState"></b></p>
     <div class="cls-time" id="clsTime"></div>
     <p class="cls-next" id="clsNext" hidden></p>
@@ -152,6 +153,7 @@
 <script src="pixel.js"></script>
 <script src="scroll.js"></script>
 <script src="finder.js"></script>
+<script src="layout.js"></script>
 <script src="scene.js"></script>
 </body>
 </html>

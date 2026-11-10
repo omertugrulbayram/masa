@@ -38,6 +38,8 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await page.uncheck('#sTeams input[value="997"]');
     await page.click('#sNext');
     await page.uncheck('#sDeals');
+    assert.equal(await page.isChecked('#sLayout'), true, 'düzen modu varsayılan önerilir');
+    await page.uncheck('#sLayout'); // bu test ders akışını dener (düzen modu scene.test.js'te)
     await shot(page, '4-neler');
     await page.click('#sNext');
     await page.waitForSelector('#setup', { state: 'hidden' });

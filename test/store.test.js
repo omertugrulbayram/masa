@@ -621,3 +621,14 @@ test('kilit saati: müzik yokken günün cümlesi', () => {
   assert.equal(store.weatherKind(71), 'snow');
   assert.equal(store.weatherKind(81), 'rain');
 });
+
+test('kart düzeni: bilinmeyen ve tekrar eden yuvalar atılır, eksikler varsayılan yerine eklenir', () => {
+  const l = store.cleanLayout({ main: [{ id: 'music', size: 'full' }, 'x', { id: 'pix', size: 'dev' }, { id: 'music' }], side: ['poem', 'poem', 'classes', 7] });
+  assert.deepEqual(l.main.slice(0, 2), [{ id: 'music', size: 'full' }, { id: 'pix', size: 'half' }]);
+  assert.deepEqual(l.side.slice(0, 2), ['poem', 'classes']);
+  const all = [...l.main.map((e) => e.id), ...l.side];
+  assert.equal(all.length, store.LAYOUT_SLOTS.length);
+  assert.equal(new Set(all).size, all.length);
+  assert.deepEqual(store.cleanLayout(null), store.cleanLayout(store.DEFAULT_LAYOUT));
+  assert.equal(store.cleanLayout(null).main[0].id, 'pix');
+});

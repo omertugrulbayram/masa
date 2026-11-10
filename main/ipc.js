@@ -29,6 +29,7 @@ function registerIpc(ctx) {
   ipcMain.on('hang:rect', (_e, r) => ctx.hang.setRect(r));
   ipcMain.on('chooser:close', () => ctx.chooser.close());
   ipcMain.on('control:toggle', () => ctx.windows.toggleControl());
+  ipcMain.on('layout:edit', (_e, on) => ctx.windows.setEditing(on !== false));
   ipcMain.on('control:hide', () => ctx.windows.hideControl());
 
   // Kilit saati

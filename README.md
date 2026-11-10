@@ -225,6 +225,16 @@ Her akşam 21:30'da Masa o günden küçük bir kartpostal hazırlar: odanın o 
 şarkı, odak turları, ekran süresi ve günün şiiri. Pazar akşamı haftanın kartları tek bir kolajda birleşir. Hepsi
 `%APPDATA%\Masa\kartpostallar\` içinde PNG olarak durur; Ayarlar'dan "Şimdi yap" ya da klasörü aç.
 
+### 🧩 Düzeni sen kur
+
+Kartların yeri senin: Ayarlar → **Düzeni değiştir** (ya da kurulumun sonunda "kartları kendim yerleştireyim") masaüstünde
+Düzen modunu açar. Kartlar hafifçe titrer; birini tutup sürükleyince öbürleri yumuşakça kayıp yer açar, bıraktığın yere
+oturur. Sağdaki iki sütunlu alanda her kart yarım ya da tam genişlikte olabilir (köşedeki ⤢), soldaki dar sütuna da
+taşınabilir. İstemediğin kartı × ile ya da üstteki rafa sürükleyerek gizlersin; raftaki kartı geri sürükleyip istediğin
+yere bırakırsın. Şu an boş olan kartların (çalmayan müzik, bugün maç yoksa maçlar) yeri soluk bir yer tutucuyla görünür.
+Hazır düzenler: **Varsayılan**, **Sade**, **Öğrenci**, **Müzik**. Sığmayan sütun için uyarı çıkar. Her değişiklik hemen
+kaydedilir; Bitti ya da Esc ile çıkılır. Odak turu sürerken açılmaz.
+
 ### ✨ Cam dokunuşu
 
 İmleç bir kartın üstünde gezerken cam yüzeyde çok hafif bir ışık kayar, kart imlece doğru bir iki piksel kayar.
