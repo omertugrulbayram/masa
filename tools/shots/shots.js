@@ -363,6 +363,34 @@ async function main() {
       console.log(`klasor-ac.gif  ${Math.round(fs.statSync(out).size / 1024)} KB`);
     }
 
+    if (want('poem')) {
+      // 4) Günün şiiri: dört tema, kamu malı dörtlükler (data/siirler.json'dan).
+      const POEMS = require('../../data/siirler.json').poems;
+      const pick = (a, first) => POEMS.find((x) => x.a === a && x.l[0].startsWith(first));
+      const variants = [
+        ['parsomen', 'Parşömen', pick('Karacaoğlan', 'Gel gönül gurbete')],
+        ['ebru', 'Ebru', pick('Köroğlu', 'Dağlar duman')],
+        ['defter', 'Defter', pick('Pir Sultan Abdal', 'Söyleşelim')],
+        ['gece', 'Gece', pick('Yunus Emre', 'Ben aşkından')],
+      ];
+      const items = [];
+      for (const [theme, label, poem] of variants) {
+        if (!poem) throw new Error(`şiir bulunamadı: ${label}`);
+        const p = panel();
+        const ctx = await context(T0, { width: p.width, height: SH }, 2);
+        const page = await ctx.newPage();
+        await page.goto(ui('scene.html', p.query));
+        await feedScene(page, T0, { poem, settings: { poemTheme: theme } });
+        await page.waitForFunction(() => !document.getElementById('poem').hidden);
+        await sleep(6500); // harf harf yazılma biter
+        const file = path.join(TMP, `poem-${theme}.png`);
+        await page.locator('#poem').screenshot({ path: file, omitBackground: true });
+        items.push({ file, label });
+        await ctx.close();
+      }
+      await collage(items, 'siir', { cols: 4, cell: { w: 300, h: 300 }, bg: await wallpaper(T0) });
+    }
+
     if (want('clock')) {
       // 4) Kilit saati.
       const time = new Date(2026, 10, 12, 23, 47);

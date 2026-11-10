@@ -193,6 +193,10 @@ döner, lamba yanar, kedi masada kıvrılır. Tur bitince kartlar ters sırayla 
 
 ### 📜 Günün şiiri
 
+<p align="center">
+  <img src="docs/img/siir.png" alt="Günün şiiri kartı dört temada: Parşömen (Karacaoğlan), Ebru (Köroğlu), Defter (Pir Sultan Abdal), Gece (Yunus Emre)" width="100%">
+</p>
+
 Her gün dört dizelik bir şiir: Yunus Emre, Karacaoğlan, Pir Sultan Abdal, Dadaloğlu, Orhan Veli, Ahmet Haşim, Tevfik
 Fikret ve daha nicesi. Dört tema var, karttaki ◐ ya da Ayarlar'dan seçilir: **Parşömen** (kodla çizilmiş pixel
 rulo, köşesinde parşömeni aydınlatan titrek bir mum), **Ebru** (kenarda yavaşça akan ebru, ortada çift altın çizgili

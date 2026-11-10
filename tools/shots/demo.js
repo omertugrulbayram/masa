@@ -137,6 +137,7 @@ function demoState(T, opts = {}) {
     claudeLinked: false,
     live: { top: [{ name: 'Visual Studio Code', cpu: 3.1, mem: 9e8 }, { name: 'Google Chrome', cpu: 1.8, mem: 2e9 }], cpuTotal: 9, temp: { value: 58, source: 'sensor' }, gpuTemp: 46, status: 'ok' },
     settings: data.settings,
+    poem: opts.poem || null,
   };
 }
 
