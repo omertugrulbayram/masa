@@ -44,7 +44,7 @@ contextBridge.exposeInMainWorld('masa', {
   teamList: () => ipcRenderer.invoke('teams:list'),
   setupDone: () => ipcRenderer.invoke('setup:done'),
   finderQuery: (text) => ipcRenderer.invoke('finder:query', text),
-  finderOpen: (id, text) => ipcRenderer.invoke('finder:open', id, text),
+  finderOpen: (id, text, reveal) => ipcRenderer.invoke('finder:open', id, text, reveal),
   finderHide: () => ipcRenderer.send('finder:hide'),
   finderAddRoot: () => ipcRenderer.invoke('finder:addRoot'),
   finderRemoveRoot: (i) => ipcRenderer.invoke('finder:removeRoot', i),

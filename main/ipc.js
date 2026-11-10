@@ -107,8 +107,8 @@ function registerIpc(ctx) {
 
   // Klasör bulucu: sorgu metni gelir, sonuçta yol değil kimlik gider; açınca bulucu penceresi kapanır.
   ipcMain.handle('finder:query', (_e, text) => ctx.finder.query(typeof text === 'string' ? text : ''));
-  ipcMain.handle('finder:open', async (e, id, text) => {
-    const res = await ctx.finder.open(id, typeof text === 'string' ? text : '');
+  ipcMain.handle('finder:open', async (e, id, text, reveal) => {
+    const res = await ctx.finder.open(id, typeof text === 'string' ? text : '', reveal === true);
     if (res.ok && e.sender === ctx.win.finder?.webContents) ctx.windows.hideFinder();
     return res;
   });

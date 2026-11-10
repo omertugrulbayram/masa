@@ -47,7 +47,13 @@ const FOLDERS = [
   ['Fotoğraflar', 'Masaüstü', 'Masaüstü', 1], ['Staj Belgeleri', 'Belgeler', 'Belgeler', 1],
 ].map(([name, parent, where, depth, alias], i) => ({ path: `F${i}`, name, parent, where, depth, alias }));
 const FOLDER_USED = { F2: { n: 6, at: Date.now() }, F4: { n: 3, at: Date.now() } };
-const finderRank = (text) => store.rankFolders(FOLDERS, text, FOLDER_USED).map((e) => ({ id: e.path, name: e.name, where: e.where }));
+// Birkaç örnek dosya da: "ders notlarım klasörünü aç" yazınca klasörler önde kalır, "vize pdf" yazınca dosya gelir.
+FOLDERS.push(...[
+  ['Vize Soruları 2025.pdf', 'Vize Soruları', 'Belgeler › Okul › Vize Soruları', 3], ['Ders Notları Hafta 5.pdf', 'Ders Notları', 'Masaüstü › Okul › Ders Notları', 3],
+  ['Diferansiyel Hafta 3.pptx', 'Ders Notları', 'Masaüstü › Okul › Ders Notları', 3],
+].map(([name, parent, where, depth], i) => ({ path: `D${i}`, name, parent, where, depth, file: true, kind: store.fileKind(name) })));
+const finderRank = (text) => store.rankFolders(FOLDERS, text, FOLDER_USED)
+  .map((e) => ({ id: e.path, name: e.name, where: e.where, ...(e.file ? { file: true, kind: e.kind } : {}) }));
 
 let browser;
 async function context(time, viewport, scale = 1) {

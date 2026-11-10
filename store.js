@@ -777,17 +777,55 @@ function foldText(s) {
 // Komutun kalıp sözcükleri: "… klasörünü aç", "… göster", "şu … dosyasını açar mısın".
 const FINDER_STOP = new Set([
   'klasor', 'klasoru', 'klasorunu', 'klasorum', 'klasorumu', 'klasore', 'klasorde', 'dosya', 'dosyasi', 'dosyasini',
+  'dosyami', 'dosyayi', 'dosyalar', 'dosyalari', 'dosyalarini', 'file',
   'dizin', 'dizini', 'dizinini', 'ac', 'acar', 'acarmisin', 'acsana', 'acin', 'misin', 'goster', 'gosterir', 'git', 'bul',
   'lutfen', 'su', 'bu', 'bir', 'benim', 'bana', 'icin', 've', 'open', 'folder', 'the', 'my',
+  // "pdf'ini", "slayt'ı" gibi kesme işaretinden sonra kalan ekler
+  'i', 'u', 'yi', 'yu', 'ni', 'nu', 'ini', 'unu', 'sini',
 ]);
-// Yazılmakta olan son sözcük bir kalıp sözcüğün başıysa ("ders notlarım kla…", "… a") o da sayılmaz:
-// yazarken liste bir an "bulunamadı"ya düşmesin. Sonda boşluk varsa sözcük bitmiştir, kalır.
+
+// Listeye giren dosya türleri: belge, slayt, tablo, resim, video, ses, arşiv. Kod, yazı tipi, .txt, program
+// (.exe/.lnk) girmez; yoksa "vize" yazınca istenen PDF yerine binlerce rastgele dosya çıkar.
+const FILE_KINDS = {
+  pdf: ['pdf'], word: ['doc', 'docx', 'odt', 'rtf'], slide: ['ppt', 'pptx', 'odp', 'key'], sheet: ['xls', 'xlsx', 'csv', 'ods'],
+  image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp', 'tif', 'tiff'], video: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'wmv'],
+  audio: ['mp3', 'wav', 'm4a', 'flac', 'ogg', 'aac'], archive: ['zip', 'rar', '7z'], book: ['epub'],
+};
+const EXT_KIND = new Map(Object.entries(FILE_KINDS).flatMap(([k, exts]) => exts.map((x) => [x, k])));
+const fileKind = (name) => EXT_KIND.get(String(name || '').split('.').pop().toLowerCase()) || null;
+
+// Tür sözcükleri: "vize pdf", "diferansiyel slaytı" → o türdeki dosyalar öne gelir. Adda da geçebilir
+// ("Tatil Fotoğrafları" klasörü), o yüzden atılmaz: adda tutmazsa o türdeki dosya için tutmuş sayılır.
+const TYPE_WORDS = new Map(Object.entries({
+  pdf: 'pdf pdfi pdfini pdfyi',
+  word: 'word wordu wordunu docx',
+  slide: 'slayt slayti slaytini slaytlar slaytlari slaytlarini slayd slaydi slaydini sunum sunumu sunumunu powerpoint ppt pptx',
+  sheet: 'excel exceli excelini xlsx tablo tabloyu tablosu tablosunu',
+  image: 'resim resmi resmini resimler resimleri foto fotoyu fotograf fotografi fotografini fotograflar fotograflari gorsel gorseli',
+  video: 'video videoyu videosu videosunu videolar videolari',
+  audio: 'sarki sarkiyi sarkisi muzik mp3',
+  archive: 'zip zipi rar arsiv arsivi',
+}).flatMap(([k, words]) => words.split(' ').map((w) => [w, k])));
+
+// Yazılmakta olan son sözcük bir kalıp ya da tür sözcüğünün başıysa ("ders notlarım kla…", "vize sla…") o da
+// sayılmaz: yazarken liste bir an "bulunamadı"ya düşmesin. Sonda boşluk varsa sözcük bitmiştir, kalır.
 function finderTerms(text) {
   const words = foldText(text).split(' ').filter((w) => w && !FINDER_STOP.has(w));
   const last = words[words.length - 1];
   const typing = !/\s$/.test(String(text || ''));
-  if (typing && words.length > 1 && [...FINDER_STOP].some((s) => s.length > last.length && s.startsWith(last))) words.pop();
+  const half = (list) => list.some((s) => s.length > last.length && s.startsWith(last));
+  if (typing && words.length > 1 && (half([...FINDER_STOP]) || (!TYPE_WORDS.has(last) && half([...TYPE_WORDS.keys()])))) words.pop();
   return words;
+}
+
+// Cümle klasör mü dosya mı istiyor: "klasör"/"dizin" → 'folder', "dosya" → 'file', yalnız tür sözcüğü
+// ("pdf", "fotoğrafları") → 'kind': dosyalar geri itilmez ama klasör de itilmez ("Tatil Fotoğrafları" klasörü olabilir).
+function finderWant(text) {
+  const words = foldText(text).split(' ');
+  if (words.some((w) => /^(klasor|dizin|folder)/.test(w))) return 'folder';
+  if (words.some((w) => /^(dosya|file)/.test(w))) return 'file';
+  if (words.some((w) => TYPE_WORDS.has(w))) return 'kind';
+  return null;
 }
 
 function editDistance(a, b, max) {
@@ -821,45 +859,73 @@ function termMatch(q, t) {
   return 0;
 }
 
-// entries: [{ path, name, parent, depth, alias? }]; used: { [path]: { n, at, q } } (q: son açılıştaki sorgu).
+// Adın sözcükleri bir kez çıkarılır, girdinin üstünde saklanır (liste 10 dakikada bir baştan kurulur):
+// her tuşta binlerce adı yeniden sadeleştirmeye gerek yok. Dosyada uzantı ada sayılmaz.
+function finderTokens(e) {
+  if (!e.tok) {
+    const base = e.file ? String(e.name).replace(/\.[^.]+$/, '') : e.name;
+    e.tok = foldText(base).split(' ').filter(Boolean);
+    if (e.alias) e.tok.push(...foldText(e.alias).split(' '));
+    e.ptok = foldText(e.parent).split(' ').filter(Boolean);
+  }
+  return e;
+}
+
+// entries: [{ path, name, parent, depth, alias?, file?, kind? }]; used: { [path]: { n, at, q } } (q: son açılıştaki sorgu).
 // Her sorgu sözcüğü adda (yoksa yarım puanla üst klasörün adında) tutmalı. Fazla sözcük, derinlik eksi;
-// tam ad eşleşmesi ve sık/son açılan artı; aynı cümleyle daha önce açılan klasör en öne. Boş sorgu: en çok açılanlar.
+// tam ad eşleşmesi ve sık/son açılan artı; aynı cümleyle daha önce açılan klasör/dosya en öne. Boş sorgu: en çok açılanlar.
+// Klasör ve dosya bir arada: cümlede "klasör" geçerse ya da hiçbir ipucu yoksa klasörler, "dosya"/"pdf"/"slayt"
+// geçerse dosyalar önde. Tür sözcüğü adda tutmayan klasör de aşağı iner ("vize pdf" → Vize klasörü değil vize.pdf).
 function rankFolders(entries, text, used = {}, now = Date.now(), limit = 7) {
   const terms = finderTerms(text);
   const asked = terms.join(' ');
-  const bonus = (p) => {
-    const u = used[p];
+  const want = finderWant(text);
+  // "vize dosyası" ile açılan pdf, "vize klasörü" yazınca klasörün önüne geçmesin: açık istek aynı cümle puanını keser.
+  const sameAsk = (e) => asked && !(want === 'folder' && e.file) && !(want === 'file' && !e.file);
+  // Adla birlikte başka sözcük de varsa tür sözcüğü şart değil; tek başına "pdf" ise o türdeki dosyalar listelenir.
+  const typeOptional = terms.some((q) => !TYPE_WORDS.has(q));
+  const bonus = (e) => {
+    const u = used[e.path];
     if (!u) return 0;
-    return Math.min(18, 6 * Math.log2(1 + (u.n || 0))) + (now - (u.at || 0) < 7 * 24 * HOUR ? 4 : 0) + (asked && u.q === asked ? 40 : 0);
+    return Math.min(18, 6 * Math.log2(1 + (u.n || 0))) + (now - (u.at || 0) < 7 * 24 * HOUR ? 4 : 0) + (sameAsk(e) && u.q === asked ? 40 : 0);
   };
   if (!terms.length) {
-    return entries.filter((e) => used[e.path]).map((e) => ({ e, s: bonus(e.path) })).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.e);
+    return entries.filter((e) => used[e.path]).map((e) => ({ e, s: bonus(e) })).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.e);
   }
   const joined = terms.join('');
   const out = [];
   for (const e of entries) {
-    const tokens = foldText(e.name).split(' ').filter(Boolean);
-    if (e.alias) tokens.push(...foldText(e.alias).split(' '));
-    const ptokens = foldText(e.parent).split(' ').filter(Boolean);
-    let sum = 0, exact = 0;
+    const { tok: tokens, ptok: ptokens } = finderTokens(e);
+    if (!tokens.length) continue; // ".jpg", yalnız Arapça harfli ad: adla bulunamaz
+    let sum = 0, exact = 0, counted = 0, skipped = 0, byKind = 0;
     const hit = new Set();
     let ok = true;
     for (const q of terms) {
       let best = 0, at = -1;
       tokens.forEach((t, i) => { const m = termMatch(q, t); if (m > best) { best = m; at = i; } });
+      const type = TYPE_WORDS.get(q);
+      if (best < 1 && type && e.file && e.kind === type) { best = 1; at = -1; byKind++; }
       if (!best) best = Math.max(0, ...ptokens.map((t) => termMatch(q, t))) * 0.5;
+      if (!best && type && typeOptional) { skipped++; continue; }
       if (!best) { ok = false; break; }
       if (at >= 0) hit.add(at);
       if (best === 1) exact++;
       sum += best;
+      counted++;
     }
-    if (!ok) continue;
-    let s = (sum / terms.length) * 100;
-    if (exact === terms.length && hit.size === tokens.length) s += 25;
+    if (!ok || !counted) continue;
+    // Yalnız türüyle tutan dosya (tek başına "pdf"): binlerce resim arasından rastgele gelmesin, daha önce açtıkların.
+    if (byKind === counted && !used[e.path]) continue;
+    let s = (sum / counted) * 100;
+    if (exact === counted && hit.size === tokens.length) s += 25;
     else if (tokens.join('') === joined) s += 20;
+    if (!byKind && !skipped) s += 3; // her sözcük adda tuttu: aynı puandaki türle tutan dosyanın önünde
+    s -= 40 * skipped;
     s -= 6 * Math.max(0, tokens.length - (e.alias ? foldText(e.alias).split(' ').length : 0) - hit.size);
     s -= 1.5 * (e.depth || 0);
-    s += bonus(e.path);
+    if (e.file) s -= want === 'folder' ? 35 : want ? 0 : 10;
+    else if (want === 'file') s -= 35;
+    s += bonus(e);
     out.push({ e, s });
   }
   return out.sort((a, b) => b.s - a.s || a.e.name.length - b.e.name.length).slice(0, limit).map((x) => x.e);
@@ -899,7 +965,7 @@ module.exports = {
   parseLrc, lineAt, songQuery, pickLyrics,
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather,
-  foldText, finderTerms, rankFolders, useFolder,
+  foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,
   academicView, termOf, termFor, holidayOn,
   classMins, classesOn, classNow, weekEnd, addClass, removeClass, MAX_CLASSES,

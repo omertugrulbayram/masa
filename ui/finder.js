@@ -1,5 +1,6 @@
 // Klasör bulucu arayüzü: masaüstündeki "Klasör aç" kartı ve Ctrl+Alt+Boşluk penceresi aynı kodu kullanır.
-// Yazdıkça ana süreçten eşleşen klasörler istenir; oklarla seçilir, Enter ya da tıklama Gezgin'de açar.
+// Yazdıkça ana süreçten eşleşen klasör ve dosyalar istenir; oklarla seçilir, Enter ya da tıklama açar
+// (klasör Gezgin'de, dosya kendi programında). Shift+Enter ya da satırdaki 📁 düğmesi Gezgin'de yerini gösterir.
 // Boş kutuda son açılanlar görünür. Sayfa yol görmez, yalnızca kimlik + ad + yer.
 (() => {
   function mount(root, { limit = 5, onEsc, onOpened } = {}) {
@@ -18,11 +19,26 @@
       list.replaceChildren(...items.map((it, i) => {
         const li = document.createElement('li');
         li.className = i === sel ? 'on' : '';
+        const icon = document.createElement('i');
+        icon.className = 'fd-ic';
+        icon.textContent = it.file ? '📄' : '📂';
+        const text = document.createElement('div');
         const name = document.createElement('b');
         name.textContent = it.name;
         const where = document.createElement('span');
         where.textContent = it.where || '';
-        li.append(name, where);
+        text.append(name, where);
+        li.append(icon, text);
+        if (it.file) {
+          const rev = document.createElement('button');
+          rev.type = 'button';
+          rev.className = 'fd-rev';
+          rev.textContent = '📁';
+          rev.title = 'Klasörde göster (Shift+Enter)';
+          rev.setAttribute('aria-label', 'Klasörde göster');
+          rev.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); open(i, true); });
+          li.append(rev);
+        }
         li.addEventListener('mousemove', () => { if (sel !== i) { sel = i; render(); } });
         li.addEventListener('mousedown', (e) => { e.preventDefault(); open(i); });
         return li;
@@ -40,13 +56,13 @@
       sel = 0;
       render();
       if (!text.trim()) say(items.length ? 'Son açılanlar' : '');
-      else say(items.length ? '' : 'Bu adla bir klasör bulamadım.');
+      else say(items.length ? '' : 'Bu adla bir klasör ya da dosya bulamadım.');
     }
 
-    async function open(i) {
+    async function open(i, reveal = false) {
       const it = items[i];
       if (!it) return;
-      const res = await window.masa.finderOpen(it.id, input.value);
+      const res = await window.masa.finderOpen(it.id, input.value, reveal);
       if (!res?.ok) { say(res?.error || 'Açılamadı.'); return; }
       reset();
       onOpened?.(it);
@@ -69,7 +85,8 @@
         e.preventDefault();
         clearTimeout(timer);
         // Hızlı yazıp Enter'a basınca liste eski yazıma ait olabilir: önce güncel sonuç alınır.
-        if (shownFor === input.value) open(sel); else search().then(() => open(0));
+        const reveal = e.shiftKey;
+        if (shownFor === input.value) open(sel, reveal); else search().then(() => open(0, reveal));
       }
       else if (e.key === 'Escape') { e.preventDefault(); reset(); onEsc?.(); }
     });

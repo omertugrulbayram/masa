@@ -1,6 +1,8 @@
-// Klasör bulucu: "ders notlarım klasörünü aç" yazınca klasörü Gezgin'de açar. Masaüstü, Belgeler, İndirilenler
-// ve OneDrive'daki klasör ADLARININ listesi tutulur (dosya içi okunmaz, hiçbir yere gönderilmez); 10 dakikada bir
-// arka planda tazelenir. Eşleştirme store.rankFolders'ta. Sayfa yol görmez: sonuçlarda kimlik gider, yol buradan bulunur.
+// Klasör bulucu: "ders notlarım klasörünü aç" ya da "vize pdf" yazınca klasörü Gezgin'de, dosyayı kendi programında
+// açar. Masaüstü, Belgeler, İndirilenler, Resimler, Videolar, Müzik ve OneDrive'daki klasör ve dosya ADLARININ listesi
+// tutulur (dosya içi okunmaz, hiçbir yere gönderilmez); dosyalardan yalnız belge/slayt/tablo/resim/video/ses/arşiv
+// türleri (store.FILE_KINDS). 10 dakikada bir arka planda tazelenir. Eşleştirme store.rankFolders'ta. Sayfa yol görmez:
+// sonuçlarda kimlik gider, yol buradan bulunur.
 const { app, dialog, shell } = require('electron');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -8,7 +10,8 @@ const path = require('path');
 const store = require('../store');
 
 const DEPTH = 6;
-const MAX = 60000;
+const MAX = 60000; // klasör
+const MAX_FILES = 40000;
 const STALE_MS = 10 * 60000;
 const MAX_ROOTS = 10;
 // İçine girilmeyen klasörler (kendileri listede kalır): geliştirme ve sistem kalabalığı.
@@ -29,7 +32,8 @@ function createFinder(ctx) {
     const test = process.env.MASA_FINDER_ROOTS;
     const list = test
       ? test.split(path.delimiter).filter(Boolean).map((p) => ({ path: p, name: path.basename(p) }))
-      : [['desktop', 'Masaüstü', 'desktop'], ['documents', 'Belgeler', 'documents belgelerim'], ['downloads', 'İndirilenler', 'downloads indirilen']]
+      : [['desktop', 'Masaüstü', 'desktop'], ['documents', 'Belgeler', 'documents belgelerim'], ['downloads', 'İndirilenler', 'downloads indirilen'],
+        ['pictures', 'Resimler', 'pictures resimlerim'], ['videos', 'Videolar', 'videos videolarim'], ['music', 'Müzik', 'music muziklerim']]
         .map(([key, name, alias]) => { try { return { path: app.getPath(key), name, alias }; } catch { return null; } });
     const od = process.env.OneDrive || process.env.OneDriveConsumer;
     if (od && !test) list.push({ path: od, name: 'OneDrive', alias: 'onedrive' });
@@ -48,17 +52,24 @@ function createFinder(ctx) {
       next.push({ path: r.path, name: r.name, parent: '', depth: 0, alias: r.alias, where: '' });
       queue.push({ dir: r.path, depth: 0, where: r.name });
     }
-    let steps = 0;
-    while (queue.length && next.length < MAX) {
+    let steps = 0, dirs = next.length, files = 0;
+    while (queue.length && dirs < MAX) {
       const { dir, depth, where } = queue.shift();
       let list;
       try { list = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { continue; }
       for (const d of list) {
-        if (!d.isDirectory() || d.isSymbolicLink() || SKIP.test(d.name)) continue;
+        if (d.isSymbolicLink() || SKIP.test(d.name)) continue;
+        if (d.isFile()) {
+          const kind = files < MAX_FILES && store.fileKind(d.name);
+          if (kind) { files++; next.push({ path: path.join(dir, d.name), name: d.name, parent: path.basename(dir), depth: depth + 1, where, file: true, kind }); }
+          continue;
+        }
+        if (!d.isDirectory()) continue;
         const p = path.join(dir, d.name);
         // OneDrive Masaüstü/Belgeler'i kendi içine alabilir: aynı klasör iki kez sayılmaz.
         if (paths.has(p.toLowerCase())) continue;
         paths.add(p.toLowerCase());
+        dirs++;
         next.push({ path: p, name: d.name, parent: path.basename(dir), depth: depth + 1, where });
         if (depth + 1 < DEPTH && !NO_DESCEND.test(d.name)) queue.push({ dir: p, depth: depth + 1, where: `${where} › ${d.name}` });
       }
@@ -82,15 +93,20 @@ function createFinder(ctx) {
     if (!builtAt) await refresh();
     else if (Date.now() - builtAt > STALE_MS) refresh();
     const used = ctx.data.finder?.used || {};
-    return store.rankFolders(entries, String(text || '').slice(0, 200), used).map((e) => ({ id: idOf(e.path), name: e.name, where: e.where }));
+    return store.rankFolders(entries, String(text || '').slice(0, 200), used)
+      .map((e) => ({ id: idOf(e.path), name: e.name, where: e.where, ...(e.file ? { file: true, kind: e.kind } : {}) }));
   }
 
-  async function open(id, text) {
+  // reveal: açmak yerine Gezgin'de yerini göster (dosya seçili gelir).
+  async function open(id, text, reveal = false) {
     const p = typeof id === 'string' ? known.get(id) : null;
-    if (!p) return { ok: false, error: 'Bu klasör listede yok.' };
-    if (!fs.existsSync(p)) { refresh(); return { ok: false, error: 'Bu klasör artık yok.' }; }
-    const err = await shell.openPath(p);
-    if (err) return { ok: false, error: err };
+    if (!p) return { ok: false, error: 'Bu sonuç listede yok.' };
+    if (!fs.existsSync(p)) { refresh(); return { ok: false, error: 'Bu klasör ya da dosya artık yok.' }; }
+    if (reveal) shell.showItemInFolder(p);
+    else {
+      const err = await shell.openPath(p);
+      if (err) return { ok: false, error: err };
+    }
     store.useFolder(ctx.data, p, Date.now(), String(text || '').slice(0, 200));
     ctx.persist();
     return { ok: true };

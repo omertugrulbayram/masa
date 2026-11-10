@@ -1,5 +1,6 @@
-// Klasör bulucu, uçtan uca: masaüstü kartına ve Ctrl+Alt+Boşluk penceresine yazılan komut doğru klasörü açar.
-// Arama geçici bir klasörde yapılır (MASA_FINDER_ROOTS); Gezgin açılmaz, shell.openPath yerine kayıt tutulur.
+// Klasör bulucu, uçtan uca: masaüstü kartına ve Ctrl+Alt+Boşluk penceresine yazılan komut doğru klasörü ya da
+// dosyayı açar. Arama geçici bir klasörde yapılır (MASA_FINDER_ROOTS); Gezgin açılmaz, shell.openPath ve
+// shell.showItemInFolder yerine kayıt tutulur.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,11 +19,18 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
   for (const p of ['Okul/Ders Notları', 'Okul/Ders Notları Eski', 'Okul/Vize/Sorular', 'Belgeler/Notlar', 'proje/node_modules/paket']) {
     fs.mkdirSync(path.join(home, p), { recursive: true });
   }
+  fs.writeFileSync(path.join(home, 'Okul', 'Vize', 'vize.pdf'), '');
+  fs.writeFileSync(path.join(home, 'Okul', 'Vize', 'kayit.txt'), ''); // .txt listeye girmez
   const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: home } });
   try {
-    await app.evaluate(({ shell }) => { global.__opened = []; shell.openPath = async (p) => { global.__opened.push(p); return ''; }; });
+    await app.evaluate(({ shell }) => {
+      global.__opened = []; global.__shown = [];
+      shell.openPath = async (p) => { global.__opened.push(p); return ''; };
+      shell.showItemInFolder = (p) => { global.__shown.push(p); };
+    });
     const opened = () => app.evaluate(() => global.__opened);
+    const shown = () => app.evaluate(() => global.__shown);
     const pageOf = async (file) => {
       for (let i = 0; i < 80; i++) {
         const p = app.windows().find((w) => w.url().includes(file));
@@ -72,6 +80,32 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     assert.equal(await pop.locator('.fd-list li').count(), 2);
     used = data().finder.used;
     assert.equal(Object.keys(used).length, 2);
+
+    // Dosya: tür sözcüğüyle dosya öne gelir, Enter kendi programında açar; Shift+Enter Gezgin'de yerini gösterir.
+    const pdf = path.join(home, 'Okul', 'Vize', 'vize.pdf');
+    await scene.click('#finder .fd-in');
+    await scene.fill('#finder .fd-in', 'vize pdf');
+    await scene.waitForFunction(() => document.querySelector('#finder .fd-list li b')?.textContent === 'vize.pdf', null, { timeout: 15000 });
+    assert.equal(await scene.textContent('#finder .fd-list li .fd-ic'), '📄');
+    assert.equal(await scene.locator('#finder .fd-list li.on .fd-rev').count(), 1, 'dosya satırında klasörde göster düğmesi');
+    await scene.press('#finder .fd-in', 'Enter');
+    for (let i = 0; i < 40 && (await opened()).length < 3; i++) await sleep(100);
+    assert.equal((await opened())[2], pdf);
+    await scene.click('#finder .fd-in');
+    await scene.fill('#finder .fd-in', 'vize dosyası');
+    await scene.waitForFunction(() => document.querySelector('#finder .fd-list li b')?.textContent === 'vize.pdf', null, { timeout: 15000 });
+    await scene.press('#finder .fd-in', 'Shift+Enter');
+    for (let i = 0; i < 40 && !(await shown()).length; i++) await sleep(100);
+    assert.deepEqual(await shown(), [pdf]);
+    assert.equal((await opened()).length, 3, 'klasörde göster dosyayı açmaz');
+    assert.equal(data().finder.used[pdf].n, 2);
+    // Klasör yazınca klasör önde; .txt hiç listelenmez.
+    await scene.click('#finder .fd-in');
+    await scene.fill('#finder .fd-in', 'vize klasörü');
+    await scene.waitForFunction(() => document.querySelector('#finder .fd-list li b')?.textContent === 'Vize', null, { timeout: 15000 });
+    assert.equal(await scene.textContent('#finder .fd-list li .fd-ic'), '📂');
+    await scene.fill('#finder .fd-in', 'kayit');
+    await scene.waitForFunction(() => document.querySelector('#finder .fd-msg')?.textContent.includes('bulamadım'));
 
     // Ayarlardan ek arama yeri: klasör seçme penceresi yerine sabit yanıt; eklenince oradaki klasör de bulunur.
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, extra);

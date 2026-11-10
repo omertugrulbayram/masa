@@ -146,22 +146,28 @@ Epic'te bu hafta bedava olanlar, Steam'de büyük indirimler; fiyatlar ≈ ₺ o
 
 <br>
 
-### 📂 Yaz, klasör açılsın
+### 📂 Yaz, klasör ya da dosya açılsın
 
 <p align="center">
   <img src="docs/img/klasor-ac.gif" alt="Klasör aç penceresine 'ders notlarım klasörünü aç' yazılıyor, Ders Notları klasörü ilk sırada" width="80%">
 </p>
 
-Klasör aramakla uğraşma: **"ders notlarım klasörünü aç"** yaz, Enter'a bas, Gezgin'de açılır. Masaüstündeki küçük
+Klasör aramakla uğraşma: **"ders notlarım klasörünü aç"** yaz, Enter'a bas, Gezgin'de açılır. **"vize pdf"** yazarsan
+o PDF kendi programında açılır. Masaüstündeki küçük
 terminal kutusuna ya da hangi pencere açık olursa olsun <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd> ile açılan
 kutuya yazabilirsin.
 
 - Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır: "ders notlari", "drs notlar", "notlarımı" hep aynı klasörü bulur.
 - "klasörünü", "aç", "göster" gibi kalıp sözcükleri kendisi ayıklar; yazarken liste kaybolmaz.
-- Masaüstü, Belgeler, İndirilenler ve OneDrive'a bakar; Ayarlar'dan başka yer de eklersin.
-- Sık açtıkların öne gelir. Bir cümleyle bir klasörü açtıysan, aynı cümleyi yazınca o klasör en üstte.
+- Masaüstü, Belgeler, İndirilenler, Resimler (ekran görüntüleri dahil), Videolar, Müzik ve OneDrive'a bakar; Ayarlar'dan başka yer de eklersin.
+- Dosyalardan yalnızca belge, slayt, tablo, resim, video, ses ve arşiv türleri listelenir (pdf, docx, pptx, xlsx, jpg,
+  mp4, mp3, zip…). Kod, yazı tipi, .txt ve programlar listeye girmez, sonuçları kalabalık etmez.
+- "klasör" yazarsan ya da bir ipucu vermezsen klasörler, "dosya" yazarsan dosyalar önde. "pdf", "slayt", "excel",
+  "fotoğraf" gibi tür sözcükleri o türdeki dosyaları öne çıkarır.
+- Dosyada <kbd>Shift</kbd>+<kbd>Enter</kbd> ya da satırdaki 📁 düğmesi dosyayı açmadan Gezgin'de yerini gösterir.
+- Sık açtıkların öne gelir. Bir cümleyle bir klasörü ya da dosyayı açtıysan, aynı cümleyi yazınca o en üstte.
 - Boş kutu son açtıklarını gösterir. Oklarla seç, Enter'la aç, Esc'le kapat.
-- Yalnızca klasör **adları** okunur, dosyaların içine bakılmaz, hiçbir şey bilgisayarından çıkmaz.
+- Yalnızca klasör ve dosya **adları** okunur, dosyaların içine bakılmaz, hiçbir şey bilgisayarından çıkmaz.
 
 <br>
 
@@ -262,7 +268,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, en çok güç yiyen uygulama, internet gecikmesi, açık kalma süresi. |
 | 💱 **Piyasa** | Dolar, euro, gram altın ve günlük değişim. |
 | 🔗 **Kısayollar** | En çok kullandığın uygulama, dosya ve klasörler; gerçek simgeleriyle, bir tık uzakta. |
-| 📂 **Klasör aç** | Küçük terminal: yaz, klasör açılsın. |
+| 📂 **Klasör aç** | Küçük terminal: yaz, klasör ya da dosya açılsın. |
 | 📝 **Not ve yapılacaklar** | Hızlı not kendiliğinden kaydedilir; yapılacaklar işaretlenir. |
 | ⚽ **Maçlar** | Seçtiğin takımlar ve Türkiye Milli Takımı; canlı skor, sıradaki maç, gol anı, maç günü odası. |
 | 🎮 **Oyun fırsatları** | Epic bedava, Steam indirim, fiyat ≈ ₺. |
@@ -361,7 +367,7 @@ Claude limiti için Claude Code'un kendi oturum anahtarı (`~/.claude/.credentia
 Anthropic'e gönderilir; Masa onu saklamaz, yenilemez. Kart bağlı değilse bu dosyaya hiç bakılmaz.
 
 Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Klasör aç yalnızca klasör
-adlarını okur, dosyaların içine bakmaz. Kapattığın kartın servisine istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
+ve dosya adlarını okur, dosyaların içine bakmaz. Kapattığın kartın servisine istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
 
 <br>
 
@@ -501,7 +507,7 @@ main/              ana süreç, özellik başına bir modül
   matches.js       ESPN maçları, takım listesi      deals.js    Epic/Steam fırsatları
   feeds.js         hava, kur, sistem, internet
   shortcuts.js     kısayollar        claude.js   Claude Code limiti
-  finder.js        klasör bulucu: klasör adları listesi, açma     sources.js  dış servis adresleri
+  finder.js        klasör bulucu: klasör + dosya adları, açma     sources.js  dış servis adresleri
   focus.js         odak + mola       reminders.js tarih hatırlatmaları, yatma vakti
   school.js        ders programı, akademik takvim, notlar     lockclock.js kilit saati, kilit ekranı resmi
 store.js           saf veri mantığı ve veri taşıma (Electron'a bağlı değil, test/store.test.js)

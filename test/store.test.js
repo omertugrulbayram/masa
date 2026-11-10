@@ -516,3 +516,47 @@ test('klasör bulucu: Türkçe komuttan doğru klasör', () => {
   store.useFolder(data, 'X', 5, 'ders notları klasörünü aç'); store.useFolder(data, 'X', 9);
   assert.deepEqual(data.finder.used.X, { n: 2, at: 9, q: 'ders notlari' });
 });
+
+test('klasör bulucu: dosyalar, tür sözcüğü ve klasör/dosya önceliği', () => {
+  const F = (path, name, parent, depth, file) => ({ path, name, parent, depth, ...(file ? { file: true, kind: store.fileKind(name) } : {}) });
+  const entries = [
+    F('D/Vize', 'Vize', 'Masaüstü', 1),
+    F('D/Vize/vize.pdf', 'vize.pdf', 'Vize', 2, true),
+    F('D/Vize/vize cevaplar.docx', 'vize cevaplar.docx', 'Vize', 2, true),
+    F('D/Ders Notları', 'Ders Notları', 'Masaüstü', 1),
+    F('D/Ders Notları/ders notlari.docx', 'ders notlari.docx', 'Ders Notları', 2, true),
+    F('D/Ders Notları/Diferansiyel Hafta 3.pptx', 'Diferansiyel Hafta 3.pptx', 'Ders Notları', 2, true),
+    F('D/Tatil Fotoğrafları', 'Tatil Fotoğrafları', 'Masaüstü', 1),
+    F('D/Tatil Fotoğrafları/tatil.jpg', 'tatil.jpg', 'Tatil Fotoğrafları', 2, true),
+  ];
+  const top = (q, used) => store.rankFolders(entries, q, used).map((e) => e.path);
+  assert.equal(store.fileKind('Ödev.PDF'), 'pdf');
+  assert.equal(store.fileKind('a.txt'), null);
+  assert.equal(store.fileKind('kurulum.exe'), null);
+  assert.equal(store.finderWant('vize klasörünü aç'), 'folder');
+  assert.equal(store.finderWant('vize dosyasını aç'), 'file');
+  assert.equal(store.finderWant('vize pdf'), 'kind');
+  assert.equal(store.finderWant('vize'), null);
+  // İpucu yoksa ya da "klasör" yazılmışsa klasör önde; "dosya" yazılınca dosya.
+  assert.equal(top('vize')[0], 'D/Vize');
+  assert.equal(top('ders notlarım klasörünü aç')[0], 'D/Ders Notları');
+  assert.equal(top('ders notlarım')[0], 'D/Ders Notları');
+  assert.equal(top('vize dosyasını aç')[0], 'D/Vize/vize.pdf');
+  assert.equal(top('ders notları dosyası')[0], 'D/Ders Notları/ders notlari.docx');
+  // Tür sözcüğü: adda yoksa o türdeki dosya tutar; klasör aşağı iner.
+  assert.equal(top('vize pdf')[0], 'D/Vize/vize.pdf');
+  assert.equal(top("vize pdf'ini aç")[0], 'D/Vize/vize.pdf');
+  assert.equal(top('vize word')[0], 'D/Vize/vize cevaplar.docx');
+  assert.equal(top('diferansiyel slaytı')[0], 'D/Ders Notları/Diferansiyel Hafta 3.pptx');
+  assert.equal(top('diferansiyel')[0], 'D/Ders Notları/Diferansiyel Hafta 3.pptx', 'yalnız dosya tutuyorsa dosya gelir');
+  assert.deepEqual(top('pdf'), [], 'tek başına tür: hiç açılmamış dosyalar rastgele gelmez');
+  assert.deepEqual(top('pdf', { 'D/Vize/vize.pdf': { n: 2, at: Date.now() } }), ['D/Vize/vize.pdf'], 'daha önce açılan pdf gelir');
+  // Tür sözcüğü klasör adında da geçebilir: adı tam tutan klasör önde, dosya hemen arkasında.
+  assert.deepEqual(top('tatil fotoğrafları').slice(0, 2), ['D/Tatil Fotoğrafları', 'D/Tatil Fotoğrafları/tatil.jpg']);
+  // Yazarken yarım tür sözcüğü liste boşaltmaz.
+  assert.deepEqual(store.finderTerms('vize sla'), ['vize']);
+  // Aynı cümleyle açılan dosya en öne geçer.
+  const pdfUsed = { 'D/Vize/vize.pdf': { n: 3, at: Date.now(), q: 'vize' } };
+  assert.equal(top('vize', pdfUsed)[0], 'D/Vize/vize.pdf');
+  assert.equal(top('vize klasörü', pdfUsed)[0], 'D/Vize', '"klasör" yazınca dosyanın aynı cümle puanı geçmez');
+});

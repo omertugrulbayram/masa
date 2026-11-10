@@ -295,8 +295,13 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .fd-in::placeholder { color: rgba(253,251,247,.36); }
 .fd-msg { font-size: .8em; padding: 0 .2em; }
 .fd-list { display: grid; gap: .1em; }
-.fd-list li { display: grid; gap: .05em; padding: .42em .65em; border-radius: .75em; cursor: pointer; }
+.fd-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: .55em; padding: .42em .65em; border-radius: .75em; cursor: pointer; }
+.fd-list li > div { display: grid; gap: .05em; min-width: 0; }
 .fd-list li.on { background: rgba(255,255,255,.12); }
+.fd-ic { font-style: normal; font-size: .95em; line-height: 1; }
+.fd-rev { visibility: hidden; padding: .2em .35em; border: 0; border-radius: .5em; background: transparent; font-size: .85em; line-height: 1; cursor: pointer; }
+.fd-list li.on .fd-rev { visibility: visible; }
+.fd-rev:hover { background: rgba(255,255,255,.14); }
 .fd-list b, .fd-list span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fd-list b { font-weight: 500; font-size: .95em; }
 .fd-list span { color: var(--dim); font-size: .74em; }
