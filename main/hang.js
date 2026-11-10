@@ -1,9 +1,9 @@
-// Sarkan saat: odak turu başlayınca ekranın üst ortasına ipten sarkan küçük bir saat iner (ui/hang.html).
+// Sarkan saat: odak turu başlayınca ekranın üst ortasına iki ince ipten sarkan bir kapsül iner (ui/hang.html).
 // Tur bitince saat "bitir / devam / mola" diye sorar; o an diğer pencerelerin üstüne çıkar ki görülsün.
 // Pencere saydamdır: imleç saatin üstünde değilse tıklama alttaki pencereye geçer (sayfa saatin kutusunu bildirir).
 const { BrowserWindow, screen } = require('electron');
 
-const SIZE = { width: 300, height: 400 };
+const SIZE = { width: 320, height: 260 };
 const OUT_MS = 650; // sayfadaki yukarı çekilme animasyonu (hang.css) bitsin, sonra pencere kapansın
 
 function createHang(ctx) {

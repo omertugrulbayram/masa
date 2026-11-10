@@ -2,7 +2,7 @@
 // her güncelleme bitiş anına göre bir sonraki tam saniyenin hemen arkasına kurulur, kalan süre yukarı yuvarlanır.
 // Böylece setInterval kayması yüzünden bir saniye atlanmaz ya da iki kez gösterilmez.
 const $ = (id) => document.getElementById(id);
-const CIRC = 2 * Math.PI * 92;
+const CIRC = 2 * Math.PI * 17;
 let state = null;
 let timer = 0;
 
@@ -21,12 +21,13 @@ function render() {
   $('phase').textContent = done ? 'Bitti' : rest ? 'Mola' : 'Odak';
   $('time').textContent = done ? 'Süre doldu' : clock(left);
   const count = f.today?.count || 0;
-  $('note').textContent = !done && !f.running ? 'duraklatıldı' : count ? `bugün ${count} tur` : '';
-  $('fill').style.strokeDashoffset = String(done ? 0 : CIRC * (left / (f.total || 1)));
+  $('note').textContent = !done && !f.running ? 'duraklatıldı' : count ? `bugün ${count} tur` : 'ilk tur';
+  const gone = done ? 1 : 1 - left / (f.total || 1); // geçen kısım
+  $('fill').style.strokeDashoffset = String(CIRC * (1 - gone));
+  $('bar').style.width = `${(gone * 100).toFixed(2)}%`;
   $('face').title = done ? '' : f.running ? 'Duraklatmak için tıkla' : 'Devam için tıkla';
 
-  const ask = $('ask');
-  ask.hidden = !done;
+  $('ask').setAttribute('aria-hidden', String(!done));
   if (done) {
     const afterBreak = f.after === 'break';
     $('askText').textContent = afterBreak ? 'Mola bitti. Yeni bir tura başlayalım mı?' : 'Tur bitti. Bitirmek mi istiyorsun, devam mı edeceksin?';
@@ -44,15 +45,12 @@ function schedule() {
   timer = setTimeout(() => { render(); schedule(); }, delay);
 }
 
-// Tıklama yalnız saatin, durdurma düğmesinin ve soru kartının üstünde alınır; geri kalan yer tıklamayı geçirir.
+// Tıklama yalnız kapsülün (ve açıkken içindeki sorunun) üstünde alınır; geri kalan yer tıklamayı geçirir.
 let lastRect = '';
 function publishRect() {
-  const boxes = ['face', 'stop', 'ask'].map($).filter((e) => !e.hidden && getComputedStyle(e).display !== 'none').map((e) => e.getBoundingClientRect());
-  if (!boxes.length) return;
-  const r = {
-    left: Math.floor(Math.min(...boxes.map((b) => b.left)) - 4), top: Math.floor(Math.min(...boxes.map((b) => b.top)) - 4),
-    right: Math.ceil(Math.max(...boxes.map((b) => b.right)) + 4), bottom: Math.ceil(Math.max(...boxes.map((b) => b.bottom)) + 4),
-  };
+  const b = $('pill').getBoundingClientRect();
+  if (!b.width) return;
+  const r = { left: Math.floor(b.left - 4), top: Math.floor(b.top - 4), right: Math.ceil(b.right + 4), bottom: Math.ceil(b.bottom + 4) };
   const text = JSON.stringify(r);
   if (text !== lastRect) { lastRect = text; window.masa.sendHangRect(r); }
 }

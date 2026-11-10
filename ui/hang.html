@@ -8,24 +8,33 @@
 </head>
 <body>
 <div class="swing" id="swing"><div class="bob" id="bob">
-  <i class="rope" aria-hidden="true"></i>
-  <button class="face" id="face" type="button" aria-label="Duraklat ya da devam et">
-    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
-      <circle class="track" cx="100" cy="100" r="92"></circle>
-      <circle class="fill" id="fill" cx="100" cy="100" r="92"></circle>
-    </svg>
-    <span class="phase" id="phase">Odak</span>
-    <span class="time" id="time">25:00</span>
-    <span class="note" id="note"></span>
-  </button>
-  <button class="stop" id="stop" type="button" title="Turu bitir" aria-label="Turu bitir"><i></i></button>
-  <div class="ask" id="ask" hidden>
-    <p id="askText">Tur bitti. Bitirmek mi istiyorsun, devam mı edeceksin?</p>
-    <div class="btns">
-      <button type="button" class="quiet" id="askStop">Bitir</button>
-      <button type="button" class="go" id="askGo">Devam et</button>
+  <i class="cord l" aria-hidden="true"></i><i class="cord r" aria-hidden="true"></i>
+  <div class="pill" id="pill">
+    <div class="row">
+      <button class="face" id="face" type="button" aria-label="Duraklat ya da devam et">
+        <span class="dial" aria-hidden="true">
+          <svg class="ring" viewBox="0 0 40 40">
+            <circle class="track" cx="20" cy="20" r="17"></circle>
+            <circle class="fill" id="fill" cx="20" cy="20" r="17"></circle>
+          </svg>
+          <i class="glyph"></i>
+        </span>
+        <span class="time" id="time">25:00</span>
+        <span class="meta"><span class="phase" id="phase">Odak</span><span class="note" id="note"></span></span>
+      </button>
+      <button class="stop" id="stop" type="button" title="Turu bitir" aria-label="Turu bitir"><i></i></button>
     </div>
-    <button type="button" class="link" id="askBreak"></button>
+    <div class="ask" id="ask">
+      <div class="ask-in">
+        <p id="askText">Tur bitti. Bitirmek mi istiyorsun, devam mı edeceksin?</p>
+        <div class="btns">
+          <button type="button" class="quiet" id="askStop">Bitir</button>
+          <button type="button" class="go" id="askGo">Devam et</button>
+        </div>
+        <button type="button" class="link" id="askBreak"></button>
+      </div>
+    </div>
+    <i class="bar" aria-hidden="true"><i id="bar"></i></i>
   </div>
 </div></div>
 <script src="hang.js"></script>

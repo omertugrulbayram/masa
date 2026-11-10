@@ -188,8 +188,9 @@ bayramında pencereden fenerler sarkar, milli bayramlarda bayrak dalgalanır. Ge
 
 ### 🍅 Sarkan saat
 
-Odak turu başlayınca ekranın üst ortasından ince bir ipe asılı, yuvarlak cam bir saat iner ve hafifçe sallanır.
-Saate tıklayınca durur ya da devam eder. Süre dolunca saat öne çıkar ve "Bitirmek mi istiyorsun, devam mı
+Odak turu başlayınca ekranın üst ortasından iki ince ipe asılı koyu bir kapsül iner: solda ilerleme halkası, ortada
+büyük ince rakamlar, altta renkli ince bir ilerleme çizgisi (molada nane yeşili). Kapsüle tıklayınca durur ya da
+devam eder. Süre dolunca kapsül öne çıkar, aşağı doğru büyüyerek "Bitirmek mi istiyorsun, devam mı
 edeceksin?" diye sorar; oradan yeni tura geçilir, mola verilir ya da bitirilir. Bu sırada oda akşama döner, lamba
 yanar, kedi masada kıvrılır. İstemezsen Ayarlar'dan kapatılır, o zaman kartların arasında küçük bir sayaç görünür.
 

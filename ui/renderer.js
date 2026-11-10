@@ -116,6 +116,7 @@ function render() {
   $('dealsOn').checked = state.settings.deals !== false;
   $('lockClock').checked = state.settings.lockClock !== false;
   $('focusScene').checked = state.settings.focusScene !== false;
+  $('notify').checked = state.settings.notify !== false;
   $('poemTheme').value = state.settings.poemTheme || 'parsomen';
   $('postcards').checked = state.settings.postcards !== false;
   $('pcNote').textContent = state.postcard?.last ? `Son: ${new Date(`${state.postcard.last}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}` : 'Henüz yok';
@@ -211,6 +212,7 @@ $('matchesOn').addEventListener('change', (e) => window.masa.setSetting('matches
 $('dealsOn').addEventListener('change', (e) => window.masa.setSetting('deals', e.target.checked));
 $('lockClock').addEventListener('change', (e) => window.masa.setSetting('lockClock', e.target.checked));
 $('focusScene').addEventListener('change', (e) => window.masa.setSetting('focusScene', e.target.checked));
+$('notify').addEventListener('change', (e) => window.masa.setSetting('notify', e.target.checked));
 $('poemTheme').addEventListener('change', (e) => window.masa.setSetting('poemTheme', e.target.value));
 $('postcards').addEventListener('change', (e) => window.masa.setSetting('postcards', e.target.checked));
 $('pcNow').addEventListener('click', async () => {

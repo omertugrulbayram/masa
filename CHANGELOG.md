@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.26.6
+
+- **Sarkan saat** yenilendi: yuvarlak saat yerine üst kenardan iki ince iple sarkan modern, koyu bir kapsül. Solda ilerleme halkası ve oynat/duraklat simgesi, ortada ince büyük rakamlar, altta renkli ilerleme çizgisi (odakta lavanta, molada nane). Süre dolunca kapsül aşağı doğru büyüyüp soruyu ve düğmeleri içine alıyor.
+- Ayarlar'a **Bildirimler** anahtarı eklendi: kapatınca Masa hiçbir Windows bildirimi göstermiyor.
+- Geliştirme ve test kopyası artık bildirim göstermiyor (her denemede aynı "Epic'te bedava oyun" bildirimleri tekrar tekrar geliyordu); gösterilmeyen bildirim günlüğe yazılıyor.
+
 ## 3.26.5
 
 - **Günün şiiri** kapalı bir parşömen rulosu olarak duruyor: kurdele ve mum mührüyle, solda "Günün şiiri", sağda şair. Tıklayınca rulo aşağı doğru açılıyor (alttaki rulo inip inceliyor), dizeler açılırken harf harf yazılıyor; yine tıklayınca sarılıp kapanıyor. Uzun dizelerin devamı içeriden başlıyor.

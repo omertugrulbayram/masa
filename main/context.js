@@ -35,7 +35,10 @@ function createContext({ dev }) {
       seen.set(text, now);
       ctx.log(text);
     },
+    // Bildirim: geliştirme/test kopyasında (MASA_NOTIFY=1 değilse) ve Ayarlar'da kapalıysa gösterilmez, günlüğe yazılır.
     notify(title, body) {
+      const quiet = (dev && process.env.MASA_NOTIFY !== '1') || ctx.data?.settings?.notify === false;
+      if (quiet) return ctx.log(`bildirim gösterilmedi: ${title} · ${body}`);
       if (Notification.isSupported()) new Notification({ title, body, icon: ctx.iconPath() }).show();
     },
     persist() {
