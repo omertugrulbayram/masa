@@ -74,12 +74,10 @@ function createFocus(ctx) {
   // Odak turu sürerken Masa'nın ayar ekranı açılmaz (önce duraklatmak gerekir).
   const locked = () => focus.phase === 'work' && focus.running;
 
-  // Kilitliyken açılmaya çalışıldı: sarkan saat sallanıp "önce duraklat" der, çocuk başını sallar.
-  // İkisi de kapalıysa bildirim gösterilir.
+  // Kilitliyken açılmaya çalışıldı: sarkan saat sallanıp "önce duraklat" der; saat kapalıysa bildirim gösterilir.
   function nudge() {
-    if (ctx.win.hang || ctx.win.pet) {
+    if (ctx.win.hang) {
       ctx.send('hang', 'hang:nudge');
-      ctx.send('pet', 'pet:nudge');
     } else {
       ctx.notify('Odak sürüyor', "Masa'yı açmak için önce odağı duraklat.");
     }

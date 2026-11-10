@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.27.0
+
+- Odak sürerken **Masa masaüstünden çekiliyor**: kartlar sağa kayıp gidiyor, ekranda yalnız sarkan saat kalıyor. Duraklatınca, molada ya da tur bitince geri geliyor.
+- Odak arkadaşı (ejderhalı çocuk) kaldırıldı.
+
 ## 3.26.9
 
 - Odak kedisinin yerine **odak arkadaşı**: kucağında küçük yeşil bir ejderha tutan renkli bir çocuk. Ejderha onu taşıyarak ekranın üst kenarına indirir; çocuk sekme satırının üstünde bir uçtan öbürüne dolaşır, imlecine döner. Ejderha kanat çırpar, ateş puflar, imleç yaklaşınca kalp çıkarır. Duraklatınca uyur, molada ejderha etrafında uçar, süre dolunca "!" der, tur bitince ejderha onu uçurup götürür.

@@ -17,7 +17,8 @@ function createWindows(ctx) {
   let wallNo = 0;
   let rects = [];
   let catching = false;
-  let away = false; // ayarlar açıkken kartlar ekranın dışına çekilir, tıklama almaz
+  let away = false; // kartlar ekranın dışına çekilmiş, tıklama almaz: ayarlar açıkken ya da odak turu sürerken
+  let controlAway = false, focusAway = false;
   let tray = null;
   const loaded = new WeakSet();
   const waiting = new WeakMap();
@@ -128,13 +129,17 @@ function createWindows(ctx) {
     });
   }
 
-  // Kartlar ayarlar açılınca sağa kayıp gider, kapanınca geri gelir (scene.css body.away).
-  function setAway(on) {
+  // Kartlar ayarlar açılınca ya da odak turu sürerken sağa kayıp gider; ikisi de bitince geri gelir (scene.css body.away).
+  function applyAway() {
+    const on = controlAway || focusAway;
     if (away === on) return;
     away = on;
     ctx.send('panels', 'scene:away', on);
     if (on && catching && ctx.win.panels && !ctx.win.panels.isDestroyed()) { catching = false; ctx.win.panels.setIgnoreMouseEvents(true); }
   }
+  function setAway(on) { controlAway = on; applyAway(); }
+  // Odak turu çalışırken Masa masaüstünden çekilir; duraklatınca, molada ya da tur bitince geri gelir.
+  function setFocusAway(on) { focusAway = !!on; applyAway(); }
 
   // İmleç kartın üstündeyse pencere tıklama alır, değilse tıklama masaüstüne geçer.
   function trackCursor() {
@@ -299,7 +304,7 @@ function createWindows(ctx) {
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray,
-    trackCursor, setRects, rebuild, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
+    trackCursor, setRects, rebuild, setFocusAway, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

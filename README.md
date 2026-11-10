@@ -194,15 +194,9 @@ devam eder. Süre dolunca kapsül öne çıkar, aşağı doğru büyüyerek "Bit
 edeceksin?" diye sorar; oradan yeni tura geçilir, mola verilir ya da bitirilir. Bu sırada oda akşama döner, lamba
 yanar, kedi masada kıvrılır. İstemezsen Ayarlar'dan kapatılır, o zaman kartların arasında küçük bir sayaç görünür.
 
-**Odak arkadaşı:** tur başlayınca kucağında küçük yeşil bir ejderha tutan bir çocuk, ejderhası onu taşıyarak ekranın
-üst kenarına iner ve sekme satırının üstünde bir uçtan öbürüne dolaşır; tarayıcıda ya da başka bir uygulamadayken
-bile oradadır. Dururken imlecine döner, ejderha kanat çırpar ve arada burnundan küçük bir ateş puflar; imleç
-yaklaşınca kalp çıkarır. Tıklamaları hiç engellemez. Tur duraklatılınca ya da uzun süre fare oynamazsa çocuk oturup
-uyur, molada ejderha onun etrafında uçar, süre dolunca "!" der, tur bitince ejderha onu yukarı taşıyıp götürür. Tam
-ekran video, oyun ve sunumda görünmez. Ayarlar → "Odak arkadaşı" ile kapatılır.
-
-**Odak kilidi:** tur sürerken Masa'nın ayar ekranı açılmaz (panel düğmesi, tepsi, Ctrl+Alt+M); denersen sarkan saat
-sallanıp "önce duraklat" der, çocuk başını sallar. Saate tıklayıp duraklatınca açılır.
+**Odak kilidi:** tur sürerken Masa masaüstünden çekilir: kartlar sırayla sağa kayıp gider, ekranda yalnız sarkan saat
+kalır. Ayar ekranı da açılmaz (panel düğmesi, tepsi, Ctrl+Alt+M); denersen sarkan saat sallanıp "önce duraklat" der.
+Saate tıklayıp duraklatınca, molada ya da tur bitince kartlar geri gelir.
 
 ### 📜 Günün şiiri
 

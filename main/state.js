@@ -40,8 +40,8 @@ function createState(ctx) {
     state.room = store.roomEvents(state);
     state.quiet = store.quietLine(new Date(), state.weather);
     ctx.hang.sync(); // odak turu varsa sarkan saat açılır, bitince kapanır
-    ctx.pet.sync(); // odak kedisi de
-    for (const name of ['wall', 'panels', 'control', 'clock', 'hang', 'pet']) ctx.send(name, 'state', state);
+    ctx.windows.setFocusAway(ctx.focus.locked()); // odak sürerken kartlar çekilir
+    for (const name of ['wall', 'panels', 'control', 'clock', 'hang']) ctx.send(name, 'state', state);
   };
 }
 

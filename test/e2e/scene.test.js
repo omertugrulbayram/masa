@@ -1,6 +1,6 @@
 // Kartlar sayfası, uçtan uca: günün şiiri görünür ve ↻ ile değişir, parşömen kapalı rulo olarak durur ve tıklayınca
-// açılır; odak başlayınca ekranın üstünden saat sarkar ve saniyeler atlamaz, bitirince kapanır; "şimdi yap" gün sonu
-// kartpostalını PNG olarak veri klasörüne yazar.
+// açılır; odak başlayınca ekranın üstünden saat sarkar, saniyeler atlamaz, kartlar çekilir ve ayar ekranı kilitlenir,
+// duraklatınca geri gelir; "şimdi yap" gün sonu kartpostalını PNG olarak veri klasörüne yazar.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -50,26 +50,21 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     await scene.waitForFunction(() => document.getElementById('poem').dataset.theme === 'gece', null, opts);
     assert.equal((await scene.evaluate(() => window.masa.setSetting('poemTheme', 'neon'))).ok, false);
 
-    // Sarkan saat: odak başlayınca ayrı pencerede ekranın üstünden iner, kartlar yerinde kalır; bitirince kapanır.
+    // Sarkan saat: odak başlayınca ayrı pencerede ekranın üstünden iner; Masa'nın kartları çekilir, tıklama almaz.
     await scene.evaluate(() => window.masa.focus('start'));
     const hangWin = () => app.windows().find((w) => w.url().includes('hang.html'));
     let hang = null;
     for (let i = 0; i < 60 && !hang; i++) { hang = hangWin(); if (!hang) await sleep(250); }
     assert.ok(hang, 'sarkan saat açılmadı');
     await hang.waitForFunction(() => /^\d\d:\d\d$/.test(document.getElementById('time').textContent), null, opts);
-    assert.equal(await scene.evaluate(() => window.getComputedStyle(document.getElementById('poem')).pointerEvents), 'auto', 'kartlar çekilmez');
+    await scene.waitForFunction(() => document.body.classList.contains('away'), null, opts);
+    assert.equal(await scene.evaluate(() => window.getComputedStyle(document.getElementById('poem')).pointerEvents), 'none', 'odakta kartlar çekilir');
     // Saniyeler atlamadan ilerler: değişen her değer bir öncekinden tam 1 sn az.
     const ticks = [];
     for (let i = 0; i < 26; i++) { ticks.push(await hang.textContent('#time')); await sleep(100); }
     const secs = ticks.filter((t, i) => t !== ticks[i - 1]).map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
     assert.ok(secs.length >= 2, `sayaç ilerlemedi: ${ticks.join(' ')}`);
     for (let i = 1; i < secs.length; i++) assert.equal(secs[i - 1] - secs[i], 1, `saniye atladı: ${ticks.join(' ')}`);
-    // Odak arkadaşı (ejderhalı çocuk): üst şeritte her zaman üstte duran, tıklama ve odak almayan pencere.
-    const petWin = () => app.windows().find((w) => w.url().includes('pet.html'));
-    for (let i = 0; i < 40 && !petWin(); i++) await sleep(100);
-    assert.ok(petWin(), 'odak arkadaşı gelmedi');
-    const pet = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Masa · arkadaş').map((w) => ({ top: w.isAlwaysOnTop(), focusable: w.isFocusable() }))[0]);
-    assert.deepEqual(pet, { top: true, focusable: false });
     // Kilit: odak sürerken ayar ekranı açılmaz; duraklatınca açılır. Test odağı almaz.
     const toggleControl = () => app.evaluate(({ BrowserWindow, ipcMain }) => {
       BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive;
@@ -81,7 +76,9 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     await sleep(1500);
     assert.equal(await controlShown(), false, 'odak sürerken ayar ekranı açıldı');
     await hang.waitForFunction(() => document.body.classList.contains('nudge'), null, opts);
+    // Duraklatınca kartlar geri gelir, ayar ekranı açılır.
     await scene.evaluate(() => window.masa.focus('pause'));
+    await scene.waitForFunction(() => !document.body.classList.contains('away'), null, opts);
     await toggleControl();
     for (let i = 0; i < 50 && !(await controlShown()); i++) await sleep(100);
     assert.equal(await controlShown(), true, 'duraklatınca ayar ekranı açılmadı');
@@ -90,8 +87,6 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     await hang.evaluate(() => document.getElementById('stop').click());
     for (let i = 0; i < 40 && hangWin(); i++) await sleep(100);
     assert.ok(!hangWin(), 'sarkan saat kapanmadı');
-    for (let i = 0; i < 50 && petWin(); i++) await sleep(100);
-    assert.ok(!petWin(), 'odak arkadaşı gitmedi');
 
     // Kartpostal: şimdi yap → veri klasöründe bugünün PNG'si (1600×1000).
     const res = await scene.evaluate(() => window.masa.postcardNow());
