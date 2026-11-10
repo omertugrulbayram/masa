@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('masa', {
   sendHangRect: (r) => ipcRenderer.send('hang:rect', r),
   onHangIn: (cb) => ipcRenderer.on('hang:in', () => cb()),
   onHangOut: (cb) => ipcRenderer.on('hang:out', () => cb()),
+  onHangNudge: (cb) => ipcRenderer.on('hang:nudge', () => cb()),
+  onPetNudge: (cb) => ipcRenderer.on('pet:nudge', () => cb()),
   onPetCursor: (cb) => ipcRenderer.on('pet:cursor', (_e, p) => cb(p)),
   onPetIn: (cb) => ipcRenderer.on('pet:in', () => cb()),
   onPetOut: (cb) => ipcRenderer.on('pet:out', () => cb()),

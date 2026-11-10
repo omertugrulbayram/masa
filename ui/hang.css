@@ -98,6 +98,10 @@ body.in .swing { translate: 0 0; }
   .time { transition: font-size .4s cubic-bezier(.2, .9, .2, 1), opacity .25s; }
 }
 @media (prefers-reduced-motion: reduce) { body.out .swing { translate: 0 -120%; } }
+/* Kilit: odak sürerken Masa açılmak istendi; kapsül iki yana sallanır, not kırmızımsı yanar. */
+body.nudge .note { color: #fca5a5; }
+@media (prefers-reduced-motion: no-preference) { body.nudge .pill { animation: shake .5s cubic-bezier(.36, .07, .19, .97) 2; } }
+@keyframes shake { 10%, 90% { translate: -1px 0; } 20%, 80% { translate: 3px 0; } 30%, 50%, 70% { translate: -5px 0; } 40%, 60% { translate: 5px 0; } }
 @keyframes drop { 0% { translate: 0 -120%; } 70% { translate: 0 4px; } 100% { translate: 0 0; } }
 @keyframes settle { 0% { rotate: 0deg; } 20% { rotate: -1.6deg; } 45% { rotate: 1deg; } 70% { rotate: -.45deg; } 100% { rotate: 0deg; } }
 @keyframes sway { from { rotate: -.25deg; } to { rotate: .25deg; } }

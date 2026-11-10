@@ -1,11 +1,11 @@
-// Odak kedisi: odak turu varken odadaki kedi ekranın sağ üst köşesine çıkar, ince bir şeritte dolaşır ve imleci
-// gözleriyle izler (ui/pet.html). Pencere her zaman üstte ama tıklama almaz: tıklamalar altındaki pencereye geçer.
-// Tam ekran uygulama, oyun ya da sunum sırasında ve ekran kilitliyken gizlenir. Tur bitince kedi sağdan yürüyüp çıkar.
+// Odak arkadaşı: odak turu varken elinde küçük bir ejderha tutan çocuk ekranın üst kenarında (sekme satırının
+// üstünde) bir uçtan öbürüne dolaşır, imlece döner (ui/pet.html). Pencere ekranın üst şeridi boyunca uzanır, her zaman
+// üstte ama tıklama almaz: tıklamalar altındaki pencereye geçer. Tam ekran uygulama, oyun ya da sunum sırasında ve
+// ekran kilitliyken gizlenir. Tur bitince çocuk sağdan yürüyüp çıkar.
 const { BrowserWindow, screen } = require('electron');
 
-const SIZE = { width: 240, height: 76 };
-const TOP = 88; // iş alanının üstünden uzaklık (tarayıcının sekme ve adres satırlarının altı)
-const OUT_MS = 1800; // kedinin yürüyüp çıkması (pet.js) bitsin, sonra pencere kapansın
+const HEIGHT = 64; // çocuğun ayakları üstten ~40 px'te (tarayıcı sekme satırının altı), üstünde baloncuk payı
+const OUT_MS = 3000; // ejderha çocuğu yukarı taşıyıp ekrandan çıkarsın (pet.js), sonra pencere kapansın
 const QUIET_OK = [0, 5, 6]; // SHQueryUserNotificationState: 2/3/4/7 tam ekran uygulama, oyun, sunum
 
 function createPet(ctx) {
@@ -21,13 +21,13 @@ function createPet(ctx) {
 
   function bounds() {
     const a = screen.getPrimaryDisplay().workArea;
-    return { ...SIZE, x: a.x + a.width - SIZE.width - 14, y: a.y + TOP };
+    return { x: a.x, y: a.y, width: a.width, height: HEIGHT };
   }
 
   function create() {
     const win = new BrowserWindow({
       ...bounds(), frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
-      fullscreenable: false, focusable: false, skipTaskbar: true, show: false, hasShadow: false, title: 'Masa · kedi',
+      fullscreenable: false, focusable: false, skipTaskbar: true, show: false, hasShadow: false, title: 'Masa · arkadaş',
       backgroundColor: '#00000000', alwaysOnTop: true,
       webPreferences: ctx.windows.webPreferences({ backgroundThrottling: false }),
     });
@@ -35,7 +35,7 @@ function createPet(ctx) {
     win.setMenu(null);
     win.setIgnoreMouseEvents(true);
     win.setAlwaysOnTop(true, 'floating');
-    ctx.windows.harden(win, 'odak kedisi');
+    ctx.windows.harden(win, 'odak arkadaşı');
     // Saydam pencerenin ilk karesi ara sıra opak gri kalıyor (bkz. hang.js): boyu 1 px oynatıp geri al.
     win.once('ready-to-show', () => {
       win.showInactive();
@@ -55,7 +55,7 @@ function createPet(ctx) {
     });
     win.webContents.once('did-finish-load', () => ctx.pushState());
     win.loadFile(ctx.file('ui', 'pet.html'));
-    // İmlecin pencereye göre yeri (kedi bakışını ona çevirir); yalnız değişince gönderilir.
+    // İmlecin pencereye göre yeri (çocuk ona döner); yalnız değişince gönderilir.
     lastCursor = '';
     clearInterval(cursorTimer);
     cursorTimer = setInterval(() => {
@@ -70,7 +70,7 @@ function createPet(ctx) {
     return win;
   }
 
-  // Her durum gönderiminde çağrılır: tur varsa kedi gelir, yoksa (ya da tam ekransa) yürüyüp gider.
+  // Her durum gönderiminde çağrılır: tur varsa çocuk gelir, yoksa (ya da tam ekransa) yürüyüp gider.
   function sync() {
     const win = ctx.win.pet;
     if (wanted()) {

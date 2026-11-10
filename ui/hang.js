@@ -21,7 +21,7 @@ function render() {
   $('phase').textContent = done ? 'Bitti' : rest ? 'Mola' : 'Odak';
   $('time').textContent = done ? 'Süre doldu' : clock(left);
   const count = f.today?.count || 0;
-  $('note').textContent = !done && !f.running ? 'duraklatıldı' : count ? `bugün ${count} tur` : 'ilk tur';
+  $('note').textContent = document.body.classList.contains('nudge') ? 'önce duraklat' : !done && !f.running ? 'duraklatıldı' : count ? `bugün ${count} tur` : 'ilk tur';
   const gone = done ? 1 : 1 - left / (f.total || 1); // geçen kısım
   $('fill').style.strokeDashoffset = String(CIRC * (1 - gone));
   $('bar').style.width = `${(gone * 100).toFixed(2)}%`;
@@ -67,6 +67,15 @@ window.masa.onState((s) => {
   state = s;
   render();
   schedule();
+});
+let nudgeTimer = 0;
+window.masa.onHangNudge(() => {
+  document.body.classList.remove('nudge');
+  void document.body.offsetWidth;
+  document.body.classList.add('nudge');
+  clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(() => { document.body.classList.remove('nudge'); render(); }, 3000);
+  render();
 });
 window.masa.onHangOut(() => { document.body.classList.remove('in'); document.body.classList.add('out'); });
 window.masa.onHangIn(() => { document.body.classList.remove('out'); document.body.classList.add('in'); });

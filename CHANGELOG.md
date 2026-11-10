@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.26.9
+
+- Odak kedisinin yerine **odak arkadaşı**: kucağında küçük yeşil bir ejderha tutan renkli bir çocuk. Ejderha onu taşıyarak ekranın üst kenarına indirir; çocuk sekme satırının üstünde bir uçtan öbürüne dolaşır, imlecine döner. Ejderha kanat çırpar, ateş puflar, imleç yaklaşınca kalp çıkarır. Duraklatınca uyur, molada ejderha etrafında uçar, süre dolunca "!" der, tur bitince ejderha onu uçurup götürür.
+- **Odak kilidi**: tur sürerken Masa'nın ayar ekranı açılmıyor (panel düğmesi, tepsi, Ctrl+Alt+M). Denersen sarkan saat sallanıp "önce duraklat" diyor; odak başlayınca açık ayar ekranı kapanıyor.
+
 ## 3.26.8
 
 - **Odak kedisi**: odak turu başlayınca odadaki kara kedi ekranın sağ üst köşesine gelir ve hangi uygulamadaysan seni izler. Gözleriyle imleci takip eder, göz kırpar, dolaşır, gerinir; imleç yaklaşınca kalp çıkarır. Duraklatınca uyur, molada zıplar, süre dolunca "!" der, tur bitince yürüyüp gider. Tıklamaları engellemez, tam ekranda gizlenir. Ayarlar → Odak kedisi.

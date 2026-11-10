@@ -64,17 +64,34 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     const secs = ticks.filter((t, i) => t !== ticks[i - 1]).map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
     assert.ok(secs.length >= 2, `sayaç ilerlemedi: ${ticks.join(' ')}`);
     for (let i = 1; i < secs.length; i++) assert.equal(secs[i - 1] - secs[i], 1, `saniye atladı: ${ticks.join(' ')}`);
-    // Odak kedisi: sağ üstte her zaman üstte duran, tıklama ve odak almayan pencere.
+    // Odak arkadaşı (ejderhalı çocuk): üst şeritte her zaman üstte duran, tıklama ve odak almayan pencere.
     const petWin = () => app.windows().find((w) => w.url().includes('pet.html'));
     for (let i = 0; i < 40 && !petWin(); i++) await sleep(100);
-    assert.ok(petWin(), 'odak kedisi gelmedi');
-    const pet = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Masa · kedi').map((w) => ({ top: w.isAlwaysOnTop(), focusable: w.isFocusable() }))[0]);
+    assert.ok(petWin(), 'odak arkadaşı gelmedi');
+    const pet = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Masa · arkadaş').map((w) => ({ top: w.isAlwaysOnTop(), focusable: w.isFocusable() }))[0]);
     assert.deepEqual(pet, { top: true, focusable: false });
+    // Kilit: odak sürerken ayar ekranı açılmaz; duraklatınca açılır. Test odağı almaz.
+    const toggleControl = () => app.evaluate(({ BrowserWindow, ipcMain }) => {
+      BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive;
+      BrowserWindow.prototype.focus = () => {};
+      ipcMain.emit('control:toggle', {});
+    });
+    const controlShown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes('index.html') && w.isVisible()));
+    await toggleControl();
+    await sleep(1500);
+    assert.equal(await controlShown(), false, 'odak sürerken ayar ekranı açıldı');
+    await hang.waitForFunction(() => document.body.classList.contains('nudge'), null, opts);
+    await scene.evaluate(() => window.masa.focus('pause'));
+    await toggleControl();
+    for (let i = 0; i < 50 && !(await controlShown()); i++) await sleep(100);
+    assert.equal(await controlShown(), true, 'duraklatınca ayar ekranı açılmadı');
+    await toggleControl();
+    for (let i = 0; i < 30 && (await controlShown()); i++) await sleep(100);
     await hang.evaluate(() => document.getElementById('stop').click());
     for (let i = 0; i < 40 && hangWin(); i++) await sleep(100);
     assert.ok(!hangWin(), 'sarkan saat kapanmadı');
-    for (let i = 0; i < 40 && petWin(); i++) await sleep(100);
-    assert.ok(!petWin(), 'odak kedisi gitmedi');
+    for (let i = 0; i < 50 && petWin(); i++) await sleep(100);
+    assert.ok(!petWin(), 'odak arkadaşı gitmedi');
 
     // Kartpostal: şimdi yap → veri klasöründe bugünün PNG'si (1600×1000).
     const res = await scene.evaluate(() => window.masa.postcardNow());

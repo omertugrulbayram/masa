@@ -1,39 +1,95 @@
-// Odak kedisi sayfası: odadaki siyah kedi (pixel.js'teki siluet + gözler) sağ üst köşedeki ince şeritte yaşar.
-// Odakta oturup imleci gözleriyle izler, arada göz kırpar, dolaşır, gerinir; imleç yaklaşınca kalp çıkarır.
-// Duraklatılınca ya da 2 dk fare oynamazsa kıvrılıp uyur; molada sevinçle zıplar; süre dolunca "!" der.
-// Geliş ve gidiş: sağdan yürüyerek. 12 kare/sn; tuvale piksel piksel çizilir, tam sayı ölçekle büyütülür.
+// Odak arkadaşı sayfası: kucağında küçük bir ejderha tutan çocuk, ekranın üst kenarında (sekme satırının üstünde)
+// bir uçtan öbürüne dolaşır. Dururken imlece döner; ejderha kanat çırpar, arada burnundan küçük bir ateş puflar,
+// imleç yaklaşınca kalp çıkarır. Duraklatılınca ya da 2 dk fare oynamazsa çocuk oturup uyur; molada ejderha çocuğun
+// etrafında uçar; süre dolunca çocuk zıplar, "!" der. Geliş ve gidiş: ejderha çocuğu taşıyarak yukarıdan iner / çıkar.
+// Odak sürerken Masa açılmak istenirse (pet:nudge) çocuk başını iki yana sallar, ejderha duman çıkarır.
+// 12 kare/sn; tuvale piksel piksel çizilir, tam sayı ölçekle büyütülür.
 (() => {
   const canvas = document.getElementById('pet');
   const native = document.createElement('canvas');
-  const C = {
-    body: '#121018', rim: '#4a4460', eye: '#ffd166', heart: '#ff7a9a', z: '#9aa0c8',
-    bang: '#ffd166', line: 'rgba(18,16,24,.6)', shadow: 'rgba(0,0,0,.18)', halo: 'rgba(255,255,255,.3)',
+  const PAL = {
+    o: '#1b1724', h: '#6b3f24', H: '#9a6238', s: '#f6c9a4', m: '#f3a0a0', e: '#1b1724',
+    b: '#3b82f6', B: '#2a5fc0', t: '#facc15', p: '#2f3550', w: '#ffffff',
+    g: '#34d399', G: '#0f9f6e', v: '#c084fc', V: '#9d5cf0', k: '#1b1724', y: '#fde68a',
   };
-  // Oturan kedi (önden) ve kuyruk kareleri: odadaki kediyle aynı.
-  const SIT = [
-    '..k.....k..', '..kk...kk..', '..kkkkkkk..', '..kkkkkkk..', '..kkkkkkk..', '...kkkkk...',
-    '..kkkkkkk..', '.kkkkkkkkk.', '.kkkkkkkkk.', 'kkkkkkkkkkk', 'kkkkkkkkkkk', '.kkkkkkkkk.',
+  const HALO = 'rgba(255,255,255,.32)';
+  const FIRE = ['#fff3b0', '#ffb02e', '#ff6b2c'];
+  const SMOKE = 'rgba(156,163,175,.85)';
+  const HEART = '#ff7a9a', Z = '#9aa0c8', BANG = '#ffd166', LINE = 'rgba(27,23,36,.7)';
+
+  // Çocuk (yandan, sağa bakar; sola bakarken bütün çizim aynalanır).
+  const KID_TOP = [
+    '...ooooo....',
+    '..ohhhhhoo..',
+    '.ohhHHhhhho.',
+    '.ohhhhhhhhho',
+    '.ohhhhssssso',
+    '.ohhhsssseso',
+    '.ohhssssmsso',
+    '..ohsssssso.',
+    '...oossssoo.',
+    '..obbbbbbo..',
+    '.obbtbbbbbo.',
+    '.obbbbbbbbo.',
+    '.obbbbbbbbo.',
+    '..oBBBBBBo..',
   ];
-  const HEAD = 6;
-  const TAILS = [
-    [[11, 11], [12, 11], [13, 10], [13, 9], [13, 8], [12, 7]],
-    [[11, 11], [12, 11], [13, 10], [14, 9], [14, 8], [14, 7]],
-  ];
-  // Yürüyen kedi (yandan, sağa bakar; sola giderken aynalanır), iki adım karesi.
-  const WALK_TOP = ['k.........k.k.', 'k.........kkkk', '.k........kkkk', '..kkkkkkkkkkkk', '..kkkkkkkkkkk.', '..kkkkkkkkkk..'];
-  const LEGS = [['..k.k....k.k..', '.k...k..k...k.'], ['..kk.....kk...', '..kk.....kk...']];
-  const SLEEP = ['.k.k.........', '.kkkk........', 'kkkkkkkkkk...', 'kkkkkkkkkkkk.', 'kkkkkkkkkkkkk', '.kkkkkkkkkkkk'];
-  const STRETCH = ['...........k.', 'k.k.......kk.', 'kkk......kkkk', 'kkkk..kkkkkkk', '.kkkkkkkkkkk.', 'kk.......k.k.'];
+  const LEGS = {
+    stand: ['..oppppppo..', '..oppooppo..', '..oppooppo..', '.owwwoowwwo.', '.oooooooooo.'],
+    a: ['..oppppppo..', '.oppo..oppo.', 'oppo....oppo', 'owwo....owwo', 'oooo....oooo'],
+    b: ['..oppppppo..', '...oppppo...', '...oppppo...', '..owwwwwwo..', '..oooooooo..'],
+    sit: ['..opppppppoo', '..oppppppwwo', '..oooooooooo'],
+    dangle: ['..oppppppo..', '..opo..opo..', '..opo..opo..', '..owo..owo..', '..ooo..ooo..'],
+  };
+  const SLEEP_ROW = { 5: '.ohhhssssoso' }; // uyurken göz kapalı
+  // Bebek ejderha (sağa bakar): boynuzlu baş, göz, burun, arkada mor kanat, kıvrık kuyruk, sarı göbek.
+  // Kanat yukarıda / aşağıda iki kare; uyurken kanat kapalı, göz kapalı.
+  const DRAGON_BODY = ['oo.ogggyygoo..', 'ogoggyyyygo...', '.oogyyyyggo...', '...oggoggo....', '...oo..oo.....'];
+  const DRAGON = {
+    up: [
+      '..oo.....o.o..',
+      '.ovvo...ogogo.',
+      '.ovVvo.oggggo.',
+      'ovVvvoogggkgo.',
+      'ovvvvogggggggo',
+      '.oovogggggGgo.',
+      ...DRAGON_BODY,
+    ],
+    down: [
+      '.........o.o..',
+      '........ogogo.',
+      '..ooo..oggggo.',
+      'ovvvvoogggkgo.',
+      'oVvvvogggggggo',
+      '.oooogggggGgo.',
+      ...DRAGON_BODY,
+    ],
+    sleep: [
+      '..............',
+      '.........o.o..',
+      '........ogogo.',
+      '..ooo..oggggo.',
+      'ovvvvoogggogo.',
+      'oVvvvogggggggo',
+      'oo.ogggyyGgoo.',
+      'ogoggyyyygo...',
+      '.oogyyyyggo...',
+      '...oggoggo....',
+      '...oo..oo.....',
+    ],
+  };
+  const mirror = (rows) => rows.map((r) => [...r].reverse().join(''));
   const GLYPH = {
     heart: ['hh.hh', 'hhhhh', '.hhh.', '..h..'],
-    z: ['zzzz', '...z', '..z.', '.z..', 'zzzz'],
+    z: ['zzz', '..z', '.z.', 'zzz'],
     bang: ['b', 'b', 'b', '.', 'b'],
   };
+  const SPRITE_W = 21;
 
-  let W = 0, H = 0, S = 4, PX = 3.2; // native boyut, cihaz pikseli/kedi pikseli, CSS pikseli/kedi pikseli
+  let W = 0, H = 0, S = 2, PX = 1.6;
   function resize() {
     const dpr = devicePixelRatio || 1;
-    S = Math.max(2, Math.round(3 * dpr));
+    S = Math.max(2, Math.round(1.6 * dpr));
     PX = S / dpr;
     W = Math.floor(innerWidth / PX);
     H = Math.floor(innerHeight / PX);
@@ -43,14 +99,16 @@
   }
   resize();
   addEventListener('resize', resize);
+  const ground = () => Math.round(40 / PX); // ayakların hizası: üstten ~40 px
 
   let state = null;
-  let cursor = { x: -999, y: -999 }, movedAt = Date.now();
-  let mode = 'enter', facing = -1, x = W + 2, target = W - 20, until = 0, tick = 0;
-  let blinkAt = Date.now() + 3000, hopUntil = 0, heartAt = 0, zAt = 0, leaving = false, doneSince = 0;
+  let cursor = { x: -9999, y: -9999 }, movedAt = Date.now();
+  let mode = 'flyIn', facing = -1, tick = 0, until = 0;
+  let x = Math.round(W * (0.62 + Math.random() * 0.25)), target = x, lift = 40; // lift: yerden yükseklik (uçarken)
+  let fireAt = Date.now() + 4000, fireUntil = 0, heartAt = 0, zAt = 0, hopUntil = 0, doneSince = 0, shakeUntil = 0;
+  let leaving = false;
   const parts = [];
   const rand = (a, b) => a + Math.random() * (b - a);
-  const ground = () => H - 2;
 
   function mood() {
     const f = state?.focus;
@@ -59,164 +117,145 @@
     if (f.phase === 'break') return 'break';
     return f.running ? 'work' : 'paused';
   }
-
-  // Kedinin şu anki genişliği ve merkezi (imleçle mesafe ve bakış için).
-  const widthOf = () => (mode === 'walk' || mode === 'enter' || mode === 'exit' ? 14 : mode === 'sit' ? 15 : 13);
-  const near = () => {
-    const cx = (x + widthOf() / 2) * PX, cy = (ground() - 6) * PX;
-    return Math.hypot(cursor.x - cx, cursor.y - cy) < 46;
-  };
+  const center = () => ({ x: (x + SPRITE_W / 2) * PX, y: (ground() - 10 - lift) * PX });
+  const near = () => { const c = center(); return Math.hypot(cursor.x - c.x, cursor.y - c.y) < 48; };
+  const faceCursor = () => { const c = center(); if (Math.abs(cursor.x - c.x) > 12) facing = cursor.x > c.x ? 1 : -1; };
 
   function think(now) {
+    if (leaving) { mode = 'flyOut'; return; }
+    if (mode === 'flyIn' || mode === 'flyOut') return;
     const m = mood();
-    if (leaving) { mode = 'exit'; return; }
-    if (mode === 'enter' || mode === 'exit') return;
     const sleepy = m === 'paused' || now - movedAt > 120000;
-    if (sleepy && mode !== 'sleep' && mode !== 'walk') { mode = 'sleep'; return; }
-    if (!sleepy && mode === 'sleep') { mode = 'stretch'; until = now + 2200; return; }
-    if (mode === 'sleep') return;
+    if (sleepy) { mode = 'sleep'; return; }
+    if (mode === 'sleep') { mode = 'idle'; until = now + 2000; hopUntil = now + 500; return; }
+    if (m === 'break') { mode = 'play'; return; }
+    if (mode === 'play') { mode = 'idle'; until = now + 2000; }
     if (m === 'done') {
-      if (!doneSince) { doneSince = now; hopUntil = now + 2100; }
-      if (mode === 'walk') mode = 'sit';
-      if (mode === 'stretch' && now > until) mode = 'sit';
+      if (!doneSince) { doneSince = now; hopUntil = now + 2400; }
+      mode = 'idle';
       return;
     }
     doneSince = 0;
-    if (near() && mode !== 'stretch') { mode = 'sit'; return; }
-    if (now < until) return;
-    if (mode === 'walk') return; // hedefe varınca oturur (step)
-    const r = Math.random();
-    const roam = m === 'break' ? 0.6 : 0.4;
-    if (r < roam) { mode = 'walk'; target = Math.round(rand(1, W - 15)); facing = target > x ? 1 : -1; }
-    else if (r < roam + 0.15) { mode = 'stretch'; until = now + 2200; }
-    else { mode = 'sit'; until = now + rand(4000, 9000); }
+    if (near()) { mode = 'idle'; return; }
+    if (now < until || mode === 'walk') return;
+    if (Math.random() < 0.55) {
+      mode = 'walk';
+      target = Math.round(Math.max(8, Math.min(W - SPRITE_W - 8, x + rand(-1, 1) * W * 0.35)));
+      facing = target > x ? 1 : -1;
+    } else { mode = 'idle'; until = now + rand(3000, 8000); }
   }
 
   function step(now) {
-    const speed = mood() === 'break' ? 0.7 : 0.45;
-    if (mode === 'enter') {
-      facing = -1; x -= speed;
-      if (x <= target) { x = target; mode = 'sit'; until = now + rand(3000, 6000); }
-    } else if (mode === 'exit') {
-      facing = 1; x += speed * 1.3;
+    if (mode === 'flyIn') {
+      lift = Math.max(0, lift - 0.9);
+      if (lift === 0) { mode = 'idle'; until = now + rand(2500, 5000); }
+    } else if (mode === 'flyOut') {
+      lift += 1.6;
     } else if (mode === 'walk') {
-      x += facing * speed;
-      if ((facing > 0 && x >= target) || (facing < 0 && x <= target)) { x = target; mode = 'sit'; until = now + rand(4000, 9000); }
+      x += facing * 0.6;
+      if ((facing > 0 && x >= target) || (facing < 0 && x <= target)) { x = target; mode = 'idle'; until = now + rand(3000, 8000); }
     }
-    if (mode === 'stretch' && now > until) { mode = 'sit'; until = now + rand(3000, 7000); }
-    // Molada arada sevinçle zıplar.
-    if (mood() === 'break' && mode === 'sit' && now > hopUntil + 2500 && Math.random() < 0.02) hopUntil = now + 700;
+    if (now < shakeUntil) facing = Math.floor(now / 150) % 2 ? 1 : -1; // başını iki yana sallar
+    else if (mode === 'idle' || mode === 'sleep') faceCursor();
+    // Ejderha arada burnundan küçük bir ateş puflar.
+    if ((mode === 'idle' || mode === 'walk') && now > fireAt) { fireUntil = now + 600; fireAt = now + rand(6000, 13000); }
   }
 
   // ── çizim ──
-  let g = native.getContext('2d');
-  const dot = (px, py, c) => { g.fillStyle = c; g.fillRect(px, py, 1, 1); };
-  // Siyah siluet + kenarda ince ışık; dışında yarı saydam açık bir çerçeve (beyaz zeminde görünmez, koyu
-  // zeminde kediyi ortaya çıkarır).
+  const g = native.getContext('2d');
+  // Karakter haritasını yerel koordinatlarla hücre kümesine ekler: "x,y" → renk.
+  function stamp(map, rows, ox, oy) {
+    rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') map.set(`${ox + i},${oy + j}`, PAL[ch]); }));
+  }
+  // Hücreleri çizer; dışında yarı saydam açık çerçeve (koyu zeminde de görünsün).
   function paint(cells) {
-    for (const k of cells) {
+    g.fillStyle = HALO;
+    for (const k of cells.keys()) {
       const [cx, cy] = k.split(',').map(Number);
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!cells.has(`${cx + dx},${cy + dy}`)) dot(cx + dx, cy + dy, C.halo);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!cells.has(`${cx + dx},${cy + dy}`)) g.fillRect(cx + dx, cy + dy, 1, 1);
     }
-    for (const k of cells) {
-      const [cx, cy] = k.split(',').map(Number);
-      const edge = !cells.has(`${cx},${cy - 1}`) || !cells.has(`${cx - 1},${cy}`) || !cells.has(`${cx + 1},${cy}`);
-      dot(cx, cy, edge ? C.rim : C.body);
-    }
+    for (const [k, c] of cells) { const [cx, cy] = k.split(',').map(Number); g.fillStyle = c; g.fillRect(cx, cy, 1, 1); }
   }
-  const cellsOf = (rows, ox, oy, flip = false) => {
-    const w = Math.max(...rows.map((r) => r.length));
-    const cells = new Set();
-    rows.forEach((row, j) => [...row].forEach((v, i) => { if (v === 'k') cells.add(`${ox + (flip ? w - 1 - i : i)},${oy + j}`); }));
-    return cells;
-  };
-  // Parıltı yazıları ve kalpler her zeminde görünsün diye ince koyu çerçeveyle çizilir.
   function glyph(rows, ox, oy, c, outline = true) {
-    const on = new Set();
-    rows.forEach((row, j) => [...row].forEach((v, i) => { if (v !== '.') on.add(`${ox + i},${oy + j}`); }));
+    const on = [];
+    rows.forEach((row, j) => [...row].forEach((v, i) => { if (v !== '.') on.push([ox + i, oy + j]); }));
+    const has = new Set(on.map(([a, b]) => `${a},${b}`));
     if (outline) {
-      for (const k of on) {
-        const [cx, cy] = k.split(',').map(Number);
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!on.has(`${cx + dx},${cy + dy}`)) dot(cx + dx, cy + dy, C.line);
-      }
+      g.fillStyle = LINE;
+      for (const [a, b] of on) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!has.has(`${a + dx},${b + dy}`)) g.fillRect(a + dx, b + dy, 1, 1);
     }
-    for (const k of on) { const [cx, cy] = k.split(',').map(Number); dot(cx, cy, c); }
-  }
-  function shadow(ox, w) {
-    g.fillStyle = C.shadow;
-    g.fillRect(Math.round(ox) + 1, ground() + 1, w - 2, 1);
+    g.fillStyle = c;
+    for (const [a, b] of on) g.fillRect(a, b, 1, 1);
   }
 
   function draw(now) {
     g.clearRect(0, 0, W, H);
-    const gx = Math.round(x), gy = ground();
-    const hop = now < hopUntil && Math.floor(now / 175) % 2 ? 2 : 0;
-    const blink = now > blinkAt && now < blinkAt + 160;
-    if (now > blinkAt + 160) blinkAt = now + rand(2500, 6000);
-    const look = Math.max(-1, Math.min(1, Math.round((cursor.x - (gx + 5) * PX) / 60)));
-    const down = cursor.y > (gy - 6) * PX ? 1 : 0;
-    let head = { x: gx + 4, y: gy - 14 };
+    const gx = Math.round(x);
+    const flap = Math.floor(tick / 2) % 2 ? 'up' : 'down';
+    const hop = now < hopUntil && Math.floor(now / 170) % 2 ? 2 : 0;
+    const asleep = mode === 'sleep';
+    const flying = mode === 'flyIn' || mode === 'flyOut';
+    const legs = asleep ? LEGS.sit : flying ? LEGS.dangle : mode === 'walk' ? (Math.floor(tick / 3) % 2 ? LEGS.a : LEGS.b) : LEGS.stand;
+    const top = ground() - (KID_TOP.length + legs.length) + 1 - Math.round(lift) - hop;
 
-    if (mode === 'walk' || mode === 'enter' || mode === 'exit') {
-      const legs = LEGS[Math.floor(tick / 3) % 2];
-      const oy = gy - 7;
-      shadow(gx, 14);
-      paint(cellsOf([...WALK_TOP, ...legs], gx, oy, facing < 0));
-      if (!blink) dot(facing > 0 ? gx + 12 : gx + 1, oy + 2, C.eye);
-      head = { x: facing > 0 ? gx + 10 : gx, y: oy - 6 };
-    } else if (mode === 'sleep') {
-      const oy = gy - 5;
-      shadow(gx, 13);
-      const cells = cellsOf(SLEEP, gx, oy);
-      if (Math.floor(now / 1600) % 2) for (let i = 4; i < 9; i++) cells.add(`${gx + i},${oy + 1}`); // nefes
-      paint(cells);
-      if (now > zAt) { zAt = now + 1700; parts.push({ g: 'z', x: gx + 2, y: oy - 6, vx: -0.05, vy: -0.12, life: 26, c: C.z }); }
-      head = { x: gx, y: oy - 6 };
-    } else if (mode === 'stretch') {
-      const oy = gy - 5;
-      shadow(gx, 13);
-      paint(cellsOf(STRETCH, gx, oy));
-      head = { x: gx, y: oy - 6 };
+    // Önce yerel (sağa bakan) çizim, sonra yöne göre aynalanıp yerine konur.
+    const local = new Map();
+    stamp(local, [...KID_TOP.map((row, j) => (asleep && SLEEP_ROW[j]) || row), ...legs], 0, top);
+    let snoutL = null;
+    if (flying) {
+      // Ejderha çocuğun üstünde kanat çırpar, çocuğu taşır; çocuğun elleri yukarıda.
+      stamp(local, DRAGON[flap], 0, top - 11);
+      local.set(`4,${top - 1}`, PAL.s); local.set(`7,${top - 1}`, PAL.s);
+      snoutL = { x: 14, y: top - 7 };
+    } else if (mode === 'play') {
+      // Molada ejderha çocuğun etrafında daire çizer.
+      const t = now / 700;
+      const dx = Math.round(Math.cos(t) * 15) + 3, dy = Math.round(Math.sin(t * 2) * 2) - 1;
+      const right = Math.sin(t) < 0;
+      stamp(local, right ? DRAGON[flap] : mirror(DRAGON[flap]), dx, top + dy);
+      snoutL = { x: right ? dx + 14 : dx - 1, y: top + dy + 4 };
     } else {
-      // Oturur: baş imlece doğru hafif döner, yakındaysa mırlar (baş iner kalkar), kuyruk sallanır.
-      const oy = gy - 11 - hop;
-      const purr = near() ? (Math.floor(now / 250) % 2) : 0;
-      const tilt = look;
-      shadow(gx, 13);
-      const cells = new Set();
-      SIT.forEach((row, j) => [...row].forEach((v, i) => {
-        if (v !== 'k') return;
-        if (j < HEAD) cells.add(`${gx + i + (j < 2 ? tilt : 0)},${oy + j + purr}`);
-        else cells.add(`${gx + i},${oy + j}`);
-      }));
-      for (const [i, j] of TAILS[Math.floor(now / 600) % 2]) cells.add(`${gx + i},${oy + j}`);
-      paint(cells);
-      if (!blink) for (const ex of [4, 6]) dot(gx + ex + look, oy + 3 + down + purr, C.eye);
-      head = { x: gx + 3, y: oy - 6 };
+      // Kucakta: ejderha göğüs hizasında, çocuğun önünde; eller altından tutar.
+      stamp(local, asleep ? DRAGON.sleep : DRAGON[mode === 'walk' || now % 1400 >= 700 ? 'down' : 'up'], 7, top + 7);
+      for (const [hx, hy] of [[9, 14], [10, 15], [13, 16], [14, 16]]) local.set(`${hx},${top + hy}`, PAL.s);
+      snoutL = { x: 21, y: top + 11 };
     }
+    const flip = facing < 0;
+    const sx = (cx) => gx + (flip ? SPRITE_W - 1 - cx : cx);
+    const cells = new Map();
+    for (const [k, c] of local) { const [cx, cy] = k.split(',').map(Number); cells.set(`${sx(cx)},${cy}`, c); }
+    if (!flying) { g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(gx + 3, ground() + 1, 15, 1); }
+    paint(cells);
+    const head = { x: sx(6), y: top - 5 };
+    const snout = { x: sx(snoutL.x), y: snoutL.y };
+    const dir = flip ? -1 : 1;
 
-    // Bitti: başının üstünde "!"; yakındaysa kalpler.
-    if (mood() === 'done' && mode !== 'sleep' && mode !== 'exit') glyph(GLYPH.bang, head.x + 2, Math.max(1, head.y), C.bang);
-    if (near() && mode === 'sit' && now > heartAt) { heartAt = now + 700; parts.push({ g: 'heart', x: head.x + rand(-1, 4), y: head.y + 1, vx: rand(-0.06, 0.06), vy: -0.16, life: 20, c: C.heart }); }
-    if (mood() === 'break' && mode === 'sit' && now > heartAt + 2200 && Math.random() < 0.03) { heartAt = now; parts.push({ g: 'heart', x: head.x + 1, y: head.y + 1, vx: 0.04, vy: -0.15, life: 18, c: C.heart }); }
+    // Ateş puflaması; başını sallarken duman.
+    if (now < fireUntil && !asleep) {
+      const n = 1 + Math.floor(((600 - (fireUntil - now)) / 600) * 4);
+      for (let i = 0; i < n; i++) { g.fillStyle = FIRE[Math.min(2, i)]; g.fillRect(snout.x + dir * i, snout.y + (i % 2), 1, 1); }
+    }
+    if (now < shakeUntil && tick % 4 === 0) parts.push({ g: 'puff', x: snout.x + dir, y: snout.y - 1, vx: dir * 0.08, vy: -0.12, life: 14, c: SMOKE });
+    if (asleep && now > zAt) { zAt = now + 1700; parts.push({ g: 'z', x: head.x + dir * 4, y: top + 2, vx: dir * 0.05, vy: -0.1, life: 22, c: Z }); }
+    if (near() && !asleep && now > heartAt) { heartAt = now + 650; parts.push({ g: 'heart', x: snout.x + rand(-3, 1), y: snout.y - 4, vx: rand(-0.05, 0.05), vy: -0.14, life: 18, c: HEART }); }
+    if (mood() === 'done' && !asleep && !flying) glyph(GLYPH.bang, head.x + dir * 8, Math.max(1, top), BANG);
     for (let i = parts.length - 1; i >= 0; i--) {
       const q = parts[i];
       q.x += q.vx; q.y += q.vy; q.life--;
       if (q.life <= 0 || q.y < -6) { parts.splice(i, 1); continue; }
-      glyph(GLYPH[q.g], Math.round(q.x), Math.round(q.y), q.c, q.g !== 'z'); // z'nin çerçevesi boşluklarını doldurur
+      if (q.g === 'puff') { g.fillStyle = q.c; g.fillRect(Math.round(q.x), Math.round(q.y), 2, 2); } else glyph(GLYPH[q.g], Math.round(q.x), Math.round(q.y), q.c, q.g !== 'z');
     }
 
     const out = canvas.getContext('2d');
     out.imageSmoothingEnabled = false;
     out.clearRect(0, 0, canvas.width, canvas.height);
     out.drawImage(native, 0, 0, W * S, H * S);
-    document.body.classList.toggle('near', near() && mode !== 'exit');
+    document.body.classList.toggle('near', near() && !flying);
   }
 
   setInterval(() => {
     const now = Date.now();
     tick++;
-    g = native.getContext('2d');
     think(now);
     step(now);
     draw(now);
@@ -227,6 +266,7 @@
     if (Math.abs(p.x - cursor.x) + Math.abs(p.y - cursor.y) > 2) movedAt = Date.now();
     cursor = p;
   });
-  window.masa.onPetOut(() => { leaving = true; mode = 'exit'; });
-  window.masa.onPetIn(() => { leaving = false; if (mode === 'exit') { mode = 'walk'; target = W - 20; facing = -1; } });
+  window.masa.onPetOut(() => { leaving = true; mode = 'flyOut'; });
+  window.masa.onPetIn(() => { leaving = false; if (mode === 'flyOut') mode = 'flyIn'; });
+  window.masa.onPetNudge(() => { shakeUntil = Date.now() + 1300; if (mode === 'sleep') mode = 'idle'; });
 })();

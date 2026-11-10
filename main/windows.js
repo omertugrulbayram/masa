@@ -191,6 +191,7 @@ function createWindows(ctx) {
   // inactive: odağı almadan göster (kullanıcı o an başka yerde yazıyor olabilir).
   function toggleControl(inactive = false) {
     if (controlShown()) return hideControl();
+    if (ctx.focus.locked()) return ctx.focus.nudge();
     whenReady('control', createControl, (win) => {
       const wasLeaving = !!controlLeaving;
       clearTimeout(controlLeaving);

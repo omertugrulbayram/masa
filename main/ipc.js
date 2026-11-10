@@ -89,6 +89,7 @@ function registerIpc(ctx) {
   });
   ipcMain.handle('focus:do', (_e, what) => {
     ctx.focus.act(what);
+    if (ctx.focus.locked()) ctx.windows.hideControl();
     ctx.pushState();
     return { ok: true };
   });
