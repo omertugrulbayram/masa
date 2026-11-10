@@ -53,6 +53,13 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
     // Sayfa çöker → günlüğe yazılır → yeniden yüklenir → kartlar geri gelir.
     const before = await windowsInfo(app);
     await onWindow(app, 'scene.html', (w) => { w.webContents.forcefullyCrashRenderer(); return true; });
+    // CI makinesinde forcefullyCrashRenderer bazen süreci hiç kapatmıyor (süreç numarası aynı, crashed: false).
+    // 3 sn içinde çökmezse kartlar sayfasının süreci doğrudan öldürülür; sınanan şey Masa'nın toparlanması.
+    const fast = await until('çökme', () => /kartlar sayfası kapandı/.test(log()), 3000).catch(() => false);
+    if (!fast) {
+      const pid = JSON.parse(before).find((w) => w.page === 'scene.html').pid;
+      await app.evaluate((_e, p) => { process.kill(p); return true; }, pid);
+    }
     try {
       await until('çökme günlüğü', () => /kartlar sayfası kapandı/.test(log()));
     } catch (e) {
