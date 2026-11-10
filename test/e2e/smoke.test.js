@@ -64,13 +64,7 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
       // GitHub'ın Windows makinesinde iki yöntem de süreci kapatmıyor (aynı pid, crashed: false); kendi makinede
       // ikisi de çalışıyor. Yalnız orada ve yalnız süreç hiç kapanmadıysa bu adım atlanır, test geri kalanıyla sürer.
       if (process.env.CI && sameProcess) t.diagnostic(`CI: kartlar süreci kapatılamadı, çökme adımı atlandı (önce ${before}, sonra ${after})`);
-      else assert.fail(`zaman aşımı: çökme günlüğü
-önce: ${before}
-sonra: ${after}
-günlük:
-${log().split('
-').slice(-25).join('
-')}`);
+      else assert.fail(`zaman aşımı: çökme günlüğü\nönce: ${before}\nsonra: ${after}\ngünlük:\n${log().split('\n').slice(-25).join('\n')}`);
     } else {
       const again = await until('yeniden yüklenen kartlar', () => cardCount(app));
       assert.equal(again, cards);
