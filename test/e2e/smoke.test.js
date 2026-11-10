@@ -27,6 +27,12 @@ const onWindow = (app, page, fn, arg) => app.evaluate(({ BrowserWindow }, [page,
   return new Function('w', 'arg', `return (${src})(w, arg)`)(w, arg);
 }, [page, fn.toString(), arg]);
 
+// Pencerelerin sayfası, süreç numarası, çökmüş mü, yükleniyor mu: hata ayıklamak için tek satır.
+const windowsInfo = (app) => app.evaluate(({ BrowserWindow }) => JSON.stringify(BrowserWindow.getAllWindows().map((w) => ({
+  page: w.webContents.getURL().split('/').pop().split('?')[0], pid: w.webContents.getOSProcessId(),
+  crashed: w.webContents.isCrashed(), loading: w.webContents.isLoading(), visible: w.isVisible(),
+}))));
+
 const cardCount = (app) => onWindow(app, 'scene.html', (w) => (w.webContents.isLoading() || w.webContents.isCrashed()
   ? 0 : w.webContents.executeJavaScript('document.querySelectorAll("[data-card]").length')));
 
@@ -45,8 +51,15 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
     await until('veri.json', () => fs.existsSync(path.join(dir, 'veri.json')));
 
     // Sayfa çöker → günlüğe yazılır → yeniden yüklenir → kartlar geri gelir.
+    const before = await windowsInfo(app);
     await onWindow(app, 'scene.html', (w) => { w.webContents.forcefullyCrashRenderer(); return true; });
-    await until('çökme günlüğü', () => /kartlar sayfası kapandı/.test(log()));
+    try {
+      await until('çökme günlüğü', () => /kartlar sayfası kapandı/.test(log()));
+    } catch (e) {
+      // CI'da ara sıra olay gelmiyor: neden olduğunu görmek için pencereler ve günlüğün sonu hata mesajına.
+      e.message += `\nönce: ${before}\nsonra: ${await windowsInfo(app).catch((x) => x.message)}\ngünlük:\n${log().split('\n').slice(-25).join('\n')}`;
+      throw e;
+    }
     const again = await until('yeniden yüklenen kartlar', () => cardCount(app));
     assert.equal(again, cards);
 
