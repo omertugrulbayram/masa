@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.26.8
+
+- **Odak kedisi**: odak turu başlayınca odadaki kara kedi ekranın sağ üst köşesine gelir ve hangi uygulamadaysan seni izler. Gözleriyle imleci takip eder, göz kırpar, dolaşır, gerinir; imleç yaklaşınca kalp çıkarır. Duraklatınca uyur, molada zıplar, süre dolunca "!" der, tur bitince yürüyüp gider. Tıklamaları engellemez, tam ekranda gizlenir. Ayarlar → Odak kedisi.
+
 ## 3.26.7
 
 - **Günün şiiri** için 14 rulo teması: Parşömen, Gece mavisi, Yıldızlı gece, Ebru, Ferman, Papirüs, Washi, Defter, Hazine haritası, Ayaz, Sakura, Orman, Kadife ve Kara tahta. Her birinin kendi kâğıdı, rulosu, kurdelesi ve mührü (yuvarlak, yıldız ya da kare hanko), deseni ve mürekkebi var. Hepsi kapalı rulo olarak durur, tıklayınca açılır. Karttaki ◐ ya da Ayarlar → Şiir teması ile seçilir.

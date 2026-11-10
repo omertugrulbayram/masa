@@ -64,9 +64,17 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     const secs = ticks.filter((t, i) => t !== ticks[i - 1]).map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
     assert.ok(secs.length >= 2, `sayaç ilerlemedi: ${ticks.join(' ')}`);
     for (let i = 1; i < secs.length; i++) assert.equal(secs[i - 1] - secs[i], 1, `saniye atladı: ${ticks.join(' ')}`);
+    // Odak kedisi: sağ üstte her zaman üstte duran, tıklama ve odak almayan pencere.
+    const petWin = () => app.windows().find((w) => w.url().includes('pet.html'));
+    for (let i = 0; i < 40 && !petWin(); i++) await sleep(100);
+    assert.ok(petWin(), 'odak kedisi gelmedi');
+    const pet = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Masa · kedi').map((w) => ({ top: w.isAlwaysOnTop(), focusable: w.isFocusable() }))[0]);
+    assert.deepEqual(pet, { top: true, focusable: false });
     await hang.evaluate(() => document.getElementById('stop').click());
     for (let i = 0; i < 40 && hangWin(); i++) await sleep(100);
     assert.ok(!hangWin(), 'sarkan saat kapanmadı');
+    for (let i = 0; i < 40 && petWin(); i++) await sleep(100);
+    assert.ok(!petWin(), 'odak kedisi gitmedi');
 
     // Kartpostal: şimdi yap → veri klasöründe bugünün PNG'si (1600×1000).
     const res = await scene.evaluate(() => window.masa.postcardNow());

@@ -194,6 +194,12 @@ devam eder. Süre dolunca kapsül öne çıkar, aşağı doğru büyüyerek "Bit
 edeceksin?" diye sorar; oradan yeni tura geçilir, mola verilir ya da bitirilir. Bu sırada oda akşama döner, lamba
 yanar, kedi masada kıvrılır. İstemezsen Ayarlar'dan kapatılır, o zaman kartların arasında küçük bir sayaç görünür.
 
+**Odak kedisi:** tur başlayınca odadaki kara kedi ekranın sağ üst köşesine yürüyerek gelir; tarayıcıda ya da başka
+bir uygulamadayken bile orada oturur, sarı gözleriyle imlecini izler, göz kırpar, arada dolaşıp gerinir. İmleç
+yaklaşınca kalp çıkarır ve biraz saydamlaşır; tıklamaları hiç engellemez. Tur duraklatılınca ya da uzun süre fare
+oynamazsa kıvrılıp uyur, molada sevinçle zıplar, süre dolunca "!" der, tur bitince yürüyüp gider. Tam ekran video,
+oyun ve sunumda görünmez. Ayarlar → "Odak kedisi" ile kapatılır.
+
 ### 📜 Günün şiiri
 
 <p align="center">
