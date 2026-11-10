@@ -1121,6 +1121,8 @@ function renderPoem() {
   const show = !!(p && Array.isArray(p.l));
   if (card.hidden === show) { card.hidden = !show; fit(); publishRects(); }
   if (!show) return;
+  const theme = POEM_THEMES.includes(state.settings.poemTheme) ? state.settings.poemTheme : 'parsomen';
+  if (card.dataset.theme !== theme) { card.dataset.theme = theme; parchment.redraw(); fit(); publishRects(); }
   const key = p.l.join('|');
   if (key === poemKey) return;
   poemKey = key;
@@ -1147,6 +1149,13 @@ function renderPoem() {
   publishRects();
 }
 $('poemNext').addEventListener('click', (e) => { e.stopPropagation(); window.masa.poemNext?.(); });
+// ◐: temalar sırayla (ayar olarak kaydedilir, Ayarlar'daki seçimle aynı).
+const POEM_THEMES = ['parsomen', 'ebru', 'defter', 'gece'];
+$('poemTheme').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const now = $('poem').dataset.theme || 'parsomen';
+  window.masa.setSetting('poemTheme', POEM_THEMES[(POEM_THEMES.indexOf(now) + 1) % POEM_THEMES.length]);
+});
 
 // ── Cam dokunuşu ──
 // İmleç kartın üstündeyken yüzeyde hafif ışık (::after, --mx/--my) gezer, kart imlece doğru en çok 2 px kayar.

@@ -194,8 +194,10 @@ döner, lamba yanar, kedi masada kıvrılır. Tur bitince kartlar ters sırayla 
 ### 📜 Günün şiiri
 
 Her gün dört dizelik bir şiir: Yunus Emre, Karacaoğlan, Pir Sultan Abdal, Dadaloğlu, Orhan Veli, Ahmet Haşim, Tevfik
-Fikret ve daha nicesi. Kart, odadaki gibi kodla çizilmiş bir pixel parşömen rulosu: köşesinde titreyen bir mum
-parşömeni aydınlatır, dizeler harf harf yazılır gibi belirir. ↻ o gün için başka bir dörtlük getirir. Şiirler Vikikaynak'tan toplanıp uygulamayla
+Fikret ve daha nicesi. Dört tema var, karttaki ◐ ya da Ayarlar'dan seçilir: **Parşömen** (kodla çizilmiş pixel
+rulo, köşesinde parşömeni aydınlatan titrek bir mum), **Ebru** (kenarda yavaşça akan ebru, ortada çift altın çizgili
+sayfa), **Defter** (çizgili sayfa, el yazısı) ve **Gece** (lacivert zemin, altın yazı). Dizeler harf harf yazılır gibi
+belirir; ↻ o gün için başka bir dörtlük getirir. Şiirler Vikikaynak'tan toplanıp uygulamayla
 gelir (`data/siirler.json`), internet gerekmez; yalnızca telifi bitmiş (kamu malı) şiirler alınır.
 
 ### 🖼️ Gün sonu kartpostalı
@@ -293,7 +295,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
 | 🖥️ **Bugün ekranda** | Bugün ve bu hafta hangi uygulamada ne kadar kaldın; halka grafik. |
 | 🍅 **Odak** | Pomodoro sayacı; yalnızca tur sürerken görünür, tıklayınca durur. Odak sahnesinde kartlar çekilir, oda ve büyük sayaç kalır. |
-| 📜 **Günün şiiri** | Her gün dört dizelik bir şiir, ↻ ile başkası; kamu malı şiirler, internetsiz. |
+| 📜 **Günün şiiri** | Her gün dört dizelik bir şiir, ↻ ile başkası; dört tema (parşömen, ebru, defter, gece); kamu malı şiirler, internetsiz. |
 | 🖼️ **Gün sonu kartpostalı** | Her akşam günün özeti PNG olarak; pazar haftanın kolajı. |
 | 🌤️ **Hava durumu** | Şimdi, bugünün en yüksek / düşüğü ve 3 günlük tahmin. |
 | 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, en çok güç yiyen uygulama, internet gecikmesi, açık kalma süresi. |

@@ -2,6 +2,8 @@
 // tam sayı ölçekle büyütülür. Üstte ve altta sarılı rulo ve tahta topuzlar, yıpranmış kenarlar, şiire göre değişen
 // lekeler; sağ altta pirinç tabaklı bir mum: alevi titrer, ışığı parşömene vurur (ışık titretmeli/dithered).
 // Kartın yazıları HTML'de, bu tuvalin üstünde. --px (bir pikselin CSS boyu) kartın iç boşluklarını ayarlar.
+// Ebru teması da burada: kartın kenarında yavaşça akan ebru (renk düzeni şiire göre); ortadaki sayfa CSS'te.
+// Defter ve gece temaları yalnız CSS, tuval çizilmez.
 (() => {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * Math.min(1, Math.max(0, t))));
@@ -28,6 +30,12 @@
   const FLAME_CORE = hex('#fff7cf'), FLAME = hex('#ffc35a'), FLAME_TIP = hex('#ff7d36');
   const LIGHT = hex('#ffd98e');
   const ROLL = 6; // rulo yüksekliği (native piksel)
+  // Ebru renk düzenleri: lacivert-turkuaz, bordo-altın, yeşil-toprak.
+  const EBRU = [
+    ['#1d3a6b', '#2f7591', '#efe3c8', '#b5523b', '#e0b04e', '#264f7d'],
+    ['#6b1f2a', '#b8873a', '#f1e4c6', '#2d4a5e', '#9c3b33', '#d9b467'],
+    ['#2f4a35', '#7a9a5c', '#efe4c9', '#8c5a2b', '#c7a14a', '#3f6b5a'],
+  ].map((p) => p.map(hex));
 
   function start(canvas, card) {
     const base = document.createElement('canvas');
@@ -85,11 +93,61 @@
       P(g, c.x + 3, c.y - 11, WICK);
     }
 
+    let ebruT = 0;
+    function drawEbru(rect, dpr) {
+      // Yumuşak (pikselsiz) desen: küçük tuvalde hesaplanır, büyütülürken yumuşatılır. Altı karede bir ilerler.
+      const w = Math.ceil((rect.width * dpr) / 4), h = Math.ceil((rect.height * dpr) / 4);
+      if (native.width !== w || native.height !== h) { native.width = w; native.height = h; }
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+        canvas.style.width = `${rect.width}px`; canvas.style.height = `${rect.height}px`;
+      }
+      ebruT += 0.05;
+      const r = rng(seed);
+      const pal = EBRU[Math.floor(r() * EBRU.length)];
+      const s1 = r() * 6.3, s2 = r() * 6.3, s3 = r() * 6.3;
+      const drops = Array.from({ length: 3 }, () => ({ x: r(), y: r(), k: 0.6 + r() * 0.6 }));
+      const g = native.getContext('2d');
+      const img = g.createImageData(w, h);
+      const d = img.data;
+      const t = ebruT;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const u = x / w, v = y / h;
+          let a = v * 4.2 + 0.9 * Math.sin(u * 6.3 + t * 0.35 + s1) + 0.45 * Math.sin(v * 12 + u * 4 - t * 0.22 + s2);
+          a += 0.35 * Math.sin((u + 0.3 * Math.sin(v * 4 + t * 0.15)) * 9 + s3);
+          for (const p of drops) {
+            const dd = Math.hypot(u - p.x, (v - p.y) * 1.3);
+            a += p.k * Math.exp(-dd * dd * 18) * Math.sin(dd * 34 - t * 0.4);
+          }
+          const f = a - Math.floor(a);
+          const pos = f * pal.length;
+          const i0 = Math.floor(pos) % pal.length, i1 = (i0 + 1) % pal.length;
+          const k = clamp((pos - Math.floor(pos) - 0.78) / 0.22); // renkler arasında ince geçiş damarı
+          const c = mix(pal[i0], pal[i1], k);
+          const o = (y * w + x) * 4;
+          d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+      const out = canvas.getContext('2d');
+      out.imageSmoothingEnabled = true;
+      out.imageSmoothingQuality = 'high';
+      out.drawImage(native, 0, 0, canvas.width, canvas.height);
+    }
+
     function draw() {
       if (card.hidden || card.classList.contains('off') || document.hidden) return;
+      const theme = card.dataset.theme || 'parsomen';
+      if (theme !== 'parsomen' && theme !== 'ebru') return;
       const rect = card.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const dpr = devicePixelRatio;
+      if (theme === 'ebru') {
+        if (frame++ % 6 === 0 || built !== 'ebru') { built = 'ebru'; drawEbru(rect, dpr); }
+        return;
+      }
+      if (built === 'ebru') built = '';
       S = Math.max(2, Math.round((rect.width * dpr) / 110));
       const w = Math.ceil((rect.width * dpr) / S), h = Math.ceil((rect.height * dpr) / S);
       const key = `${w}x${h}|${seed}`;

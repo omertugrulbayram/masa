@@ -3,6 +3,7 @@ const { app } = require('electron');
 const store = require('../store');
 
 const ROOM_SIZES = ['s', 'm', 'l'];
+const POEM_THEMES = ['parsomen', 'ebru', 'defter', 'gece'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem'];
 const FLAGS = ['pixel', 'wxWall', 'lockClock', 'focusScene', 'postcards'];
 
@@ -27,6 +28,9 @@ function createSettings(ctx) {
       s.mode = value ? 'scene' : 'text';
       if (value) ctx.windows.redrawWall();
       else ctx.sampler.applyWallpaper(ctx.data.originalWallpaper || '');
+    } else if (key === 'poemTheme') {
+      if (!POEM_THEMES.includes(value)) return { ok: false, error: 'Bilinmeyen tema.' };
+      s.poemTheme = value;
     } else if (key === 'pixelSize') {
       if (!ROOM_SIZES.includes(value)) return { ok: false, error: 'Bilinmeyen boyut.' };
       s.pixelSize = value;

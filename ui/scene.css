@@ -12,6 +12,16 @@
 @font-face { font-family: "Pixelify Sans"; font-weight: 400; src: url(fonts/pixelify-sans-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
 @font-face { font-family: "Pixelify Sans"; font-weight: 500; src: url(fonts/pixelify-sans-latin-500-normal.woff2) format("woff2"); }
 @font-face { font-family: "Pixelify Sans"; font-weight: 500; src: url(fonts/pixelify-sans-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Lora; font-weight: 400; src: url(fonts/lora-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Lora; font-weight: 400; src: url(fonts/lora-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Lora; font-weight: 400; font-style: italic; src: url(fonts/lora-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: Lora; font-weight: 400; font-style: italic; src: url(fonts/lora-latin-ext-400-italic.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Lora; font-weight: 500; src: url(fonts/lora-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Lora; font-weight: 500; src: url(fonts/lora-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Caveat; font-weight: 500; src: url(fonts/caveat-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Caveat; font-weight: 500; src: url(fonts/caveat-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Caveat; font-weight: 600; src: url(fonts/caveat-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Caveat; font-weight: 600; src: url(fonts/caveat-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
 /* Sağ kenarda buzlu cam paneller. Sol taraf simgelere, orta manzaraya kalır. */
 :root { --ink: #fdfbf7; --dim: rgba(253, 251, 247, .68); --bar: 48px; color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -347,28 +357,81 @@ body.focus-scene .stack > .glass:not(#pix):not(#focusBig), body.focus-scene .asi
 body:not(.focus-scene) .focus-big { opacity: 0; translate: 0 .6em; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) { .focus-big { transition: opacity .6s ease .25s, translate .7s cubic-bezier(.16, 1, .3, 1) .25s; } body:not(.focus-scene) .focus-big { transition: opacity .25s ease, translate .25s ease; } }
 
-/* Günün şiiri: pixel art parşömen (scroll.js tuvali) üstünde pixel yazı. --px: parşömenin bir pikseli (CSS px).
-   Rulolar 6 piksel; yazı rulonun içinde kalır, sağ altta mum için yer açılır. */
+/* Günün şiiri: dört tema (settings.poemTheme, karttaki ◐ sırayla değiştirir). Dizeler her temada okunaklı bir
+   yazı tipiyle (Lora / Caveat) ve büyük; harf harf yazılır gibi belirir.
+   parsomen: pixel parşömen tuvali (scroll.js), --px bir parşömen pikselinin CSS boyu; ebru: kenarda akan ebru
+   (scroll.js), ortada çift altın çizgili krem sayfa; defter: çizgili sayfa, kırmızı kenar, el yazısı; gece: lacivert, altın. */
 .poem { padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; --ink: #3d2716; }
 body.dark .poem { background: transparent; border: 0; box-shadow: none; }
 .pm-scroll { position: absolute; left: 0; top: 0; z-index: 0; image-rendering: pixelated; }
-.pm-body {
-  position: relative; z-index: 1; display: grid; gap: .5em;
-  padding: calc(var(--px, 2px) * 9) calc(var(--px, 2px) * 8) calc(var(--px, 2px) * 10);
-  font-family: "Pixelify Sans", Outfit, monospace; color: var(--ink);
+.poem:not([data-theme="parsomen"]):not([data-theme="ebru"]) .pm-scroll { display: none; }
+.poem[data-theme="ebru"] .pm-scroll { image-rendering: auto; }
+.pm-body { position: relative; z-index: 1; display: grid; gap: .55em; color: var(--ink); }
+.pm-head { display: flex; align-items: center; justify-content: space-between; gap: .5em; }
+.pm-tools { display: flex; gap: .1em; }
+.pm-next { padding: 0 .35em; border: 0; border-radius: .4em; background: transparent; color: inherit; font: inherit; font-size: 1.1em; line-height: 1.15; cursor: pointer; opacity: .75; }
+.pm-next:hover { opacity: 1; background: rgba(127,127,127,.18); }
+.pm-lines { display: grid; gap: .1em; }
+.pm-lines i { font-style: inherit; }
+.pm-by b { font-weight: 500; }
+
+/* Parşömen */
+.poem[data-theme="parsomen"] .pm-body { padding: calc(var(--px, 2px) * 9) calc(var(--px, 2px) * 8) calc(var(--px, 2px) * 10); }
+.poem[data-theme="parsomen"] .pm-head { font: 400 .86em/1 "Pixelify Sans", Outfit, monospace; color: #7a5532; letter-spacing: .05em; }
+.poem[data-theme="parsomen"] .pm-lines { font: 400 1.04em/1.42 Lora, Georgia, serif; color: #3d2716; }
+.poem[data-theme="parsomen"] .pm-lines p:nth-child(2n) { padding-left: .9em; }
+.poem[data-theme="parsomen"] .pm-by { padding-right: calc(var(--px, 2px) * 14); font: italic 400 .88em/1.35 Lora, Georgia, serif; color: #8a3b22; }
+
+/* Ebru */
+.poem[data-theme="ebru"] .pm-body {
+  margin: .95em; padding: 1em 1.1em 1.05em; background: #f6eedb; color: #2b2218;
+  border: 1.5px solid #b8913a; box-shadow: 0 0 0 3px #f6eedb, 0 0 0 4.5px #b8913a, 0 6px 18px rgba(0,0,0,.28);
 }
-.pm-head { display: flex; align-items: center; justify-content: space-between; font-size: .82em; color: #7a5532; letter-spacing: .04em; }
-.pm-next { padding: 0 .35em; border: 0; border-radius: 0; background: transparent; color: #7a5532; font: inherit; font-size: 1.15em; line-height: 1.1; cursor: pointer; }
-.pm-next:hover { background: rgba(122,85,50,.16); color: #3d2716; }
-.pm-lines { display: grid; gap: .18em; font-size: .9em; line-height: 1.28; }
-.pm-lines p:nth-child(2n) { padding-left: .8em; }
-.pm-by { padding-right: calc(var(--px, 2px) * 14); font-size: .8em; color: #8a3b22; }
-.pm-by b { font-weight: 500; color: #8a3b22; }
-.pm-by span { color: #7a5532; }
+.poem[data-theme="ebru"] .pm-head { font: 500 .8em/1 Lora, Georgia, serif; letter-spacing: .14em; text-transform: uppercase; color: #8c6a2a; }
+.poem[data-theme="ebru"] .pm-head > span:first-child::before, .poem[data-theme="ebru"] .pm-head > span:first-child::after { content: "❦"; margin: 0 .45em; letter-spacing: 0; color: #b8913a; }
+.poem[data-theme="ebru"] .pm-head > span:first-child::before { display: inline-block; transform: scaleX(-1); }
+.poem[data-theme="ebru"] .pm-lines { font: 400 1.04em/1.45 Lora, Georgia, serif; text-align: center; }
+.poem[data-theme="ebru"] .pm-by { font: italic 400 .88em/1.35 Lora, Georgia, serif; color: #7b2d26; text-align: center; }
+
+/* Defter: çizgiler yazı satırlarıyla hizalı (her satır --lh). */
+body .glass.poem[data-theme="defter"] {
+  --lh: calc(var(--u0, 14px) * 1.78);
+  background-color: #fbf8ef;
+  background-image:
+    radial-gradient(circle at 1.05em calc(var(--lh) * 1.5), #2a2f45 .34em, transparent .37em),
+    radial-gradient(circle at 1.05em calc(var(--lh) * 5.5), #2a2f45 .34em, transparent .37em),
+    linear-gradient(90deg, transparent 2.45em, #e7a2a0 2.45em, #e7a2a0 calc(2.45em + 1.5px), transparent calc(2.45em + 1.5px)),
+    repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--lh) - 1px), #c3d1ea calc(var(--lh) - 1px), #c3d1ea var(--lh));
+  background-position: 0 0, 0 0, 0 0, 0 calc(var(--lh) * .1);
+  color: #22304f;
+}
+.poem[data-theme="defter"] .pm-body { gap: 0; padding: calc(var(--lh) * .35) 1em calc(var(--lh) * .6) 3.1em; }
+.poem[data-theme="defter"] .pm-head { height: var(--lh); font: 600 1.05em/1 Caveat, cursive; color: #c0504d; }
+.poem[data-theme="defter"] .pm-lines { gap: 0; font: 500 1.42em/var(--lh) Caveat, cursive; }
+.poem[data-theme="defter"] .pm-lines p { line-height: var(--lh); }
+.poem[data-theme="defter"] .pm-by { font: 600 1.2em/var(--lh) Caveat, cursive; color: #1f5fa8; text-align: right; }
+
+/* Gece */
+body .glass.poem[data-theme="gece"] { background: radial-gradient(120% 90% at 20% 0%, #26306a 0%, #121735 55%, #090c1f 100%); border: 1px solid rgba(233,201,129,.28); border-radius: 1.6em; color: #f1dca8; }
+.poem[data-theme="gece"]::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(1.2px 1.2px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 78% 12%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 88% 64%, #ffe9b8, transparent), radial-gradient(1px 1px at 40% 82%, #fff, transparent),
+    radial-gradient(1px 1px at 63% 38%, #fff, transparent), radial-gradient(1.2px 1.2px at 22% 70%, #dfe6ff, transparent);
+}
+@media (prefers-reduced-motion: no-preference) { .poem[data-theme="gece"]::before { animation: twinkle 4.5s ease-in-out infinite alternate; } }
+@keyframes twinkle { from { opacity: .45; } to { opacity: 1; } }
+.poem[data-theme="gece"] .pm-body { padding: 1.2em 1.3em 1.25em; color: #f1dca8; }
+.poem[data-theme="gece"] .pm-head { font: 400 .84em/1 Outfit, sans-serif; color: rgba(241,220,168,.6); letter-spacing: .08em; }
+.poem[data-theme="gece"] .pm-lines { position: relative; font: italic 400 1.06em/1.48 Lora, Georgia, serif; }
+.poem[data-theme="gece"] .pm-lines::before { content: "“"; position: absolute; left: -.5em; top: -.3em; font: 400 3.2em/1 Lora, serif; color: rgba(233,201,129,.22); }
+.poem[data-theme="gece"] .pm-lines p:nth-child(2n) { padding-left: .9em; }
+.poem[data-theme="gece"] .pm-by { font: 400 .84em/1.35 Outfit, sans-serif; color: rgba(241,220,168,.7); }
+.poem[data-theme="gece"] .pm-by b { color: #e9c981; }
+
 /* Dizeler mürekkeple yazılır gibi, harf harf belirir (--i: harfin sırası). */
 @media (prefers-reduced-motion: no-preference) {
   .pm-lines.ink i { opacity: 0; animation: ink .09s linear forwards; animation-delay: calc(var(--i) * 34ms); }
   .pm-by.ink { opacity: 0; animation: ink .5s ease forwards; animation-delay: var(--after, 0ms); }
 }
-.pm-lines i { font-style: normal; }
 @keyframes ink { to { opacity: 1; } }

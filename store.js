@@ -34,7 +34,7 @@ const DEFAULTS = () => ({
     finderRoots: [], theme: 'dark', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
-    focusScene: true, postcards: true,
+    focusScene: true, postcards: true, poemTheme: 'parsomen',
   },
   bounds: null,
 });

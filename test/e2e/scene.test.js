@@ -28,6 +28,13 @@ test('şiir kartı, odak sahnesi, kartpostal', { timeout: 120000 }, async () => 
     await scene.waitForFunction((t) => document.getElementById('poemLines').textContent !== t, first, opts);
     const data = JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
     assert.equal(data.poem.offset, 1);
+    // Tema: varsayılan parşömen; ◐ sırayla değiştirir, ayardan da seçilir; bilinmeyen tema reddedilir.
+    assert.equal(await scene.getAttribute('#poem', 'data-theme'), 'parsomen');
+    await scene.evaluate(() => document.getElementById('poemTheme').click());
+    await scene.waitForFunction(() => document.getElementById('poem').dataset.theme === 'ebru', null, opts);
+    await scene.evaluate(() => window.masa.setSetting('poemTheme', 'gece'));
+    await scene.waitForFunction(() => document.getElementById('poem').dataset.theme === 'gece', null, opts);
+    assert.equal((await scene.evaluate(() => window.masa.setSetting('poemTheme', 'neon'))).ok, false);
 
     // Odak sahnesi: odak başlayınca kartlar çekilir ve tıklama almaz, oda ile büyük sayaç kalır.
     await scene.evaluate(() => window.masa.focus('start'));
