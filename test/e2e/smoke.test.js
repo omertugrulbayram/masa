@@ -58,7 +58,8 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
     const fast = await until('çökme', () => /kartlar sayfası kapandı/.test(log()), 3000).catch(() => false);
     if (!fast) {
       const pid = JSON.parse(before).find((w) => w.page === 'scene.html').pid;
-      await app.evaluate((_e, p) => { process.kill(p); return true; }, pid);
+      // Süreç bu arada kapanmış olabilir (CI yavaş, günlük geç gelir): yaşıyorsa öldürülür, yoksa beklenir.
+      await app.evaluate((_e, p) => { try { process.kill(p); } catch { /* zaten kapanmış */ } return true; }, pid);
     }
     try {
       await until('çökme günlüğü', () => /kartlar sayfası kapandı/.test(log()));
