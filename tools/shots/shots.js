@@ -145,9 +145,11 @@ async function box(frame, sels, padPx = 14) {
 }
 
 // Görselleri yan yana dizen sayfa (etiketli), bulanık duvar kağıdı zemininde.
+// item.files varsa görseller hücrede alt alta (doğal boyda) durur; o zaman sayfanın boyu içeriğe göre çekilir.
 async function collage(items, name, { cols = items.length, cell, gap = 28, label = true, bg } = {}) {
   const rows = Math.ceil(items.length / cols);
   const W = cols * cell.w + (cols + 1) * gap;
+  const stacked = items.some((it) => it.files);
   const H = rows * (cell.h + (label ? 34 : 0)) + (rows + 1) * gap;
   const html = `<!doctype html><meta charset="utf-8"><style>
     html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;font:600 17px "Segoe UI",sans-serif;color:#e9ecf6}
@@ -155,13 +157,19 @@ async function collage(items, name, { cols = items.length, cell, gap = 28, label
     .g{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:${gap}px;padding:${gap}px}
     figure{margin:0;display:grid;gap:10px;justify-items:center}
     img{width:${cell.w}px;height:${cell.h}px;object-fit:contain;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))}
-    figcaption{opacity:.85;letter-spacing:.02em}</style><div class="bg"></div><div class="g">${items.map((it) => `<figure><img src="${pathToFileURL(it.file).href}">${label ? `<figcaption>${it.label}</figcaption>` : ''}</figure>`).join('')}</div>`;
+    figcaption{opacity:.85;letter-spacing:.02em}
+    figure.st{align-content:start}figure.st img{height:auto}
+    ${stacked ? 'html,body{height:auto}.g{width:' + W + 'px;box-sizing:border-box}' : ''}</style><div class="bg"></div><div class="g">${items.map((it) => (it.files
+    ? `<figure class="st">${label ? `<figcaption>${it.label}</figcaption>` : ''}${it.files.map((x) => `<img src="${pathToFileURL(x).href}">`).join('')}</figure>`
+    : `<figure><img src="${pathToFileURL(it.file).href}">${label ? `<figcaption>${it.label}</figcaption>` : ''}</figure>`)).join('')}</div>`;
   const file = path.join(TMP, `${name}.html`);
   fs.writeFileSync(file, html);
   const ctx = await browser.newContext({ viewport: { width: W, height: H } });
   const page = await ctx.newPage();
   await page.goto(pathToFileURL(file).href);
   await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+  // Alt alta görsellerde sayfa içeriğin boyuna getirilir (bulanık arka plan da bu boya yayılsın).
+  if (stacked) await page.setViewportSize({ width: W, height: await page.evaluate(() => Math.ceil(document.querySelector('.g').getBoundingClientRect().height)) });
   await page.screenshot({ path: path.join(OUT, `${name}.png`) });
   await ctx.close();
   console.log(`${name}.png`);
@@ -364,31 +372,33 @@ async function main() {
     }
 
     if (want('poem')) {
-      // 4) Günün şiiri: dört tema, kamu malı dörtlükler (data/siirler.json'dan).
+      // 4) Günün şiiri: 14 rulo teması, her biri kapalı (üstte) ve açık (altta); kamu malı dörtlükler.
       const POEMS = require('../../data/siirler.json').poems;
       const pick = (a, first) => POEMS.find((x) => x.a === a && x.l[0].startsWith(first));
-      const variants = [
-        ['parsomen', 'Parşömen', pick('Karacaoğlan', 'Gel gönül gurbete')],
-        ['ebru', 'Ebru', pick('Köroğlu', 'Dağlar duman')],
-        ['defter', 'Defter', pick('Pir Sultan Abdal', 'Söyleşelim')],
-        ['gece', 'Gece', pick('Yunus Emre', 'Ben aşkından')],
-      ];
+      const poems = [pick('Karacaoğlan', 'Gel gönül gurbete'), pick('Köroğlu', 'Dağlar duman'), pick('Pir Sultan Abdal', 'Söyleşelim'), pick('Yunus Emre', 'Ben aşkından')];
+      if (poems.some((x) => !x)) throw new Error('şiir bulunamadı');
+      const themes = [['parsomen', 'Parşömen'], ['masa', 'Gece mavisi'], ['gece', 'Yıldızlı gece'], ['ebru', 'Ebru'], ['ferman', 'Ferman'], ['papirus', 'Papirüs'], ['washi', 'Washi'],
+        ['defter', 'Defter'], ['hazine', 'Hazine haritası'], ['ayaz', 'Ayaz'], ['sakura', 'Sakura'], ['orman', 'Orman'], ['kadife', 'Kadife'], ['tebesir', 'Kara tahta']];
       const items = [];
-      for (const [theme, label, poem] of variants) {
-        if (!poem) throw new Error(`şiir bulunamadı: ${label}`);
+      for (const [i, [theme, label]] of themes.entries()) {
         const p = panel();
         const ctx = await context(T0, { width: p.width, height: SH }, 2);
         const page = await ctx.newPage();
         await page.goto(ui('scene.html', p.query));
-        await feedScene(page, T0, { poem, settings: { poemTheme: theme } });
+        await feedScene(page, T0, { poem: poems[i % poems.length], settings: { poemTheme: theme } });
         await page.waitForFunction(() => !document.getElementById('poem').hidden);
-        await sleep(6500); // harf harf yazılma biter
-        const file = path.join(TMP, `poem-${theme}.png`);
-        await page.locator('#poem').screenshot({ path: file, omitBackground: true });
-        items.push({ file, label });
+        // Harf harf yazılma beklenmesin: animasyon kapatılır (CSP satır içi stile izin vermez, yapılandırılmış sayfa kullanılır).
+        await page.evaluate(() => { const sh = new CSSStyleSheet(); sh.replaceSync('.pm-lines.ink i, .pm-by.ink { animation: none !important; opacity: 1 !important; }'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh]; });
+        await sleep(900);
+        const shut = path.join(TMP, `poem-${theme}-kapali.png`), open = path.join(TMP, `poem-${theme}-acik.png`);
+        await page.locator('#poem').screenshot({ path: shut, omitBackground: true });
+        await page.evaluate(() => document.getElementById('poem').click());
+        await sleep(1500);
+        await page.locator('#poem').screenshot({ path: open, omitBackground: true });
+        items.push({ files: [shut, open], label });
         await ctx.close();
       }
-      await collage(items, 'siir', { cols: 4, cell: { w: 300, h: 300 }, bg: await wallpaper(T0) });
+      await collage(items, 'siir', { cols: 7, cell: { w: 230, h: 0 }, gap: 22, bg: await wallpaper(T0) });
     }
 
     if (want('clock')) {

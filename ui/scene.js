@@ -24,7 +24,7 @@ function paintGlass() {
   if (!blurred.width) return;
   const dpr = devicePixelRatio;
   document.querySelectorAll('.glass').forEach((card) => {
-    if (card.id === 'pix' || (card.id === 'poem' && card.dataset.theme !== 'masa') || gone(card)) return;
+    if (card.id === 'pix' || card.id === 'poem' || gone(card)) return;
     const c = card.querySelector('canvas.bg') || card.insertBefore(Object.assign(document.createElement('canvas'), { className: 'bg' }), card.firstChild);
     const r = card.getBoundingClientRect();
     c.width = Math.ceil(r.width * dpr);
@@ -1113,7 +1113,7 @@ function renderPoem() {
   if (card.hidden === show) { card.hidden = !show; fit(); publishRects(); }
   if (!show) return;
   const theme = POEM_THEMES.includes(state.settings.poemTheme) ? state.settings.poemTheme : 'parsomen';
-  if (card.dataset.theme !== theme) { card.dataset.theme = theme; setupRoll(); parchment.redraw(); fit(); paintGlass(); publishRects(); }
+  if (card.dataset.theme !== theme) { const open = card.classList.contains('open'); card.dataset.theme = theme; setupRoll(open); parchment.redraw(); fit(); publishRects(); }
   const key = p.l.join('|');
   if (key === poemKey) return;
   poemKey = key;
@@ -1147,13 +1147,19 @@ $('poemNext').addEventListener('click', (e) => { e.stopPropagation(); window.mas
 // oranını hesaplar: alttaki rulo iner ve incelir. Açılınca dizeler yeniden harf harf yazılır.
 const ROLL_EM = 3.3;
 let rollEnd = null;
-const isRoll = () => $('poem').dataset.theme === 'parsomen';
+const isRoll = () => POEM_THEMES.includes($('poem').dataset.theme);
 const rollH0 = () => (parseFloat(getComputedStyle($('poem')).fontSize) || 14) * ROLL_EM;
-function setupRoll() {
+// keepOpen: ◐ ile tema açık rulonun içinden değişti; rulo açık kalır, yalnız görünüm değişir.
+function setupRoll(keepOpen = false) {
   const card = $('poem');
   clearTimeout(rollEnd);
   card.classList.remove('open', 'rolling');
-  if (!isRoll()) { card.style.height = ''; delete card.dataset.roll; return; }
+  if (!isRoll() || keepOpen) {
+    card.style.height = '';
+    delete card.dataset.roll;
+    if (keepOpen) card.classList.add('open');
+    return;
+  }
   card.style.height = `${ROLL_EM}em`;
   card.dataset.roll = '1';
   card.dataset.h0 = String(rollH0());
@@ -1197,7 +1203,8 @@ $('poem').addEventListener('click', (e) => {
   rollPoem(!$('poem').classList.contains('open'));
 });
 // ◐: temalar sırayla (ayar olarak kaydedilir, Ayarlar'daki seçimle aynı).
-const POEM_THEMES = ['parsomen', 'masa', 'ebru', 'defter', 'gece'];
+// Sıra ◐ düğmesinin sırası; adlar scroll.js'te (PoemScroll.THEMES), ayarlarla aynı liste (main/settings.js).
+const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 $('poemTheme').addEventListener('click', (e) => {
   e.stopPropagation();
   const now = $('poem').dataset.theme || 'parsomen';
@@ -1215,7 +1222,7 @@ $('poemTheme').addEventListener('click', (e) => {
     raf = 0;
     const card = last?.target?.closest?.('.glass');
     if (card !== lit) off();
-    if (!card || card.id === 'pix' || (card.id === 'poem' && card.dataset.theme !== 'masa') || gone(card)) return;
+    if (!card || card.id === 'pix' || card.id === 'poem' || gone(card)) return;
     const r = card.getBoundingClientRect();
     const x = last.clientX - r.left, y = last.clientY - r.top;
     card.style.setProperty('--mx', `${Math.round(x)}px`);

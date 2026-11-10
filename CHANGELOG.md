@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.26.7
+
+- **Günün şiiri** için 14 rulo teması: Parşömen, Gece mavisi, Yıldızlı gece, Ebru, Ferman, Papirüs, Washi, Defter, Hazine haritası, Ayaz, Sakura, Orman, Kadife ve Kara tahta. Her birinin kendi kâğıdı, rulosu, kurdelesi ve mührü (yuvarlak, yıldız ya da kare hanko), deseni ve mürekkebi var. Hepsi kapalı rulo olarak durur, tıklayınca açılır. Karttaki ◐ ya da Ayarlar → Şiir teması ile seçilir.
+- Sarkan saat ilk açılışta arkasında gri bir kare bırakıyordu (başka pencereye geçince düzeliyordu); artık saydam açılıyor.
+
 ## 3.26.6
 
 - **Sarkan saat** yenilendi: yuvarlak saat yerine üst kenardan iki ince iple sarkan modern, koyu bir kapsül. Solda ilerleme halkası ve oynat/duraklat simgesi, ortada ince büyük rakamlar, altta renkli ilerleme çizgisi (odakta lavanta, molada nane). Süre dolunca kapsül aşağı doğru büyüyüp soruyu ve düğmeleri içine alıyor.

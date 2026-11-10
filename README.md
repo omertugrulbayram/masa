@@ -197,14 +197,17 @@ yanar, kedi masada kıvrılır. İstemezsen Ayarlar'dan kapatılır, o zaman kar
 ### 📜 Günün şiiri
 
 <p align="center">
-  <img src="docs/img/siir.png" alt="Günün şiiri kartı dört temada: Parşömen (Karacaoğlan), Ebru (Köroğlu), Defter (Pir Sultan Abdal), Gece (Yunus Emre)" width="100%">
+  <img src="docs/img/siir.png" alt="Günün şiiri kartı 14 rulo temasında, her biri kapalı (üstte) ve açık (altta): Parşömen, Gece mavisi, Yıldızlı gece, Ebru, Ferman, Papirüs, Washi, Defter, Hazine haritası, Ayaz, Sakura, Orman, Kadife, Kara tahta" width="100%">
 </p>
 
 Her gün dört dizelik bir şiir: Yunus Emre, Karacaoğlan, Pir Sultan Abdal, Dadaloğlu, Orhan Veli, Ahmet Haşim, Tevfik
-Fikret ve daha nicesi. Dört tema var, karttaki ◐ ya da Ayarlar'dan seçilir: **Parşömen** (kodla çizilmiş pixel
-rulo, köşesinde parşömeni aydınlatan titrek bir mum), **Ebru** (kenarda yavaşça akan ebru, ortada çift altın çizgili
-sayfa), **Defter** (çizgili sayfa, el yazısı) ve **Gece** (lacivert zemin, altın yazı). Dizeler harf harf yazılır gibi
-belirir; ↻ o gün için başka bir dörtlük getirir. Şiirler Vikikaynak'tan toplanıp uygulamayla
+Fikret ve daha nicesi. Kart, kurdelesi ve mührüyle kapalı bir rulo olarak durur; tıklayınca alttaki rulo inip
+incelerek aşağı doğru açılır, dizeler açılırken harf harf yazılır; yine tıklayınca sarılıp kapanır. Hepsi kodla
+piksel piksel çizilmiş 14 tema var, karttaki ◐ ya da Ayarlar'dan seçilir: **Parşömen** (köşesinde titrek bir mum),
+**Gece mavisi**, **Yıldızlı gece**, **Ebru** (kenarda ebru bordür), **Ferman** (altın çerçeve, yıldız mühür),
+**Papirüs**, **Washi** (kırmızı hanko mührü), **Defter** (çizgili sayfa, el yazısı), **Hazine haritası** (kesik yol
+ve X), **Ayaz**, **Sakura**, **Orman**, **Kadife** ve **Kara tahta** (tebeşir yazısı). ↻ o gün için başka bir dörtlük
+getirir. Şiirler Vikikaynak'tan toplanıp uygulamayla
 gelir (`data/siirler.json`), internet gerekmez; yalnızca telifi bitmiş (kamu malı) şiirler alınır.
 
 ### 🖼️ Gün sonu kartpostalı
@@ -302,7 +305,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
 | 🖥️ **Bugün ekranda** | Bugün ve bu hafta hangi uygulamada ne kadar kaldın; halka grafik. |
 | 🍅 **Odak** | Pomodoro sayacı; tur sürerken ekranın üstünden saat sarkar, tıklayınca durur. Süre dolunca bitir / devam / mola diye sorar. |
-| 📜 **Günün şiiri** | Her gün dört dizelik bir şiir, ↻ ile başkası; dört tema (parşömen, ebru, defter, gece); kamu malı şiirler, internetsiz. |
+| 📜 **Günün şiiri** | Her gün dört dizelik bir şiir, ↻ ile başkası; mühürlü bir rulo olarak durur, tıklayınca açılır; 14 tema; kamu malı şiirler, internetsiz. |
 | 🖼️ **Gün sonu kartpostalı** | Her akşam günün özeti PNG olarak; pazar haftanın kolajı. |
 | 🌤️ **Hava durumu** | Şimdi, bugünün en yüksek / düşüğü ve 3 günlük tahmin. |
 | 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, en çok güç yiyen uygulama, internet gecikmesi, açık kalma süresi. |

@@ -25,6 +25,7 @@ function createHang(ctx) {
       frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
       // focusable: false olursa Windows tıklamayı yutar (bkz. panel penceresi).
       fullscreenable: false, focusable: true, skipTaskbar: true, show: false, hasShadow: false, title: 'Masa · odak',
+      backgroundColor: '#00000000',
       webPreferences: ctx.windows.webPreferences({ backgroundThrottling: false }),
     });
     ctx.win.hang = win;
@@ -33,7 +34,19 @@ function createHang(ctx) {
     catching = false;
     top = false;
     ctx.windows.harden(win, 'sarkan saat');
-    win.once('ready-to-show', () => win.showInactive());
+    // Donanım hızlandırma kapalıyken saydam pencerenin ilk karesi bazen opak gri kalıyor (başka pencereye geçince
+    // düzeliyordu). Gösterdikten hemen sonra boyu 1 px oynatılıp geri alınır: Windows katmanı yeniden kurar.
+    win.once('ready-to-show', () => {
+      win.showInactive();
+      for (const ms of [60, 400]) {
+        setTimeout(() => {
+          if (win.isDestroyed()) return;
+          const b = win.getBounds();
+          win.setBounds({ ...b, height: b.height + 1 });
+          setTimeout(() => { if (!win.isDestroyed()) win.setBounds(b); }, 40);
+        }, ms);
+      }
+    });
     win.on('closed', () => {
       if (ctx.win.hang === win) ctx.win.hang = null;
       clearInterval(track);

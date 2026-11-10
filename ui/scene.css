@@ -356,117 +356,56 @@ body.away .stack > .glass, body.away .aside > * { translate: 100vw 0; opacity: 0
   .glass.enter { animation: cardIn .5s cubic-bezier(.16, 1, .3, 1); }
   .tick { animation: tick .55s ease; }
 }
-.glass#pix::after, .glass#poem:not([data-theme="masa"])::after { display: none; }
+.glass#pix::after, .glass#poem::after { display: none; }
 @keyframes cardIn { from { opacity: 0; transform: translateY(.5em) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes tick { 0% { opacity: .35; filter: blur(1.5px); } 100% { opacity: 1; filter: none; } }
 
 
-/* Günün şiiri: dört tema (settings.poemTheme, karttaki ◐ sırayla değiştirir). Dizeler her temada okunaklı bir
-   yazı tipiyle (Lora / Caveat) ve büyük; harf harf yazılır gibi belirir.
-   parsomen: pixel parşömen tuvali (scroll.js), --px bir parşömen pikselinin CSS boyu; ebru: kenarda akan ebru
-   (scroll.js), ortada çift altın çizgili krem sayfa; defter: çizgili sayfa, kırmızı kenar, el yazısı; gece: lacivert, altın. */
-.poem { padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; --ink: #3d2716; }
+/* Günün şiiri: 14 rulo teması (settings.poemTheme, karttaki ◐ sırayla değiştirir). Kâğıt, rulo, kurdele, mühür ve
+   desen tuvalde (scroll.js); yazı renkleri oradan CSS değişkeni olarak gelir (--pm-ink, --pm-head, --pm-by, --pm-shut,
+   --pm-shut-by), yazı tipi data-font (serif: Lora, hand: Caveat), eğik yazı data-italic. --px bir rulo pikselinin CSS
+   boyu. Kart kapalı bir rulodur (scene.js rollPoem): tıklayınca aşağı doğru açılır, yine tıklayınca sarılıp kapanır. */
+.poem { padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; cursor: pointer; --ink: var(--pm-ink, #3d2716); }
 body.dark .poem { background: transparent; border: 0; box-shadow: none; }
+.poem > canvas.bg { display: none; }
 .pm-scroll { position: absolute; left: 0; top: 0; z-index: 0; image-rendering: pixelated; }
-.poem:not([data-theme="parsomen"]):not([data-theme="ebru"]) .pm-scroll { display: none; }
-.poem[data-theme="ebru"] .pm-scroll { image-rendering: auto; }
-.pm-body { position: relative; z-index: 1; display: grid; gap: .55em; color: var(--ink); }
-.pm-head { display: flex; align-items: center; justify-content: space-between; gap: .5em; }
+.pm-body { position: relative; z-index: 1; display: grid; gap: .55em; color: var(--ink);
+  padding: calc(var(--px, 2px) * 9) calc(var(--px, 2px) * 8) calc(var(--px, 2px) * 10); clip-path: inset(0 0 var(--rollB, 0px) 0); }
+.pm-head { display: flex; align-items: center; justify-content: space-between; gap: .5em; font: 400 .86em/1 "Pixelify Sans", Outfit, monospace; color: var(--pm-head); letter-spacing: .05em; }
 .pm-tools { display: flex; gap: .1em; }
 .pm-next { padding: 0 .35em; border: 0; border-radius: .4em; background: transparent; color: inherit; font: inherit; font-size: 1.1em; line-height: 1.15; cursor: pointer; opacity: .75; }
 .pm-next:hover { opacity: 1; background: rgba(127,127,127,.18); }
-.pm-lines { display: grid; gap: .1em; }
+.pm-lines { display: grid; gap: .1em; font: 400 1em/1.42 Lora, Georgia, serif; color: var(--ink); }
 .pm-lines i { font-style: inherit; }
-.pm-by b { font-weight: 500; }
-
-/* Kapalı rulo yazıları yalnız parşömende ve kapalıyken. */
-.pm-shut { display: none; }
-
-/* Masa: diğer kartlarla aynı cam, aynı kenar ve köşe; dizeler beyaz Lora, başlık ve şair Masa'nın soluk yazısı. */
-.poem:not([data-theme="masa"]) > canvas.bg { display: none; }
-body .glass.poem[data-theme="masa"] { --ink: #fdfbf7; padding: 1em 1.1em 1.05em; border-radius: 1.6em; background: rgba(24, 30, 62, .72); border: 1px solid rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
-body.dark .glass.poem[data-theme="masa"] { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
-.poem[data-theme="masa"] .pm-body { gap: .7em; }
-.poem[data-theme="masa"] .pm-head { color: var(--dim); font-size: .92em; font-weight: 400; }
-.poem[data-theme="masa"] .pm-lines { position: relative; padding-left: .85em; font: 400 1em/1.45 Lora, Georgia, serif; color: var(--ink); }
-.poem[data-theme="masa"] .pm-lines::before { content: ""; position: absolute; left: 0; top: .2em; bottom: .2em; width: 2px; border-radius: 1px; background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.08)); }
-.poem[data-theme="masa"] .pm-lines p:nth-child(2n) { padding-left: .8em; color: rgba(253, 251, 247, .86); }
-.poem[data-theme="masa"] .pm-by { padding-top: .6em; border-top: 1px solid rgba(255,255,255,.12); font-size: .8em; line-height: 1.35; color: var(--dim); }
-.poem[data-theme="masa"] .pm-by b { color: var(--ink); font-weight: 500; }
-
-/* Parşömen */
-.poem[data-theme="parsomen"] .pm-body { padding: calc(var(--px, 2px) * 9) calc(var(--px, 2px) * 8) calc(var(--px, 2px) * 10); }
-.poem[data-theme="parsomen"] .pm-head { font: 400 .86em/1 "Pixelify Sans", Outfit, monospace; color: #7a5532; letter-spacing: .05em; }
-.poem[data-theme="parsomen"] .pm-lines { font: 400 1em/1.42 Lora, Georgia, serif; color: #3d2716; }
 /* Uzun dize alt satıra geçerse devamı içeriden başlar (asılı girinti), satır sonları dengeli. */
-.poem[data-theme="parsomen"] .pm-lines p { padding-left: 1em; text-indent: -1em; text-wrap: pretty; }
-.poem[data-theme="parsomen"] .pm-lines p:nth-child(2n) { padding-left: 1.9em; }
-.poem[data-theme="parsomen"] .pm-by { padding-right: calc(var(--px, 2px) * 14); font: italic 400 .88em/1.35 Lora, Georgia, serif; color: #8a3b22; }
+.pm-lines p { padding-left: 1em; text-indent: -1em; text-wrap: pretty; }
+.pm-lines p:nth-child(2n) { padding-left: 1.9em; }
+.pm-by { padding-right: calc(var(--px, 2px) * 14); font: italic 400 .88em/1.35 Lora, Georgia, serif; color: var(--pm-by); }
+.pm-by b { font-weight: 500; }
+.poem[data-italic="1"] .pm-lines { font-style: italic; }
+/* El yazısı temaları (defter, kara tahta): Caveat, büyük; defterde yazı kırmızı kenarın sağında. */
+.poem[data-font="hand"] .pm-head { font: 600 1.08em/1 Caveat, cursive; letter-spacing: 0; }
+.poem[data-font="hand"] .pm-lines { gap: 0; font: 500 1.36em/1.3 Caveat, cursive; }
+.poem[data-font="hand"] .pm-by { font: 600 1.15em/1.3 Caveat, cursive; text-align: right; }
+.poem[data-theme="defter"] .pm-body { padding-left: calc(var(--px, 2px) * 13); }
+/* Ebru ve fermanda kenarda desen/çerçeve var: yazı biraz daha içeride. */
+.poem[data-theme="ebru"] .pm-body, .poem[data-theme="ferman"] .pm-body { padding: calc(var(--px, 2px) * 12) calc(var(--px, 2px) * 11) calc(var(--px, 2px) * 12); }
 
-/* Kapalı rulo (scene.js rollPoem): kart kısa bir rulo; tıklayınca aşağı doğru açılır. Yazılar alttaki rulonun
-   üstüne taşmaz (--rollB, scroll.js). Kapalıyken solda "Günün şiiri", sağda şair; ortadaki mühür tuvalde. */
-.poem[data-theme="parsomen"] { cursor: pointer; }
-.poem[data-theme="parsomen"] .pm-body { clip-path: inset(0 0 var(--rollB, 0px) 0); }
-.poem[data-theme="parsomen"]:not(.open) .pm-body { opacity: 0; visibility: hidden; }
-.poem[data-theme="parsomen"]:not(.open):not(.rolling) .pm-shut { display: flex; }
-.pm-shut { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--px, 2px) * 6); bottom: 0; margin: 0; padding: 0 calc(var(--px, 2px) * 7);
+/* Kapalı rulo: solda "Günün şiiri", sağda şair; ortadaki mühür tuvalde. */
+.pm-shut { display: none; position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--px, 2px) * 6); bottom: 0; margin: 0; padding: 0 calc(var(--px, 2px) * 7);
   align-items: center; justify-content: space-between; gap: 2.6em; pointer-events: none;
-  font: 400 .8em/1 "Pixelify Sans", Outfit, monospace; color: #6b4628; letter-spacing: .04em; white-space: nowrap; }
+  font: 400 .8em/1 "Pixelify Sans", Outfit, monospace; color: var(--pm-shut); letter-spacing: .04em; white-space: nowrap; }
 .pm-shut span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pm-shut span + span { font: italic 400 1.02em/1 Lora, Georgia, serif; letter-spacing: 0; color: #7a3a22; }
+.pm-shut span + span { font: italic 400 1.02em/1 Lora, Georgia, serif; letter-spacing: 0; color: var(--pm-shut-by); }
+.poem[data-font="hand"] .pm-shut span + span { font: 600 1.25em/1 Caveat, cursive; }
+.poem:not(.open) .pm-body { opacity: 0; visibility: hidden; }
+.poem:not(.open):not(.rolling) .pm-shut { display: flex; }
 @media (prefers-reduced-motion: no-preference) {
-  .poem[data-theme="parsomen"].rolling { transition: height .95s cubic-bezier(.33, .9, .32, 1); }
-  .poem[data-theme="parsomen"].rolling:not(.open) { transition: height .65s cubic-bezier(.55, 0, .4, 1); }
-  .poem[data-theme="parsomen"] .pm-body { transition: opacity .35s ease .12s; }
-  .poem[data-theme="parsomen"]:not(.open) .pm-body { transition: opacity .15s ease, visibility 0s .15s; }
+  .poem.rolling { transition: height .95s cubic-bezier(.33, .9, .32, 1); }
+  .poem.rolling:not(.open) { transition: height .65s cubic-bezier(.55, 0, .4, 1); }
+  .pm-body { transition: opacity .35s ease .12s; }
+  .poem:not(.open) .pm-body { transition: opacity .15s ease, visibility 0s .15s; }
 }
-
-/* Ebru */
-.poem[data-theme="ebru"] .pm-body {
-  margin: .95em; padding: 1em 1.1em 1.05em; background: #f6eedb; color: #2b2218;
-  border: 1.5px solid #b8913a; box-shadow: 0 0 0 3px #f6eedb, 0 0 0 4.5px #b8913a, 0 6px 18px rgba(0,0,0,.28);
-}
-.poem[data-theme="ebru"] .pm-head { font: 500 .8em/1 Lora, Georgia, serif; letter-spacing: .14em; text-transform: uppercase; color: #8c6a2a; }
-.poem[data-theme="ebru"] .pm-head > span:first-child::before, .poem[data-theme="ebru"] .pm-head > span:first-child::after { content: "❦"; margin: 0 .45em; letter-spacing: 0; color: #b8913a; }
-.poem[data-theme="ebru"] .pm-head > span:first-child::before { display: inline-block; transform: scaleX(-1); }
-.poem[data-theme="ebru"] .pm-lines { font: 400 1.04em/1.45 Lora, Georgia, serif; text-align: center; }
-.poem[data-theme="ebru"] .pm-by { font: italic 400 .88em/1.35 Lora, Georgia, serif; color: #7b2d26; text-align: center; }
-
-/* Defter: çizgiler yazı satırlarıyla hizalı (her satır --lh). */
-body .glass.poem[data-theme="defter"] {
-  --lh: calc(var(--u0, 14px) * 1.78);
-  background-color: #fbf8ef;
-  background-image:
-    radial-gradient(circle at 1.05em calc(var(--lh) * 1.5), #2a2f45 .34em, transparent .37em),
-    radial-gradient(circle at 1.05em calc(var(--lh) * 5.5), #2a2f45 .34em, transparent .37em),
-    linear-gradient(90deg, transparent 2.45em, #e7a2a0 2.45em, #e7a2a0 calc(2.45em + 1.5px), transparent calc(2.45em + 1.5px)),
-    repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--lh) - 1px), #c3d1ea calc(var(--lh) - 1px), #c3d1ea var(--lh));
-  background-position: 0 0, 0 0, 0 0, 0 calc(var(--lh) * .1);
-  color: #22304f;
-}
-.poem[data-theme="defter"] .pm-body { gap: 0; padding: calc(var(--lh) * .35) 1em calc(var(--lh) * .6) 3.1em; }
-.poem[data-theme="defter"] .pm-head { height: var(--lh); font: 600 1.05em/1 Caveat, cursive; color: #c0504d; }
-.poem[data-theme="defter"] .pm-lines { gap: 0; font: 500 1.42em/var(--lh) Caveat, cursive; }
-.poem[data-theme="defter"] .pm-lines p { line-height: var(--lh); }
-.poem[data-theme="defter"] .pm-by { font: 600 1.2em/var(--lh) Caveat, cursive; color: #1f5fa8; text-align: right; }
-
-/* Gece */
-body .glass.poem[data-theme="gece"] { background: radial-gradient(120% 90% at 20% 0%, #26306a 0%, #121735 55%, #090c1f 100%); border: 1px solid rgba(233,201,129,.28); border-radius: 1.6em; color: #f1dca8; }
-.poem[data-theme="gece"]::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background-image: radial-gradient(1.2px 1.2px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 78% 12%, #fff, transparent),
-    radial-gradient(1.4px 1.4px at 88% 64%, #ffe9b8, transparent), radial-gradient(1px 1px at 40% 82%, #fff, transparent),
-    radial-gradient(1px 1px at 63% 38%, #fff, transparent), radial-gradient(1.2px 1.2px at 22% 70%, #dfe6ff, transparent);
-}
-@media (prefers-reduced-motion: no-preference) { .poem[data-theme="gece"]::before { animation: twinkle 4.5s ease-in-out infinite alternate; } }
-@keyframes twinkle { from { opacity: .45; } to { opacity: 1; } }
-.poem[data-theme="gece"] .pm-body { padding: 1.2em 1.3em 1.25em; color: #f1dca8; }
-.poem[data-theme="gece"] .pm-head { font: 400 .84em/1 Outfit, sans-serif; color: rgba(241,220,168,.6); letter-spacing: .08em; }
-.poem[data-theme="gece"] .pm-lines { position: relative; font: italic 400 1.06em/1.48 Lora, Georgia, serif; }
-.poem[data-theme="gece"] .pm-lines::before { content: "“"; position: absolute; left: -.5em; top: -.3em; font: 400 3.2em/1 Lora, serif; color: rgba(233,201,129,.22); }
-.poem[data-theme="gece"] .pm-lines p:nth-child(2n) { padding-left: .9em; }
-.poem[data-theme="gece"] .pm-by { font: 400 .84em/1.35 Outfit, sans-serif; color: rgba(241,220,168,.7); }
-.poem[data-theme="gece"] .pm-by b { color: #e9c981; }
 
 /* Dizeler mürekkeple yazılır gibi, harf harf belirir (--i: harfin sırası). */
 @media (prefers-reduced-motion: no-preference) {

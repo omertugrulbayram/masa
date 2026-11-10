@@ -3,7 +3,7 @@ const { app } = require('electron');
 const store = require('../store');
 
 const ROOM_SIZES = ['s', 'm', 'l'];
-const POEM_THEMES = ['parsomen', 'masa', 'ebru', 'defter', 'gece'];
+const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem'];
 const FLAGS = ['pixel', 'wxWall', 'lockClock', 'focusScene', 'postcards', 'notify'];
 
