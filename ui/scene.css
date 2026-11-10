@@ -251,7 +251,21 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 }
 
 /* 3.13: oyun fırsatları — maç kartının altında. Kapak 16:9 küçük resim, yanında ad ve durum. Satıra tıklayınca mağaza açılır. */
-.deals { display: grid; gap: .5em; padding: 1em 1.1em 1.05em; }
+.deals { display: grid; padding: 1em 1.1em 1.05em; }
+/* 3.26.3: kart kapalı durur, yalnız başlık + özet görünür; başlığa tıklayınca liste aşağı doğru açılır, yine tıklayınca kapanır. */
+.dl-toggle { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; align-items: center; cursor: pointer; }
+.dl-toggle b { display: flex; align-items: center; gap: .55em; font-size: .92em; font-variant-numeric: tabular-nums; }
+.dl-chev { width: .5em; height: .5em; margin-top: -.25em; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; opacity: .75; }
+.deals.open .dl-chev { margin-top: .2em; rotate: 225deg; }
+.dl-toggle:hover .dl-chev { opacity: 1; }
+.dl-body { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.deals.open .dl-body { grid-template-rows: 1fr; opacity: 1; }
+.dl-inner { min-height: 0; overflow: hidden; display: grid; gap: .5em; align-content: start; padding: .5em .2em 0; margin: 0 -.2em; }
+@media (prefers-reduced-motion: no-preference) {
+  .dl-body { transition: grid-template-rows .55s cubic-bezier(.22, 1, .36, 1), opacity .35s ease; }
+  .deals.open .dl-body { transition: grid-template-rows .55s cubic-bezier(.22, 1, .36, 1), opacity .45s ease .1s; }
+  .dl-chev { transition: rotate .45s cubic-bezier(.22, 1, .36, 1), margin-top .45s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
+}
 .dl-sub { margin-top: .25em; color: var(--dim); font-size: .74em; letter-spacing: .05em; text-transform: uppercase; }
 .dl-list { display: grid; gap: .45em; }
 .dl-list li { min-width: 0; display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: .65em; align-items: center; padding: .2em; margin: -.2em; border-radius: .7em; cursor: pointer; }

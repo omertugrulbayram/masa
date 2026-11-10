@@ -761,6 +761,9 @@ function renderDeals() {
   card.hidden = !(live.length || next.length || steam.length);
   $('epicHead').hidden = !(live.length || next.length);
   $('steamHead').hidden = !steam.length;
+  // Kapalıyken başlıkta özet: "2 bedava · 3 indirim".
+  $('dealsSum').textContent = [live.length && `${live.length} bedava`, steam.length && `${steam.length} indirim`].filter(Boolean).join(' · ')
+    || (next.length ? 'yakında bedava' : '');
   $('epicList').replaceChildren(
     ...live.map((g) => dealRow(g, '', el('span', 'dl-free', 'Bedava'), `· son ${whenText(g.end)}`)),
     ...next.map((g) => dealRow(g, 'next', 'Sıradaki', `· ${whenText(g.start)}`)),
@@ -1034,6 +1037,17 @@ function publishRects() {
 }
 $('open').addEventListener('click', () => window.masa.toggleControl());
 $('focusCard').addEventListener('click', () => window.masa.focus('toggle'));
+// Oyun fırsatları açılır/kapanır. Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;
+// bitince ders çizelgesi kalan yere göre yeniden ölçülür.
+$('dealsToggle').addEventListener('click', () => {
+  const open = $('deals').classList.toggle('open');
+  $('dealsToggle').setAttribute('aria-expanded', String(open));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fitClasses(); paintGlass(); publishRects(); }
+});
+$('dealsBody').addEventListener('transitionend', (e) => {
+  if (e.target !== e.currentTarget || e.propertyName !== 'grid-template-rows') return;
+  fitClasses(); paintGlass(); publishRects();
+});
 
 const glassWatch = new ResizeObserver(() => { paintGlass(); publishRects(); });
 glassWatch.observe(document.querySelector('.stack'));

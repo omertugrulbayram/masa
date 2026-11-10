@@ -136,11 +136,15 @@
     <ul id="mxList"></ul>
   </section>
   <section class="glass deals" id="deals" hidden>
-    <p class="label">Oyun fırsatları</p>
-    <p class="dl-sub" id="epicHead">Epic · bedava</p>
-    <ul class="dl-list" id="epicList"></ul>
-    <p class="dl-sub" id="steamHead">Steam · indirim</p>
-    <ul class="dl-list" id="steamList"></ul>
+    <button class="label dl-toggle" id="dealsToggle" type="button" aria-expanded="false" aria-controls="dealsBody"><span>Oyun fırsatları</span><b><span id="dealsSum"></span><i class="dl-chev" aria-hidden="true"></i></b></button>
+    <div class="dl-body" id="dealsBody">
+      <div class="dl-inner">
+        <p class="dl-sub" id="epicHead">Epic · bedava</p>
+        <ul class="dl-list" id="epicList"></ul>
+        <p class="dl-sub" id="steamHead">Steam · indirim</p>
+        <ul class="dl-list" id="steamList"></ul>
+      </div>
+    </div>
   </section>
   <section class="glass classes" id="classes" data-card="classes" hidden>
     <p class="label"><span id="clsHead">Bugünün dersleri</span> <b id="clsState"></b></p>

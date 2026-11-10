@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.26.3
+
+- **Oyun fırsatları** kartı artık kapalı duruyor: başlıkta yalnız özet ("2 bedava · 3 indirim") görünüyor. Başlığa tıklayınca liste aşağı doğru yumuşakça açılıyor, yine tıklayınca kapanıyor. Böylece günün şiiri açıkken ders programı görev çubuğunun altında kalmıyor.
+
 ## 3.24.0
 
 - Tepsi menüsüne **Yardım** eklendi: "Hata bildir" sorun formunu açar, "Günlük dosyasını göster" günlüğü bulur.
