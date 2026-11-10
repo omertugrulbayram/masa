@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.27.1
+
+- **Masa artık masaüstünün bir parçası**: kart penceresi masaüstüne bağlanıyor (sahibi masaüstü). Hep masaüstünde görünüyor, uygulamaların arkasında kalıyor; masaüstüne tıklamadan da görünüyor. Odak durdurulunca kartların gelmemesi (masaüstüne tıklayınca gelmesi) düzeldi.
+- Eski 250 ms'de bir pencere sırası düzeltme döngüsü kalktı (daha az iş).
+- Explorer yeniden başlarsa kart penceresi kendiliğinden yeniden kuruluyor.
+
 ## 3.27.0
 
 - Odak sürerken **Masa masaüstünden çekiliyor**: kartlar sağa kayıp gidiyor, ekranda yalnız sarkan saat kalıyor. Duraklatınca, molada ya da tur bitince geri geliyor.

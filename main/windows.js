@@ -21,6 +21,7 @@ function createWindows(ctx) {
   let controlAway = false, focusAway = false;
   let tray = null;
   const loaded = new WeakSet();
+  const planned = new WeakSet(); // bilerek kapatılan pencereler (yeniden kurulmaz)
   const waiting = new WeakMap();
 
   // Ayar ve klasör pencereleri çoğu zaman gizlidir: gerektiğinde kurulur, bir süre gizli kalınca kapatılır.
@@ -116,6 +117,14 @@ function createWindows(ctx) {
     harden(win, 'kartlar');
     win.once('ready-to-show', () => win.showInactive());
     win.on('close', (e) => { if (!ctx.flags.quitting) e.preventDefault(); });
+    // Kartlar penceresinin sahibi masaüstüdür (sampler.ps1 AttachToDesktop). Explorer yeniden başlarken Windows sahipli
+    // pencereyi de kapatabilir: beklenmedik kapanışta pencere kısa bir süre sonra yeniden kurulur.
+    win.on('closed', () => {
+      if (ctx.win.panels !== win || ctx.flags.quitting || planned.has(win)) return;
+      ctx.win.panels = null;
+      ctx.log('kartlar penceresi beklenmedik şekilde kapandı, yeniden kuruluyor');
+      setTimeout(() => { if (!ctx.flags.quitting && !ctx.win.panels) createPanels(); }, 1500);
+    });
     win.loadFile(ctx.file('ui', 'scene.html'), {
       query: {
         u: u.toFixed(2),
@@ -163,7 +172,7 @@ function createWindows(ctx) {
   // Ekran çözünürlüğü/ölçeği değişince duvar kağıdı ve paneller baştan kurulur.
   function rebuild() {
     ctx.sampler.stop();
-    for (const w of [ctx.win.wall, ctx.win.panels]) if (w && !w.isDestroyed()) w.destroy();
+    for (const w of [ctx.win.wall, ctx.win.panels]) if (w && !w.isDestroyed()) { planned.add(w); w.destroy(); }
     createWall();
     createPanels();
   }

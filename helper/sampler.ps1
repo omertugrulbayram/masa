@@ -38,39 +38,46 @@ public static class MasaSampler {
     static DateTime lastCpuAt = DateTime.MinValue;
 
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hWnd, StringBuilder name, int max);
     static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
-    static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
     static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
     const uint NO_MOVE_SIZE_ACTIVATE = 0x0001 | 0x0002 | 0x0010;
 
-    static bool IsDesktop(IntPtr hwnd) {
-        var name = new StringBuilder(64);
-        GetClassName(hwnd, name, name.Capacity);
-        string c = name.ToString();
-        return c == "WorkerW" || c == "Progman";
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hWnd);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int index);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int index, IntPtr value);
+    const int GWLP_HWNDPARENT = -8;
+
+    // Masaustu simgelerini tasiyan pencere: Win11 24H2 ve sonrasinda Progman'in kendisi; eski duzende (or. duvar
+    // kagidi slayt gosterisi) SHELLDLL_DefView'i tasiyan ust duzey WorkerW.
+    static IntPtr DesktopHost() {
+        IntPtr pm = FindWindow("Progman", null);
+        if (pm != IntPtr.Zero && FindWindowEx(pm, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return pm;
+        IntPtr w = IntPtr.Zero;
+        while ((w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero) {
+            if (FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return w;
+        }
+        return pm;
     }
 
-    // Paneller pencerelerin arkasinda kalir; masaustu one gelince (Win+D dahil) uste alinir.
-    static void KeepOnDesktop(IntPtr own) {
-        IntPtr last = IntPtr.Zero;
-        bool raised = false;
-        for (int tick = 0; ; tick++) {
+    // Paneller masaustune baglanir: sahibi masaustu penceresi yapilir. Windows sahipli pencereyi her zaman sahibinin
+    // ustunde tutar; boylece paneller hep masaustunde gorunur, uygulamalarin arkasinda kalir, Win+D ile masaustuyle
+    // birlikte one gelir. Explorer yeniden baslarsa (masaustu penceresi degisir) yeniden baglanir.
+    static void AttachToDesktop(IntPtr own) {
+        IntPtr host = IntPtr.Zero;
+        for (;;) {
             try {
-                IntPtr fg = GetForegroundWindow();
-                if (fg != IntPtr.Zero && fg != own && (fg != last || tick % 8 == 0)) {
-                    last = fg;
-                    bool desktop = IsDesktop(fg);
-                    if (desktop) {
-                        SetWindowPos(own, HWND_TOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
-                    } else {
-                        if (raised) SetWindowPos(own, HWND_NOTOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
-                        SetWindowPos(own, HWND_BOTTOM, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
-                    }
-                    raised = desktop;
+                if (!IsWindow(own)) return;
+                IntPtr h = DesktopHost();
+                if (h != IntPtr.Zero && (h != host || GetWindowLongPtr(own, GWLP_HWNDPARENT) != h)) {
+                    SetWindowPos(own, HWND_NOTOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+                    SetWindowLongPtr(own, GWLP_HWNDPARENT, h);
+                    SetWindowPos(own, HWND_BOTTOM, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+                    host = h;
                 }
             } catch { }
-            Thread.Sleep(250);
+            Thread.Sleep(2000);
         }
     }
 
@@ -241,7 +248,7 @@ public static class MasaSampler {
         try {
             output.WriteLine("{\"wallpaper\":" + Str(CurrentWallpaper()) + "}");
             if (pin == 1 && hwnd != 0) {
-                var keeper = new Thread(delegate() { KeepOnDesktop(new IntPtr(hwnd)); });
+                var keeper = new Thread(delegate() { AttachToDesktop(new IntPtr(hwnd)); });
                 keeper.IsBackground = true;
                 keeper.Start();
             }
