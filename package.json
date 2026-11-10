@@ -10,7 +10,7 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
     "lint": "eslint .",
-    "test:e2e": "node --test \"test/e2e/*.test.js\"",
+    "test:e2e": "node --test --test-force-exit \"test/e2e/*.test.js\"",
     "pack": "electron-builder --win --dir",
     "dist": "electron-builder --win --publish never",
     "release": "electron-builder --win --publish always",

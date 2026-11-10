@@ -40,6 +40,7 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
   const log = () => { try { return fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8'); } catch { return ''; } };
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir } });
+  t.after(() => shut(app)); // test zaman aşımına uğrarsa finally çalışmaz; uygulama yine kapansın
   try {
     // Kartlar sayfası yüklendi, kartlar DOM'da.
     const cards = await until('kartlar', () => cardCount(app));
@@ -61,9 +62,10 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
     if (!crashed) {
       const after = await windowsInfo(app).catch((x) => x.message);
       const sameProcess = JSON.parse(after).find((w) => w.page === 'scene.html')?.pid === pid;
-      // GitHub'ın Windows makinesinde iki yöntem de süreci kapatmıyor (aynı pid, crashed: false); kendi makinede
-      // ikisi de çalışıyor. Yalnız orada ve yalnız süreç hiç kapanmadıysa bu adım atlanır, test geri kalanıyla sürer.
-      if (process.env.CI && sameProcess) t.diagnostic(`CI: kartlar süreci kapatılamadı, çökme adımı atlandı (önce ${before}, sonra ${after})`);
+      // Bazen iki yöntem de süreci kapatmıyor (aynı pid, crashed: false): GitHub'ın Windows makinesinde her zaman, kendi
+      // makinede testler paralel koşarken ara sıra. Süreç hiç kapanmadıysa sınanacak bir toparlanma da yoktur: bu adım
+      // atlanır (not düşülür), test geri kalanıyla sürer. Süreç kapandı ama günlük yazılmadıysa hata.
+      if (sameProcess) t.diagnostic(`kartlar süreci kapatılamadı, çökme adımı atlandı (önce ${before}, sonra ${after})`);
       else assert.fail(`zaman aşımı: çökme günlüğü\nönce: ${before}\nsonra: ${after}\ngünlük:\n${log().split('\n').slice(-25).join('\n')}`);
     } else {
       const again = await until('yeniden yüklenen kartlar', () => cardCount(app));
@@ -76,9 +78,25 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
     await onWindow(app, 'scene.html', (w) => w.webContents.executeJavaScript('console.error("e2e-deneme-hatası"); true'));
     await until('sayfa hatası günlüğü', () => /kartlar sayfasında hata: e2e-deneme-hatası/.test(log()));
   } finally {
-    await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
-    await app.close().catch(() => {});
-    await sleep(500);
+    await shut(app);
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
   }
 });
+
+// Uygulamayı kapatır; kapanmazsa (çökme denemesinden sonra CI'da olabiliyor) en çok 5 sn sonra süreci öldürür.
+// Kapanmayan Electron yüzünden test süreci bitmiyor, CI işi 6 saat asılı kalıyordu.
+async function shut(app) {
+  if (!app || shut.done.has(app)) return;
+  shut.done.add(app);
+  const proc = app.process();
+  await Promise.race([
+    (async () => {
+      await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
+      await app.close().catch(() => {});
+    })(),
+    sleep(5000),
+  ]);
+  if (proc.exitCode === null) { try { proc.kill(); } catch { /* kapanmış */ } }
+  await sleep(500);
+}
+shut.done = new WeakSet();

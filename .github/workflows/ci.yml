@@ -22,6 +22,7 @@ jobs:
       - run: npm test
   e2e:
     runs-on: windows-latest
+    timeout-minutes: 15 # asılı kalan bir test 6 saat Windows dakikası yakmasın
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
