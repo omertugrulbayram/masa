@@ -23,7 +23,7 @@ function paintGlass() {
   if (!blurred.width) return;
   const dpr = devicePixelRatio;
   document.querySelectorAll('.glass').forEach((card) => {
-    if (card.id === 'pix' || card.id === 'poem' || gone(card)) return;
+    if (card.id === 'pix' || (card.id === 'poem' && card.dataset.theme !== 'masa') || gone(card)) return;
     const c = card.querySelector('canvas.bg') || card.insertBefore(Object.assign(document.createElement('canvas'), { className: 'bg' }), card.firstChild);
     const r = card.getBoundingClientRect();
     c.width = Math.ceil(r.width * dpr);
@@ -1126,7 +1126,7 @@ function renderFocusScene() {
 }
 $('focusBig').addEventListener('click', () => window.masa.focus('toggle'));
 
-// ── Günün şiiri: pixel parşömen ──
+// ── Günün şiiri: Masa camı (varsayılan), pixel parşömen, ebru, defter, gece ──
 let poemKey = '';
 const parchment = window.PoemScroll.start($('poemScroll'), $('poem'));
 function renderPoem() {
@@ -1135,8 +1135,8 @@ function renderPoem() {
   const show = !!(p && Array.isArray(p.l));
   if (card.hidden === show) { card.hidden = !show; fit(); publishRects(); }
   if (!show) return;
-  const theme = POEM_THEMES.includes(state.settings.poemTheme) ? state.settings.poemTheme : 'parsomen';
-  if (card.dataset.theme !== theme) { card.dataset.theme = theme; parchment.redraw(); fit(); publishRects(); }
+  const theme = POEM_THEMES.includes(state.settings.poemTheme) ? state.settings.poemTheme : 'masa';
+  if (card.dataset.theme !== theme) { card.dataset.theme = theme; parchment.redraw(); fit(); paintGlass(); publishRects(); }
   const key = p.l.join('|');
   if (key === poemKey) return;
   poemKey = key;
@@ -1164,10 +1164,10 @@ function renderPoem() {
 }
 $('poemNext').addEventListener('click', (e) => { e.stopPropagation(); window.masa.poemNext?.(); });
 // ◐: temalar sırayla (ayar olarak kaydedilir, Ayarlar'daki seçimle aynı).
-const POEM_THEMES = ['parsomen', 'ebru', 'defter', 'gece'];
+const POEM_THEMES = ['masa', 'parsomen', 'ebru', 'defter', 'gece'];
 $('poemTheme').addEventListener('click', (e) => {
   e.stopPropagation();
-  const now = $('poem').dataset.theme || 'parsomen';
+  const now = $('poem').dataset.theme || 'masa';
   window.masa.setSetting('poemTheme', POEM_THEMES[(POEM_THEMES.indexOf(now) + 1) % POEM_THEMES.length]);
 });
 
@@ -1182,7 +1182,7 @@ $('poemTheme').addEventListener('click', (e) => {
     raf = 0;
     const card = last?.target?.closest?.('.glass');
     if (card !== lit) off();
-    if (!card || card.id === 'pix' || card.id === 'poem' || gone(card)) return;
+    if (!card || card.id === 'pix' || (card.id === 'poem' && card.dataset.theme !== 'masa') || gone(card)) return;
     const r = card.getBoundingClientRect();
     const x = last.clientX - r.left, y = last.clientY - r.top;
     card.style.setProperty('--mx', `${Math.round(x)}px`);

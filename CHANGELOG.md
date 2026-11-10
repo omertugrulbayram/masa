@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.26.4
+
+- Günün şiirine **Masa** teması eklendi ve varsayılan oldu: kart diğer kartlarla aynı cam, kenar ve köşede. Dizeler beyaz serif yazıyla, solda ince bir çizgiyle duruyor; şair adı alttaki ayırıcının altında. Parşömen, ebru, defter ve gece temaları ◐ ile ya da Ayarlar'dan hâlâ seçilebiliyor.
+
 ## 3.26.3
 
 - **Oyun fırsatları** kartı artık kapalı duruyor: başlıkta yalnız özet ("2 bedava · 3 indirim") görünüyor. Başlığa tıklayınca liste aşağı doğru yumuşakça açılıyor, yine tıklayınca kapanıyor. Böylece günün şiiri açıkken ders programı görev çubuğunun altında kalmıyor.
