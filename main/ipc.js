@@ -113,6 +113,12 @@ function registerIpc(ctx) {
     return res;
   });
   ipcMain.on('finder:hide', () => ctx.windows.hideFinder());
+  // Günün şiiri: ↻ o gün için sıradaki dörtlüğe geçer.
+  ipcMain.handle('poem:next', () => ctx.poem.next());
+  // Kartpostal: sayfa PNG baytlarını gönderir, dosya adı ana süreçte doğrulanır (gün ya da hafta anahtarı).
+  ipcMain.handle('postcard:save', (_e, kind, name, bytes) => ctx.postcard.save(kind === 'week' ? 'week' : 'day', name, bytes));
+  ipcMain.handle('postcard:now', () => ctx.postcard.make(true));
+  ipcMain.handle('postcard:open', () => ctx.postcard.openFolder());
   // Ek arama yeri: yol sayfadan gelmez, ana süreç klasör seçme penceresiyle alır; silmede yalnız sıra numarası.
   ipcMain.handle('finder:addRoot', () => ctx.finder.addRoot());
   ipcMain.handle('finder:removeRoot', (_e, i) => ctx.finder.removeRoot(i));

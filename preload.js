@@ -50,8 +50,15 @@ contextBridge.exposeInMainWorld('masa', {
   finderRemoveRoot: (i) => ipcRenderer.invoke('finder:removeRoot', i),
   onFinderShow: (cb) => ipcRenderer.on('finder:show', () => cb()),
   onFinderOut: (cb) => ipcRenderer.on('finder:out', () => cb()),
+  poemNext: () => ipcRenderer.invoke('poem:next'),
+  onPostcardMake: (cb) => ipcRenderer.on('postcard:make', (_e, info) => cb(info)),
+  onPostcardCollage: (cb) => ipcRenderer.on('postcard:collage', (_e, info) => cb(info)),
+  postcardSave: (kind, name, bytes) => ipcRenderer.invoke('postcard:save', kind, name, bytes),
+  postcardNow: () => ipcRenderer.invoke('postcard:now'),
+  postcardOpen: () => ipcRenderer.invoke('postcard:open'),
   // Geçişler: ayar sayfası içeri/dışarı süzülür, kartlar ayarlar açıkken çekilir.
   onControlIn: (cb) => ipcRenderer.on('control:in', () => cb()),
   onControlOut: (cb) => ipcRenderer.on('control:out', () => cb()),
   onAway: (cb) => ipcRenderer.on('scene:away', (_e, on) => cb(!!on)),
+  onHover: (cb) => ipcRenderer.on('scene:hover', (_e, on) => cb(!!on)),
 });

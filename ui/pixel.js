@@ -3,6 +3,9 @@
 // mola başlayınca gerinir; gece 01-05 arası esner; aç kalınca balık baloncuğu çıkar, mama kabına tıklayınca doyar.
 // Saksıdaki bitki son 7 günün odak turlarıyla büyür. Duvarda çalan şarkının kapağı poster olur, rafta pikap döner,
 // takvim yaprağı sıradaki vizeye kalan günü gösterir. Gece ya da odakta lamba yanar.
+// Yaşayan oda: kar yağarken pencerenin dibinde kar birikir (yağış durunca erir), sınav haftasında masadaki kitap
+// yığını büyür, tarihlerde bugün bir doğum günü varsa pervazda mumlu pasta, Ramazan/Kurban bayramında pencerede
+// fenerler, milli bayramlarda bayrak çıkar; gece 23'ten sonra kupadan buhar tüter. Odak sahnesinde gök akşama döner.
 // Her şey küçük bir tuvale piksel piksel çizilir, sonra tam sayı ölçekle büyütülür (keskin pikseller).
 (() => {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -192,6 +195,7 @@
     let avg = 0, lastBeat = 0, bob = 0, tilt = 0, tailAt = 0, tail = 0, nextFlash = 0, flash = 0, bolt = null;
     let wakeUntil = 0, stretchUntil = 0, lastPhase = '', lastWeek = null;
     let dateUntil = 0, lastLyric = '';
+    let snowAcc = 0; // pencerenin dibindeki kar: 0 yok, 1 en kalın
     // Hafta bitti: pencerede flamalar; haftada bir kez konfeti + kedi zıplar.
     let partyUntil = 0, partyKey = '', confetti = [];
     // Gol: aynı parti, atan takımın renkleriyle ve daha kısa.
@@ -590,12 +594,50 @@
       }));
     }
 
+    // Sınav haftası: masadaki üç kitabın üstüne dört kitap daha, biraz yamuk.
+    function drawExamBooks(g) {
+      const { bx, dy, W } = G;
+      if (bx + 8 >= W - 10) return;
+      const cols = [C.books[1], C.books[0], C.books[2], C.books[1]];
+      cols.forEach((col, k) => {
+        const y = dy - 6 - k * 2, off = [1, 0, 2, 1][k], len = [6, 7, 5, 6][k];
+        for (let i = 0; i < len; i++) { P(g, bx + off + i, y, col); P(g, bx + off + i, y - 1, i === (k % 2 ? 0 : len - 1) ? C.page : mix(col, [255, 255, 255], 0.12)); }
+      });
+    }
+
+    // Doğum günü: pervazda saatin sağında mumlu pasta, alev titrer.
+    function drawCake(g, now) {
+      const x0 = G.clockX + 24, y0 = G.wy1 - 5;
+      if (x0 + 8 >= G.bowlX - 1) return;
+      const cream = hex('#fbe9e1'), cake = hex('#e98aa2'), cakeLo = hex('#c26a82'), wick = hex('#f6f0e6');
+      for (let i = 0; i < 8; i++) { P(g, x0 + i, y0 + 1, cream); P(g, x0 + i, y0 + 2, cake); P(g, x0 + i, y0 + 3, cakeLo); P(g, x0 + i, y0 + 4, cake); }
+      for (let i = 0; i < 8; i += 2) P(g, x0 + i, y0 + 2, cream);
+      P(g, x0 + 4, y0, wick); P(g, x0 + 4, y0 - 1, wick);
+      const f = Math.floor(now / 180) % 3;
+      P(g, x0 + 4 + (f === 2 ? 1 : 0), y0 - 2, C.glow);
+      if (f !== 1) P(g, x0 + 4, y0 - 3, C.lit);
+    }
+
+    // Bayram: pencerenin üstünden sarkan üç fener, içleri hafifçe titreşir.
+    function drawLanterns(g, now) {
+      const { wx0, iw, wy0 } = G;
+      const red = hex('#c8463d'), gold = hex('#e8b04a');
+      [0.22, 0.5, 0.78].forEach((t, k) => {
+        const x = Math.round(wx0 + iw * t), drop = 3 + (k % 2) * 2;
+        for (let y = wy0; y < wy0 + drop; y++) P(g, x, y, C.rod);
+        const y0 = wy0 + drop;
+        P(g, x, y0, gold);
+        for (let j = 1; j <= 4; j++) for (let i = -1; i <= 1; i++) P(g, x + i, y0 + j, i === 0 ? mix(C.lightOn, C.lit, (Math.sin(now / 300 + k * 2) + 1) / 2) : red);
+        P(g, x, y0 + 5, gold);
+      });
+    }
+
     function frameDraw() {
       const card = canvas.parentElement;
       if (card.hidden) return;
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const { state, level, acc, cover, lyric = '', matchDay = null, cheer = null } = read();
+      const { state, level, acc, cover, lyric = '', matchDay = null, cheer = null, focusScene = false, room: events = null } = read();
       if (!state) return;
       frame++;
       const dpr = devicePixelRatio;
@@ -609,7 +651,8 @@
       const d = new Date();
       const hour = d.getHours() + d.getMinutes() / 60;
       const sr = hourOf(state.weather?.sunrise, 6.75), ss = hourOf(state.weather?.sunset, 17.75);
-      const c = canon(hour, sr, ss);
+      // Odak sahnesinde gündüz akşama döner (gece zaten gece).
+      const c = focusScene ? Math.max(canon(hour, sr, ss), 19.4) : canon(hour, sr, ss);
       const kind = kindOf(state.weather);
       const night = c < 6.3 || c > 19;
       const phase = state.focus?.phase || 'idle';
@@ -681,6 +724,15 @@
         P(g, Math.floor(s.x + Math.sin(now / 700 + s.ph) * 1.2), Math.floor(s.y), C.snow);
       }
       if (kind === 'rain' || kind === 'storm') for (const p of glass) P(g, p.x, p.y, mix(C.rain, env.bot, 0.72));
+      // Kar yağarken pencerenin dibinde kar birikir (~5 dk'da en kalın), yağış durunca ~15 dk'da erir.
+      snowAcc = clamp(snowAcc + (kind === 'snow' ? 1 / 3000 : -1 / 9000));
+      if (snowAcc > 0.02) {
+        for (let x = wx0; x < wx1; x++) {
+          const bump = ((x * 7) % 5) / 4 + Math.sin(x * 0.7) * 0.5;
+          const h = Math.round(snowAcc * (2.2 + bump));
+          for (let k = 0; k < h; k++) P(g, x, wy1 - 1 - k, k === h - 1 ? mix(C.snow, env.bot, 0.18) : C.snow);
+        }
+      }
       if (kind === 'storm') {
         if (!nextFlash) nextFlash = now + 4000 + Math.random() * 6000;
         if (now > nextFlash) {
@@ -708,10 +760,13 @@
       drawClock(g, env, d, now);
       if (matchDay) drawBunting(g, now, matchDay.colors ? matchDay.colors.map(hex) : FLAGS);
       else if (weekDone) drawBunting(g, now);
-      if (matchDay?.flag) drawFlag(g, now);
+      if (matchDay?.flag || (events?.national && !matchDay)) drawFlag(g, now);
+      if (events?.feast) drawLanterns(g, now);
+      if (events?.exam && !focusing) drawExamBooks(g);
+      if (events?.birthday) drawCake(g, now);
 
-      // Odakta kupadan buhar tüter.
-      if (focusing) {
+      // Odakta ve gece geç saatte kupadan buhar tüter.
+      if (focusing || hour >= 23 || hour < 4) {
         const mx = wx0 + 3;
         for (let k = 0; k < 3; k++) {
           const t = (frame * 0.35 + k * 3) % 8;

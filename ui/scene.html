@@ -14,6 +14,12 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
     </button>
   </section>
+  <section class="glass focus-big" id="focusBig" hidden>
+    <p class="label"><span id="fbPhase">Odak</span> <b id="fbToday"></b></p>
+    <p class="fb-left" id="fbLeft">25:00</p>
+    <div class="focus-bar"><i id="fbBar"></i></div>
+    <small class="dim" id="fbNote">Duraklatmak için tıkla</small>
+  </section>
   <section class="glass date" hidden>
     <b id="dayNo"></b>
     <div><p id="month"></p><p id="weekday" class="dim"></p></div>
@@ -116,6 +122,11 @@
     <label class="fd-row"><span class="fd-prompt">›</span><input class="fd-in" type="text" spellcheck="false" autocomplete="off" placeholder="ders notlarım aç" aria-label="Açılacak klasör ya da dosya"></label>
     <p class="fd-msg dim" hidden></p>
     <ul class="fd-list" hidden></ul>
+  </section>
+  <section class="glass poem" id="poem" data-card="poem" hidden>
+    <p class="label">Günün şiiri <button class="pm-next" id="poemNext" type="button" title="Başka bir şiir" aria-label="Başka bir şiir">↻</button></p>
+    <div class="pm-lines" id="poemLines"></div>
+    <p class="pm-by" id="poemBy"></p>
   </section>
   <section class="glass matches" id="matches" hidden>
     <p class="label"><span id="mxTitle">Bugünün maçları</span> <b id="mxCount"></b></p>

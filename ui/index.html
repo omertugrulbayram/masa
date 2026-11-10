@@ -165,6 +165,7 @@
     <div class="set"><span>Odak / mola (dk)</span><span class="pair"><input id="focusMin" type="number" min="1" max="180" aria-label="Odak süresi"><input id="breakMin" type="number" min="1" max="180" aria-label="Mola süresi"></span></div>
     <label class="set"><span>Mola hatırlatıcı (dk)<small>Bu kadar dakika aralıksız ekrandaysan uyarır. 0 kapalı.</small></span><input id="breakEvery" type="number" min="0" max="240"></label>
     <p class="err" id="numErr" role="alert" hidden></p>
+    <label class="set"><span>Odak sahnesi<small>Odakta kartlar çekilir; oda ve büyük sayaç kalır</small></span><input id="focusScene" type="checkbox"></label>
     <label class="set"><span>Sıcaklık uyarı sınırı (°C)</span><input id="limit" type="number" min="50" max="105"></label>
     <p class="err" id="limitErr" role="alert" hidden></p>
     <label class="set"><span>Masaüstü arka planı<small>Kapalıysa eski duvar kağıdın döner</small></span><input id="scene" type="checkbox"></label>
@@ -188,6 +189,7 @@
     <label class="set"><span>Not</span><input data-card="note" type="checkbox"></label>
     <label class="set"><span>Yapılacaklar</span><input data-card="tasks" type="checkbox"></label>
     <label class="set"><span>Klasör aç<small>"ders notlarım klasörünü aç" ya da "vize pdf" yaz, açar · Ctrl+Alt+Boşluk</small></span><input data-card="finder" type="checkbox"></label>
+    <label class="set"><span>Günün şiiri<small>Her gün dört dizelik bir şiir · ↻ başkası</small></span><input data-card="poem" type="checkbox"></label>
     <p class="set sub"><span>Ek arama yerleri<small>Masaüstü, Belgeler, İndirilenler, Resimler, Videolar, Müzik, OneDrive hep aranır</small></span><button id="fdAdd" type="button" class="try">Ekle</button></p>
     <ul class="fd-roots" id="fdRoots"></ul>
     <p class="err" id="fdErr" role="alert" hidden></p>
@@ -202,6 +204,8 @@
     <label class="set"><span>Kilit ekranı resmi<small>Win+L ekranında Masa'nın duvar kağıdı</small></span><input id="lockImage" type="checkbox"></label>
     <p class="set"><span>Kilit saatini dene<small>Önizlemede dokununca kilitlenmez</small></span><button id="clockTry" type="button" class="try">Önizle</button></p>
     <h3 class="group">Diğer</h3>
+    <label class="set"><span>Gün sonu kartpostalı<small>Her akşam 21:30'da günün özeti; pazar haftanın kolajı</small></span><input id="postcards" type="checkbox"></label>
+    <p class="set sub"><span>Kartpostallar<small id="pcNote"></small></span><span class="pair"><button id="pcNow" type="button" class="try">Şimdi yap</button><button id="pcOpen" type="button" class="try">Klasör</button></span></p>
     <label class="set"><span>Oda boyutu</span><select id="pixelSize"><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></label>
     <label class="set"><span>Duvar kağıdında hava<small>Yağmur, kar, sis, yıldızlar</small></span><input id="wxWall" type="checkbox"></label>
     <label class="set"><span>Windows ile başlasın</span><input id="startup" type="checkbox"></label>

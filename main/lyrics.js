@@ -54,7 +54,9 @@ function createLyrics(ctx) {
   }
 
   function send() {
+    // Kilit saati de çalan şarkının sözünü gösterir.
     ctx.send('panels', 'media:lyrics', msg);
+    ctx.send('clock', 'media:lyrics', msg);
   }
 
   function check() {

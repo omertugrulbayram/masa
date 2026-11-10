@@ -115,6 +115,9 @@ function render() {
   $('matchesOn').checked = state.settings.matches !== false;
   $('dealsOn').checked = state.settings.deals !== false;
   $('lockClock').checked = state.settings.lockClock !== false;
+  $('focusScene').checked = state.settings.focusScene !== false;
+  $('postcards').checked = state.settings.postcards !== false;
+  $('pcNote').textContent = state.postcard?.last ? `Son: ${new Date(`${state.postcard.last}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}` : 'Henüz yok';
   $('lockImage').checked = state.settings.lockImage !== false;
   if (document.activeElement !== $('lockClockMin')) $('lockClockMin').value = state.settings.lockClockMin || 10;
   const off = new Set(state.settings.hidden || []);
@@ -205,6 +208,13 @@ $('lyrics').addEventListener('change', (e) => window.masa.setSetting('lyrics', e
 $('matchesOn').addEventListener('change', (e) => window.masa.setSetting('matches', e.target.checked));
 $('dealsOn').addEventListener('change', (e) => window.masa.setSetting('deals', e.target.checked));
 $('lockClock').addEventListener('change', (e) => window.masa.setSetting('lockClock', e.target.checked));
+$('focusScene').addEventListener('change', (e) => window.masa.setSetting('focusScene', e.target.checked));
+$('postcards').addEventListener('change', (e) => window.masa.setSetting('postcards', e.target.checked));
+$('pcNow').addEventListener('click', async () => {
+  const res = await window.masa.postcardNow();
+  $('pcNote').textContent = res?.ok ? 'Hazırlanıyor…' : res?.error || 'Yapılamadı';
+});
+$('pcOpen').addEventListener('click', () => window.masa.postcardOpen());
 $('lockImage').addEventListener('change', (e) => window.masa.setSetting('lockImage', e.target.checked));
 $('lockClockMin').addEventListener('change', async (e) => {
   const res = await window.masa.setSetting('lockClockMin', e.target.value);

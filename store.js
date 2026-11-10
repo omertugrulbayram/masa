@@ -34,6 +34,7 @@ const DEFAULTS = () => ({
     finderRoots: [], theme: 'dark', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
+    focusScene: true, postcards: true,
   },
   bounds: null,
 });
@@ -941,6 +942,108 @@ function useFolder(data, p, now = Date.now(), query = '') {
   if (keys.length > 300) keys.sort((a, b) => u[a].at - u[b].at).slice(0, keys.length - 300).forEach((k) => delete u[k]);
 }
 
+// ── Günün şiiri ──
+// Gün anahtarından sabit bir sıra numarası: aynı gün hep aynı şiir, ertesi gün başka. offset: "başka bir şiir" tıklaması.
+function poemIndex(day, n, offset = 0) {
+  if (!n) return -1;
+  let h = 2166136261;
+  for (const ch of String(day)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return (((h >>> 0) + offset * 7919) % n + n) % n;
+}
+
+// ── Günün şarkısı (kartpostal için) ──
+// data.songDay = { day, secs: { anahtar: saniye }, names: { anahtar: "Şarkı – Sanatçı" } }; gün değişince sıfırlanır.
+function addSongTime(data, media, secs, now = new Date()) {
+  if (!media?.title || !(secs > 0)) return;
+  const day = dayKey(now);
+  if (data.songDay?.day !== day) data.songDay = { day, secs: {}, names: {} };
+  const key = `${media.title}|${media.artist || ''}`.slice(0, 300);
+  const sd = data.songDay;
+  sd.secs[key] = (sd.secs[key] || 0) + secs;
+  sd.names[key] = media.artist ? `${media.title} – ${media.artist}` : media.title;
+  const keys = Object.keys(sd.secs);
+  if (keys.length > 200) keys.sort((a, b) => sd.secs[a] - sd.secs[b]).slice(0, keys.length - 200).forEach((k) => { delete sd.secs[k]; delete sd.names[k]; });
+}
+
+function topSong(data, now = new Date()) {
+  const sd = data.songDay;
+  if (!sd || sd.day !== dayKey(now)) return null;
+  const best = Object.entries(sd.secs).sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] >= 60 ? { name: sd.names[best[0]], secs: best[1] } : null;
+}
+
+// ── Gün sonu kartpostalı ──
+const POSTCARD_AT = 21.5; // 21:30
+function postcardDue(data, now = new Date()) {
+  if (data.settings?.postcards === false) return false;
+  const h = now.getHours() + now.getMinutes() / 60;
+  return h >= POSTCARD_AT && data.postcard?.last !== dayKey(now);
+}
+
+// ISO hafta: "2026-H46". Pazartesi başlar; haftalık kolaj pazar günü o haftanın kartlarıyla yapılır.
+function isoWeek(now = new Date()) {
+  const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const dow = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dow);
+  const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return `${d.getUTCFullYear()}-H${pad(Math.ceil(((d - y0) / 86400000 + 1) / 7))}`;
+}
+
+// Haftanın (pazartesi → verilen gün) gün anahtarları.
+function weekDays(now = new Date()) {
+  const dow = now.getDay() || 7;
+  return Array.from({ length: dow }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (dow - 1) + i);
+    return dayKey(d);
+  });
+}
+
+// ── Yaşayan oda: bugünün özel durumları ──
+// Sınav haftası (kitap yığını), doğum günü (pasta), bayram (fener) ya da milli bayram (bayrak).
+const BIRTHDAY = /do[gğ]um\s*g[uü]n|ya[sş]\s*g[uü]n|birthday|\bdg\b/i;
+function roomEvents(state = {}) {
+  const acad = state.academic || {};
+  const exam = (acad.current || []).some((e) => ['midterm', 'final', 'makeup', 'single'].includes(e.kind));
+  const birthday = (state.dates || []).some((d) => d.left === 0 && BIRTHDAY.test(d.title || ''));
+  const h = String(acad.holiday?.name || acad.holiday || '');
+  const feast = /ramazan|kurban/i.test(h);
+  const national = !feast && /cumhuriyet|zafer|egemenlik|gençlik|genclik|19 may/i.test(h);
+  return { exam, birthday, feast, national };
+}
+
+// ── Kilit ekranı: müzik yokken günün tek cümlesi ──
+const DAY_PART = [[5, 'sabahı'], [11, 'öğlesi'], [15, 'ikindisi'], [18, 'akşamı'], [22, 'gecesi']];
+const SKY_LINE = {
+  clear: ['gök açık', 'gökyüzü bulutsuz'], part: ['bulutlar ağır ağır geçiyor', 'güneş bulutlarla saklambaç oynuyor'],
+  cloud: ['gök kapalı', 'bulutlar alçakta'], fog: ['şehir sisin içinde', 'sis her şeyi yumuşatmış'],
+  rain: ['yağmur camlara vuruyor', 'sokaklar yağmurla ıslak'], snow: ['kar sessizce yağıyor', 'her yer bembeyaz'],
+  storm: ['dışarıda fırtına var', 'rüzgâr camları sınıyor'],
+};
+const NIGHT_LINE = { clear: ['yıldızlar görünüyor', 'gece berrak'] };
+function weatherKind(code) {
+  if (code == null) return null;
+  if (code === 0) return 'clear';
+  if (code <= 2) return 'part';
+  if (code === 3) return 'cloud';
+  if (code <= 48) return 'fog';
+  if (code <= 67 || (code >= 80 && code <= 82)) return 'rain';
+  if (code <= 77 || (code >= 85 && code <= 86)) return 'snow';
+  return 'storm';
+}
+function quietLine(now = new Date(), weather = null) {
+  const h = now.getHours();
+  const part = h < 5 ? 'gecesi' : [...DAY_PART].reverse().find(([from]) => h >= from)[1];
+  const day = now.toLocaleDateString('tr-TR', { weekday: 'long' });
+  const head = `${day[0].toLocaleUpperCase('tr')}${day.slice(1)} ${part}`;
+  const kind = weatherKind(weather?.code);
+  if (!kind) return `${head}.`;
+  const night = h >= 20 || h < 6;
+  const pool = (night && NIGHT_LINE[kind]) || SKY_LINE[kind];
+  const sky = pool[now.getDate() % pool.length];
+  return `${head}, ${weather.temp}°, ${sky}.`;
+}
+
 // Anthropic kullanım yanıtı (/api/oauth/usage) → durum çubuğu betiğinin yazdığı biçim:
 // { limits: { five_hour: { used_percentage, resets_at (sn) }, seven_day: {…} }, at (sn) }. Pencere yoksa null.
 function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
@@ -966,6 +1069,7 @@ module.exports = {
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather,
   foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder,
+  poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,
   academicView, termOf, termFor, holidayOn,
   classMins, classesOn, classNow, weekEnd, addClass, removeClass, MAX_CLASSES,

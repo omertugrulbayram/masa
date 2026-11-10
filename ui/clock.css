@@ -53,3 +53,13 @@ body.on { opacity: 1; }
   font-weight: 300; font-size: 2vh; letter-spacing: .02em; color: var(--faint);
 }
 #song .note { margin-right: .6em; opacity: .8; }
+
+/* Söz satırı: çalan şarkının o anki dizesi satır satır belirip kaybolur; müzik yoksa günün tek cümlesi. */
+.verse {
+  min-height: 1.4em; margin: 3.4vh auto 0; max-width: 64vw; font-weight: 300; font-size: 3vh; line-height: 1.4;
+  letter-spacing: .01em; color: var(--dim); opacity: 1; transform: none;
+  transition: opacity .7s ease, transform .9s cubic-bezier(.16, 1, .3, 1);
+}
+.verse.out { opacity: 0; transform: translateY(.35em); transition: opacity .45s ease, transform .45s ease; }
+.verse.quiet { font-size: 2.5vh; color: var(--faint); }
+@media (prefers-reduced-motion: reduce) { .verse, .verse.out { transition: none; transform: none; } }

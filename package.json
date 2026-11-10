@@ -49,6 +49,7 @@
       "ui/**",
       "assets/**",
       "helper/**",
+      "data/**",
       "package.json"
     ],
     "asarUnpack": [

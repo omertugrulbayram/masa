@@ -3,8 +3,8 @@ const { app } = require('electron');
 const store = require('../store');
 
 const ROOM_SIZES = ['s', 'm', 'l'];
-const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock'];
+const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'focusScene', 'postcards'];
 
 // Sayı ayarları: [en az, en çok].
 const RANGES = { tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };

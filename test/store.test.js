@@ -560,3 +560,64 @@ test('klasör bulucu: dosyalar, tür sözcüğü ve klasör/dosya önceliği', (
   assert.equal(top('vize', pdfUsed)[0], 'D/Vize/vize.pdf');
   assert.equal(top('vize klasörü', pdfUsed)[0], 'D/Vize', '"klasör" yazınca dosyanın aynı cümle puanı geçmez');
 });
+
+test('günün şiiri: aynı gün aynı şiir, ↻ sıradakine geçer', () => {
+  const a = store.poemIndex('2026-11-10', 500);
+  assert.equal(a, store.poemIndex('2026-11-10', 500));
+  assert.ok(a >= 0 && a < 500);
+  assert.notEqual(store.poemIndex('2026-11-10', 500, 1), a);
+  assert.notEqual(store.poemIndex('2026-11-11', 500), a);
+  assert.equal(store.poemIndex('2026-11-10', 0), -1);
+  // Bir hafta boyunca her gün ayrı şiir (çakışma olmasın diye yeterince dağınık).
+  const week = new Set(Array.from({ length: 7 }, (_, i) => store.poemIndex(`2026-11-${10 + i}`, 800)));
+  assert.equal(week.size, 7);
+});
+
+test('kartpostal: günün şarkısı, zamanı, hafta', () => {
+  const data = { settings: {} };
+  const now = new Date(2026, 10, 10, 21, 40);
+  store.addSongTime(data, { title: 'Yol Gözümü Dağlıyor', artist: 'Hayko Cepkin' }, 30, now);
+  assert.equal(store.topSong(data, now), null, 'bir dakikadan kısa dinlenen sayılmaz');
+  store.addSongTime(data, { title: 'Yol Gözümü Dağlıyor', artist: 'Hayko Cepkin' }, 60, now);
+  store.addSongTime(data, { title: 'Başka', artist: '' }, 70, now);
+  assert.deepEqual(store.topSong(data, now), { name: 'Yol Gözümü Dağlıyor – Hayko Cepkin', secs: 90 });
+  store.addSongTime(data, { title: 'Ertesi gün' }, 90, new Date(2026, 10, 11, 9));
+  assert.equal(data.songDay.day, '2026-11-11', 'gün değişince sayaç sıfırlanır');
+  assert.equal(store.topSong(data, now), null);
+
+  assert.equal(store.postcardDue(data, new Date(2026, 10, 10, 21, 0)), false, '21:30 öncesi değil');
+  assert.equal(store.postcardDue(data, now), true);
+  data.postcard = { last: '2026-11-10' };
+  assert.equal(store.postcardDue(data, now), false, 'günde bir kez');
+  data.postcard = null;
+  data.settings.postcards = false;
+  assert.equal(store.postcardDue(data, now), false, 'ayardan kapalı');
+
+  assert.equal(store.isoWeek(new Date(2026, 10, 10)), '2026-H46');
+  assert.equal(store.isoWeek(new Date(2027, 0, 1)), '2026-H53');
+  assert.deepEqual(store.weekDays(new Date(2026, 10, 11)), ['2026-11-09', '2026-11-10', '2026-11-11']);
+  assert.equal(store.weekDays(new Date(2026, 10, 15)).length, 7, 'pazar: pazartesiden pazara');
+});
+
+test('yaşayan oda: sınav haftası, doğum günü, bayram', () => {
+  assert.deepEqual(store.roomEvents({}), { exam: false, birthday: false, feast: false, national: false });
+  const exam = store.roomEvents({ academic: { current: [{ kind: 'midterm' }] } });
+  assert.equal(exam.exam, true);
+  assert.equal(store.roomEvents({ academic: { current: [{ kind: 'apply' }] } }).exam, false, 'başvuru dönemi sınav değil');
+  assert.equal(store.roomEvents({ dates: [{ title: 'Annemin doğum günü', left: 0 }] }).birthday, true);
+  assert.equal(store.roomEvents({ dates: [{ title: 'Annemin doğum günü', left: 3 }] }).birthday, false, 'yalnız bugün');
+  assert.equal(store.roomEvents({ dates: [{ title: 'Vize', left: 0 }] }).birthday, false);
+  assert.equal(store.roomEvents({ academic: { holiday: { name: 'Ramazan Bayramı' } } }).feast, true);
+  const rep = store.roomEvents({ academic: { holiday: { name: 'Cumhuriyet Bayramı' } } });
+  assert.equal(rep.national, true);
+  assert.equal(rep.feast, false);
+});
+
+test('kilit saati: müzik yokken günün cümlesi', () => {
+  assert.equal(store.quietLine(new Date(2026, 10, 10, 22, 5), { code: 61, temp: 12 }), 'Salı gecesi, 12°, yağmur camlara vuruyor.');
+  assert.equal(store.quietLine(new Date(2026, 10, 10, 9, 0), { code: 0, temp: 8 }), 'Salı sabahı, 8°, gök açık.');
+  assert.match(store.quietLine(new Date(2026, 10, 10, 23, 0), { code: 0, temp: 4 }), /yıldızlar|berrak/, 'açık gece');
+  assert.equal(store.quietLine(new Date(2026, 10, 10, 18, 30), null), 'Salı akşamı.');
+  assert.equal(store.weatherKind(71), 'snow');
+  assert.equal(store.weatherKind(81), 'rain');
+});

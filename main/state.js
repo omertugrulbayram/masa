@@ -33,7 +33,12 @@ function createState(ctx) {
       claudeLinked: !!data.settings.claudeLinked,
       live: ctx.sampler.live,
       settings: data.settings,
+      poem: ctx.poem.today(),
+      postcard: data.postcard || null,
     };
+    // Sayfalar store.js'i kullanamaz: odanın bugünkü özel durumları ve kilit saatinin cümlesi burada hesaplanır.
+    state.room = store.roomEvents(state);
+    state.quiet = store.quietLine(new Date(), state.weather);
     for (const name of ['wall', 'panels', 'control', 'clock']) ctx.send(name, 'state', state);
   };
 }

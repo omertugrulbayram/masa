@@ -11,6 +11,10 @@ document.documentElement.style.setProperty('--u0', `${U}px`);
 
 let state = null;
 let debug = null;
+// Çekilmiş kartlar: ayarlar açıkken hepsi, odak sahnesinde oda ve büyük sayaç dışındakiler.
+let away = false, scene = false;
+const KEEP_IN_SCENE = new Set(['pix', 'focusBig']);
+const gone = (card) => away || (scene && !KEEP_IN_SCENE.has(card.id));
 let bgKey = '';
 const blurred = document.createElement('canvas');
 
@@ -19,7 +23,7 @@ function paintGlass() {
   if (!blurred.width) return;
   const dpr = devicePixelRatio;
   document.querySelectorAll('.glass').forEach((card) => {
-    if (card.id === 'pix') return;
+    if (card.id === 'pix' || gone(card)) return;
     const c = card.querySelector('canvas.bg') || card.insertBefore(Object.assign(document.createElement('canvas'), { className: 'bg' }), card.firstChild);
     const r = card.getBoundingClientRect();
     c.width = Math.ceil(r.width * dpr);
@@ -354,6 +358,7 @@ function renderLinks() {
 const clock = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 
 function renderFocus() {
+  renderFocusScene();
   const f = state?.focus;
   const card = $('focusCard');
   card.hidden = !f || f.phase === 'idle';
@@ -580,7 +585,7 @@ window.PixelRoom.start($('pixCanvas'), () => {
   const acc = getComputedStyle($('music')).getPropertyValue('--acc').trim();
   const media = window.masaShownMedia;
   const cover = media && coverImg.naturalWidth ? coverImg : null;
-  return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric, matchDay: matchDay(), cheer };
+  return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric, matchDay: matchDay(), cheer, focusScene: scene, room: state?.room || null };
 }, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() });
 
 // Seçili takımların bugünkü maçları: ana süreç listeyi (logolarla) yalnızca değişince gönderir.
@@ -972,7 +977,7 @@ function relayout() {
   let run = [];
   const flush = () => { if (run.length % 2) run[run.length - 1].classList.add('lone'); run = []; };
   for (const c of cards) {
-    if (c.hidden || c.classList.contains('off')) continue;
+    if (c.hidden || c.classList.contains('off') || c.id === 'focusBig') continue;
     if (getComputedStyle(c).gridColumnEnd === 'auto') run.push(c); else flush();
   }
   flush();
@@ -996,6 +1001,7 @@ function renderWords() {
   renderMusic();
   renderMatches();
   renderDeals();
+  renderPoem();
   renderPixel();
   fitClasses();
 }
@@ -1019,7 +1025,7 @@ function fit() {
 
 let lastRects = '';
 function publishRects() {
-  const rects = [...document.querySelectorAll('.glass')].map((c) => {
+  const rects = [...document.querySelectorAll('.glass')].filter((c) => !gone(c) && (c.id !== 'focusBig' || scene)).map((c) => {
     const r = c.getBoundingClientRect();
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   });
@@ -1053,13 +1059,302 @@ publishRects();
   input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) fd.reset(); }, 150));
 }
 
-// Ayarlar açılınca kartlar çekilir: sağdaki sütun önce, sonra soldaki; her kart bir öncekinden biraz sonra.
-if (window.masa.onAway) {
-  window.masa.onAway((on) => {
-    const cards = [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => !c.hidden);
-    cards.forEach((c, i) => c.style.setProperty('--d', `${(on ? i : cards.length - 1 - i) * 0.022}s`));
-    document.body.classList.toggle('away', on);
-  });
+// ── Kartların çekilmesi: ayarlar açıkken (away) hepsi, odak sahnesinde oda ve sayaç dışındakiler ──
+// Sağdaki sütun önce, sonra soldaki; her kart bir öncekinden biraz sonra, dönüşte ters sırayla.
+// Çekilen kart tıklama almaz; geri gelince camı yeniden boyanır, tıklama alanları yeniden gönderilir.
+function stagger(on, keep) {
+  const cards = [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => !c.hidden && !c.classList.contains('off') && !keep.has(c.id));
+  cards.forEach((c, i) => c.style.setProperty('--d', `${(on ? i : cards.length - 1 - i) * 0.022}s`));
 }
+let settleTimer = null;
+function settle() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => { paintGlass(); publishRects(); }, 950);
+}
+function setAway(on) {
+  if (away === on) return;
+  away = on;
+  stagger(on, new Set());
+  document.body.classList.toggle('away', on);
+  publishRects();
+  settle();
+}
+if (window.masa.onAway) window.masa.onAway(setAway);
+
+// Odak sahnesi: odak turu başlayınca kartlar çekilir, odanın altında büyük sayaç kalır; oda akşama döner.
+function placeFocusBig() {
+  const pix = $('pix');
+  const gap = parseFloat(getComputedStyle(document.querySelector('.stack')).rowGap) || 16;
+  $('focusBig').style.setProperty('--pixH', `${pix.offsetTop + pix.offsetHeight + gap}px`);
+}
+function setScene(on) {
+  if (scene === on) return;
+  scene = on;
+  stagger(on, KEEP_IN_SCENE);
+  if (on) { placeFocusBig(); $('focusBig').hidden = false; }
+  document.body.classList.toggle('focus-scene', on);
+  publishRects();
+  settle();
+}
+function renderFocusScene() {
+  const f = state?.focus;
+  const pix = $('pix');
+  const on = !!f && f.phase === 'work' && state.settings.focusScene !== false && !pix.hidden && !pix.classList.contains('off');
+  setScene(on);
+  if (!on) return;
+  const left = f.running ? Math.max(0, Math.round((f.endsAt - Date.now()) / 1000)) : f.left;
+  $('fbLeft').textContent = clock(left);
+  $('fbBar').style.width = `${Math.max(1, (1 - left / (f.total || 1)) * 100)}%`;
+  $('fbPhase').textContent = f.running ? 'Odak' : 'Odak · duraklatıldı';
+  $('fbToday').textContent = f.today?.count ? `bugün ${f.today.count} tur` : '';
+  $('fbNote').textContent = f.running ? 'Duraklatmak için tıkla' : 'Devam için tıkla';
+  $('focusBig').classList.toggle('paused', !f.running);
+}
+$('focusBig').addEventListener('click', () => window.masa.focus('toggle'));
+
+// ── Günün şiiri ──
+let poemKey = '';
+function renderPoem() {
+  const p = state?.poem;
+  const card = $('poem');
+  const show = !!(p && Array.isArray(p.l));
+  if (card.hidden === show) { card.hidden = !show; fit(); publishRects(); }
+  if (!show) return;
+  const key = p.l.join('|');
+  if (key === poemKey) return;
+  const first = !poemKey;
+  poemKey = key;
+  const box = $('poemLines');
+  box.replaceChildren(...p.l.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+  const by = $('poemBy');
+  by.replaceChildren(Object.assign(document.createElement('b'), { textContent: p.a }));
+  if (p.t) by.append(` · ${p.t}`);
+  if (!first) { box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap'); }
+  paintGlass();
+  publishRects();
+}
+$('poemNext').addEventListener('click', (e) => { e.stopPropagation(); window.masa.poemNext?.(); });
+
+// ── Cam dokunuşu ──
+// İmleç kartın üstündeyken yüzeyde hafif ışık (::after, --mx/--my) gezer, kart imlece doğru en çok 2 px kayar.
+// Pencere boş yerde tıklamayı masaüstüne geçirdiği için çıkışı ana süreç bildirir (scene:hover).
+{
+  let lit = null, raf = 0, last = null;
+  const off = () => { if (lit) { lit.classList.remove('lit'); lit = null; } };
+  const shift = (v, size) => `${(Math.round(((v / size) - 0.5) * 8) / 2).toFixed(1)}px`;
+  const apply = () => {
+    raf = 0;
+    const card = last?.target?.closest?.('.glass');
+    if (card !== lit) off();
+    if (!card || card.id === 'pix' || gone(card)) return;
+    const r = card.getBoundingClientRect();
+    const x = last.clientX - r.left, y = last.clientY - r.top;
+    card.style.setProperty('--mx', `${Math.round(x)}px`);
+    card.style.setProperty('--my', `${Math.round(y)}px`);
+    card.style.setProperty('--tx', shift(x, r.width));
+    card.style.setProperty('--ty', shift(y, r.height));
+    if (lit !== card) { lit = card; card.classList.add('lit'); }
+  };
+  document.addEventListener('pointermove', (e) => { last = e; if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', off);
+  window.masa.onHover?.((inside) => { if (!inside) off(); });
+}
+
+// Kart görünür olunca yerine süzülür; kısa bir değer (derece, kur, gün sayısı) değişince yumuşakça yenilenir.
+{
+  const enter = (card) => {
+    card.classList.remove('enter');
+    void card.offsetWidth;
+    card.classList.add('enter');
+  };
+  document.addEventListener('animationend', (e) => {
+    if (e.animationName === 'cardIn') e.target.classList.remove('enter');
+    if (e.animationName === 'tick') e.target.classList.remove('tick');
+  });
+  const cardWatch = new MutationObserver((list) => {
+    for (const m of list) {
+      const card = m.target;
+      if (m.attributeName === 'hidden' && m.oldValue !== null && !card.hidden) enter(card);
+      else if (m.attributeName === 'class' && /\boff\b/.test(m.oldValue || '') && !card.classList.contains('off')) enter(card);
+    }
+  });
+  for (const c of document.querySelectorAll('.stack > .glass, .aside > .glass')) {
+    if (c.id !== 'focusBig') cardWatch.observe(c, { attributes: true, attributeFilter: ['hidden', 'class'], attributeOldValue: true });
+  }
+  // Sık değişen yerler (saniyede bir: odak, müzik, sözler; 5 sn'de bir: sistem) nefes almaz, göz yorulmasın.
+  const CALM = '#pix, #music, #lyric, #focusCard, #focusBig, .sys, .finder, #clsTime, #poem';
+  const tickedAt = new WeakMap();
+  const textWatch = new MutationObserver((list) => {
+    const now = Date.now();
+    for (const m of list) {
+      if (m.type !== 'childList') continue;
+      const el = m.target;
+      if (!(el instanceof HTMLElement) || el.closest(CALM)) continue;
+      const before = [...m.removedNodes].map((n) => n.textContent).join('');
+      const after = el.textContent;
+      if (!before || before === after || after.length > 24 || el.children.length) continue;
+      if (now - (tickedAt.get(el) || 0) < 2000) continue;
+      tickedAt.set(el, now);
+      el.classList.remove('tick');
+      void el.offsetWidth;
+      el.classList.add('tick');
+    }
+  });
+  textWatch.observe(document.querySelector('.stack'), { childList: true, subtree: true });
+  textWatch.observe($('aside'), { childList: true, subtree: true });
+}
+
+// ── Gün sonu kartpostalı ──
+// Ana süreç akşam (21:30) ister; sayfa odanın o anki görüntüsü ve günün özetiyle 1600×1000 PNG çizer.
+const POST_W = 1600, POST_H = 1000;
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function paperBack(g, w, h) {
+  if (blurred.width) {
+    const k = Math.max(w / blurred.width, h / blurred.height);
+    g.drawImage(blurred, (w - blurred.width * k) / 2, (h - blurred.height * k) / 2, blurred.width * k, blurred.height * k);
+  } else {
+    const t = g.createLinearGradient(0, 0, w, h);
+    t.addColorStop(0, '#1d2552');
+    t.addColorStop(1, '#0b0d18');
+    g.fillStyle = t;
+    g.fillRect(0, 0, w, h);
+  }
+  g.fillStyle = 'rgba(6,8,16,.38)';
+  g.fillRect(0, 0, w, h);
+}
+const toBytes = (canvas) => new Promise((res) => canvas.toBlob(async (b) => res(b ? new Uint8Array(await b.arrayBuffer()) : null), 'image/png'));
+const hm = (secs) => {
+  const m = Math.round(secs / 60);
+  return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk`;
+};
+
+async function drawPostcard(info) {
+  await Promise.all(['200 72px Outfit', '300 30px Outfit', '400 30px Outfit'].map((f) => document.fonts.load(f).catch(() => {})));
+  const c = Object.assign(document.createElement('canvas'), { width: POST_W, height: POST_H });
+  const g = c.getContext('2d');
+  paperBack(g, POST_W, POST_H);
+  const M = 64;
+  roundRect(g, M, M, POST_W - M * 2, POST_H - M * 2, 46);
+  g.fillStyle = 'rgba(10,12,22,.74)';
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.16)';
+  g.lineWidth = 2;
+  g.stroke();
+  // Oda: kartın o anki karesi, keskin piksellerle.
+  const pix = $('pixCanvas');
+  const roomOn = !$('pix').hidden && !$('pix').classList.contains('off') && pix.width > 0 && pix.height > 0;
+  let y = M + 40;
+  if (roomOn) {
+    const bw = POST_W - M * 2 - 80, bh = 470;
+    const k = Math.min(bw / pix.width, bh / pix.height);
+    const w = pix.width * k, h = pix.height * k, x = (POST_W - w) / 2;
+    g.save();
+    roundRect(g, x, y, w, h, 26);
+    g.clip();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(pix, x, y, w, h);
+    g.restore();
+    y += h + 56;
+  } else y += 40;
+  const X = M + 72;
+  g.fillStyle = '#fdfbf7';
+  g.font = '200 72px Outfit, "Segoe UI", sans-serif';
+  g.textBaseline = 'alphabetic';
+  g.fillText(info.date, X, y + 50);
+  y += 104;
+  const rows = [];
+  if (info.weather) rows.push(['Hava', `${info.city ? `${info.city} · ` : ''}${info.weather.temp}° ${weatherKind(info.weather.code, true)[1].toLocaleLowerCase('tr')}`]);
+  if (info.song) rows.push(['Günün şarkısı', info.song]);
+  rows.push(['Odak', info.focus.count ? `${info.focus.count} tur · ${info.focus.mins} dk` : 'bugün odak turu yok']);
+  if (info.screen >= 60) rows.push(['Ekranda', hm(info.screen)]);
+  for (const [k, v] of rows) {
+    g.font = '300 26px Outfit, "Segoe UI", sans-serif';
+    g.fillStyle = 'rgba(253,251,247,.62)';
+    g.fillText(k, X, y);
+    g.font = '400 30px Outfit, "Segoe UI", sans-serif';
+    g.fillStyle = '#fdfbf7';
+    let text = v;
+    while (g.measureText(text).width > (info.poem ? 520 : POST_W - X - 300 - M) && text.length > 4) text = `${text.slice(0, -2)}…`;
+    g.fillText(text, X + 230, y);
+    y += 50;
+  }
+  // Sağda günün şiiri: dört dize, altında şair.
+  if (info.poem?.l?.length === 4) {
+    const PX = POST_W / 2 + 110;
+    let py = (roomOn ? M + 40 + 470 + 56 : M + 80) + 40;
+    g.font = '300 22px Outfit, "Segoe UI", sans-serif';
+    g.fillStyle = 'rgba(253,251,247,.5)';
+    g.fillText('Günün şiiri', PX, py);
+    py += 50;
+    g.font = '300 29px Outfit, "Segoe UI", sans-serif';
+    g.fillStyle = 'rgba(253,251,247,.92)';
+    info.poem.l.forEach((line, i) => {
+      let t = line;
+      while (g.measureText(t).width > POST_W - PX - M - 60 && t.length > 4) t = `${t.slice(0, -2)}…`;
+      g.fillText(t, PX + (i % 2 ? 26 : 0), py);
+      py += 44;
+    });
+    g.font = '400 22px Outfit, "Segoe UI", sans-serif';
+    g.fillStyle = 'rgba(253,251,247,.55)';
+    g.fillText(`— ${info.poem.a}`, PX, py + 14);
+  }
+  g.font = '300 22px Outfit, "Segoe UI", sans-serif';
+  g.fillStyle = 'rgba(253,251,247,.45)';
+  g.textAlign = 'right';
+  g.fillText('Masa · günün kartpostalı', POST_W - M - 48, POST_H - M - 36);
+  return c;
+}
+
+async function drawCollage({ week, cards }) {
+  const imgs = await Promise.all(cards.map((src) => new Promise((res) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = src;
+  })));
+  const list = imgs.filter(Boolean);
+  if (list.length < 2) return null;
+  const cols = list.length <= 4 ? 2 : list.length <= 6 ? 3 : 4;
+  const rows = Math.ceil(list.length / cols);
+  const CW = 800, CH = 500, GAP = 36, M = 72, HEAD = 120;
+  const c = Object.assign(document.createElement('canvas'), { width: M * 2 + cols * CW + (cols - 1) * GAP, height: M * 2 + HEAD + rows * CH + (rows - 1) * GAP });
+  const g = c.getContext('2d');
+  paperBack(g, c.width, c.height);
+  await document.fonts.load('200 64px Outfit').catch(() => {});
+  g.fillStyle = '#fdfbf7';
+  g.font = '200 64px Outfit, "Segoe UI", sans-serif';
+  g.fillText(`Hafta ${Number(week.split('-H')[1])}`, M, M + 64);
+  list.forEach((im, i) => {
+    const x = M + (i % cols) * (CW + GAP), yy = M + HEAD + Math.floor(i / cols) * (CH + GAP);
+    g.save();
+    roundRect(g, x, yy, CW, CH, 22);
+    g.clip();
+    g.drawImage(im, x, yy, CW, CH);
+    g.restore();
+  });
+  return c;
+}
+
+window.masa.onPostcardMake?.(async (info) => {
+  try {
+    const bytes = await toBytes(await drawPostcard(info));
+    if (bytes) await window.masa.postcardSave('day', info.day, bytes);
+  } catch (e) { console.error(`kartpostal çizilemedi: ${e.message}`); }
+});
+window.masa.onPostcardCollage?.(async (info) => {
+  try {
+    const c = await drawCollage(info);
+    const bytes = c && await toBytes(c);
+    if (bytes) await window.masa.postcardSave('week', info.week, bytes);
+  } catch (e) { console.error(`kolaj çizilemedi: ${e.message}`); }
+});
 
 window.masa.ready();

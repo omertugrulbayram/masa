@@ -147,6 +147,7 @@ function createWindows(ctx) {
     if (inside !== catching) {
       catching = inside;
       win.setIgnoreMouseEvents(!inside);
+      ctx.send('panels', 'scene:hover', inside);
     }
   }
 

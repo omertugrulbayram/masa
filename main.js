@@ -14,6 +14,8 @@ const { createDeals } = require('./main/deals');
 const { createFeeds } = require('./main/feeds');
 const { createShortcuts } = require('./main/shortcuts');
 const { createFinder } = require('./main/finder');
+const { createPoem } = require('./main/poem');
+const { createPostcard } = require('./main/postcard');
 const { createClaude } = require('./main/claude');
 const { createFocus } = require('./main/focus');
 const { createReminders } = require('./main/reminders');
@@ -57,6 +59,8 @@ ctx.deals = createDeals(ctx);
 ctx.feeds = createFeeds(ctx);
 ctx.shortcuts = createShortcuts(ctx);
 ctx.finder = createFinder(ctx);
+ctx.poem = createPoem(ctx);
+ctx.postcard = createPostcard(ctx);
 ctx.claude = createClaude(ctx);
 ctx.focus = createFocus(ctx);
 ctx.reminders = createReminders(ctx);
@@ -122,6 +126,7 @@ app.whenReady().then(() => {
 
   // Klasör listesi açılıştan biraz sonra çıkarılır (ilk saniyelerde diski meşgul etmesin), sonra 10 dk'da bir.
   setTimeout(ctx.finder.refresh, 8000);
+  ctx.postcard.start();
   setInterval(ctx.finder.refresh, 10 * 60000);
   setInterval(claude.readLimits, 5000);
   setInterval(claude.fetchUsage, 5 * 60000);

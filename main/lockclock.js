@@ -64,6 +64,7 @@ function createLockClock(ctx) {
       if (ctx.win.clock !== w) return;
       w.webContents.send('clock:bg', background());
       ctx.matches.resend();
+      ctx.lyrics.send();
     });
     w.once('ready-to-show', () => {
       if (ctx.win.clock !== w) return;

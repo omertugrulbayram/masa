@@ -100,7 +100,7 @@ Arayüz baştan sona Türkçe.
 <td width="42%" valign="middle">
 
 ### 🐈 Yaşayan bir oda
-Penceredeki gökyüzü gerçek saate ve havaya göre değişir: gün doğumu, yağmur, kar, yıldızlar. Kedi müzik çalınca ritme göre baş sallar, sessizlikte uyur; tıklayınca uyanır. Odak turunda masaya geçer, lamba yanar.
+Penceredeki gökyüzü gerçek saate ve havaya göre değişir: gün doğumu, yağmur, kar, yıldızlar. Kedi müzik çalınca ritme göre baş sallar, sessizlikte uyur; tıklayınca uyanır. Odak turunda masaya geçer, lamba yanar. Kar yağınca pencerenin dibinde kar birikir; sınav haftasında masadaki kitap yığını büyür, doğum gününde pervaza pasta gelir, bayramda fenerler asılır.
 
 ### 🎵 Çalan müzik ve sözler
 YouTube Music, Spotify ya da tarayıcıda ne çalıyorsa kapağıyla görünür. Kartın camı kapağın renklerini alır, ekolayzır gerçek ses seviyesiyle oynar, **şarkı sözleri saniyesi saniyesine** akar. Oynat, duraklat, ileri, geri kartın üstünde.
@@ -182,6 +182,33 @@ Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Ay evre
 saat gerçek saat. Bitki bu hafta tamamladığın odak turlarıyla büyür; mama kabı boşalınca kedi balık ister,
 kaba tıklayınca doyar.
 
+Oda takvimi de izler: kar yağarken pencerenin dibinde kar birikir, yağış durunca erir. Sınav haftasında masadaki
+kitap yığını büyür; tarihlerinde bugün bir doğum günü varsa pervazda mumlu bir pasta yanar. Ramazan ve Kurban
+bayramında pencereden fenerler sarkar, milli bayramlarda bayrak dalgalanır. Gece 23'ten sonra kupadan buhar tüter.
+
+### 🍅 Odak sahnesi
+
+Odak turu başlayınca kartlar sırayla sağa çekilir; ekranda yalnız oda ve büyük, sade bir sayaç kalır. Oda akşama
+döner, lamba yanar, kedi masada kıvrılır. Tur bitince kartlar ters sırayla yerine gelir. İstemezsen Ayarlar'dan kapatılır.
+
+### 📜 Günün şiiri
+
+Her gün dört dizelik bir şiir: Yunus Emre, Karacaoğlan, Pir Sultan Abdal, Dadaloğlu, Orhan Veli, Ahmet Haşim, Tevfik
+Fikret ve daha nicesi. Karttaki ↻ o gün için başka bir dörtlük getirir. Şiirler Vikikaynak'tan toplanıp uygulamayla
+gelir (`data/siirler.json`), internet gerekmez; yalnızca telifi bitmiş (kamu malı) şiirler alınır.
+
+### 🖼️ Gün sonu kartpostalı
+
+Her akşam 21:30'da Masa o günden küçük bir kartpostal hazırlar: odanın o anki hali, tarih, hava, en çok dinlediğin
+şarkı, odak turları, ekran süresi ve günün şiiri. Pazar akşamı haftanın kartları tek bir kolajda birleşir. Hepsi
+`%APPDATA%\Masa\kartpostallar\` içinde PNG olarak durur; Ayarlar'dan "Şimdi yap" ya da klasörü aç.
+
+### ✨ Cam dokunuşu
+
+İmleç bir kartın üstünde gezerken cam yüzeyde çok hafif bir ışık kayar, kart imlece doğru bir iki piksel kayar.
+Bir kart görünür olunca yerine süzülür; derece, kur, gün sayısı gibi değerler değişince yumuşakça yenilenir. Ayarlar
+açılınca kartlar çekilir, kapanınca geri gelir. Windows'ta animasyonlar kapalıysa hiçbiri oynamaz.
+
 <p align="center"><img src="docs/img/fx/yagmur.svg" alt="" width="100%"></p>
 
 ## Duvar kağıtları
@@ -236,7 +263,8 @@ kağıdın geri gelir.
 </p>
 
 Bilgisayara bir süre dokunmayınca (varsayılan 10 dakika) sade, tam ekran bir saat açılır: sıradaki tarihin,
-oynanan maç, hava, çalan şarkı. Dokununca Windows kilitlenir. Pildeyken, video izlerken ya da tam ekran bir
+oynanan maç, hava, çalan şarkı. Şarkı çalıyorsa saatin altında o anki dizesi satır satır belirip kaybolur; müzik
+yoksa günün tek cümlesi yazar ("Salı gecesi, 12°, yağmur camlara vuruyor."). Dokununca Windows kilitlenir. Pildeyken, video izlerken ya da tam ekran bir
 oyundayken hiç açılmaz.
 
 <br>
@@ -263,7 +291,9 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
 | 🖥️ **Bugün ekranda** | Bugün ve bu hafta hangi uygulamada ne kadar kaldın; halka grafik. |
-| 🍅 **Odak** | Pomodoro sayacı; yalnızca tur sürerken görünür, tıklayınca durur. |
+| 🍅 **Odak** | Pomodoro sayacı; yalnızca tur sürerken görünür, tıklayınca durur. Odak sahnesinde kartlar çekilir, oda ve büyük sayaç kalır. |
+| 📜 **Günün şiiri** | Her gün dört dizelik bir şiir, ↻ ile başkası; kamu malı şiirler, internetsiz. |
+| 🖼️ **Gün sonu kartpostalı** | Her akşam günün özeti PNG olarak; pazar haftanın kolajı. |
 | 🌤️ **Hava durumu** | Şimdi, bugünün en yüksek / düşüğü ve 3 günlük tahmin. |
 | 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, en çok güç yiyen uygulama, internet gecikmesi, açık kalma süresi. |
 | 💱 **Piyasa** | Dolar, euro, gram altın ve günlük değişim. |
@@ -290,7 +320,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | 🎨 **8 tema** | Koyu, Renkli gün akışı, Okyanus, Kor, Orman, Kuzey ışıkları, Gül, Grafit; renkler saate göre kayar. |
 | 🌧️ **Havaya göre** | Yağmur, fırtına, kar, sis, bulut, açık gecede yıldızlar. İstersen kapatılır. |
 | 🌡️ **Sana göre** | Yaklaşan tarih dalgayı yükseltir, bilgisayar ısınınca sıcak renkler. |
-| 🔒 **Kilit saati** | Dokunmayınca tam ekran saat; dokununca kilitlenir. Süresi ayarlanır, önizlenebilir. |
+| 🔒 **Kilit saati** | Dokunmayınca tam ekran saat; dokununca kilitlenir. Çalan şarkının dizesi ya da günün cümlesi. Süresi ayarlanır, önizlenebilir. |
 | 🖼️ **Kilit ekranı resmi** | İstersen Win+L ekranında da Masa'nın duvar kağıdı. İlk açılışta sorulur, Ayarlar'dan geri alınır. |
 
 #### 🔔 Bildirimler
@@ -509,6 +539,7 @@ main/              ana süreç, özellik başına bir modül
   shortcuts.js     kısayollar        claude.js   Claude Code limiti
   finder.js        klasör bulucu: klasör + dosya adları, açma     sources.js  dış servis adresleri
   focus.js         odak + mola       reminders.js tarih hatırlatmaları, yatma vakti
+  poem.js          günün şiiri       postcard.js  gün sonu kartpostalı, günün şarkısı
   school.js        ders programı, akademik takvim, notlar     lockclock.js kilit saati, kilit ekranı resmi
 store.js           saf veri mantığı ve veri taşıma (Electron'a bağlı değil, test/store.test.js)
 preload.js         sayfalara açılan window.masa köprüsü
@@ -518,6 +549,7 @@ helper/            PowerShell yardımcıları (UTF-8 BOM'lu, olduğu gibi saklan
 build/installer.nsh  kaldırınca: başlangıç kaydı, duvar kağıdı, kilit ekranı geri
 tools/shots/       README görselleri: canlı veri (live.js), örnek veri (demo.js), sahte köprü (fake.js), üretici (shots.js),
                    hareketli başlık (banner.js), README şarkısı (sarki/)
+tools/siir/topla.js  günün şiiri: Vikikaynak'tan kamu malı dörtlükleri toplar → data/siirler.json
 ```
 
 Modüller birbirini `require` etmez; `ctx.media`, `ctx.matches` gibi `ctx` üzerinden ulaşır. Yeni özellik:

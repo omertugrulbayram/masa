@@ -10,6 +10,46 @@ const el = (tag, cls, text) => {
 const pad = (n) => String(n).padStart(2, '0');
 let state = null;
 let matches = [];
+let lyrics = null;
+const LEAD = 0.3; // Windows'un bildirdiği konum biraz geride: satır bir tık erken gelsin (kartlardaki gibi).
+
+function lineAt(lines, pos) {
+  let lo = 0, hi = lines.length - 1, at = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (lines[mid].t <= pos) { at = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return at;
+}
+
+// Söz satırı: çalan şarkının o anki dizesi; söz yoksa ya da müzik çalmıyorsa günün cümlesi (ana süreç: store.quietLine).
+let verseText = null, verseTimer = null;
+function setVerse(text, quiet) {
+  if (text === verseText) return;
+  verseText = text;
+  const v = $('verse');
+  clearTimeout(verseTimer);
+  v.classList.add('out');
+  verseTimer = setTimeout(() => {
+    v.textContent = text;
+    v.classList.toggle('quiet', quiet);
+    v.classList.remove('out');
+  }, 480);
+}
+function renderVerse() {
+  const m = state?.media;
+  const playing = m && m.status === 'Playing' && m.title && m.dur > 0;
+  const key = m ? `${m.title}|${m.artist || ''}` : '';
+  if (playing && lyrics?.key === key && lyrics.lines?.length && state.settings?.lyrics !== false) {
+    const pos = Math.min(m.dur, m.pos + (Date.now() - m.at) / 1000) + LEAD;
+    const i = lineAt(lyrics.lines, pos);
+    const text = i >= 0 ? lyrics.lines[i].text : '';
+    // Sözsüz ara (enstrümantal) bir önceki satırı tutmaz, boşalır.
+    setVerse(text || '', false);
+    return;
+  }
+  setVerse(state?.quiet || '', true);
+}
 
 function weatherWord(code) {
   if (code === 0) return 'açık';
@@ -66,7 +106,9 @@ function render() {
   if (next) list.push(line([el('span', '', next.title), el('span', next.left <= 7 ? 'soon' : '', next.left === 0 ? 'bugün' : `${next.left} gün`)]));
   if (state.settings?.matches !== false) list.push(...matchLines());
   const w = state.weather;
-  if (w) list.push(line([`${w.temp}° ${weatherWord(w.code)}`]));
+  // Müzik yokken üstteki cümle havayı zaten söylüyor; satır tekrar etmesin.
+  const quietShown = !(state.media && state.media.status === 'Playing' && state.media.title);
+  if (w && !quietShown) list.push(line([`${w.temp}° ${weatherWord(w.code)}`]));
   $('info').replaceChildren(...list);
 
   const m = state.media;
@@ -87,6 +129,7 @@ function drift() {
 
 window.masa.onState((s) => { state = s; render(); });
 window.masa.onMatches((list) => { matches = Array.isArray(list) ? list : []; render(); });
+window.masa.onLyrics((l) => { lyrics = l && Array.isArray(l.lines) ? l : null; renderVerse(); });
 window.masa.onClockBg((url) => { if (url) $('bg').style.backgroundImage = `url("${url}")`; });
 
 let moved = 0;
@@ -101,6 +144,7 @@ window.addEventListener('mousemove', (e) => {
 
 tick();
 setInterval(tick, 1000);
+setInterval(renderVerse, 250);
 setInterval(drift, 60000);
 window.masa.ready();
 requestAnimationFrame(() => document.body.classList.add('on'));
