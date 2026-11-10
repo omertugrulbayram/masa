@@ -194,7 +194,8 @@ döner, lamba yanar, kedi masada kıvrılır. Tur bitince kartlar ters sırayla 
 ### 📜 Günün şiiri
 
 Her gün dört dizelik bir şiir: Yunus Emre, Karacaoğlan, Pir Sultan Abdal, Dadaloğlu, Orhan Veli, Ahmet Haşim, Tevfik
-Fikret ve daha nicesi. Karttaki ↻ o gün için başka bir dörtlük getirir. Şiirler Vikikaynak'tan toplanıp uygulamayla
+Fikret ve daha nicesi. Kart, odadaki gibi kodla çizilmiş bir pixel parşömen rulosu: köşesinde titreyen bir mum
+parşömeni aydınlatır, dizeler harf harf yazılır gibi belirir. ↻ o gün için başka bir dörtlük getirir. Şiirler Vikikaynak'tan toplanıp uygulamayla
 gelir (`data/siirler.json`), internet gerekmez; yalnızca telifi bitmiş (kamu malı) şiirler alınır.
 
 ### 🖼️ Gün sonu kartpostalı

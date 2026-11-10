@@ -23,7 +23,7 @@ function paintGlass() {
   if (!blurred.width) return;
   const dpr = devicePixelRatio;
   document.querySelectorAll('.glass').forEach((card) => {
-    if (card.id === 'pix' || gone(card)) return;
+    if (card.id === 'pix' || card.id === 'poem' || gone(card)) return;
     const c = card.querySelector('canvas.bg') || card.insertBefore(Object.assign(document.createElement('canvas'), { className: 'bg' }), card.firstChild);
     const r = card.getBoundingClientRect();
     c.width = Math.ceil(r.width * dpr);
@@ -1112,8 +1112,9 @@ function renderFocusScene() {
 }
 $('focusBig').addEventListener('click', () => window.masa.focus('toggle'));
 
-// ── Günün şiiri ──
+// ── Günün şiiri: pixel parşömen ──
 let poemKey = '';
+const parchment = window.PoemScroll.start($('poemScroll'), $('poem'));
 function renderPoem() {
   const p = state?.poem;
   const card = $('poem');
@@ -1122,15 +1123,27 @@ function renderPoem() {
   if (!show) return;
   const key = p.l.join('|');
   if (key === poemKey) return;
-  const first = !poemKey;
   poemKey = key;
+  // Her harf ayrı: dizeler sırayla, harf harf yazılır gibi belirir; şair en son.
   const box = $('poemLines');
-  box.replaceChildren(...p.l.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+  let n = 0;
+  box.replaceChildren(...p.l.map((t) => {
+    const line = document.createElement('p');
+    for (const ch of t) {
+      const c = document.createElement('i');
+      c.textContent = ch;
+      c.style.setProperty('--i', String(n++));
+      line.append(c);
+    }
+    n += 8; // satır sonu: kalem bir an durur
+    return line;
+  }));
   const by = $('poemBy');
-  by.replaceChildren(Object.assign(document.createElement('b'), { textContent: p.a }));
-  if (p.t) by.append(` · ${p.t}`);
-  if (!first) { box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap'); }
-  paintGlass();
+  by.replaceChildren(`— `, Object.assign(document.createElement('b'), { textContent: p.a }));
+  if (p.t) by.append(Object.assign(document.createElement('span'), { textContent: ` · ${p.t}` }));
+  by.style.setProperty('--after', `${n * 34}ms`);
+  for (const el of [box, by]) { el.classList.remove('ink'); void el.offsetWidth; el.classList.add('ink'); }
+  parchment.setText(key);
   publishRects();
 }
 $('poemNext').addEventListener('click', (e) => { e.stopPropagation(); window.masa.poemNext?.(); });
@@ -1146,7 +1159,7 @@ $('poemNext').addEventListener('click', (e) => { e.stopPropagation(); window.mas
     raf = 0;
     const card = last?.target?.closest?.('.glass');
     if (card !== lit) off();
-    if (!card || card.id === 'pix' || gone(card)) return;
+    if (!card || card.id === 'pix' || card.id === 'poem' || gone(card)) return;
     const r = card.getBoundingClientRect();
     const x = last.clientX - r.left, y = last.clientY - r.top;
     card.style.setProperty('--mx', `${Math.round(x)}px`);

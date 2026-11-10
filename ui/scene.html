@@ -124,9 +124,12 @@
     <ul class="fd-list" hidden></ul>
   </section>
   <section class="glass poem" id="poem" data-card="poem" hidden>
-    <p class="label">Günün şiiri <button class="pm-next" id="poemNext" type="button" title="Başka bir şiir" aria-label="Başka bir şiir">↻</button></p>
-    <div class="pm-lines" id="poemLines"></div>
-    <p class="pm-by" id="poemBy"></p>
+    <canvas class="pm-scroll" id="poemScroll" aria-hidden="true"></canvas>
+    <div class="pm-body">
+      <p class="pm-head"><span>~ Günün şiiri ~</span><button class="pm-next" id="poemNext" type="button" title="Başka bir şiir" aria-label="Başka bir şiir">↻</button></p>
+      <div class="pm-lines" id="poemLines"></div>
+      <p class="pm-by" id="poemBy"></p>
+    </div>
   </section>
   <section class="glass matches" id="matches" hidden>
     <p class="label"><span id="mxTitle">Bugünün maçları</span> <b id="mxCount"></b></p>
@@ -148,6 +151,7 @@
 </div>
 <script src="flow.js"></script>
 <script src="pixel.js"></script>
+<script src="scroll.js"></script>
 <script src="finder.js"></script>
 <script src="scene.js"></script>
 </body>
