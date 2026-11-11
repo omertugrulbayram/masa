@@ -2,9 +2,11 @@
 # Her değişiklikte stdout'a bir JSON satırı yazar; çalarken saniyede 20 kez ses seviyesi ({"lv":..}) yazar.
 # Komutlar (toggle / next / prev) -Command dosyasından okunur: PowerShell stdin'i kendisi de okuduğu için
 # stdin güvenilir değil. Masa kapanınca (-ParentPid) çıkar.
-param([long]$ParentPid = 0, [string]$Command = '')
+# -Shared: sampler.ps1'in sürecinde çalışıyor; satırlar onun kilitli yazıcısından ([MasaSampler]::Line) gider.
+param([long]$ParentPid = 0, [string]$Command = '', [switch]$Shared)
 $ErrorActionPreference = 'Stop'
-[Console]::OutputEncoding = [Text.Encoding]::UTF8
+if ($Shared) { function Emit([string]$s) { [MasaSampler]::Line($s) } }
+else { [Console]::OutputEncoding = [Text.Encoding]::UTF8; function Emit([string]$s) { [Console]::Out.WriteLine($s); [Console]::Out.Flush() } }
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 
 # PowerShell 5.1 WinRT akış nesnesini tanıyamıyor: shcore ile klasik IStream'e çevrilip okunur.
@@ -112,8 +114,8 @@ function Art($props) {
   }
 }
 
-function Send($obj) { [Console]::Out.WriteLine(($obj | ConvertTo-Json -Compress -Depth 3)); [Console]::Out.Flush() }
-function SendLevel([double]$v) { [Console]::Out.WriteLine('{"lv":' + $v.ToString([Globalization.CultureInfo]::InvariantCulture) + '}'); [Console]::Out.Flush() }
+function Send($obj) { Emit ($obj | ConvertTo-Json -Compress -Depth 3) }
+function SendLevel([double]$v) { Emit ('{"lv":' + $v.ToString([Globalization.CultureInfo]::InvariantCulture) + '}') }
 
 $last = $null
 $lastTrack = ''

@@ -12,6 +12,13 @@ const IDLE_CLOSE_MS = Number(process.env.MASA_IDLE_MS) || 5 * 60000; // gizli pe
 // Geçişler: pencere gizlenmeden önce sayfanın çıkış animasyonu oynar (CSS'teki süreyle aynı ya da biraz uzun).
 const CONTROL_OUT_MS = 260;
 const FINDER_OUT_MS = 150;
+// Ekran olayları (çözünürlük, ölçek, ekran tak/çıkar, görev çubuğu) çoğu zaman art arda gelir: son olaydan bu kadar
+// sonra bir kez bakılır.
+const DISPLAY_SETTLE_MS = Number(process.env.MASA_DISPLAY_MS) || 700;
+
+// Duvar kağıdı ekranın piksel boyutuna, kartlar ayrıca çalışma alanına (görev çubuğu hariç) bağlıdır.
+const wallKey = (d) => JSON.stringify([d.bounds.width, d.bounds.height, d.scaleFactor]);
+const panelKey = (d) => JSON.stringify([d.id, d.bounds, d.workArea, d.scaleFactor]);
 
 function createWindows(ctx) {
   let wallNo = 0;
@@ -21,6 +28,8 @@ function createWindows(ctx) {
   let controlAway = false, focusAway = false;
   let editing = false; // Düzen modu: panel bütün tıklamaları alır (kartlar sürüklenir)
   let tray = null;
+  let builtWall = '', builtPanels = '';
+  let displayTimer = null;
   const loaded = new WeakSet();
   const planned = new WeakSet(); // bilerek kapatılan pencereler (yeniden kurulmaz)
   const waiting = new WeakMap();
@@ -68,6 +77,7 @@ function createWindows(ctx) {
   // Arka plan görünmeyen pencerede ekranın gerçek piksel boyutunda üretilir.
   function createWall() {
     const display = screen.getPrimaryDisplay();
+    builtWall = wallKey(display);
     const f = display.scaleFactor;
     const w = Math.round(display.bounds.width * f);
     const h = Math.round(display.bounds.height * f);
@@ -105,6 +115,7 @@ function createWindows(ctx) {
 
   function createPanels() {
     const { display, u, stackX: _stackX, ...b } = panelBounds();
+    builtPanels = panelKey(display);
     const win = new BrowserWindow({
       ...b, frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
       // focusable: false olursa Windows panele gelen tıklamayı yutar, ayar düğmesi çalışmaz.
@@ -135,7 +146,7 @@ function createWindows(ctx) {
       },
     });
     win.webContents.once('did-finish-load', () => {
-      ctx.sampler.start();
+      ctx.sampler.attach(); // yardımcı çalışıyorsa yalnız yeni pencereyi masaüstüne bağlar
       if (away) ctx.send('panels', 'scene:away', true); // ayarlar açıkken yeniden kurulduysa
     });
   }
@@ -191,12 +202,27 @@ function createWindows(ctx) {
     rects = Array.isArray(list) ? list : [];
   }
 
-  // Ekran çözünürlüğü/ölçeği değişince duvar kağıdı ve paneller baştan kurulur.
+  // Ekran değişince yalnız etkilenen pencere baştan kurulur: ekran boyutu/ölçeği değiştiyse duvar kağıdı da,
+  // yalnız çalışma alanı (görev çubuğu) değiştiyse sadece kartlar. Başka bir ekrandaki değişiklik bir şey yapmaz.
   function rebuild() {
-    ctx.sampler.stop();
-    for (const w of [ctx.win.wall, ctx.win.panels]) if (w && !w.isDestroyed()) { planned.add(w); w.destroy(); }
-    createWall();
-    createPanels();
+    const d = screen.getPrimaryDisplay();
+    const wall = wallKey(d) !== builtWall || !ctx.win.wall || ctx.win.wall.isDestroyed();
+    const panels = panelKey(d) !== builtPanels || !ctx.win.panels || ctx.win.panels.isDestroyed();
+    if (!wall && !panels) return false;
+    ctx.log(`ekran değişti (${d.bounds.width}x${d.bounds.height} @${d.scaleFactor}), yeniden kuruluyor: ${[wall && 'duvar kağıdı', panels && 'kartlar'].filter(Boolean).join(', ')}`);
+    const old = [wall && ctx.win.wall, panels && ctx.win.panels].filter((w) => w && !w.isDestroyed());
+    for (const w of old) { planned.add(w); w.destroy(); }
+    if (wall) createWall();
+    if (panels) createPanels();
+    return true;
+  }
+
+  function onDisplayChange() {
+    clearTimeout(displayTimer);
+    displayTimer = setTimeout(() => {
+      if (ctx.flags.quitting) return;
+      try { rebuild(); } catch (e) { ctx.guard.report('ekran değişikliği', e); }
+    }, DISPLAY_SETTLE_MS);
   }
 
   function createControl() {
@@ -335,7 +361,7 @@ function createWindows(ctx) {
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray,
-    trackCursor, setRects, rebuild, setFocusAway, setEditing, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
+    trackCursor, setRects, rebuild, onDisplayChange, setFocusAway, setEditing, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

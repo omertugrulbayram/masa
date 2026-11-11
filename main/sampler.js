@@ -1,5 +1,7 @@
 // Arka plan ölçüm yardımcısı (helper/sampler.ps1): öndeki uygulama (ekran süresi), işlemci, sıcaklık,
-// "biri ekranı açık tutuyor mu" bilgisi. Ayrıca Masa'nın duvar kağıdını uygular, kapanışta eskisini geri koyar.
+// "biri ekranı açık tutuyor mu" bilgisi. Ayrıca Masa'nın duvar kağıdını uygular, kapanışta eskisini geri koyar,
+// kartlar penceresini masaüstüne bağlar. Müzik açıksa çalan müzik betiği (media.ps1) de aynı süreçte çalışır:
+// tek PowerShell, ~60 MB daha az bellek. Müzik satırları media.js'e gider.
 const { powerMonitor } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
@@ -57,6 +59,25 @@ function createSampler(ctx) {
     ctx.pushState();
   }
 
+  // Kartlar penceresinin tutamacı dosyayla verilir: pencere yeniden kurulunca yardımcı yeniden başlatılmaz.
+  const hwndFile = () => ctx.userFile('pencere.txt');
+  function writeHwnd() {
+    const win = ctx.win.panels;
+    if (!win || win.isDestroyed()) return;
+    try { fs.writeFileSync(hwndFile(), win.getNativeWindowHandle().readBigUInt64LE(0).toString()); } catch (e) { ctx.log(`pencere tutamacı yazılamadı: ${e.message}`); }
+  }
+
+  // Kartlar penceresi (yeniden) yüklendi: yardımcı çalışıyorsa yalnız yeni pencereyi bağlar, değilse başlar.
+  function attach() {
+    writeHwnd();
+    if (!helper) start();
+  }
+
+  function onLine(j) {
+    if ('media' in j || 'lv' in j) ctx.media.onLine(j);
+    else onSample(j);
+  }
+
   function stop() {
     const old = helper;
     helper = null;
@@ -69,16 +90,22 @@ function createSampler(ctx) {
       helper = require('../mock')(onSample);
       return;
     }
-    const hwnd = ctx.win.panels.getNativeWindowHandle().readBigUInt64LE(0).toString();
+    writeHwnd();
+    const music = !!ctx.data.settings.music;
     // Geliştirme kopyasında hedef/geri dosyası verilmez: yardımcı duvar kağıdına hiç dokunmaz.
     const child = spawn('powershell.exe', [
       '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ctx.helper('sampler.ps1'),
       '-ParentPid', String(process.pid), '-Target', ctx.dev ? '' : ctx.userFile('hedef.txt'), '-Restore', ctx.dev ? '' : ctx.userFile('geri.txt'),
-      '-Hwnd', hwnd,
+      '-HwndFile', hwndFile(),
+      ...(music ? ['-MediaScript', ctx.helper('media.ps1'), '-MediaCommand', ctx.media.commandFile()] : []),
     ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     helper = child;
+    ctx.media.reset();
     readline.createInterface({ input: child.stdout }).on('line', (line) => {
-      try { onSample(JSON.parse(line)); } catch { ctx.log(`okunamayan satır: ${line.slice(0, 200)}`); }
+      if (!line.trim()) return;
+      let j;
+      try { j = JSON.parse(line); } catch { ctx.log(`okunamayan satır: ${line.slice(0, 200)}`); return; }
+      try { onLine(j); } catch (e) { ctx.guard.report('yardımcı satırı işlenemedi', e); }
     });
     child.stderr.on('data', (d) => ctx.log(String(d).trim()));
     child.on('error', (e) => ctx.log(`başlatılamadı: ${e.message}`));
@@ -114,6 +141,10 @@ function createSampler(ctx) {
     get busy() { return busy; },
     start,
     stop,
+    attach,
+    restart: () => { if (helper) start(); },
+    running: () => !!helper,
+    pid: () => helper?.pid || 0,
     pollGpu,
     writeRestore,
     applyWallpaper,

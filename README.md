@@ -456,7 +456,7 @@ Boştayken işlemcinin yaklaşık %0,3'ünü kullanır. Bellek kullanımı daha 
 <details>
 <summary><b>İki monitörde çalışır mı?</b></summary>
 <br>
-Kartlar ve duvar kağıdı ana ekran için hazırlanır. Birden çok ekranda henüz yeterince denenmedi; garip bir görüntü görürsen ekran görüntüsüyle bildirmen çok yardımcı olur.
+Kartlar ve duvar kağıdı ana ekranda durur. Ekran takıp çıkarınca, çözünürlük, ölçek ya da görev çubuğu değişince Masa kendini yeniden yerleştirir. Birden çok ekranla gerçek bir bilgisayarda henüz yeterince denenmedi; garip bir görüntü görürsen ekran görüntüsüyle bildirmen çok yardımcı olur.
 </details>
 
 <details>
@@ -503,9 +503,9 @@ resmî takvim bağlantısını yapıştır. Hata ve öneriler için tepsideki **
 Söz değil, sıradaki adaylar:
 
 - Daha çok üniversitenin hazır takvimi
-- Birden çok ekran desteği
+- Kartları ikinci ekranda gösterme seçeneği
 - Maç kartında puan durumu ve maç detayı
-- Daha az bellek kullanan arka plan yardımcıları
+- Kalan tek PowerShell yardımcısı yerine küçük bir yerel yardımcı (daha az bellek)
 - İmzalı kurulum dosyası
 
 Çıkanların listesi: [sürüm notları](CHANGELOG.md).
@@ -523,7 +523,7 @@ Söz değil, sıradaki adaylar:
 npm install
 npm start          # kaynaktan çalıştırır (geliştirme modu, aşağıya bak)
 npm test           # store.js birim testleri
-npm run test:e2e   # Masa'yı açıp dener: kartlar, çökme toparlanması, ilk açılış (birkaç saniye pencere görünür)
+npm run test:e2e   # Masa'yı açıp dener: kartlar, çökme toparlanması, ilk açılış, ekran değişikliği, yardımcı/pencere kaybı, bozuk veri (birkaç saniye pencere görünür)
 npm run lint
 npm run shots      # README görsellerini yeniden üretir (docs/img/; canlı veri + örnek dersler, ffmpeg gerekir)
 npm run pack       # dist/win-unpacked/

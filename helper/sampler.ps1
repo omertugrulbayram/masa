@@ -1,4 +1,5 @@
-param([long]$ParentPid = 0, [string]$Target = '', [string]$Restore = '', [long]$Hwnd = 0, [int]$Pin = 1)
+﻿param([long]$ParentPid = 0, [string]$Target = '', [string]$Restore = '', [long]$Hwnd = 0, [string]$HwndFile = '', [int]$Pin = 1,
+  [string]$MediaScript = '', [string]$MediaCommand = '')
 $ErrorActionPreference = 'Stop'
 
 Add-Type -ReferencedAssemblies System.Management -TypeDefinition @'
@@ -64,20 +65,51 @@ public static class MasaSampler {
     // Paneller masaustune baglanir: sahibi masaustu penceresi yapilir. Windows sahipli pencereyi her zaman sahibinin
     // ustunde tutar; boylece paneller hep masaustunde gorunur, uygulamalarin arkasinda kalir, Win+D ile masaustuyle
     // birlikte one gelir. Explorer yeniden baslarsa (masaustu penceresi degisir) yeniden baglanir.
-    static void AttachToDesktop(IntPtr own) {
-        IntPtr host = IntPtr.Zero;
-        for (;;) {
+    // Kartlar penceresi yeniden kurulunca (ekran degisti, Explorer yeniden basladi) Masa yeni tutamaci dosyaya yazar;
+    // yardimci yeniden baslatilmaz, yeni pencereyi yarim saniye icinde baglar.
+    static IntPtr ReadHwnd(string file, IntPtr fallback) {
+        if (string.IsNullOrEmpty(file)) return fallback;
+        try {
+            long v;
+            if (System.IO.File.Exists(file) && long.TryParse(System.IO.File.ReadAllText(file).Trim(), out v)) return new IntPtr(v);
+        } catch { }
+        return fallback;
+    }
+
+    static void AttachToDesktop(IntPtr first, string file) {
+        IntPtr host = IntPtr.Zero, last = IntPtr.Zero;
+        for (int i = 0; ; i++) {
             try {
-                if (!IsWindow(own)) return;
-                IntPtr h = DesktopHost();
-                if (h != IntPtr.Zero && (h != host || GetWindowLongPtr(own, GWLP_HWNDPARENT) != h)) {
-                    SetWindowPos(own, HWND_NOTOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
-                    SetWindowLongPtr(own, GWLP_HWNDPARENT, h);
-                    SetWindowPos(own, HWND_BOTTOM, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
-                    host = h;
+                IntPtr own = ReadHwnd(file, first);
+                if (own != last) { last = own; host = IntPtr.Zero; i = 0; }
+                if (i % 4 == 0 && own != IntPtr.Zero && IsWindow(own)) {
+                    IntPtr h = DesktopHost();
+                    if (h != IntPtr.Zero && (h != host || GetWindowLongPtr(own, GWLP_HWNDPARENT) != h)) {
+                        SetWindowPos(own, HWND_NOTOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+                        SetWindowLongPtr(own, GWLP_HWNDPARENT, h);
+                        SetWindowPos(own, HWND_BOTTOM, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+                        host = h;
+                    }
                 }
             } catch { }
-            Thread.Sleep(2000);
+            Thread.Sleep(500);
+        }
+    }
+
+    // Tek cikis: olcum satirlari ve ayni surecte calisan muzik betiginin satirlari (kapak resmi birkac yuz KB
+    // olabilir) birbirine karismasin diye her satir kilit altinda, tek seferde yazilir.
+    static System.IO.StreamWriter output;
+    static readonly object outLock = new object();
+    public static void Open() {
+        if (output != null) return;
+        output = new System.IO.StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false), 65536);
+        output.AutoFlush = false;
+    }
+    public static void Line(string s) {
+        lock (outLock) {
+            output.Write(s);
+            output.Write('\n');
+            output.Flush();
         }
     }
 
@@ -242,13 +274,12 @@ public static class MasaSampler {
         }
     }
 
-    public static void Run(long parentPid, string target, string restore, long hwnd, int pin) {
-        var output = new System.IO.StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
-        output.AutoFlush = true;
+    public static void Run(long parentPid, string target, string restore, long hwnd, string hwndFile, int pin) {
+        Open();
         try {
-            output.WriteLine("{\"wallpaper\":" + Str(CurrentWallpaper()) + "}");
-            if (pin == 1 && hwnd != 0) {
-                var keeper = new Thread(delegate() { AttachToDesktop(new IntPtr(hwnd)); });
+            Line("{\"wallpaper\":" + Str(CurrentWallpaper()) + "}");
+            if (pin == 1 && (hwnd != 0 || !string.IsNullOrEmpty(hwndFile))) {
+                var keeper = new Thread(delegate() { AttachToDesktop(new IntPtr(hwnd), hwndFile); });
                 keeper.IsBackground = true;
                 keeper.Start();
             }
@@ -268,7 +299,7 @@ public static class MasaSampler {
                 }
                 if (tick % 5 == 0) line.Append(",\"temp\":").Append(Temperature());
                 line.Append("}");
-                output.WriteLine(line.ToString());
+                Line(line.ToString());
                 Thread.Sleep(2000);
             }
         } catch (System.IO.IOException) { }
@@ -280,4 +311,25 @@ public static class MasaSampler {
 }
 '@
 
-[MasaSampler]::Run($ParentPid, $Target, $Restore, $Hwnd, $Pin)
+[MasaSampler]::Open()
+
+# Çalan müzik (media.ps1) ayrı bir PowerShell süreci yerine bu süreçte, kendi runspace'inde çalışır: boş bir
+# powershell.exe tek başına ~60 MB tutuyor. Satırlarını [MasaSampler]::Line ile aynı çıkışa yazar.
+# Durursa (WinRT hatası vb.) artan aralıklarla 6 kez yeniden başlatılır; Masa kapanınca bırakılır.
+if ($MediaScript) {
+  $media = [powershell]::Create()
+  [void]$media.AddScript({
+    param($file, $parent, $cmd)
+    for ($i = 1; $i -le 6; $i++) {
+      try { & $file -ParentPid $parent -Command $cmd -Shared } catch { [Console]::Error.WriteLine("müzik: $($_.Exception.Message)") }
+      if ($parent -and -not (Get-Process -Id $parent -ErrorAction SilentlyContinue)) { return }
+      [Console]::Error.WriteLine("müzik yardımcısı durdu, $(5 * $i) sn sonra yeniden başlıyor")
+      Start-Sleep -Seconds (5 * $i)
+    }
+    [Console]::Error.WriteLine('müzik yardımcısı 6 kez durdu, bırakıldı')
+  }.ToString()).AddArgument($MediaScript).AddArgument($ParentPid).AddArgument($MediaCommand)
+  [void]$media.BeginInvoke()
+}
+
+[MasaSampler]::Run($ParentPid, $Target, $Restore, $Hwnd, $HwndFile, $Pin)
+[Environment]::Exit(0)

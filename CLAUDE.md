@@ -13,6 +13,7 @@ Yapı ve komutlar: README.md. Proje geçmişi ve kararlar: `Downloads\Claude-Bey
 ## Tuzaklar
 - Panel penceresi `focusable: true` kalmalı; `false` olursa Windows tıklamayı yutar, ayar düğmesi çalışmaz.
 - Panel penceresinin sahibi masaüstüdür (`sampler.ps1` `AttachToDesktop`, `GWLP_HWNDPARENT` = Progman ya da DefView'li WorkerW). `HWND_BOTTOM` ile z-sırası oynatma: pencere masaüstünün arkasına düşer, kartlar görünmez. Explorer yeniden başlarsa pencere kapanabilir; `windows.js` yeniden kurar.
+- Tek PowerShell yardımcısı (3.30.0): `sampler.ps1` müzik betiğini (`media.ps1 -Shared`) kendi runspace'inde çalıştırır; bütün satırlar `[MasaSampler]::Line` kilidinden geçer (kapak satırları yüzlerce KB). Kart penceresi tutamacı `pencere.txt`'ten okunur: pencere yeniden kurulunca yardımcıyı yeniden başlatma, `sampler.attach()`. Müzik aç/kapa yardımcıyı yeniden başlatır.
 - `helper/*.ps1` UTF-8 **BOM'lu**; PowerShell 5.1 Türkçe yolları BOM'suz bozar. Git bunları olduğu gibi saklar (`-text`).
 - PowerShell `-File` ile stdin'e komut yazmak güvenilir değil → komutlar dosyayla.
 - Sayfalar sandbox'ta: `store.js`'i kullanamaz, gereken hesap ana süreçte yapılıp state'e konur.

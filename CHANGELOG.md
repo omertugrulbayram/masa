@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.30.0
+
+- **Daha az bellek**: müzik yardımcısı artık ayrı bir PowerShell süreci değil, ölçüm yardımcısının içinde çalışıyor. Arka planda iki yerine tek PowerShell, ~60 MB daha az bellek.
+- **Ekran değişikliklerine dayanıklı**: görev çubuğu, çözünürlük, ölçek ya da ekran tak/çıkar olayları art arda gelince Masa kendini bir kez yeniden kuruyor (eskiden her olayda). Yalnız görev çubuğu değiştiyse duvar kağıdı yeniden çizilmiyor, yalnız kartlar yerleşiyor; başka bir ekrandaki değişiklik hiçbir şeyi yeniden kurmuyor. Kart penceresi yeniden kurulunca arka plan yardımcısı yeniden başlatılmıyor, yeni pencereyi kendisi masaüstüne bağlıyor.
+- Yeni sağlamlık testleri: ekran değişiklikleri, Explorer'ın kart penceresini kapatması, yardımcının ölmesi, uyku/kilit, müziği aç/kapa, bozuk veri dosyası, Masa çökünce arkada PowerShell kalmaması. Çökme toparlanması testi, kart süreci kapatılamayan makinelerde (GitHub) artık atlanmıyor, çökme olayıyla yine sınanıyor.
+
 ## 3.29.1
 
 - Düzen modunda geçişler yumuşadı: kartların sürekli titremesi kalktı; sürüklerken yer tutucu artık ileri geri sekmiyor (kararlar kartların gerçek yerinden, kısa bekleme ile). Süren kayma yenisi başlayınca kaldığı yerden sürüyor. Sürüklenen kart imleci yaylı bir gecikmeyle izliyor, hızına göre hafifçe yatıyor, bırakınca yerine süzülüyor. Bütün hareketler iOS eğrisiyle; araç çubuğu süzülerek giriyor, sönerek çıkıyor.

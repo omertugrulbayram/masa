@@ -63,14 +63,18 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
       const after = await windowsInfo(app).catch((x) => x.message);
       const sameProcess = JSON.parse(after).find((w) => w.page === 'scene.html')?.pid === pid;
       // Bazen iki yöntem de süreci kapatmıyor (aynı pid, crashed: false): GitHub'ın Windows makinesinde her zaman, kendi
-      // makinede testler paralel koşarken ara sıra. Süreç hiç kapanmadıysa sınanacak bir toparlanma da yoktur: bu adım
-      // atlanır (not düşülür), test geri kalanıyla sürer. Süreç kapandı ama günlük yazılmadıysa hata.
-      if (sameProcess) t.diagnostic(`kartlar süreci kapatılamadı, çökme adımı atlandı (önce ${before}, sonra ${after})`);
-      else assert.fail(`zaman aşımı: çökme günlüğü\nönce: ${before}\nsonra: ${after}\ngünlük:\n${log().split('\n').slice(-25).join('\n')}`);
-    } else {
-      const again = await until('yeniden yüklenen kartlar', () => cardCount(app));
-      assert.equal(again, cards);
+      // makinede testler paralel koşarken ara sıra. Süreç kapandı ama günlük yazılmadıysa hata. Süreç hiç kapanmadıysa
+      // Masa'nın toparlanması yine sınanır: Chromium'un çökme olayı taklit edilir (guard.js aynı yoldan yeniden yükler).
+      if (!sameProcess) assert.fail(`zaman aşımı: çökme günlüğü\nönce: ${before}\nsonra: ${after}\ngünlük:\n${log().split('\n').slice(-25).join('\n')}`);
+      t.diagnostic(`kartlar süreci kapatılamadı, çökme olayı taklit ediliyor (önce ${before}, sonra ${after})`);
+      await onWindow(app, 'scene.html', (w) => w.webContents.executeJavaScript('window.__e2eEski = 1'));
+      await onWindow(app, 'scene.html', (w) => { w.webContents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: -1 }); return true; });
+      await until('çökme günlüğü (taklit)', () => /kartlar sayfası kapandı: crashed/.test(log()));
+      await until('sayfa yeniden yüklendi', () => onWindow(app, 'scene.html', (w) => (w.webContents.isLoading() ? false
+        : w.webContents.executeJavaScript('window.__e2eEski === undefined'))));
     }
+    const again = await until('yeniden yüklenen kartlar', () => cardCount(app));
+    assert.equal(again, cards);
 
     // Sayfalarda JavaScript hatası yok.
     assert.doesNotMatch(log(), /sayfasında hata|yakalanmayan/, log());

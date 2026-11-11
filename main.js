@@ -124,7 +124,6 @@ app.whenReady().then(() => {
   feeds.updateRates();
   claude.readLimits();
   claude.fetchUsage();
-  ctx.media.start();
   matches.find();
   deals.update();
   ctx.shortcuts.loadAll().then(ctx.pushState);
@@ -156,7 +155,7 @@ app.whenReady().then(() => {
   globalShortcut.register(DEV ? 'Control+Alt+Shift+M' : 'Control+Alt+M', windows.toggleControl);
   const finderKey = DEV ? 'Control+Alt+Shift+Space' : 'Control+Alt+Space';
   if (!globalShortcut.register(finderKey, windows.toggleFinder)) ctx.log(`${finderKey} başka bir uygulamada kayıtlı; klasör bulucu yalnız masaüstü kartından açılır`);
-  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, windows.rebuild);
+  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, windows.onDisplayChange);
   powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; lockClock.onLock(); });
   powerMonitor.on('unlock-screen', () => {
     ctx.flags.locked = false;
