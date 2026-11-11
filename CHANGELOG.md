@@ -4,7 +4,7 @@ Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sür�
 
 ## 3.30.0
 
-- **Daha az bellek**: müzik yardımcısı artık ayrı bir PowerShell süreci değil, ölçüm yardımcısının içinde çalışıyor. Arka planda iki yerine tek PowerShell, ~60 MB daha az bellek.
+- **Daha az bellek**: müzik yardımcısı artık ayrı bir PowerShell süreci değil, ölçüm yardımcısının içinde çalışıyor. Arka planda iki yerine tek PowerShell (ölçümde PowerShell tarafı 139 → 109 MB, ~30 MB daha az).
 - **Ekran değişikliklerine dayanıklı**: görev çubuğu, çözünürlük, ölçek ya da ekran tak/çıkar olayları art arda gelince Masa kendini bir kez yeniden kuruyor (eskiden her olayda). Yalnız görev çubuğu değiştiyse duvar kağıdı yeniden çizilmiyor, yalnız kartlar yerleşiyor; başka bir ekrandaki değişiklik hiçbir şeyi yeniden kurmuyor. Kart penceresi yeniden kurulunca arka plan yardımcısı yeniden başlatılmıyor, yeni pencereyi kendisi masaüstüne bağlıyor.
 - Yeni sağlamlık testleri: ekran değişiklikleri, Explorer'ın kart penceresini kapatması, yardımcının ölmesi, uyku/kilit, müziği aç/kapa, bozuk veri dosyası, Masa çökünce arkada PowerShell kalmaması. Çökme toparlanması testi, kart süreci kapatılamayan makinelerde (GitHub) artık atlanmıyor, çökme olayıyla yine sınanıyor.
 
