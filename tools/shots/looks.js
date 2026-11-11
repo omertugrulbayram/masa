@@ -1,4 +1,4 @@
-// Görünüm seçeneklerinin README görselleri: 15 duvar kağıdı tarzı (docs/img/tarzlar.png) ve pixel odanın
+// Görünüm seçeneklerinin README görselleri: bütün duvar kağıdı tarzları (docs/img/tarzlar.png) ve pixel odanın
 // manzara / renk / kedi seçenekleri (docs/img/oda-secenekleri.png). Çizimler ui/flow.js ve ui/pixel.js'in kendisi.
 // Kart tarzları (docs/img/kart-tarzlari.png) ve kilit saati yüzleri (docs/img/saat-yuzleri.png) gerçek sayfalardan.
 // Kullanım: node tools/shots/looks.js
@@ -37,11 +37,11 @@ async function page(browser, width, hour) {
   const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--allow-file-access-from-files'] });
 
   // Tarzlar: her biri farklı bir renk temasıyla, akşam 20:30.
-  const themes = ['dusk', 'ocean', 'lavender', 'sand', 'forest', 'aurora', 'rose', 'mint', 'flow', 'ember', 'dark', 'mono', 'ocean', 'dusk', 'lavender'];
+  const themes = ['dusk', 'ocean', 'lavender', 'sand', 'forest', 'aurora', 'rose', 'mint', 'flow', 'ember', 'dark', 'mono', 'ocean', 'dusk', 'lavender', 'rose'];
   let pg = await page(browser, 1600, 20.5);
   await pg.evaluate(([styles, names, themes]) => {
     const g = document.getElementById('g');
-    g.style.gridTemplateColumns = 'repeat(5, 1fr)';
+    g.style.gridTemplateColumns = 'repeat(4, 1fr)';
     styles.forEach((id, i) => {
       const c = document.createElement('canvas');
       c.width = 576; c.height = 324;

@@ -621,6 +621,276 @@
       ctx.drawImage(c, 0, 0, W, H);
       if (p.dark) { ctx.fillStyle = css(p.deep, 0.25); ctx.fillRect(0, 0, W, H); }
     },
+
+    // Boğaz: İstanbul silueti. Solda tarihî yarımadanın camileri (kartların kapatmadığı taraf), ortada uzakta köprü ve
+    // Anadolu yakası, suda Kız Kulesi ve saate göre geçen bir vapur, sağda Galata. Akşam pencereler, köprü ve minare
+    // şerefeleri yanar, ışıklar suya vurur; gündüz martılar uçar.
+    bogaz(ctx, W, H, p) {
+      const b = skyBody(W, H, p.hour, 0.42);
+      const lit = !b.sun || p.hour > 17.6 || p.hour < 7.2;
+      const warm = mix([255, 205, 120], p.shine, 0.2);
+      const horizon = H * 0.7;
+      const s = H / 100; // ölçü birimi: ekran yüksekliğinin yüzde biri
+      const lights = []; // [x, y, parlaklık]: suya yansıyacak ışıklar
+      const rim = css(mix(p.shine, [255, 255, 255], 0.3), p.dark ? 0.22 : 0.35);
+
+      // Gökyüzü, yıldızlar, güneş/ay.
+      const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+      sky.addColorStop(0, css(p.deep));
+      sky.addColorStop(0.72, css(mix(p.soft, p.inkB, 0.3)));
+      sky.addColorStop(1, css(mix(p.inkB, p.shine, 0.45)));
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, horizon + 2);
+      if (lit) {
+        const r = seeded(19);
+        for (let i = 0; i < 160; i++) {
+          const z = 0.6 + r() * 1.3;
+          ctx.fillStyle = css(mix(p.shine, [255, 255, 255], 0.5), (0.15 + r() * 0.55) * (b.sun ? 0.35 : 1));
+          ctx.fillRect(r() * W, r() * horizon * 0.62, z, z);
+        }
+      }
+      halo(ctx, W, H, p, b.x, b.y, H * 0.48, 0.55);
+      ctx.fillStyle = css(mix(p.shine, [255, 255, 255], 0.45), 0.92);
+      ctx.beginPath(); ctx.arc(b.x, b.y, H * 0.038, 0, TAU); ctx.fill();
+      if (!lit) {
+        // Martılar: birkaç ince "v".
+        const r = seeded(31);
+        ctx.strokeStyle = css(mix(p.deep, p.inkA, 0.4), 0.7);
+        ctx.lineWidth = Math.max(1, s * 0.18);
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 7; i++) {
+          const x = W * (0.08 + r() * 0.5), y = H * (0.14 + r() * 0.28), w = s * (0.8 + r() * 0.9);
+          ctx.beginPath(); ctx.moveTo(x - w, y - w * 0.35); ctx.quadraticCurveTo(x - w * 0.4, y - w * 0.55, x, y); ctx.quadraticCurveTo(x + w * 0.4, y - w * 0.55, x + w, y - w * 0.35); ctx.stroke();
+        }
+      }
+
+      const far = mix(mix(p.inkB, p.soft, 0.55), p.deep, 0.3);
+      const mid = mix(mix(p.inkA, p.deep, 0.55), p.soft, 0.12);
+      const near = mix(p.deep, [0, 0, 0], 0.35);
+
+      // Anadolu yakası: alçak tepeler, Çamlıca kulesi.
+      const hill = (u) => horizon - s * (2.4 + 1.6 * Math.sin(u * 7.1 + 0.4) + 1.1 * Math.sin(u * 15.3 + 1.2) + (u > 0.5 && u < 0.62 ? 2.4 * Math.sin(Math.PI * (u - 0.5) / 0.12) : 0));
+      ctx.fillStyle = css(far);
+      ctx.beginPath();
+      ctx.moveTo(W * 0.3, horizon + 1);
+      for (let x = W * 0.3; x <= W + 6; x += 6) ctx.lineTo(x, hill(x / W));
+      ctx.lineTo(W + 6, horizon + 1);
+      ctx.closePath();
+      ctx.fill();
+      const tx = W * 0.56, ty = hill(0.56);
+      ctx.fillRect(tx - s * 0.25, ty - s * 9, s * 0.5, s * 9);
+      ctx.fillRect(tx - s * 0.7, ty - s * 6.6, s * 1.4, s * 1.6);
+      if (lit) { ctx.fillStyle = css([255, 90, 80], 0.9); ctx.fillRect(tx - s * 0.25, ty - s * 9.4, s * 0.5, s * 0.5); }
+
+      // Köprü: iki kule, asma kablo, askılar, tabliye. Akşam tabliye ve kablo ışıkları.
+      const bx0 = W * 0.36, bx1 = W * 0.62, deck = horizon - s * 1.6, top = deck - s * 7.5;
+      const span = (u) => top + (deck - s * 0.6 - top) * 4 * u * (1 - u); // kulelerin arasında sarkan kablo
+      ctx.strokeStyle = css(mix(far, p.shine, 0.25), 0.9);
+      ctx.lineWidth = Math.max(1, s * 0.22);
+      ctx.beginPath(); ctx.moveTo(W * 0.3, deck); ctx.lineTo(W * 0.68, deck); ctx.stroke();
+      ctx.lineWidth = Math.max(1, s * 0.5);
+      for (const x of [bx0, bx1]) { ctx.beginPath(); ctx.moveTo(x, horizon); ctx.lineTo(x, top); ctx.stroke(); }
+      ctx.lineWidth = Math.max(1, s * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(W * 0.3, deck);
+      ctx.lineTo(bx0, top);
+      for (let i = 1; i <= 40; i++) ctx.lineTo(lerp(bx0, bx1, i / 40), span(i / 40));
+      ctx.lineTo(W * 0.68, deck);
+      ctx.stroke();
+      ctx.lineWidth = Math.max(0.6, s * 0.07);
+      for (let i = 1; i < 30; i++) {
+        const u = i / 30;
+        const x = lerp(bx0, bx1, u);
+        ctx.beginPath(); ctx.moveTo(x, span(u)); ctx.lineTo(x, deck); ctx.stroke();
+      }
+      if (lit) {
+        for (let i = 0; i <= 40; i++) {
+          const u = i / 40, x = lerp(bx0, bx1, u);
+          ctx.fillStyle = css(mix(p.shine, [255, 255, 255], 0.4), 0.75);
+          ctx.fillRect(x - s * 0.12, span(u) - s * 0.12, s * 0.24, s * 0.24);
+          if (i % 2 === 0) { ctx.fillStyle = css(warm, 0.8); ctx.fillRect(x - s * 0.1, deck - s * 0.3, s * 0.2, s * 0.2); }
+          if (i % 5 === 0) lights.push([x, deck, 0.35]);
+        }
+      }
+
+      // Su: ufuktan aşağı koyulaşır.
+      const sea = ctx.createLinearGradient(0, horizon, 0, H);
+      sea.addColorStop(0, css(mix(mix(p.inkB, p.shine, 0.3), p.deep, 0.35)));
+      sea.addColorStop(1, css(mix(p.deep, [0, 0, 0], 0.25)));
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, horizon, W, H - horizon);
+
+      // Tarihî yarımada: kara, evler, iki büyük cami.
+      const land = (u) => horizon - s * (3.2 + 1.2 * Math.sin(u * 9 + 1) + 0.6 * Math.sin(u * 23));
+      const landEnd = 0.35;
+      ctx.fillStyle = css(mid);
+      ctx.beginPath();
+      ctx.moveTo(-4, horizon + 1);
+      for (let x = -4; x <= W * landEnd; x += 5) ctx.lineTo(x, land(x / W));
+      ctx.quadraticCurveTo(W * (landEnd + 0.02), horizon - s * 1.5, W * (landEnd + 0.045), horizon + 1);
+      ctx.closePath();
+      ctx.fill();
+      const houses = (x0, x1, base, seed, col) => {
+        const r = seeded(seed);
+        for (let x = x0; x < x1;) {
+          const w = s * (1.6 + r() * 2.4), h = s * (1.4 + r() * 2.6), y = base(x / W);
+          ctx.fillStyle = css(mix(col, p.deep, r() * 0.25));
+          ctx.fillRect(x, y - h, w, h + s);
+          ctx.beginPath(); ctx.moveTo(x - s * 0.2, y - h); ctx.lineTo(x + w / 2, y - h - s * 0.8); ctx.lineTo(x + w + s * 0.2, y - h); ctx.fill();
+          if (lit) {
+            for (let wy = y - h + s * 0.7; wy < y - s * 0.4; wy += s * 1.1) for (let wx = x + s * 0.45; wx < x + w - s * 0.5; wx += s * 0.9) {
+              if (r() < 0.45) { ctx.fillStyle = css(warm, 0.55 + r() * 0.4); ctx.fillRect(wx, wy, s * 0.4, s * 0.45); if (r() < 0.12) lights.push([wx, y, 0.25]); }
+            }
+          }
+          x += w + s * r() * 0.6;
+        }
+      };
+      houses(-s, W * 0.33, (u) => land(u) + s * 1.2, 41, mix(mid, p.deep, 0.15));
+
+      // Cami: gövde, kasnak, ana kubbe, yarım kubbeler, küçük kubbeler, minareler (şerefe, külah, alem).
+      const mosque = (cx, base, k, minarets) => {
+        ctx.fillStyle = css(mid);
+        ctx.fillRect(cx - 10 * k, base - 5 * k, 20 * k, 5 * k + s);
+        const dome = (x, y, r, sy = 1) => { ctx.beginPath(); ctx.ellipse(x, y, r, r * sy, 0, Math.PI, TAU); ctx.fill(); };
+        for (const d of [-7.5, -4.5, 4.5, 7.5]) dome(cx + d * k, base - 5 * k, 1.4 * k, 0.8);
+        dome(cx - 4.6 * k, base - 5 * k, 3.8 * k, 0.75);
+        dome(cx + 4.6 * k, base - 5 * k, 3.8 * k, 0.75);
+        ctx.fillRect(cx - 5.2 * k, base - 8 * k, 10.4 * k, 3.2 * k);
+        dome(cx, base - 8 * k, 5.6 * k, 0.78);
+        // Kubbelerin üstüne ince ışık çizgisi.
+        ctx.strokeStyle = rim;
+        ctx.lineWidth = Math.max(1, k * 0.25);
+        ctx.beginPath(); ctx.ellipse(cx, base - 8 * k, 5.6 * k, 5.6 * k * 0.78, 0, Math.PI * 1.08, Math.PI * 1.7); ctx.stroke();
+        ctx.fillRect(cx - 0.12 * k, base - 14.4 * k, 0.24 * k, 2.2 * k);
+        ctx.beginPath(); ctx.arc(cx, base - 14.6 * k, 0.45 * k, 0, TAU); ctx.fill();
+        for (const [mx, mh] of minarets) {
+          const x = cx + mx * k, h = mh * k, w = 0.75 * k;
+          ctx.fillStyle = css(mid);
+          ctx.fillRect(x - w / 2, base - h, w, h + s);
+          for (const f of [0.62, 0.8]) {
+            ctx.fillRect(x - w, base - h * f, w * 2, k * 0.45);
+            if (lit) { ctx.fillStyle = css(warm, 0.9); ctx.fillRect(x - w, base - h * f - k * 0.18, w * 2, k * 0.2); ctx.fillStyle = css(mid); }
+          }
+          ctx.beginPath(); ctx.moveTo(x - w * 0.62, base - h); ctx.lineTo(x, base - h - 3.2 * k); ctx.lineTo(x + w * 0.62, base - h); ctx.fill();
+          ctx.fillRect(x - 0.08 * k, base - h - 4.2 * k, 0.16 * k, 1.2 * k);
+          if (lit) lights.push([x, base, 0.5]);
+        }
+        if (lit) {
+          // Akşam kubbe aydınlatması: alttan sıcak bir hâle.
+          const g = ctx.createRadialGradient(cx, base - 6 * k, 0, cx, base - 6 * k, 12 * k);
+          g.addColorStop(0, css(warm, 0.2));
+          g.addColorStop(1, css(warm, 0));
+          ctx.fillStyle = g;
+          ctx.fillRect(cx - 12 * k, base - 18 * k, 24 * k, 18 * k);
+        }
+      };
+      const k = s * 0.62;
+      mosque(W * 0.11, land(0.11) + s * 0.6, k * 0.95, [[-11, 18], [11, 18], [-14, 14], [14, 14]]);
+      mosque(W * 0.26, land(0.26) + s * 0.6, k, [[-11.5, 19], [11.5, 19], [-15.5, 15], [15.5, 15], [-19, 15], [19, 15]]);
+
+      // Galata: sağda tepe, evler, kule.
+      const gal = (u) => horizon - s * (2 + 5.5 * Math.sin(Math.PI * clamp((u - 0.62) / 0.5)) + 0.5 * Math.sin(u * 31));
+      ctx.fillStyle = css(mid);
+      ctx.beginPath();
+      ctx.moveTo(W * 0.6, horizon + 1);
+      for (let x = W * 0.6; x <= W + 5; x += 5) ctx.lineTo(x, gal(x / W));
+      ctx.lineTo(W + 5, horizon + 1);
+      ctx.closePath();
+      ctx.fill();
+      houses(W * 0.62, W + s, (u) => gal(u) + s * 1.2, 57, mix(mid, p.deep, 0.1));
+      const gx = W * 0.72, gy = gal(0.72) + s;
+      ctx.fillStyle = css(mid);
+      ctx.fillRect(gx - s * 1.5, gy - s * 13, s * 3, s * 13);
+      ctx.fillRect(gx - s * 1.85, gy - s * 13.6, s * 3.7, s * 1);
+      ctx.beginPath(); ctx.moveTo(gx - s * 1.75, gy - s * 13.6); ctx.lineTo(gx, gy - s * 18.5); ctx.lineTo(gx + s * 1.75, gy - s * 13.6); ctx.fill();
+      ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, s * 0.15);
+      ctx.beginPath(); ctx.moveTo(gx - s * 1.75, gy - s * 13.6); ctx.lineTo(gx, gy - s * 18.5); ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = lit ? css(warm, 0.9) : css(mix(mid, p.shine, 0.25));
+        ctx.fillRect(gx - s * 1.1 + i * s * 0.85, gy - s * 12.7, s * 0.45, s * 1.1);
+      }
+      if (lit) lights.push([gx, gy, 0.5]);
+
+      // Kız Kulesi: suyun ortasında küçük kayalık, yapı ve kule.
+      const kx = W * 0.47, ky = horizon + s * 5.5;
+      ctx.fillStyle = css(near);
+      ctx.beginPath(); ctx.ellipse(kx, ky, s * 5.5, s * 1.1, 0, Math.PI, TAU); ctx.fill();
+      ctx.fillRect(kx - s * 3.6, ky - s * 3, s * 7.2, s * 3);
+      ctx.fillRect(kx - s * 0.9, ky - s * 7.5, s * 1.8, s * 4.5);
+      ctx.fillRect(kx - s * 1.15, ky - s * 7.9, s * 2.3, s * 0.5);
+      ctx.beginPath(); ctx.moveTo(kx - s * 1, ky - s * 7.9); ctx.lineTo(kx, ky - s * 10.3); ctx.lineTo(kx + s * 1, ky - s * 7.9); ctx.fill();
+      ctx.fillRect(kx - s * 0.05, ky - s * 11.4, s * 0.1, s * 1.2);
+      if (lit) {
+        ctx.fillStyle = css(warm, 0.95);
+        for (let i = -1; i <= 1; i++) ctx.fillRect(kx + i * s * 2 - s * 0.25, ky - s * 2.1, s * 0.5, s * 0.8);
+        ctx.fillRect(kx - s * 0.3, ky - s * 6.6, s * 0.6, s * 0.9);
+        lights.push([kx, ky, 0.7]);
+      }
+
+      // Işıkların ve güneşin/ayın suya vuran yansımaları: titrek kısa çizgiler.
+      const r = seeded(83);
+      const ripple = (x, y0, len, col, a, spread) => {
+        for (let y = y0 + s * 0.6; y < Math.min(H, y0 + len); y += s * (0.55 + r() * 0.5)) {
+          const f = 1 - (y - y0) / len;
+          const w = s * (0.6 + r() * spread) * (0.6 + f);
+          ctx.fillStyle = css(col, a * f * (0.5 + r() * 0.5));
+          ctx.fillRect(x - w / 2 + (r() - 0.5) * s * 0.8, y, w, Math.max(1, s * 0.16));
+        }
+      };
+      if (b.y < horizon) ripple(b.x, horizon, H * 0.28, mix(p.shine, [255, 255, 255], 0.4), lit ? 0.55 : 0.75, 6);
+      for (const [x, y, a] of lights) ripple(x, Math.max(y, horizon), s * 14 * (0.6 + a), warm, a, 1.6);
+      // Suyun yüzeyinde rastgele ince parıltılar.
+      for (let i = 0; i < 220; i++) {
+        const y = horizon + Math.pow(r(), 1.6) * (H - horizon);
+        const w = s * (0.6 + r() * 2.4) * (0.5 + (y - horizon) / (H - horizon));
+        ctx.fillStyle = css(mix(p.inkB, p.shine, 0.5), 0.05 + r() * 0.12);
+        ctx.fillRect(r() * W, y, w, Math.max(1, s * 0.12));
+      }
+
+      // Vapur: saate göre soldan sağa geçer (yaklaşık 45 dakikada bir); arkasında köpük izi, akşam pencereleri yanar.
+      // Gece yarısından sabah 06:30'a kadar sefer yok.
+      if (p.hour < 6.5) return;
+      const L = s * 17;
+      const vx = ((p.hour * 60) / 45 % 1) * (W + L * 2) - L, vy = H * 0.84;
+      const hull = mix(p.deep, [0, 0, 0], 0.45);
+      const white = mix([236, 232, 222], p.soft, p.dark ? 0.35 : 0.15);
+      // Köpük izi: kıçtan geriye iki kola ayrılan, giderek incelen kısa çizgiler.
+      const foam = mix(p.shine, [255, 255, 255], 0.55);
+      for (let i = 0; i < 16; i++) {
+        const f = 1 - i / 16;
+        for (const side of [-1, 1]) {
+          const w = s * (2.6 - i * 0.08) * (0.7 + r() * 0.5);
+          ctx.fillStyle = css(foam, 0.4 * f * (0.6 + r() * 0.4));
+          ctx.fillRect(vx - L * 0.48 - i * s * 1.7 - w, vy + s * 0.45 + side * i * s * 0.16, w, Math.max(1, s * 0.16));
+        }
+      }
+      // Gövdenin suya düşen gölgesi: aşağı doğru solar.
+      const sh = ctx.createLinearGradient(0, vy + s * 0.6, 0, vy + s * 2.6);
+      sh.addColorStop(0, css(hull, 0.4));
+      sh.addColorStop(1, css(hull, 0));
+      ctx.fillStyle = sh;
+      ctx.fillRect(vx - L * 0.44, vy + s * 0.6, L * 0.82, s * 2);
+      ctx.fillStyle = css(hull);
+      ctx.beginPath();
+      ctx.moveTo(vx - L * 0.5, vy - s * 1.8);
+      ctx.lineTo(vx + L * 0.5, vy - s * 1.8);
+      ctx.quadraticCurveTo(vx + L * 0.47, vy + s * 0.2, vx + L * 0.38, vy + s * 0.6);
+      ctx.lineTo(vx - L * 0.44, vy + s * 0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = css(white);
+      ctx.fillRect(vx - L * 0.4, vy - s * 4.2, L * 0.76, s * 2.4);
+      ctx.fillRect(vx - L * 0.3, vy - s * 5.6, L * 0.5, s * 1.4);
+      ctx.fillStyle = css(hull);
+      ctx.fillRect(vx - L * 0.05, vy - s * 8.3, s * 1.5, s * 2.8);
+      ctx.fillStyle = css(white);
+      ctx.fillRect(vx - L * 0.05, vy - s * 7.5, s * 1.5, s * 0.45);
+      for (let i = 0; i < 9; i++) {
+        ctx.fillStyle = lit ? css(warm, 0.95) : css(mix(hull, p.inkB, 0.35));
+        ctx.fillRect(vx - L * 0.36 + i * L * 0.08, vy - s * 3.6, s * 0.75, s * 0.9);
+      }
+      if (lit) ripple(vx, vy + s * 0.6, s * 9, warm, 0.45, 3);
+    },
   };
 
   function render(ctx, W, H, view) {

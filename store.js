@@ -16,6 +16,7 @@ const WALL_STYLE_NAMES = {
   ipek: 'İpek', dalga: 'Dalgalar', tepe: 'Kâğıt tepeler', kumul: 'Kum tepeleri', topo: 'Topografik',
   halka: 'Halkalar', cokgen: 'Çokgen', isik: 'Işık lekeleri', yildiz: 'Yıldızlı gök', pixel: 'Pixel manzara',
   sehir: 'Pixel şehir', nokta: 'Yarım ton', sade: 'Yumuşak geçiş', retro: 'Retro yaylar', ebru: 'Ebru',
+  bogaz: 'Boğaz', // yeni tarzlar sona eklenir: görünüm kodu sıra numarasıyla tutar
 };
 const ROOM_VIEW_NAMES = { sehir: 'Şehir çatıları', deniz: 'Deniz feneri', dag: 'Karlı dağlar', orman: 'Çam ormanı', istanbul: 'İstanbul', kir: 'Kır', col: 'Çöl' };
 const ROOM_COLOR_NAMES = { mor: 'Mor akşam', gece: 'Gece mavisi', nane: 'Nane', seftali: 'Şeftali', kulube: 'Dağ evi', krem: 'Krem', beton: 'Beton', pembe: 'Pembe' };

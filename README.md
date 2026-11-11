@@ -67,7 +67,7 @@ dışındaki her yere tıklama masaüstüne geçer, simgelerin ve dosyaların es
 
 Arkadaki **duvar kağıdı bir resim dosyası değildir**. Masa onu ekranının gerçek çözünürlüğünde, kodla çizer ve gün
 boyunca yeniden çizer: sabah aydınlanır, akşam mora döner, dışarıda yağmur varsa camda damlalar belirir, sınavın
-yaklaştıkça dalga yükselir, bilgisayarın ısınınca çizgiler sıcak renklere kayar. 15 tarz × 12 renk var.
+yaklaştıkça dalga yükselir, bilgisayarın ısınınca çizgiler sıcak renklere kayar. 16 tarz × 12 renk var.
 
 Masa önce **öğrenciler** düşünülerek yapıldı: ders programın, okulunun akademik takvimi, vize ve final haftaları,
 "finalden en az kaç almalıyım" hesabı. Ama okulla işi olmayan da kartları kapatıp istediğini bırakabilir.
@@ -258,11 +258,15 @@ ekranı soldan süzülerek açılır, kartlar yerinde kalır. Windows'ta animasy
 </p>
 
 Masa'nın duvar kağıtları birer resim değil, **canlı çizimlerdir**. Ekranının gerçek çözünürlüğünde üretilir ve gün
-boyunca kendini günceller. Görünümü sen seçersin: **15 tarz** ve **12 renk**, birbiriyle istediğin gibi eşleşir.
+boyunca kendini günceller. Görünümü sen seçersin: **16 tarz** ve **12 renk**, birbiriyle istediğin gibi eşleşir.
 
 <p align="center">
-  <img src="docs/img/tarzlar.png" alt="15 duvar kağıdı tarzı: İpek, Dalgalar, Kâğıt tepeler, Kum tepeleri, Topografik, Halkalar, Çokgen, Işık lekeleri, Yıldızlı gök, Pixel manzara, Pixel şehir, Yarım ton, Yumuşak geçiş, Retro yaylar, Ebru" width="100%">
+  <img src="docs/img/tarzlar.png" alt="16 duvar kağıdı tarzı: İpek, Dalgalar, Kâğıt tepeler, Kum tepeleri, Topografik, Halkalar, Çokgen, Işık lekeleri, Yıldızlı gök, Pixel manzara, Pixel şehir, Yarım ton, Yumuşak geçiş, Retro yaylar, Ebru, Boğaz" width="100%">
 </p>
+
+**Boğaz:** İstanbul silueti: solda tarihî yarımadanın camileri, uzakta köprü ve Çamlıca, suda Kız Kulesi, sağda
+Galata. Gündüz martılar uçar; akşam pencereler, köprü ve minare şerefeleri yanar, ışıklar suya vurur. Bir vapur
+gün boyu (saate göre) Boğaz'ı geçer, gece yarısından sonra sefer yok.
 
 **Renkler:** Koyu, Renkli gün akışı, Okyanus, Kor, Orman, Kuzey ışıkları, Gül, Grafit, Gün batımı, Lavanta, Kum, Nane.
 
@@ -400,7 +404,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🎨 **15 tarz × 12 renk** | İpek, dalgalar, tepeler, topografik, pixel manzara, ebru ve fazlası; önizlemeli seçim, renkler saate göre kayar. |
+| 🎨 **16 tarz × 12 renk** | İpek, dalgalar, tepeler, topografik, pixel manzara, ebru, Boğaz silueti ve fazlası; önizlemeli seçim, renkler saate göre kayar. |
 | 🪟 **Kart, yazı, saat** | 5 kart tarzı, köşe ve saydamlık; 6 yazı tipi; 6 saat yüzü; 4 müzik kartı; paylaşılabilir görünüm kodu. |
 | 🌧️ **Havaya göre** | Yağmur, fırtına, kar, sis, bulut, açık gecede yıldızlar. İstersen kapatılır. |
 | 🌡️ **Sana göre** | Yaklaşan tarih dalgayı yükseltir, bilgisayar ısınınca sıcak renkler. |

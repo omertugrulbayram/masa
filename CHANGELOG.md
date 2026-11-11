@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.36.0
+
+- **Yeni duvar kağıdı: Boğaz.** İstanbul silueti: solda tarihî yarımadanın iki büyük camisi (kubbeler, minareler), uzakta asma köprü ve Çamlıca kulesiyle Anadolu yakası, suyun ortasında Kız Kulesi, sağda Galata Kulesi ve tepedeki evler. Gündüz martılar uçar, güneş ya da ay suya vurur. Akşam pencereler, köprünün ışıkları, minare şerefeleri ve Kız Kulesi yanar, kubbeler alttan aydınlanır, bütün ışıklar suda titrer. Bir vapur saate göre soldan sağa Boğaz'ı geçer (yaklaşık 45 dakikada bir), arkasında köpük izi; gece yarısından sabah 06:30'a kadar sefer yok. Seçtiğin 12 rengin hepsiyle çalışır. Ayarlar → Görünüm → Arka plan tarzı → **Boğaz**.
+
 ## 3.35.0
 
 - **Ayarlar ekranın sol yarısında**: pencere artık ekranın ortasında bitiyor; kart sütununun solundaki yan sütun (Klasör aç, şiir, maçlar, oyun fırsatları, dersler) dahil hiçbir kartın üstüne binmiyor. Kartları Düzen modunda daha sola taşıdıysan pencere onların da solunda kalıyor.
