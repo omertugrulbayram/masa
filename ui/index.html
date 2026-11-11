@@ -11,20 +11,23 @@
 <!-- Ayar penceresi: kartların solunda büyük bir ekran. Solda bölümler, sağda seçili bölümün içeriği.
      Her ayar tek seviyede, kendi bölümünde; iç içe açılan ayar ekranı yok. -->
 <div class="shell">
+  <!-- Menünün zemini: seçili duvar kağıdı, bulanık (renderer.js drawSideBg). -->
+  <canvas class="side-bg" id="sideBg" aria-hidden="true"></canvas>
   <nav class="side" aria-label="Bölümler">
-    <div class="brand"><h1>Masa</h1><p id="today"></p></div>
+    <span class="nav-ind" id="navInd" aria-hidden="true"></span>
+    <div class="brand"><small class="mark">Masa</small><b class="side-clock" id="sideClock"></b><p id="today"></p></div>
     <small class="nav-h">Masam</small>
-    <button type="button" class="nav" data-cat="dates"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Tarihler</span></button>
-    <button type="button" class="nav" data-cat="classes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.4 2.2 3 5 3s5-1.6 5-3v-5M21 8v6"/></svg><span>Ders</span></button>
-    <button type="button" class="nav" data-cat="todos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7h10M10 12h10M10 17h10M4 7l1.3 1.3L7.6 6M4 12l1.3 1.3L7.6 11M4 17l1.3 1.3L7.6 16"/></svg><span>İşler</span></button>
-    <button type="button" class="nav" data-cat="focus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><span>Odak</span></button>
-    <button type="button" class="nav" data-cat="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>Not</span></button>
-    <button type="button" class="nav" data-cat="usage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M10 20V5M15 20v-6M20 20V9"/></svg><span>Ekran süresi</span></button>
+    <button type="button" class="nav" data-cat="dates"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></i><span>Tarihler</span><b class="badge" id="bdg-dates" hidden></b></button>
+    <button type="button" class="nav" data-cat="classes"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.4 2.2 3 5 3s5-1.6 5-3v-5M21 8v6"/></svg></i><span>Ders</span><b class="badge" id="bdg-classes" hidden></b></button>
+    <button type="button" class="nav" data-cat="todos"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7h10M10 12h10M10 17h10M4 7l1.3 1.3L7.6 6M4 12l1.3 1.3L7.6 11M4 17l1.3 1.3L7.6 16"/></svg></i><span>İşler</span><b class="badge" id="bdg-todos" hidden></b></button>
+    <button type="button" class="nav" data-cat="focus"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg></i><span>Odak</span><b class="badge" id="bdg-focus" hidden></b></button>
+    <button type="button" class="nav" data-cat="note"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></i><span>Not</span></button>
+    <button type="button" class="nav" data-cat="usage"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M10 20V5M15 20v-6M20 20V9"/></svg></i><span>Ekran süresi</span></button>
     <small class="nav-h">Ayarlar</small>
-    <button type="button" class="nav" data-cat="looks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M3 13.5l5-4 4 3 3-2 6 4"/></svg><span>Görünüm</span></button>
-    <button type="button" class="nav" data-cat="cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Kartlar</span></button>
-    <button type="button" class="nav" data-cat="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Kilit ekranı</span></button>
-    <button type="button" class="nav" data-cat="general"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Genel</span></button>
+    <button type="button" class="nav" data-cat="looks"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M3 13.5l5-4 4 3 3-2 6 4"/></svg></i><span>Görünüm</span></button>
+    <button type="button" class="nav" data-cat="cards"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span>Kartlar</span></button>
+    <button type="button" class="nav" data-cat="lock"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><span>Kilit ekranı</span></button>
+    <button type="button" class="nav" data-cat="general"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></i><span>Genel</span></button>
     <p class="side-foot"><span id="sideVersion"></span><small>Esc ile kapanır</small></p>
   </nav>
 

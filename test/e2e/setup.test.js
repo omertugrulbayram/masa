@@ -124,6 +124,23 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     // Ayarlar açıkken masaüstü kartları yerinde kalır (eskiden kenara çekiliyordu).
     const scene = app.windows().find((p) => p.url().includes('scene.html'));
     assert.equal(await scene.evaluate(() => document.body.classList.contains('away')), false, 'ayarlar açıkken kartlar çekilmemeli');
+    // Ayar penceresi ekranın sol yarısında biter ve hiçbir kartın (yan sütun dahil) üstüne binmez.
+    const lay = await app.evaluate(async ({ BrowserWindow, screen, ipcMain }) => {
+      const get = (u) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes(u));
+      BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive; // test odağı almasın
+      BrowserWindow.prototype.focus = () => {};
+      ipcMain.emit('control:hide', {});
+      await new Promise((r) => setTimeout(r, 400));
+      ipcMain.emit('control:toggle', {}); // yeniden açılınca güncel kart yerleriyle konumlanır
+      await new Promise((r) => setTimeout(r, 400));
+      const scene = get('scene.html');
+      const rects = await scene.webContents.executeJavaScript('[...document.querySelectorAll(".glass")].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 4 && r.height > 4).map((r) => r.left)');
+      return { ctl: get('index.html').getBounds(), sx: scene.getBounds().x, a: screen.getPrimaryDisplay().workArea, lefts: rects };
+    });
+    const ctlRight = lay.ctl.x + lay.ctl.width;
+    assert.ok(ctlRight <= lay.a.x + lay.a.width / 2 + 1 || lay.ctl.width <= 641, `ayar penceresi ortayı geçiyor: ${JSON.stringify(lay)}`);
+    assert.ok(lay.lefts.every((l) => lay.sx + l >= ctlRight), `ayar penceresi bir kartın üstüne biniyor: ${JSON.stringify(lay)}`);
+    await page.waitForSelector('.nav.on');
 
     // Görünüm: soldaki menüden Görünüm → kutucuk; kaydedilir. Bilinmeyen seçenek reddedilir.
     await page.click('.nav[data-cat="looks"]');

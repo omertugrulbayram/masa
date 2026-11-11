@@ -221,17 +221,24 @@ function createWindows(ctx) {
     }, DISPLAY_SETTLE_MS);
   }
 
-  // Ayar penceresinin yeri: çalışma alanının solundan kart sütununun soluna kadar, kenarlarda boşluk. Çok geniş ekranda
-  // en çok CONTROL_MAX boyutunda olur ve o boşluğun ortasına oturur. Dar ekranda en az CONTROL_MIN_W genişlikte
-  // kalır (kartların üstüne biner).
+  // Ayar penceresinin yeri: ekranın sol yarısı. Sağ kenar ekranın ortasında biter; masaüstündeki en soldaki kart
+  // (yan sütun: maçlar, şiir, klasör aç…) daha soldaysa onun solunda. Kartların yeri sahne sayfasının bildirdiği
+  // dikdörtgenlerden (setRects) okunur; gizli kartlar sıfır boyutlu gelir, sayılmaz. En az CONTROL_MIN_W genişlik.
   const CONTROL_MAX = { width: 1320, height: 940 };
-  const CONTROL_MIN_W = 760;
+  const CONTROL_MIN_W = 640;
+  function cardsLeft(p) {
+    const win = ctx.win.panels;
+    const ox = win && !win.isDestroyed() ? win.getBounds().x : p.x;
+    const lefts = rects.filter((r) => r.right - r.left > 4 && r.bottom - r.top > 4).map((r) => ox + r.left);
+    return lefts.length ? Math.min(...lefts) : p.stackX;
+  }
   function controlBounds() {
     const p = panelBounds();
     const a = p.display.workArea;
     const gap = 14;
     const left = a.x + gap;
-    const right = Math.min(a.x + a.width - gap, Math.max(left + CONTROL_MIN_W, p.stackX + 10));
+    const edge = Math.min(a.x + a.width / 2, cardsLeft(p) - gap);
+    const right = Math.min(a.x + a.width - gap, Math.max(left + CONTROL_MIN_W, edge));
     const width = Math.min(CONTROL_MAX.width, right - left);
     const height = Math.min(CONTROL_MAX.height, a.height - 2 * gap);
     return {

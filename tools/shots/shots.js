@@ -422,7 +422,7 @@ async function main() {
       // 5) Ayar penceresi: ilk açılış, ders programı, notlar, takvim, ayarlar.
       const shots = [];
       const shoot = async (label, prep, opts = {}) => {
-        const ctx = await context(T0, { width: 1374, height: 1004 });
+        const ctx = await context(T0, { width: 946, height: 1004 });
         const page = await ctx.newPage();
         await page.goto(ui('index.html'));
         await page.waitForFunction(() => window.__ready);
@@ -441,7 +441,7 @@ async function main() {
       await shoot('Not hesabı', async (p) => { await p.click('.nav[data-cat="classes"]'); await p.click('.seg.sub button[data-sub="Grades"]'); });
       await shoot('Kartlar', async (p) => { await p.click('.nav[data-cat="cards"]'); await p.waitForSelector('#teams label'); });
       await shoot('Genel', async (p) => { await p.click('.nav[data-cat="general"]'); });
-      await collage(shots, 'ayarlar', { cols: 3, cell: { w: 916, h: 669 }, bg: await wallpaper(T0) });
+      await collage(shots, 'ayarlar', { cols: 3, cell: { w: 630, h: 669 }, bg: await wallpaper(T0) });
     }
   } finally {
     await browser.close();

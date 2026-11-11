@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.35.0
+
+- **Ayarlar ekranın sol yarısında**: pencere artık ekranın ortasında bitiyor; kart sütununun solundaki yan sütun (Klasör aç, şiir, maçlar, oyun fırsatları, dersler) dahil hiçbir kartın üstüne binmiyor. Kartları Düzen modunda daha sola taşıdıysan pencere onların da solunda kalıyor.
+- **Menü yenilendi**: zemini seçtiğin duvar kağıdının bulanık hâli (görünümü değiştirince menü de renk değiştiriyor); her bölümün kendi renkli ikon kutusu; seçili bölüme kayan bir cam gösterge; üstte büyük canlı saat; rozetler: en yakın tarih ("3 gün", 7 günden azsa vurgulu), şu an ders varsa "şimdi", açık iş sayısı, süren odak turunun kalan süresi. Pencere açılınca menü öğeleri sırayla süzülüyor, bölüm değişince içerik yumuşakça geliyor; üzerine gelince ikon hafifçe dönüyor. Windows'ta animasyonlar kapalıysa hareket yok.
+- Dar pencerede Görünüm önizlemesi seçeneklerin üstünde yapışık ve küçük duruyor, seçenekler kayarken görünür kalıyor.
+
 ## 3.34.0
 
 - **Ayarlar artık büyük bir ekran**: ayar penceresi masaüstündeki kartların solunda, ekranın büyük kısmını kaplayan tek bir ekran olarak açılıyor. **Kartlar artık kenara çekilmiyor**, yerinde kalıyor; değiştirdiğin her şey hemen yanda görünüyor.

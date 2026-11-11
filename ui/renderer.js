@@ -128,6 +128,8 @@ function render() {
   $('claudeLink').checked = state.claudeLinked;
   renderFinderRoots(state.settings.finderRoots || []);
   syncTeams();
+  renderBadges();
+  drawSideBg();
   document.documentElement.dataset.theme = state.settings.theme === 'flow' ? 'flow' : 'dark';
   renderLooks();
   for (const k of ['focusMin', 'breakMin', 'breakEvery']) if (document.activeElement !== $(k)) $(k).value = state.settings[k];
@@ -218,8 +220,83 @@ function setCat(name) {
   }
   if ($('setup').hidden) previewOn(name === 'looks', $('lpSlotLooks'));
   if (name === 'cards') openTeams();
+  moveInd();
 }
 document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => setCat(b.dataset.cat)));
+
+// ── Menü süsleri: seçili öğeye kayan gösterge, açılışta sırayla süzülme, büyük saat, rozetler, duvar kağıdı zemini.
+const side = document.querySelector('.side');
+[...side.querySelectorAll('.brand, .nav-h, .nav')].forEach((el, i) => el.style.setProperty('--i', String(i)));
+function moveInd() {
+  const nav = side.querySelector('.nav.on');
+  const ind = $('navInd');
+  if (!nav) return ind.classList.remove('on');
+  ind.style.setProperty('--c', getComputedStyle(nav).getPropertyValue('--c'));
+  ind.style.transform = `translateY(${nav.offsetTop}px)`;
+  ind.style.height = `${nav.offsetHeight}px`;
+  ind.classList.add('on');
+}
+new ResizeObserver(moveInd).observe(side);
+// Pencere her açılışta menü öğeleri yeniden sırayla gelir.
+function playSide() {
+  side.classList.remove('play');
+  void side.offsetWidth; // animasyonu baştan başlat
+  side.classList.add('play');
+}
+playSide();
+window.masa.onControlIn?.(playSide);
+
+// Büyük saat: dakika değişince yenilenir; iki nokta yarı saydam.
+let clockText = '';
+function tickSideClock() {
+  const d = new Date();
+  const t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (t === clockText) return;
+  clockText = t;
+  const [h, m] = t.split(':');
+  $('sideClock').replaceChildren(h, Object.assign(document.createElement('i'), { textContent: ':' }), m);
+  $('today').textContent = headFmt.format(d);
+}
+tickSideClock();
+setInterval(tickSideClock, 1000);
+
+// Rozetler: en yakın tarih (gün), şu anki/sıradaki ders, açık iş sayısı, çalışan odak süresi.
+function badge(name, text, hot = false) {
+  const b = $(`bdg-${name}`);
+  if (!b) return;
+  b.hidden = !text;
+  if (b.textContent !== text) b.textContent = text || '';
+  b.classList.toggle('hot', !!text && hot);
+}
+function renderBadges() {
+  const next = state.dates.filter((d) => d.left >= 0).sort((a, b) => a.left - b.left)[0];
+  badge('dates', next ? (next.left === 0 ? 'bugün' : `${next.left} gün`) : '', !!next && next.left <= 7);
+  const cur = state.classes?.current;
+  badge('classes', cur ? 'şimdi' : '', !!cur);
+  const open = state.todos.filter((t) => !t.done).length;
+  badge('todos', open ? String(open) : '');
+  const f = state.focus;
+  const running = f.phase === 'work' || f.phase === 'break';
+  const left = f.running ? Math.max(0, Math.ceil((f.endsAt - Date.now()) / 1000)) : f.left;
+  badge('focus', running ? clock(left || 0) : '', running && f.running);
+}
+setInterval(() => { if (state && state.focus.running) renderBadges(); }, 1000);
+
+// Menünün zemini: seçili duvar kağıdı küçük çizilir, CSS bulanıklaştırır. Tarz, renk ya da saatin çeyreği değişince.
+let sideBgKey = '';
+function drawSideBg() {
+  if (!window.Flow) return;
+  const view = window.Flow.viewFrom(state);
+  const key = [view.style, view.theme, Math.floor(view.hour * 4), view.night].join('|');
+  if (key === sideBgKey) return;
+  sideBgKey = key;
+  const c = $('sideBg');
+  c.width = 150; c.height = 420;
+  try {
+    window.Flow.render(c.getContext('2d'), c.width, c.height, { ...view, wx: 'none' });
+    c.classList.add('on');
+  } catch { c.classList.remove('on'); }
+}
 // Klavye: menüde yukarı/aşağı ok bir sonraki bölüme geçer.
 document.querySelector('.side').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -793,12 +870,14 @@ const lpLook = (key) => lpOver[key] ?? (key === 'cardAlpha' ? state.settings.car
 
 // Önizleme tek bir öğe: Görünüm bölümünde ya da kurulumun görünüm adımında o yerin yanına (slot) taşınır.
 // İç ölçüleri 624 px için çizili; dar yerde bütünüyle küçültülür (zoom).
-const LP_W = 624;
+const LP_W = 624, LP_H = 552; // önizlemenin çizildiği doğal boyut
 function fitPreview() {
   const lp = $('lookPreview');
   const slot = lp.parentElement;
   if (lp.hidden || !slot?.classList.contains('lp-slot')) return;
-  const z = Math.min(1, Math.max(0.4, slot.clientWidth / LP_W));
+  // Dar pencerede önizleme seçeneklerin üstünde yapışık durur: boyu da sınırlanır, seçenekler görünür kalsın.
+  const narrow = getComputedStyle(slot).position === 'sticky' && slot.parentElement.classList.contains('look-split') && innerWidth <= 1100;
+  const z = Math.min(1, Math.max(0.35, slot.clientWidth / LP_W), narrow ? 300 / LP_H : 1);
   if (Math.abs((Number(lp.style.zoom) || 1) - z) > 0.005) { lp.style.zoom = String(z); lpWallKey = ''; previewWith(lpOver); }
 }
 new ResizeObserver(fitPreview).observe(document.body);

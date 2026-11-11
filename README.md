@@ -354,8 +354,9 @@ oyundayken hiç açılmaz.
 
 İlk açılışta birkaç soru: şehrin, öğrenci misin (okulunun takvimi), hangi takımlar, nasıl görünsün, hangi kartlar.
 
-Ayarlar masaüstündeki kartların solunda **büyük bir ekran** olarak açılır, kartlar yerinde kalır; değiştirdiğin her
-şey hemen yanda görünür. Soldaki menüde iki grup var: **Masam** (Tarihler, Ders, İşler, Odak, Not, Ekran süresi) ve
+Ayarlar ekranın **sol yarısında** büyük bir ekran olarak açılır; ortada biter, hiçbir kartın üstüne binmez, kartlar
+yerinde kalır ve değiştirdiğin her şey hemen yanda görünür. Menünün zemini seçtiğin duvar kağıdının bulanık hâli;
+yanında canlı saat ve rozetler (yaklaşan tarih, şu anki ders, açık iş sayısı, süren odak) var. Soldaki menüde iki grup var: **Masam** (Tarihler, Ders, İşler, Odak, Not, Ekran süresi) ve
 **Ayarlar** (Görünüm, Kartlar, Kilit ekranı, Genel). Her ayar kendi bölümünde tek seviyede durur, iç içe açılan
 ekran yok: maç kartının takımları, hava kartının şehri, şiirin teması gibi ayarlar **Kartlar**'da o kartın hemen
 altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden doldurur.

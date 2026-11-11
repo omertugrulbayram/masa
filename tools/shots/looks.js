@@ -130,7 +130,7 @@ async function page(browser, width, hour) {
 
   // Görünüm bölümü + canlı önizleme (1080p ekrandaki ayar penceresi boyutunda). Fare "Pixel manzara"nın üzerinde.
   const lp = await ctx.newPage();
-  await lp.setViewportSize({ width: 1374, height: 1004 });
+  await lp.setViewportSize({ width: 946, height: 1004 });
   await lp.goto(ui('index.html'));
   const lst = demoState(T, { settings: { wallStyle: 'tepe', theme: 'dusk', roomView: 'istanbul', catCoat: 'sarman', clockStyle: 'flip', musicStyle: 'kaset' } });
   Object.assign(lst, { looks: store.looksList(), lookCode: store.encodeLook(lst.settings), onboarded: true });
