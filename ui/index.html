@@ -8,7 +8,360 @@
 <link rel="stylesheet" href="faces.css">
 </head>
 <body>
-<!-- Görünüm önizlemesi: Görünüm ekranı ya da kurulumun görünüm adımı açıkken pencere genişler, burası solda görünür.
+<!-- Ayar penceresi: kartların solunda büyük bir ekran. Solda bölümler, sağda seçili bölümün içeriği.
+     Her ayar tek seviyede, kendi bölümünde; iç içe açılan ayar ekranı yok. -->
+<div class="shell">
+  <nav class="side" aria-label="Bölümler">
+    <div class="brand"><h1>Masa</h1><p id="today"></p></div>
+    <small class="nav-h">Masam</small>
+    <button type="button" class="nav" data-cat="dates"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Tarihler</span></button>
+    <button type="button" class="nav" data-cat="classes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.4 2.2 3 5 3s5-1.6 5-3v-5M21 8v6"/></svg><span>Ders</span></button>
+    <button type="button" class="nav" data-cat="todos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7h10M10 12h10M10 17h10M4 7l1.3 1.3L7.6 6M4 12l1.3 1.3L7.6 11M4 17l1.3 1.3L7.6 16"/></svg><span>İşler</span></button>
+    <button type="button" class="nav" data-cat="focus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><span>Odak</span></button>
+    <button type="button" class="nav" data-cat="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>Not</span></button>
+    <button type="button" class="nav" data-cat="usage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M10 20V5M15 20v-6M20 20V9"/></svg><span>Ekran süresi</span></button>
+    <small class="nav-h">Ayarlar</small>
+    <button type="button" class="nav" data-cat="looks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M3 13.5l5-4 4 3 3-2 6 4"/></svg><span>Görünüm</span></button>
+    <button type="button" class="nav" data-cat="cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Kartlar</span></button>
+    <button type="button" class="nav" data-cat="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Kilit ekranı</span></button>
+    <button type="button" class="nav" data-cat="general"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Genel</span></button>
+    <p class="side-foot"><span id="sideVersion"></span><small>Esc ile kapanır</small></p>
+  </nav>
+
+  <main class="content">
+    <header class="top">
+      <div><h2 id="catTitle">Tarihler</h2><p class="empty" id="catNote"></p></div>
+      <button class="round" id="closeControl" type="button" aria-label="Kapat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="scroll" id="scroll">
+
+      <!-- ── Tarihler ── -->
+      <section class="cat" data-cat="dates" hidden>
+        <div class="cols">
+          <div class="box">
+            <ul id="dates"></ul>
+            <p class="empty" id="datesEmpty">Henüz tarih yok. Sağdan sınav, doğum günü ya da teslim tarihi ekle.</p>
+          </div>
+          <form id="dateForm" class="box form-box">
+            <h3>Tarih ekle</h3>
+            <input id="dateTitle" type="text" maxlength="60" placeholder="Örn. DGS" aria-label="Tarih adı" required>
+            <div class="form-row">
+              <input id="dateValue" type="date" aria-label="Tarih" required>
+              <button type="submit">Ekle</button>
+            </div>
+            <p class="err" id="dateErr" role="alert" hidden></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ── Ders ── -->
+      <section class="cat" data-cat="classes" id="paneClasses" hidden>
+        <div class="seg sub" role="group" aria-label="Ders">
+          <button type="button" data-sub="Prog" class="on">Program</button>
+          <button type="button" data-sub="Grades">Notlar</button>
+          <button type="button" data-sub="Cal">Takvim</button>
+        </div>
+        <div class="sub-pane" id="subProg">
+          <div class="cols">
+            <div class="box">
+              <div class="cls-week" id="clsWeek"></div>
+              <p class="empty" id="clsEmpty">Ders programın boş. Dersleri sağdan tek tek ekle; masaüstünde bugünün dersleri, şu anki ve sıradaki ders görünür.</p>
+              <button type="button" class="link" id="clsClear" hidden>Yeni dönem: programı temizle</button>
+            </div>
+            <form id="clsForm" class="box form-box">
+              <h3>Ders ekle</h3>
+              <input id="clsName" type="text" maxlength="60" placeholder="Ders adı" aria-label="Ders adı" required>
+              <div class="mini-row three">
+                <select id="clsDay" aria-label="Gün"></select>
+                <input id="clsStart" type="time" aria-label="Başlangıç saati" required>
+                <input id="clsEnd" type="time" aria-label="Bitiş saati" required>
+              </div>
+              <div class="mini-row">
+                <input id="clsShort" type="text" maxlength="24" placeholder="Kısa ad (isteğe bağlı)" aria-label="Kısa ad">
+                <input id="clsRoom" type="text" maxlength="30" placeholder="Derslik" aria-label="Derslik">
+              </div>
+              <div class="mini-row end">
+                <label class="chk"><input id="clsOnline" type="checkbox"> Online ders</label>
+                <button type="submit">Ekle</button>
+              </div>
+              <p class="err" id="clsErr" role="alert" hidden></p>
+            </form>
+          </div>
+        </div>
+        <div class="sub-pane" id="subGrades" hidden>
+          <div class="box">
+            <div class="grades" id="grades"></div>
+            <p class="g-avg" id="gAvg"></p>
+            <p class="empty" id="gEmpty">Not girmek için önce Program'dan derslerini ekle.</p>
+            <p class="err" id="gErr" role="alert" hidden></p>
+          </div>
+          <p class="empty g-note">Hesap, yaygın mutlak not tablosuna göre bir tahmindir (AA 90, BA 85, BB 80, CB 75, CC 65, DC 58, DD 50, FD 40). Çoğu üniversitede harf notu bağıl verilir, sınıfın dağılımına göre değişebilir. Vize ağırlığını dersin bilgi paketinden kontrol et.</p>
+        </div>
+        <div class="sub-pane" id="subCal" hidden>
+          <div class="cols">
+            <div class="box">
+              <select id="calPreset" class="wide" aria-label="Okul takvimi"></select>
+              <ul class="cal" id="cal"></ul>
+              <p class="empty" id="calSrc"></p>
+            </div>
+            <form id="evForm" class="box form-box">
+              <h3>Olay ekle</h3>
+              <input id="evName" type="text" maxlength="60" placeholder="Örn. Vize haftası" aria-label="Olay adı" required>
+              <select id="evKind" aria-label="Tür"></select>
+              <div class="mini-row">
+                <input id="evFrom" type="date" aria-label="Başlangıç" required>
+                <input id="evTo" type="date" aria-label="Bitiş (boşsa tek gün)">
+              </div>
+              <div class="mini-row end">
+                <small class="empty">Bitiş boşsa tek gün. Dönem türü derslerin hangi tarihler arasında olduğunu belirler.</small>
+                <button type="submit">Ekle</button>
+              </div>
+              <p class="err" id="evErr" role="alert" hidden></p>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── İşler ── -->
+      <section class="cat" data-cat="todos" hidden>
+        <div class="box narrow">
+          <form id="todoForm" class="form-row">
+            <input id="todoText" type="text" maxlength="80" placeholder="Yeni iş" aria-label="Yeni iş" required>
+            <button type="submit">Ekle</button>
+          </form>
+          <ul id="todos"></ul>
+          <p class="empty" id="todosEmpty">Bugün bitirmek istediğin işleri ekle. İlk üçü masaüstünde görünür.</p>
+        </div>
+      </section>
+
+      <!-- ── Odak: sayaç ve ayarları ── -->
+      <section class="cat" data-cat="focus" hidden>
+        <div class="cols">
+          <div class="box">
+            <div class="timer" id="timer">
+              <small id="phase">Odak</small>
+              <b id="timeLeft">25:00</b>
+              <div class="ftrack"><i id="fbar"></i></div>
+            </div>
+            <div class="form-row two">
+              <button type="button" class="go" id="focusGo">Başlat</button>
+              <button type="button" class="quiet" id="focusStop">Sıfırla</button>
+            </div>
+            <p class="empty" id="focusToday"></p>
+          </div>
+          <div class="box rows">
+            <h3>Odak ayarları</h3>
+            <div class="set"><span>Odak / mola (dk)</span><span class="pair"><input id="focusMin" type="number" min="1" max="180" aria-label="Odak süresi"><input id="breakMin" type="number" min="1" max="180" aria-label="Mola süresi"></span></div>
+            <label class="set"><span>Mola hatırlatıcı (dk)<small>Bu kadar dakika aralıksız ekrandaysan uyarır. 0 kapalı.</small></span><input id="breakEvery" type="number" min="0" max="240"></label>
+            <p class="err" id="numErr" role="alert" hidden></p>
+            <label class="set"><span>Odak görünümü<small>Sarkan saat: masaüstü açık kalır. Tam ekran: siyah ekran, ortada süre.</small></span><select id="focusView"><option value="ask">Her seferinde sor</option><option value="hang">Sarkan saat</option><option value="full">Tam ekran</option></select></label>
+            <label class="set"><span>Odak sayacı kartı<small>Masaüstünde, yalnız tur sürerken görünür</small></span><input data-card="focus" type="checkbox"></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Not ── -->
+      <section class="cat" data-cat="note" hidden>
+        <div class="box">
+          <textarea id="note" maxlength="2000" placeholder="Aklına geleni yaz. Masaüstünde de görünür." aria-label="Not"></textarea>
+          <small class="empty" id="noteSaved"></small>
+        </div>
+      </section>
+
+      <!-- ── Ekran süresi ── -->
+      <section class="cat" data-cat="usage" hidden>
+        <div class="cols">
+          <div class="box">
+            <div class="row">
+              <h3>Uygulamalar</h3>
+              <div class="seg" role="group" aria-label="Dönem">
+                <button type="button" id="tabToday" class="on">Bugün</button>
+                <button type="button" id="tabWeek">Bu hafta</button>
+              </div>
+            </div>
+            <p class="big" id="total">0 dk</p>
+            <ul class="apps" id="apps"></ul>
+          </div>
+          <div class="box now">
+            <h3>Şu an</h3>
+            <div class="now-grid">
+              <div>
+                <small>En çok güç yiyen</small>
+                <b id="topName">Ölçülüyor</b>
+                <span id="topCpu"></span>
+              </div>
+              <div id="tempBox">
+                <small id="tempLabel">Sıcaklık</small>
+                <b id="temp">--</b>
+                <span id="tempNote"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Görünüm: seçenekler + yanında canlı önizleme ── -->
+      <section class="cat" data-cat="looks" hidden>
+        <div class="look-split">
+          <div class="look-opts">
+            <div class="box rows">
+              <label class="set"><span>Masaüstü arka planı<small>Kapalıysa eski duvar kağıdın döner</small></span><input id="scene" type="checkbox"></label>
+              <label class="set"><span>Duvar kağıdında hava<small>Yağmur, kar, sis, yıldızlar</small></span><input id="wxWall" type="checkbox"></label>
+              <p class="set"><span>Masaüstünü şimdi güncelle<small>Duvar kağıdını hemen yeniden çizer</small></span><button type="button" class="try" data-app="redraw">Güncelle</button></p>
+            </div>
+            <div id="looksBody"></div>
+          </div>
+          <div class="lp-slot" id="lpSlotLooks"></div>
+        </div>
+      </section>
+
+      <!-- ── Kartlar: her kart kendi ayarıyla birlikte ── -->
+      <section class="cat" data-cat="cards" hidden>
+        <div class="box rows lead">
+          <div class="set"><span>Düzen<small>Kartları masaüstünde sürükleyerek yerleştir, boyutlarını seç, hazır düzenlerden başla</small></span><button type="button" class="go" id="layoutEdit">Düzeni değiştir</button></div>
+        </div>
+        <div class="card-grid">
+          <div class="box rows">
+            <label class="set head"><span>Pixel oda<small>Gerçek hava ve saat, kedi</small></span><input id="pixel" type="checkbox"></label>
+            <label class="set"><span>Oda boyutu</span><select id="pixelSize"><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></label>
+          </div>
+          <div class="box rows">
+            <label class="set head"><span>Çalan müzik<small>YouTube Music, Spotify, tarayıcı</small></span><input id="music" type="checkbox"></label>
+            <label class="set"><span>Şarkı sözleri<small>Müzik kartında, senkron</small></span><input id="lyrics" type="checkbox"></label>
+          </div>
+          <div class="box rows">
+            <label class="set head"><span>Hava durumu</span><input data-card="weather" type="checkbox"></label>
+            <form id="cityForm" class="set"><label for="city">Şehir<small>Yaz, Enter'a bas</small></label><input id="city" type="text" maxlength="60"></form>
+            <p class="err" id="cityErr" role="alert" hidden></p>
+          </div>
+          <div class="box rows">
+            <label class="set head"><span>Sistem<small>Bellek, disk, sıcaklık, internet</small></span><input data-card="sys" type="checkbox"></label>
+            <label class="set"><span>Sıcaklık uyarı sınırı (°C)</span><input id="limit" type="number" min="50" max="105"></label>
+            <p class="err" id="limitErr" role="alert" hidden></p>
+          </div>
+          <div class="box rows">
+            <label class="set head"><span>Claude limiti</span><input data-card="limits" type="checkbox"></label>
+            <label class="set"><span>Claude Code'dan oku<small>Durum çubuğundan okur</small></span><input id="claudeLink" type="checkbox"></label>
+            <p class="err" id="claudeErr" role="alert" hidden></p>
+          </div>
+          <div class="box rows">
+            <label class="set head"><span>Bugünün maçları<small id="teamsNote">Seçili takımlar · solda</small></span><input id="matchesOn" type="checkbox"></label>
+            <div class="teams" id="teams"></div>
+            <p class="err" id="teamsErr" role="alert" hidden></p>
+          </div>
+          <div class="box rows">
+            <label class="set head"><span>Günün şiiri<small>Her gün dört dizelik bir şiir · ↻ başkası</small></span><input data-card="poem" type="checkbox"></label>
+            <label class="set"><span>Şiir teması<small>Karttaki ◐ ile de değişir</small></span><select id="poemTheme"><option value="parsomen">Parşömen</option><option value="masa">Gece mavisi</option><option value="gece">Yıldızlı gece</option><option value="ebru">Ebru</option><option value="ferman">Ferman</option><option value="papirus">Papirüs</option><option value="washi">Washi</option><option value="defter">Defter</option><option value="hazine">Hazine haritası</option><option value="ayaz">Ayaz</option><option value="sakura">Sakura</option><option value="orman">Orman</option><option value="kadife">Kadife</option><option value="tebesir">Kara tahta</option></select></label>
+          </div>
+          <div class="box rows">
+            <label class="set head"><span>Klasör aç<small>"ders notlarım klasörünü aç" ya da "vize pdf" yaz, açar · Ctrl+Alt+Boşluk</small></span><input data-card="finder" type="checkbox"></label>
+            <p class="set"><span>Ek arama yerleri<small>Masaüstü, Belgeler, İndirilenler, Resimler, Videolar, Müzik, OneDrive hep aranır</small></span><button id="fdAdd" type="button" class="try">Ekle</button></p>
+            <ul class="fd-roots" id="fdRoots"></ul>
+            <p class="err" id="fdErr" role="alert" hidden></p>
+          </div>
+          <div class="box rows">
+            <h3>Diğer kartlar</h3>
+            <label class="set"><span>Tarihler<small>Vize ve sınav geri sayımı</small></span><input data-card="dates" type="checkbox"></label>
+            <label class="set"><span>Bugün ekranda<small>Ekran süresi halkası</small></span><input data-card="usage" type="checkbox"></label>
+            <label class="set"><span>Dersler<small>Bugünün ders blokları, şu anki ve sıradaki</small></span><input data-card="classes" type="checkbox"></label>
+            <label class="set"><span>Yapılacaklar</span><input data-card="tasks" type="checkbox"></label>
+            <label class="set"><span>Not</span><input data-card="note" type="checkbox"></label>
+            <label class="set"><span>Piyasa<small>Dolar, euro, gram altın</small></span><input data-card="fx" type="checkbox"></label>
+            <label class="set"><span>Kısayollar</span><input data-card="links" type="checkbox"></label>
+            <label class="set"><span>Oyun fırsatları<small>Epic bedava, Steam indirim · solda</small></span><input id="dealsOn" type="checkbox"></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Kilit ekranı ── -->
+      <section class="cat" data-cat="lock" hidden>
+        <div class="box rows narrow">
+          <label class="set head"><span>Kilit saati<small>Dokunmayınca sade saat açılır; dokununca bilgisayar kilitlenir. Pilde ve video izlerken açılmaz.</small></span><input id="lockClock" type="checkbox"></label>
+          <label class="set"><span>Kaç dakika sonra</span><input id="lockClockMin" type="number" min="1" max="120"></label>
+          <p class="set"><span>Kilit saatini dene<small>Önizlemede dokununca kilitlenmez</small></span><button id="clockTry" type="button" class="try">Önizle</button></p>
+          <label class="set"><span>Kilit ekranı resmi<small>Win+L ekranında Masa'nın duvar kağıdı</small></span><input id="lockImage" type="checkbox"></label>
+          <p class="empty">Saatin yüzünü Görünüm'deki "Kilit saati ve odak sayacı"ndan seçersin.</p>
+        </div>
+      </section>
+
+      <!-- ── Genel ── -->
+      <section class="cat" data-cat="general" hidden>
+        <div class="card-grid">
+          <div class="box rows">
+            <h3>Masa</h3>
+            <label class="set"><span>Bildirimler<small>Kapalıyken Masa hiçbir Windows bildirimi göstermez</small></span><input id="notify" type="checkbox"></label>
+            <label class="set"><span>Windows ile başlasın</span><input id="startup" type="checkbox"></label>
+            <p class="set"><span>İlk kurulum<small>Şehir, okul, takımlar, görünüm sorularını baştan sor</small></span><button id="setupAgain" type="button" class="try">Kurulumu tekrar aç</button></p>
+          </div>
+          <div class="box rows">
+            <h3>Gün sonu kartpostalı</h3>
+            <label class="set"><span>Her akşam kartpostal<small>21:30'da günün özeti; pazar haftanın kolajı</small></span><input id="postcards" type="checkbox"></label>
+            <p class="set"><span>Kartpostallar<small id="pcNote"></small></span><span class="pair"><button id="pcNow" type="button" class="try">Şimdi yap</button><button id="pcOpen" type="button" class="try">Klasör</button></span></p>
+          </div>
+          <div class="box rows">
+            <h3>Sürüm ve yardım</h3>
+            <p class="set"><span>Sürüm<small id="version"></small></span><button id="updateNow" type="button" class="go" data-app="update" hidden>Şimdi güncelle</button></p>
+            <p class="set"><span>Bir sorun mu var?<small>GitHub'da hata bildirimi açılır</small></span><button type="button" class="try" data-app="report">Hata bildir</button></p>
+            <p class="set"><span>Günlük dosyası<small>Hata bildirirken eklemek için</small></span><button type="button" class="try" data-app="log">Göster</button></p>
+            <p class="set"><span>Masa'dan çık<small>Kartlar kalkar, eski duvar kağıdın geri gelir</small></span><button type="button" class="try" data-app="quit">Çıkış</button></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- İlk açılış: birkaç soru, sonra hazır. Hepsi sonra Ayarlar'dan değişir. -->
+  <div class="setup" id="setup" hidden>
+    <div class="setup-box">
+      <section class="step" data-step="1">
+        <h2>Masa'ya hoş geldin</h2>
+        <p class="empty">Masa masaüstüne saat, hava durumu, çalan müzik, takvim ve sayaç kartları koyar, duvar kağıdını da kendisi çizer. Birkaç soru, sonra hazır; hepsini sonra Ayarlar'dan değiştirebilirsin.</p>
+        <label class="field" for="sCity">Hava durumu için şehrin<input id="sCity" type="text" maxlength="60" placeholder="Örn. Ankara"></label>
+        <p class="err" id="sCityErr" role="alert" hidden></p>
+      </section>
+      <section class="step" data-step="2" hidden>
+        <h2>Öğrenci misin?</h2>
+        <p class="empty">Ders programın masaüstünde günün dersleri olarak görünür; sınav haftaları ve not hesabı da gelir.</p>
+        <div class="choice" id="sSchool"></div>
+      </section>
+      <section class="step" data-step="3" hidden>
+        <h2>Hangi takımların maçları?</h2>
+        <p class="empty">Maç günü saat, canlı skor ve dakika masaüstünün solunda görünür. Hiçbirini seçmezsen maç kartı kapanır.</p>
+        <div class="teams" id="sTeams"></div>
+        <p class="err" id="sTeamsErr" role="alert" hidden></p>
+      </section>
+      <section class="step wide" data-step="4" hidden>
+        <h2>Nasıl görünsün?</h2>
+        <p class="empty">Duvar kağıdını ve pixel odanı seç; seçtiğin anda masaüstünde görünür. Sonra Ayarlar → Görünüm'den değişir.</p>
+        <div class="look-split">
+          <div class="look-opts" id="sLooks"></div>
+          <div class="lp-slot" id="lpSlotSetup"></div>
+        </div>
+      </section>
+      <section class="step" data-step="5" hidden>
+        <h2>Neler olsun?</h2>
+        <div class="choice">
+          <label><input type="checkbox" id="sMusic" checked> Çalan müzik ve şarkı sözleri<small>YouTube Music, Spotify, tarayıcı</small></label>
+          <label><input type="checkbox" id="sPixel" checked> Pixel oda<small>Gerçek saat ve hava, bir kedi</small></label>
+          <label><input type="checkbox" id="sDeals" checked> Oyun fırsatları<small>Epic'te bedava, Steam'de indirimdeki oyunlar</small></label>
+          <label><input type="checkbox" id="sLock" checked> Kilit saati<small>Dokunmayınca sade saat, dokununca bilgisayar kilitlenir</small></label>
+          <label><input type="checkbox" id="sLockImage"> Win+L ekranında Masa'nın duvar kağıdı<small>Kilit ekranı resmin değişir, Windows Spotlight kapanır; ayardan geri alınır</small></label>
+          <label><input type="checkbox" id="sStartup" checked> Windows ile başlasın</label>
+          <label><input type="checkbox" id="sLayout" checked> Bitince kartları kendim yerleştireyim<small>Masaüstünde Düzen modu açılır: sürükle bırak, hazır düzenler</small></label>
+        </div>
+      </section>
+      <div class="row steps">
+        <button type="button" class="quiet" id="sBack">Geri</button>
+        <span class="dots" id="sDots"></span>
+        <button type="button" class="go" id="sNext">İleri</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Görünüm önizlemesi: Görünüm bölümünde ya da kurulumun görünüm adımında seçeneklerin yanına taşınır.
      Seçeneğin üzerine gelince o seçenek denenir, tıklayınca uygulanır. -->
 <aside class="lp" id="lookPreview" hidden aria-label="Görünüm önizlemesi">
   <div class="lp-head"><b>Önizleme</b><small id="lpHint">Bir seçeneğin üzerine gel: burada dener. Tıkla: masaüstüne uygular.</small></div>
@@ -34,266 +387,6 @@
     <span class="lp-tag">Kilit saati</span>
   </div>
 </aside>
-<div class="shell">
-  <main>
-    <div class="col">
-      <section class="card head">
-        <h1>Masa</h1>
-        <p id="today"></p>
-      </section>
-
-      <section class="card">
-        <div class="row">
-          <h2>Ekran süresi</h2>
-          <div class="seg" role="group" aria-label="Dönem">
-            <button type="button" id="tabToday" class="on">Bugün</button>
-            <button type="button" id="tabWeek">Bu hafta</button>
-          </div>
-        </div>
-        <p class="big" id="total">0 dk</p>
-        <ul class="apps" id="apps"></ul>
-      </section>
-
-      <section class="card now">
-        <h2>Şu an</h2>
-        <div class="now-grid">
-          <div>
-            <small>En çok güç yiyen</small>
-            <b id="topName">Ölçülüyor</b>
-            <span id="topCpu"></span>
-          </div>
-          <div id="tempBox">
-            <small id="tempLabel">Sıcaklık</small>
-            <b id="temp">--</b>
-            <span id="tempNote"></span>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <aside class="card dates">
-      <div class="row">
-        <div class="seg" role="group" aria-label="Liste">
-          <button type="button" id="tabDates" class="on">Tarihler</button>
-          <button type="button" id="tabClasses">Ders</button>
-          <button type="button" id="tabTodos">İşler</button>
-          <button type="button" id="tabFocus">Odak</button>
-          <button type="button" id="tabNote">Not</button>
-        </div>
-        <button class="round" id="gear" type="button" aria-label="Ayarlar" aria-expanded="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-        </button>
-        <button class="round" id="closeControl" type="button" aria-label="Kapat">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
-      </div>
-      <div class="pane" id="paneDates">
-        <ul id="dates"></ul>
-        <p class="empty" id="datesEmpty">Sınav, doğum günü ya da teslim tarihi ekle. Kaç gün kaldığını masaüstünde görürsün.</p>
-        <form id="dateForm">
-          <input id="dateTitle" type="text" maxlength="60" placeholder="Örn. DGS" aria-label="Tarih adı" required>
-          <div class="form-row">
-            <input id="dateValue" type="date" aria-label="Tarih" required>
-            <button type="submit">Ekle</button>
-          </div>
-          <p class="err" id="dateErr" role="alert" hidden></p>
-        </form>
-      </div>
-      <div class="pane" id="paneClasses" hidden>
-        <div class="seg sub" role="group" aria-label="Ders">
-          <button type="button" data-sub="Prog" class="on">Program</button>
-          <button type="button" data-sub="Grades">Notlar</button>
-          <button type="button" data-sub="Cal">Takvim</button>
-        </div>
-        <div class="sub-pane" id="subProg">
-          <div class="cls-week" id="clsWeek"></div>
-          <p class="empty" id="clsEmpty">Ders programın boş. Dersleri aşağıdan tek tek ekle; masaüstünde bugünün dersleri, şu anki ve sıradaki ders görünür.</p>
-          <details class="adder" id="clsAdd">
-            <summary>Ders ekle</summary>
-            <form id="clsForm" class="mini">
-              <input id="clsName" type="text" maxlength="60" placeholder="Ders adı" aria-label="Ders adı" required>
-              <div class="mini-row three">
-                <select id="clsDay" aria-label="Gün"></select>
-                <input id="clsStart" type="time" aria-label="Başlangıç saati" required>
-                <input id="clsEnd" type="time" aria-label="Bitiş saati" required>
-              </div>
-              <div class="mini-row">
-                <input id="clsShort" type="text" maxlength="24" placeholder="Kısa ad (isteğe bağlı)" aria-label="Kısa ad">
-                <input id="clsRoom" type="text" maxlength="30" placeholder="Derslik" aria-label="Derslik">
-              </div>
-              <div class="mini-row end">
-                <label class="chk"><input id="clsOnline" type="checkbox"> Online ders</label>
-                <button type="submit">Ekle</button>
-              </div>
-              <p class="err" id="clsErr" role="alert" hidden></p>
-            </form>
-          </details>
-          <button type="button" class="link" id="clsClear" hidden>Yeni dönem: programı temizle</button>
-        </div>
-        <div class="sub-pane" id="subGrades" hidden>
-          <div class="grades" id="grades"></div>
-          <p class="g-avg" id="gAvg"></p>
-          <p class="empty" id="gEmpty">Not girmek için önce Program'dan derslerini ekle.</p>
-          <p class="empty g-note">Hesap, yaygın mutlak not tablosuna göre bir tahmindir (AA 90, BA 85, BB 80, CB 75, CC 65, DC 58, DD 50, FD 40). Çoğu üniversitede harf notu bağıl verilir, sınıfın dağılımına göre değişebilir. Vize ağırlığını dersin bilgi paketinden kontrol et.</p>
-          <p class="err" id="gErr" role="alert" hidden></p>
-        </div>
-        <div class="sub-pane" id="subCal" hidden>
-          <select id="calPreset" class="wide" aria-label="Okul takvimi"></select>
-          <ul class="cal" id="cal"></ul>
-          <details class="adder" id="evAdd">
-            <summary>Olay ekle</summary>
-            <form id="evForm" class="mini">
-              <input id="evName" type="text" maxlength="60" placeholder="Örn. Vize haftası" aria-label="Olay adı" required>
-              <select id="evKind" aria-label="Tür"></select>
-              <div class="mini-row">
-                <input id="evFrom" type="date" aria-label="Başlangıç" required>
-                <input id="evTo" type="date" aria-label="Bitiş (boşsa tek gün)">
-              </div>
-              <div class="mini-row end">
-                <small class="empty">Bitiş boşsa tek gün. Dönem türü derslerin hangi tarihler arasında olduğunu belirler.</small>
-                <button type="submit">Ekle</button>
-              </div>
-              <p class="err" id="evErr" role="alert" hidden></p>
-            </form>
-          </details>
-          <p class="empty" id="calSrc"></p>
-        </div>
-      </div>
-      <div class="pane" id="paneTodos" hidden>
-        <ul id="todos"></ul>
-        <p class="empty" id="todosEmpty">Bugün bitirmek istediğin işleri ekle. İlk üçü masaüstünde görünür.</p>
-        <form id="todoForm" class="form-row">
-          <input id="todoText" type="text" maxlength="80" placeholder="Yeni iş" aria-label="Yeni iş" required>
-          <button type="submit">Ekle</button>
-        </form>
-      </div>
-      <div class="pane" id="paneFocus" hidden>
-        <div class="timer" id="timer">
-          <small id="phase">Odak</small>
-          <b id="timeLeft">25:00</b>
-          <div class="ftrack"><i id="fbar"></i></div>
-        </div>
-        <div class="form-row two">
-          <button type="button" class="go" id="focusGo">Başlat</button>
-          <button type="button" class="quiet" id="focusStop">Sıfırla</button>
-        </div>
-        <p class="empty" id="focusToday"></p>
-      </div>
-      <div class="pane" id="paneNote" hidden>
-        <textarea id="note" maxlength="2000" placeholder="Aklına geleni yaz. Masaüstünde de görünür." aria-label="Not"></textarea>
-        <small class="empty" id="noteSaved"></small>
-      </div>
-    </aside>
-  </main>
-
-  <div class="settings" id="settings" hidden>
-    <h2>Ayarlar</h2>
-    <label class="set"><span>Bildirimler<small>Kapalıyken Masa hiçbir Windows bildirimi göstermez</small></span><input id="notify" type="checkbox"></label>
-    <div class="set"><span>Görünüm<small id="looksNote">Arka plan, renk, pixel oda, kedi</small></span><button type="button" class="try" id="looksOpen">Seç</button></div>
-    <div class="set"><span>Odak / mola (dk)</span><span class="pair"><input id="focusMin" type="number" min="1" max="180" aria-label="Odak süresi"><input id="breakMin" type="number" min="1" max="180" aria-label="Mola süresi"></span></div>
-    <label class="set"><span>Mola hatırlatıcı (dk)<small>Bu kadar dakika aralıksız ekrandaysan uyarır. 0 kapalı.</small></span><input id="breakEvery" type="number" min="0" max="240"></label>
-    <p class="err" id="numErr" role="alert" hidden></p>
-    <label class="set"><span>Odak görünümü<small>Sarkan saat: masaüstü açık kalır. Tam ekran: siyah ekran, ortada süre.</small></span><select id="focusView"><option value="ask">Her seferinde sor</option><option value="hang">Sarkan saat</option><option value="full">Tam ekran</option></select></label>
-    <label class="set"><span>Sıcaklık uyarı sınırı (°C)</span><input id="limit" type="number" min="50" max="105"></label>
-    <p class="err" id="limitErr" role="alert" hidden></p>
-    <label class="set"><span>Masaüstü arka planı<small>Kapalıysa eski duvar kağıdın döner</small></span><input id="scene" type="checkbox"></label>
-    <form id="cityForm" class="set"><label for="city">Hava durumu şehri</label><input id="city" type="text" maxlength="60"></form>
-    <p class="err" id="cityErr" role="alert" hidden></p>
-    <label class="set"><span>Claude limitini göster<small>Claude Code durum çubuğundan okur</small></span><input id="claudeLink" type="checkbox"></label>
-    <p class="err" id="claudeErr" role="alert" hidden></p>
-    <h3 class="group">Masaüstü kartları<small>Kapattığın kart kaybolur, diğerleri boşluğu kendiliğinden doldurur.</small></h3>
-    <div class="set"><span>Düzen<small>Kartları masaüstünde sürükleyerek yerleştir, boyutlarını seç, hazır düzenlerden başla</small></span><button type="button" class="go" id="layoutEdit">Düzeni değiştir</button></div>
-    <label class="set"><span>Pixel oda<small>Gerçek hava ve saat, kedi</small></span><input id="pixel" type="checkbox"></label>
-    <label class="set"><span>Çalan müzik<small>YouTube Music, Spotify, tarayıcı</small></span><input id="music" type="checkbox"></label>
-    <label class="set sub"><span>Şarkı sözleri<small>Müzik kartında, senkron</small></span><input id="lyrics" type="checkbox"></label>
-    <label class="set"><span>Tarihler<small>Vize ve sınav geri sayımı</small></span><input data-card="dates" type="checkbox"></label>
-    <label class="set"><span>Bugün ekranda<small>Ekran süresi halkası</small></span><input data-card="usage" type="checkbox"></label>
-    <label class="set"><span>Odak sayacı<small>Yalnızca tur sürerken görünür</small></span><input data-card="focus" type="checkbox"></label>
-    <label class="set"><span>Hava durumu</span><input data-card="weather" type="checkbox"></label>
-    <label class="set"><span>Sistem<small>Bellek, disk, sıcaklık, internet</small></span><input data-card="sys" type="checkbox"></label>
-    <label class="set"><span>Piyasa<small>Dolar, euro, gram altın</small></span><input data-card="fx" type="checkbox"></label>
-    <label class="set"><span>Kısayollar</span><input data-card="links" type="checkbox"></label>
-    <label class="set"><span>Claude limiti</span><input data-card="limits" type="checkbox"></label>
-    <label class="set"><span>Dersler<small>Bugünün ders blokları, şu anki ve sıradaki</small></span><input data-card="classes" type="checkbox"></label>
-    <label class="set"><span>Not</span><input data-card="note" type="checkbox"></label>
-    <label class="set"><span>Yapılacaklar</span><input data-card="tasks" type="checkbox"></label>
-    <label class="set"><span>Klasör aç<small>"ders notlarım klasörünü aç" ya da "vize pdf" yaz, açar · Ctrl+Alt+Boşluk</small></span><input data-card="finder" type="checkbox"></label>
-    <label class="set"><span>Günün şiiri<small>Her gün dört dizelik bir şiir · ↻ başkası</small></span><input data-card="poem" type="checkbox"></label>
-    <label class="set sub"><span>Şiir teması<small>Karttaki ◐ ile de değişir</small></span><select id="poemTheme"><option value="parsomen">Parşömen</option><option value="masa">Gece mavisi</option><option value="gece">Yıldızlı gece</option><option value="ebru">Ebru</option><option value="ferman">Ferman</option><option value="papirus">Papirüs</option><option value="washi">Washi</option><option value="defter">Defter</option><option value="hazine">Hazine haritası</option><option value="ayaz">Ayaz</option><option value="sakura">Sakura</option><option value="orman">Orman</option><option value="kadife">Kadife</option><option value="tebesir">Kara tahta</option></select></label>
-    <p class="set sub"><span>Ek arama yerleri<small>Masaüstü, Belgeler, İndirilenler, Resimler, Videolar, Müzik, OneDrive hep aranır</small></span><button id="fdAdd" type="button" class="try">Ekle</button></p>
-    <ul class="fd-roots" id="fdRoots"></ul>
-    <p class="err" id="fdErr" role="alert" hidden></p>
-    <label class="set"><span>Bugünün maçları<small id="teamsNote">Seçili takımlar · solda</small></span><input id="matchesOn" type="checkbox"></label>
-    <p class="set sub"><span>Takımlar</span><button id="teamsBtn" type="button" class="try">Seç</button></p>
-    <div class="teams" id="teams" hidden></div>
-    <p class="err" id="teamsErr" role="alert" hidden></p>
-    <label class="set"><span>Oyun fırsatları<small>Epic bedava, Steam indirim · solda</small></span><input id="dealsOn" type="checkbox"></label>
-    <h3 class="group">Kilit ekranı<small>Dokunmayınca sade saat açılır; dokununca bilgisayar kilitlenir. Pilde ve video izlerken açılmaz.</small></h3>
-    <label class="set"><span>Kilit saati</span><input id="lockClock" type="checkbox"></label>
-    <label class="set sub"><span>Kaç dakika sonra</span><input id="lockClockMin" type="number" min="1" max="120"></label>
-    <label class="set"><span>Kilit ekranı resmi<small>Win+L ekranında Masa'nın duvar kağıdı</small></span><input id="lockImage" type="checkbox"></label>
-    <p class="set"><span>Kilit saatini dene<small>Önizlemede dokununca kilitlenmez</small></span><button id="clockTry" type="button" class="try">Önizle</button></p>
-    <h3 class="group">Diğer</h3>
-    <label class="set"><span>Gün sonu kartpostalı<small>Her akşam 21:30'da günün özeti; pazar haftanın kolajı</small></span><input id="postcards" type="checkbox"></label>
-    <p class="set sub"><span>Kartpostallar<small id="pcNote"></small></span><span class="pair"><button id="pcNow" type="button" class="try">Şimdi yap</button><button id="pcOpen" type="button" class="try">Klasör</button></span></p>
-    <label class="set"><span>Oda boyutu</span><select id="pixelSize"><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></label>
-    <label class="set"><span>Duvar kağıdında hava<small>Yağmur, kar, sis, yıldızlar</small></span><input id="wxWall" type="checkbox"></label>
-    <label class="set"><span>Windows ile başlasın</span><input id="startup" type="checkbox"></label>
-    <p class="set"><span>Sürüm<small id="version"></small></span><button id="setupAgain" type="button" class="try">Kurulumu tekrar aç</button></p>
-    <button id="closeSettings" type="button">Bitti</button>
-  </div>
-
-  <!-- Görünüm: duvar kağıdı tarzı ve rengi, pixel odanın manzarası, renkleri, kedisi. Seçilen hemen uygulanır. -->
-  <div class="settings looks" id="looks" hidden>
-    <h2>Görünüm</h2>
-    <p class="empty">Seçtiğin anda masaüstüne uygulanır. Tepsi menüsünden de değişir.</p>
-    <div id="looksBody"></div>
-    <button id="closeLooks" type="button">Bitti</button>
-  </div>
-
-  <!-- İlk açılış: birkaç soru, sonra hazır. Hepsi sonra Ayarlar'dan değişir. -->
-  <div class="settings setup" id="setup" hidden>
-    <section class="step" data-step="1">
-      <h2>Masa'ya hoş geldin</h2>
-      <p class="empty">Masa masaüstüne saat, hava durumu, çalan müzik, takvim ve sayaç kartları koyar, duvar kağıdını da kendisi çizer. Birkaç soru, sonra hazır; hepsini sonra Ayarlar'dan değiştirebilirsin.</p>
-      <label class="field" for="sCity">Hava durumu için şehrin<input id="sCity" type="text" maxlength="60" placeholder="Örn. Ankara"></label>
-      <p class="err" id="sCityErr" role="alert" hidden></p>
-    </section>
-    <section class="step" data-step="2" hidden>
-      <h2>Öğrenci misin?</h2>
-      <p class="empty">Ders programın masaüstünde günün dersleri olarak görünür; sınav haftaları ve not hesabı da gelir.</p>
-      <div class="choice" id="sSchool"></div>
-    </section>
-    <section class="step" data-step="3" hidden>
-      <h2>Hangi takımların maçları?</h2>
-      <p class="empty">Maç günü saat, canlı skor ve dakika masaüstünün solunda görünür. Hiçbirini seçmezsen maç kartı kapanır.</p>
-      <div class="teams" id="sTeams"></div>
-      <p class="err" id="sTeamsErr" role="alert" hidden></p>
-    </section>
-    <section class="step" data-step="4" hidden>
-      <h2>Nasıl görünsün?</h2>
-      <p class="empty">Duvar kağıdını ve pixel odanı seç; seçtiğin anda masaüstünde görünür. Sonra Ayarlar → Görünüm'den değişir.</p>
-      <div id="sLooks"></div>
-    </section>
-    <section class="step" data-step="5" hidden>
-      <h2>Neler olsun?</h2>
-      <div class="choice">
-        <label><input type="checkbox" id="sMusic" checked> Çalan müzik ve şarkı sözleri<small>YouTube Music, Spotify, tarayıcı</small></label>
-        <label><input type="checkbox" id="sPixel" checked> Pixel oda<small>Gerçek saat ve hava, bir kedi</small></label>
-        <label><input type="checkbox" id="sDeals" checked> Oyun fırsatları<small>Epic'te bedava, Steam'de indirimdeki oyunlar</small></label>
-        <label><input type="checkbox" id="sLock" checked> Kilit saati<small>Dokunmayınca sade saat, dokununca bilgisayar kilitlenir</small></label>
-        <label><input type="checkbox" id="sLockImage"> Win+L ekranında Masa'nın duvar kağıdı<small>Kilit ekranı resmin değişir, Windows Spotlight kapanır; ayardan geri alınır</small></label>
-        <label><input type="checkbox" id="sStartup" checked> Windows ile başlasın</label>
-        <label><input type="checkbox" id="sLayout" checked> Bitince kartları kendim yerleştireyim<small>Masaüstünde Düzen modu açılır: sürükle bırak, hazır düzenler</small></label>
-      </div>
-    </section>
-    <div class="row steps">
-      <button type="button" class="quiet" id="sBack">Geri</button>
-      <span class="dots" id="sDots"></span>
-      <button type="button" class="go" id="sNext">İleri</button>
-    </div>
-  </div>
-</div>
 <script src="flow.js"></script>
 <script src="pixel.js"></script>
 <script src="faces.js"></script>

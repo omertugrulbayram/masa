@@ -1,12 +1,11 @@
 // Pencereler: görünmez duvar kağıdı penceresi, masaüstü kartları (panels), ayar penceresi (control), tepsi simgesi.
 // Paneller gerçek pencere olarak çizilir: ekran ölçeğinde nettir, değerleri canlıdır.
+// Ayar penceresi kartların solunda büyük bir ekran olarak açılır; kartlar yerinde kalır, değişiklik hemen görünür.
 const { BrowserWindow, Menu, Tray, nativeImage, screen, app, shell } = require('electron');
 const fs = require('fs');
 const os = require('os');
-const store = require('../store');
 const { issueUrl } = require('./sources');
 
-const CONTROL = { width: 340, height: 600 };
 const MATCH_EM = 19.5; // sütunun solundaki maç kartı (17.5em) + boşluk
 const IDLE_CLOSE_MS = Number(process.env.MASA_IDLE_MS) || 5 * 60000; // gizli pencerenin belleği bu kadar sonra boşaltılır
 // Geçişler: pencere gizlenmeden önce sayfanın çıkış animasyonu oynar (CSS'teki süreyle aynı ya da biraz uzun).
@@ -24,8 +23,7 @@ function createWindows(ctx) {
   let wallNo = 0;
   let rects = [];
   let catching = false;
-  let away = false; // kartlar ekranın dışına çekilmiş, tıklama almaz: ayarlar açıkken ya da odak turu sürerken
-  let controlAway = false, focusAway = false;
+  let away = false; // kartlar ekranın dışına çekilmiş, tıklama almaz: odak turu sürerken
   let editing = false; // Düzen modu: panel bütün tıklamaları alır (kartlar sürüklenir)
   let tray = null;
   let builtWall = '', builtPanels = '';
@@ -147,21 +145,19 @@ function createWindows(ctx) {
     });
     win.webContents.once('did-finish-load', () => {
       ctx.sampler.attach(); // yardımcı çalışıyorsa yalnız yeni pencereyi masaüstüne bağlar
-      if (away) ctx.send('panels', 'scene:away', true); // ayarlar açıkken yeniden kurulduysa
+      if (away) ctx.send('panels', 'scene:away', true); // odak sürerken yeniden kurulduysa
     });
   }
 
-  // Kartlar ayarlar açılınca ya da odak turu sürerken sağa kayıp gider; ikisi de bitince geri gelir (scene.css body.away).
-  function applyAway() {
-    const on = controlAway || focusAway;
+  // Odak turu çalışırken kartlar sağa kayıp gider; duraklatınca, molada ya da tur bitince geri gelir (scene.css body.away).
+  // Ayarlar açılınca kartlar yerinde kalır: ayar penceresi kartların solunda açılır.
+  function setFocusAway(on) {
+    on = !!on;
     if (away === on) return;
     away = on;
     ctx.send('panels', 'scene:away', on);
     if (on && catching && ctx.win.panels && !ctx.win.panels.isDestroyed()) { catching = false; ctx.win.panels.setIgnoreMouseEvents(true); }
   }
-  function setAway(on) { controlAway = on; applyAway(); }
-  // Odak turu çalışırken Masa masaüstünden çekilir; duraklatınca, molada ya da tur bitince geri gelir.
-  function setFocusAway(on) { focusAway = !!on; applyAway(); }
 
   // İmleç kartın üstündeyse pencere tıklama alır, değilse tıklama masaüstüne geçer.
   function trackCursor() {
@@ -225,78 +221,74 @@ function createWindows(ctx) {
     }, DISPLAY_SETTLE_MS);
   }
 
+  // Ayar penceresinin yeri: çalışma alanının solundan kart sütununun soluna kadar, kenarlarda boşluk. Çok geniş ekranda
+  // en çok CONTROL_MAX boyutunda olur ve o boşluğun ortasına oturur. Dar ekranda en az CONTROL_MIN_W genişlikte
+  // kalır (kartların üstüne biner).
+  const CONTROL_MAX = { width: 1320, height: 940 };
+  const CONTROL_MIN_W = 760;
+  function controlBounds() {
+    const p = panelBounds();
+    const a = p.display.workArea;
+    const gap = 14;
+    const left = a.x + gap;
+    const right = Math.min(a.x + a.width - gap, Math.max(left + CONTROL_MIN_W, p.stackX + 10));
+    const width = Math.min(CONTROL_MAX.width, right - left);
+    const height = Math.min(CONTROL_MAX.height, a.height - 2 * gap);
+    return {
+      x: Math.round(left + (right - left - width) / 2), y: Math.round(a.y + (a.height - height) / 2),
+      width: Math.round(width), height: Math.round(height),
+    };
+  }
+
   function createControl() {
-    const a = screen.getPrimaryDisplay().workArea;
     const win = new BrowserWindow({
-      ...CONTROL, x: a.x + a.width - CONTROL.width - 8, y: a.y + a.height - CONTROL.height - 8,
+      ...controlBounds(),
       frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
       skipTaskbar: true, show: false, hasShadow: false, alwaysOnTop: true, icon: ctx.iconPath(), title: 'Masa',
       webPreferences: webPreferences(),
     });
     ctx.win.control = win;
     win.setMenu(null);
-    win.loadFile(ctx.file('ui', 'index.html'), { query: { side: 'right' } });
+    win.loadFile(ctx.file('ui', 'index.html'));
     win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); hideControl(); } });
-    // Başka bir yoldan gizlenirse ya da kapanırsa kartlar yine geri gelsin.
-    win.on('hide', () => { setAway(false); setControlWide(false); });
-    win.on('closed', () => setAway(false));
     harden(win, 'ayarlar');
     manage('control', win);
     return win;
   }
 
-  // Açılış: kartlar sağa çekilir, ayar penceresi görünür olur ve sayfası içeri süzülür (style.css body.out).
-  // Kapanış: sayfa dışarı süzülür, kartlar aynı anda geri gelir, animasyon bitince pencere gizlenir.
+  // Açılış: ayar penceresi görünür olur ve sayfası içeri süzülür (style.css body.out); kartlar yerinde kalır.
+  // Kapanış: sayfa dışarı süzülür, animasyon bitince pencere gizlenir.
   let controlLeaving = null;
   const controlShown = () => !!ctx.win.control?.isVisible() && !controlLeaving;
 
   // inactive: odağı almadan göster (kullanıcı o an başka yerde yazıyor olabilir).
   function toggleControl(inactive = false) {
     if (controlShown()) return hideControl();
+    showControl(inactive === true);
+  }
+
+  // cat: açılacak bölüm (renderer.js CATS); verilmezse son açık bölüm kalır. Pencere açıksa yalnız bölüm değişir.
+  function showControl(inactive = false, cat = '') {
     if (ctx.focus.locked()) return ctx.focus.nudge();
     whenReady('control', createControl, (win) => {
       const wasLeaving = !!controlLeaving;
       clearTimeout(controlLeaving);
       controlLeaving = null;
-      setAway(true);
-      if (!wasLeaving) {
-        const p = panelBounds();
-        win.setPosition(p.stackX - CONTROL.width + 8, p.y + 12);
-      }
-      if (inactive === true) win.showInactive();
+      if (cat) ctx.send('control', 'control:cat', cat);
+      if (win.isVisible() && !wasLeaving) { if (!inactive) win.focus(); return; }
+      if (!wasLeaving) win.setBounds(controlBounds()); // ekran ya da görev çubuğu değişmiş olabilir
+      if (inactive) win.showInactive();
       else { win.show(); win.focus(); }
       ctx.send('control', 'control:in');
     });
   }
-
-  // Tepsiden "Görünümü seç…": ayar penceresi açılır, görünüm seçim ekranı gelir.
-  function openLooks() {
-    // whenReady pencere başına tek bekleyen tutar: önce yüklenmesini bekle, sonra aç.
-    whenReady('control', createControl, () => {
-      if (!controlShown()) toggleControl();
-      ctx.send('control', 'looks:open');
-    });
-  }
-
-  // Görünüm ekranı açıkken ayar penceresi sola doğru genişler: solda canlı önizleme, sağda seçenekler.
-  // Sağ ve alt kenar yerinde kalır; gizlenince eski boyuna döner.
-  const CONTROL_WIDE = 980;
-  function setControlWide(on) {
-    const win = ctx.win.control;
-    if (!win || win.isDestroyed()) return;
-    const b = win.getBounds();
-    const width = on ? CONTROL_WIDE : CONTROL.width;
-    if (Math.abs(b.width - width) <= 2) return; // ölçekli ekranda ±1–2 px yuvarlama
-    const a = screen.getDisplayMatching(b).workArea;
-    const x = Math.max(a.x, b.x + b.width - width);
-    win.setBounds({ x, y: b.y, width, height: CONTROL.height });
-  }
+  // Tepsiden doğrudan bir bölüme gitmek (Görünüm).
+  const openControl = (cat) => showControl(false, typeof cat === 'string' ? cat : '');
 
   function hideControl() {
     const win = ctx.win.control;
     if (!win || win.isDestroyed() || !win.isVisible() || controlLeaving) return;
     ctx.send('control', 'control:out');
-    setAway(false);
     controlLeaving = setTimeout(() => {
       controlLeaving = null;
       if (!win.isDestroyed()) win.hide();
@@ -354,27 +346,11 @@ function createWindows(ctx) {
     tray.setToolTip(`${ctx.dev ? 'Masa (geliştirme)' : 'Masa'} ${app.getVersion()}${ready ? ` · ${ready} hazır` : ''}`);
     tray.setContextMenu(Menu.buildFromTemplate([
       ...(ready ? [{ label: `Yeniden başlat ve güncelle (${ready})`, click: () => ctx.updater.installNow() }, { type: 'separator' }] : []),
-      { label: 'Tarihler ve ayarlar', click: toggleControl },
+      // Bütün ayarlar ayar penceresinde; tepside yalnız oraya kısa yollar var (alt menüde ayar yok).
+      { label: `Ayarlar (${ctx.dev ? 'Ctrl+Alt+Shift+M' : 'Ctrl+Alt+M'})`, click: () => openControl() },
+      { label: 'Görünüm', click: () => openControl('looks') },
       { label: `Klasör aç (${ctx.dev ? 'Ctrl+Alt+Shift+Boşluk' : 'Ctrl+Alt+Boşluk'})`, click: toggleFinder },
-      ...[['Arka plan', 'wallStyle'], ['Renk', 'theme'], ['Pencereden manzara', 'roomView'], ['Kedi', 'catCoat']].map(([label, key]) => {
-        const [def, names] = store.LOOKS[key];
-        return {
-          label,
-          submenu: Object.entries(names).map(([id, name]) => ({
-            label: name, type: 'radio', checked: (ctx.data.settings[key] || def) === id,
-            click: () => ctx.settings.set(key, id),
-          })),
-        };
-      }),
-      { label: 'Görünümü seç…', click: () => openLooks() },
       { label: 'Masaüstünü şimdi güncelle', click: redrawWall },
-      {
-        label: 'Yardım',
-        submenu: [
-          { label: 'Hata bildir', click: () => shell.openExternal(issueUrl(app.getVersion(), os.release())) },
-          { label: 'Günlük dosyasını göster', click: () => shell.showItemInFolder(ctx.userFile('yardimci.log')) },
-        ],
-      },
       { type: 'separator' },
       { label: 'Çıkış', click: () => app.quit() },
     ]));
@@ -386,9 +362,18 @@ function createWindows(ctx) {
     tray.on('click', toggleControl);
   }
 
+  // Ayar penceresinin Genel bölümündeki düğmeler: yardım, güncelleme, çıkış.
+  function appAction(what) {
+    if (what === 'report') shell.openExternal(issueUrl(app.getVersion(), os.release()));
+    else if (what === 'log') shell.showItemInFolder(ctx.userFile('yardimci.log'));
+    else if (what === 'redraw') redrawWall();
+    else if (what === 'update') ctx.updater.installNow();
+    else if (what === 'quit') app.quit();
+  }
+
   return {
-    webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray,
-    trackCursor, setRects, rebuild, onDisplayChange, setFocusAway, setEditing, toggleControl, hideControl, setControlWide, toggleFinder, hideFinder, redrawWall, refreshTray,
+    webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray, appAction,
+    trackCursor, setRects, rebuild, onDisplayChange, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

@@ -71,12 +71,10 @@ function createSettings(ctx) {
     } else if (key === 'lookCode') {
       // Görünüm kodu: bütün görünüm ayarları birden.
       try { Object.assign(s, store.decodeLook(value)); } catch (e) { return { ok: false, error: e.message }; }
-      ctx.windows.refreshTray();
     } else if (key in store.LOOKS) {
       // Görünüm: duvar kağıdı tarzı ve renk teması, pixel odanın manzarası, renkleri ve kedisi.
       if (!(value in store.LOOKS[key][1])) return { ok: false, error: 'Bilinmeyen seçenek.' };
       s[key] = value;
-      ctx.windows.refreshTray(); // tepsideki işaretler ayar penceresinden yapılan seçime uysun
     } else if (key === 'startup') {
       s.startup = !!value;
       applyStartup();

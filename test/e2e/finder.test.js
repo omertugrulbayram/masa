@@ -111,10 +111,13 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
 
     // Ayarlardan ek arama yeri: klasör seçme penceresi yerine sabit yanıt; eklenince oradaki klasör de bulunur.
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, extra);
-    // Ayar penceresi açılınca kartlar çekilir, kapanınca geri gelir.
+    // Ayar penceresi açılınca kartlar yerinde kalır (pencere kartların solunda açılır).
     await app.evaluate(({ ipcMain }) => ipcMain.emit('control:toggle', {}));
     const control = await pageOf('index.html');
-    await scene.waitForFunction(() => document.body.classList.contains('away'), null, { polling: 100 });
+    await control.waitForFunction(() => !!document.querySelector('.nav.on'), null, { timeout: 15000 });
+    assert.equal(await scene.evaluate(() => document.body.classList.contains('away')), false, 'ayarlar açıkken kartlar çekilmemeli');
+    // Ek arama yerleri Kartlar bölümünde, Klasör aç kartının yanında.
+    await control.evaluate(() => document.querySelector('.nav[data-cat="cards"]').click());
     // Pencere odak almadan gösterildi: düğmelere sayfa içinden basılır.
     const press = (sel) => control.evaluate((q) => document.querySelector(q).click(), sel);
     await press('#fdAdd');
@@ -140,7 +143,6 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
       w.once('hide', () => { globalThis.__ctlHidAfter = Date.now() - t0; });
     });
     await press('#closeControl');
-    await scene.waitForFunction(() => !document.body.classList.contains('away'), null, { polling: 100 });
     const ctlVisible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
       .some((x) => x.webContents.getURL().includes('index.html') && x.isVisible()));
     for (let i = 0; i < 30 && (await ctlVisible()); i++) await sleep(100);

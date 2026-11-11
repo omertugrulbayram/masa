@@ -24,10 +24,13 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
       if (!page) await new Promise((r) => setTimeout(r, 250));
     }
     assert.ok(page, 'ayar penceresi yok');
-    // Ayar penceresinin genişliği (Görünüm önizlemesi açıkken 980, değilken 340).
-    const ctlWidth = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).getBounds().width);
-    // Ölçekli ekranda DIP genişliği ±2 px yuvarlanabilir.
-    const widthIs = async (w) => { for (let i = 0; i < 30 && Math.abs((await ctlWidth()) - w) > 2; i++) await new Promise((r) => setTimeout(r, 100)); return Math.abs((await ctlWidth()) - w) <= 2; };
+    // Ayar penceresi büyük bir ekran: kart sütununun solunda, çalışma alanının içinde.
+    const ctl = await app.evaluate(({ BrowserWindow, screen }) => {
+      const b = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).getBounds();
+      return { b, a: screen.getPrimaryDisplay().workArea };
+    });
+    assert.ok(ctl.b.width >= 700 && ctl.b.height >= Math.min(560, ctl.a.height - 40), `ayar penceresi küçük: ${JSON.stringify(ctl)}`);
+    assert.ok(ctl.b.x >= ctl.a.x && ctl.b.y >= ctl.a.y && ctl.b.x + ctl.b.width <= ctl.a.x + ctl.a.width && ctl.b.y + ctl.b.height <= ctl.a.y + ctl.a.height, `ekrandan taşıyor: ${JSON.stringify(ctl)}`);
     await page.waitForSelector('#setup:not([hidden])', { timeout: 20000 });
     await shot(page, '1-hosgeldin');
 
@@ -50,17 +53,13 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
       await page.click(`#sLooks .look[data-key="${key}"][data-id="${id}"]`);
       await page.waitForSelector(`#sLooks .look.on[data-key="${key}"][data-id="${id}"]`, { timeout: 10000 });
     }
-    // Görünüm adımında pencere genişler, solda önizleme; üzerine gelinen seçenek önizlemede denenir.
-    await page.waitForSelector('#lookPreview:not([hidden])');
-    assert.ok(await widthIs(980), 'görünüm adımında pencere genişler');
-    await page.waitForFunction(() => window.innerWidth > 900, null, { timeout: 5000 }).catch(() => {});
-    assert.ok(await page.evaluate(() => window.innerWidth) > 900, 'sayfa da genişler (önizleme görünür)');
+    // Görünüm adımında seçeneklerin yanında önizleme; üzerine gelinen seçenek önizlemede denenir.
+    await page.waitForSelector('#lpSlotSetup #lookPreview:not([hidden])');
     await page.hover('#sLooks .look[data-key="font"][data-id="caveat"]');
     await page.waitForFunction(() => /Caveat/.test(document.getElementById('lpCards').style.fontFamily));
     await shot(page, '4-gorunum');
     await page.click('#sNext');
     await page.waitForSelector('#lookPreview', { state: 'hidden' });
-    assert.ok(await widthIs(340), 'sonraki adımda pencere eski boyuna döner');
     await page.uncheck('#sDeals');
     assert.equal(await page.isChecked('#sLayout'), true, 'düzen modu varsayılan önerilir');
     await page.uncheck('#sLayout'); // bu test ders akışını dener (düzen modu scene.test.js'te)
@@ -111,7 +110,6 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     // Takvim: hazır takvime olay ekleyince "kendi takvimim"e döner.
     await page.click('.seg.sub button[data-sub="Cal"]');
     assert.equal(await page.inputValue('#calPreset'), 'subu-2026-27');
-    await page.click('#evAdd summary');
     await page.fill('#evName', 'Proje teslimi');
     await page.selectOption('#evKind', 'other');
     await page.fill('#evFrom', '2026-12-15');
@@ -123,22 +121,24 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.equal(d.academic.preset, 'custom');
     assert.ok(d.academic.events.some((e) => e.name === 'Proje teslimi' && e.from === '2026-12-15' && e.to === '2026-12-15'));
 
-    // Görünüm: Ayarlar → Görünüm → kutucuk; kaydedilir (tepsi menüsü de bu sırada yeniden kurulur). Bilinmeyen seçenek reddedilir.
-    await page.click('#gear');
-    await page.waitForSelector('#settings:not([hidden])');
-    await page.click('#looksOpen');
-    assert.ok(await widthIs(980), 'Görünüm ekranı önizlemeyle açılır');
-    await page.waitForSelector('#looks:not([hidden]) .look[data-key="theme"][data-id="ocean"]');
-    assert.equal(await page.isVisible('#settings'), false, 'görünüm ekranı ayarların yerine açılır');
-    await page.click('#looks .look[data-key="theme"][data-id="ocean"]');
-    await page.click('#looks .look[data-key="wallStyle"][data-id="pixel"]');
+    // Ayarlar açıkken masaüstü kartları yerinde kalır (eskiden kenara çekiliyordu).
+    const scene = app.windows().find((p) => p.url().includes('scene.html'));
+    assert.equal(await scene.evaluate(() => document.body.classList.contains('away')), false, 'ayarlar açıkken kartlar çekilmemeli');
+
+    // Görünüm: soldaki menüden Görünüm → kutucuk; kaydedilir. Bilinmeyen seçenek reddedilir.
+    await page.click('.nav[data-cat="looks"]');
+    await page.waitForSelector('.cat[data-cat="looks"]:not([hidden]) .look[data-key="theme"][data-id="ocean"]');
+    await page.waitForSelector('#lpSlotLooks #lookPreview:not([hidden])');
+    assert.equal(await page.isVisible('#paneClasses'), false, 'tek bölüm görünür');
+    await page.click('#looksBody .look[data-key="theme"][data-id="ocean"]');
+    await page.click('#looksBody .look[data-key="wallStyle"][data-id="pixel"]');
     for (let i = 0; i < 40 && data().settings.wallStyle !== 'pixel'; i++) await new Promise((r) => setTimeout(r, 100));
     assert.equal(data().settings.theme, 'ocean');
     assert.equal(data().settings.wallStyle, 'pixel');
-    await page.waitForSelector('#looks .look.on[data-key="wallStyle"][data-id="pixel"]');
-    assert.equal(await page.$$eval('#looks .look.on[data-key="wallStyle"]', (l) => l.length), 1, 'grupta tek seçili');
+    await page.waitForSelector('#looksBody .look.on[data-key="wallStyle"][data-id="pixel"]');
+    assert.equal(await page.$$eval('#looksBody .look.on[data-key="wallStyle"]', (l) => l.length), 1, 'grupta tek seçili');
     // Oda kutucukları kendi seçeneklerini çizer: iki farklı oda rengi farklı görünür.
-    const px = (id) => page.$eval(`#looks .look[data-key="roomColor"][data-id="${id}"] canvas`, (c) => c.toDataURL());
+    const px = (id) => page.$eval(`#looksBody .look[data-key="roomColor"][data-id="${id}"] canvas`, (c) => c.toDataURL());
     assert.notEqual(await px('mor'), await px('beton'));
     await shot(page, '7-gorunum-ayar');
     const bad = await page.evaluate(() => window.masa.setSetting('theme', 'yok-boyle-tema'));
@@ -156,16 +156,31 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await page.waitForSelector('#lookCodeErr', { state: 'hidden' });
     for (let i = 0; i < 40 && data().settings.font !== 'lora'; i++) await new Promise((r) => setTimeout(r, 100));
     for (const key of ['wallStyle', 'theme', 'roomView', 'cardStyle', 'font', 'clockStyle', 'musicStyle', 'cardAlpha']) assert.equal(data().settings[key], want[key], key);
-    await page.waitForSelector('#looks .look.on[data-key="clockStyle"][data-id="flip"]');
+    await page.waitForSelector('#looksBody .look.on[data-key="clockStyle"][data-id="flip"]');
     // Masaüstü kartları yeni tarzı, yazıyı ve müzik kartı görünümünü aldı.
-    const scene = app.windows().find((p) => p.url().includes('scene.html'));
     await scene.waitForFunction(() => document.body.classList.contains('card-pixel') && document.body.classList.contains('font-lora'));
     assert.equal(await scene.$eval('#music', (m) => m.dataset.look), 'kaset');
     assert.equal(await scene.evaluate(() => document.body.style.getPropertyValue('--ga')), '0.55');
     await shot(page, '8-kod');
-    await page.click('#closeLooks');
-    assert.ok(await widthIs(340), 'Bitti deyince pencere daralır');
-    await page.waitForSelector('#settings:not([hidden])');
+
+    // Kartlar bölümü: önizleme kapanır; takım listesi ayrı bir düğmeye gerek kalmadan açık gelir, seçim kaydedilir.
+    await page.click('.nav[data-cat="cards"]');
+    await page.waitForSelector('#lookPreview', { state: 'hidden' });
+    await page.waitForSelector('#teams input[value="997"]', { timeout: 20000 });
+    assert.equal(await page.isChecked('#teams input[value="432"]'), true, 'kayıtlı takım seçili gelir');
+    await page.check('#teams input[value="997"]');
+    for (let i = 0; i < 40 && !data().settings.teams.includes('997'); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.ok(data().settings.teams.includes('997'), 'takım seçimi kaydedilmedi');
+    // Kart kapatma da aynı bölümde.
+    await page.uncheck('.cat[data-cat="cards"] input[data-card="fx"]');
+    for (let i = 0; i < 40 && !data().settings.hidden.includes('fx'); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.ok(data().settings.hidden.includes('fx'), 'kart gizlenmedi');
+    // Tepsiden bir bölüme gidilebilir (pencere açıkken yalnız bölüm değişir).
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).webContents.send('control:cat', 'general');
+    });
+    await page.waitForSelector('.cat[data-cat="general"]:not([hidden])');
+    assert.equal(await page.textContent('#catTitle'), 'Genel');
     const log = fs.existsSync(path.join(dir, 'yardimci.log')) ? fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8') : '';
     assert.doesNotMatch(log, /uncaught|unhandled|TypeError|ReferenceError/i);
   } finally {

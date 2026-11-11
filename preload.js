@@ -65,10 +65,10 @@ contextBridge.exposeInMainWorld('masa', {
   postcardSave: (kind, name, bytes) => ipcRenderer.invoke('postcard:save', kind, name, bytes),
   postcardNow: () => ipcRenderer.invoke('postcard:now'),
   postcardOpen: () => ipcRenderer.invoke('postcard:open'),
-  // Geçişler: ayar sayfası içeri/dışarı süzülür, kartlar ayarlar açıkken çekilir.
+  // Geçişler: ayar sayfası içeri/dışarı süzülür; kartlar odak turunda çekilir.
   onControlIn: (cb) => ipcRenderer.on('control:in', () => cb()),
-  onLooksOpen: (cb) => ipcRenderer.on('looks:open', () => cb()),
-  controlWide: (on) => ipcRenderer.send('control:wide', !!on),
+  onControlCat: (cb) => ipcRenderer.on('control:cat', (_e, cat) => cb(String(cat))),
+  appDo: (what) => ipcRenderer.send('app:do', what),
   onControlOut: (cb) => ipcRenderer.on('control:out', () => cb()),
   onAway: (cb) => ipcRenderer.on('scene:away', (_e, on) => cb(!!on)),
   onHover: (cb) => ipcRenderer.on('scene:hover', (_e, on) => cb(!!on)),

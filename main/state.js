@@ -21,6 +21,7 @@ function createState(ctx) {
       calendar: ctx.school.calendarInfo(),
       onboarded: !!data.onboarded,
       version: app.getVersion(),
+      update: ctx.updater?.ready() || null, // indirilmiş, kurulmayı bekleyen sürüm
       scheduleTerm: data.scheduleTerm,
       grades: ctx.school.grades(),
       shortcuts: ctx.shortcuts.list(),

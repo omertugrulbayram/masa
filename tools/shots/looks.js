@@ -128,16 +128,15 @@ async function page(browser, width, hour) {
   await shoot('saat-yuzleri.png', 'clock.html', Object.entries(store.LOOKS.clockStyle[1]).map(([id, n]) => [n, { clockStyle: id }]),
     3, 500, 281, 1000, 562, 0.5, 0);
 
-  // Görünüm ekranı + canlı önizleme (ayar penceresi genişlemiş hâliyle, 980x600, 2x). Fare "Pixel manzara"nın üzerinde.
+  // Görünüm bölümü + canlı önizleme (1080p ekrandaki ayar penceresi boyutunda). Fare "Pixel manzara"nın üzerinde.
   const lp = await ctx.newPage();
-  await lp.setViewportSize({ width: 980, height: 600 });
+  await lp.setViewportSize({ width: 1374, height: 1004 });
   await lp.goto(ui('index.html'));
   const lst = demoState(T, { settings: { wallStyle: 'tepe', theme: 'dusk', roomView: 'istanbul', catCoat: 'sarman', clockStyle: 'flip', musicStyle: 'kaset' } });
   Object.assign(lst, { looks: store.looksList(), lookCode: store.encodeLook(lst.settings), onboarded: true });
   await lp.evaluate((s) => window.__emit('state', s), lst);
-  await lp.click('#gear');
-  await lp.click('#looksOpen');
-  const tile = lp.locator('#looks .look[data-key="wallStyle"][data-id="pixel"]');
+  await lp.click('.nav[data-cat="looks"]');
+  const tile = lp.locator('#looksBody .look[data-key="wallStyle"][data-id="pixel"]');
   await tile.scrollIntoViewIfNeeded();
   await tile.hover();
   await lp.waitForTimeout(1200);

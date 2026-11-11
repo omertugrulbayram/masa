@@ -2,6 +2,16 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.34.0
+
+- **Ayarlar artık büyük bir ekran**: ayar penceresi masaüstündeki kartların solunda, ekranın büyük kısmını kaplayan tek bir ekran olarak açılıyor. **Kartlar artık kenara çekilmiyor**, yerinde kalıyor; değiştirdiğin her şey hemen yanda görünüyor.
+- **Soldaki menüyle bölümler**: Masam (Tarihler, Ders, İşler, Odak, Not, Ekran süresi) ve Ayarlar (Görünüm, Kartlar, Kilit ekranı, Genel). Son açtığın bölüm hatırlanıyor; menüde ↑/↓ ile gezilebiliyor.
+- **İç içe ekran yok**: eskiden Ayarlar → Görünüm → Bitti, Ayarlar → Takımlar → Seç gibi katman katman açılıyordu. Şimdi her ayar kendi bölümünde tek seviyede: Görünüm seçenekleri yanında canlı önizlemeyle, maç takımları maç kartının hemen altında açık, hava kartının şehri, sistem kartının sıcaklık sınırı, şiir teması, klasör arama yerleri hep o kartın yanında (Kartlar bölümü). Odak süreleri ve odak görünümü Odak bölümünde sayaçla birlikte.
+- **Ekran süresi** bölümü geri geldi: bugün / bu hafta uygulama listesi ve "şu an en çok güç yiyen", sıcaklık.
+- **Genel** bölümü: bildirimler, Windows ile başlama, kartpostal, sürüm, indirilen güncellemeyi **Şimdi güncelle**, Hata bildir, günlük dosyası, çıkış (eskiden yalnız tepside olanlar da burada).
+- **Tepsi menüsü sadeleşti**: Arka plan / Renk / Manzara / Kedi alt menüleri kaldırıldı (hepsi Görünüm'de). Tepside Ayarlar, Görünüm (doğrudan o bölümü açar), Klasör aç, Masaüstünü şimdi güncelle, Çıkış kaldı.
+- İlk kurulum sihirbazı da büyük ekranda ortada bir kutu olarak açılıyor; görünüm adımında önizleme seçeneklerin yanında.
+
 ## 3.33.0
 
 - **Görünüm seçerken canlı önizleme**: Ayarlar → Görünüm (ve kurulumdaki görünüm adımı) açılınca pencere sola doğru genişliyor; solda duvar kağıdı, pixel oda, müzik kartı, bilgi kartları ve kilit saatiyle büyük bir önizleme var. Bir seçeneğin üzerine gelince önizlemede deneniyor, tıklayınca masaüstüne uygulanıyor. Saydamlık kaydırıcısı da önizlemeyi anında değiştiriyor. (Ayar penceresi açıkken masaüstü kartları kenara çekildiği için seçimin sonucu önceden görünmüyordu.)

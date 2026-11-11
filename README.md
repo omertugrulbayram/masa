@@ -246,8 +246,8 @@ kaydedilir; Bitti ya da Esc ile çıkılır. Odak turu sürerken açılmaz.
 ### ✨ Cam dokunuşu
 
 İmleç bir kartın üstünde gezerken cam yüzeyde çok hafif bir ışık kayar, kart imlece doğru bir iki piksel kayar.
-Bir kart görünür olunca yerine süzülür; derece, kur, gün sayısı gibi değerler değişince yumuşakça yenilenir. Ayarlar
-açılınca kartlar çekilir, kapanınca geri gelir. Windows'ta animasyonlar kapalıysa hiçbiri oynamaz.
+Bir kart görünür olunca yerine süzülür; derece, kur, gün sayısı gibi değerler değişince yumuşakça yenilenir. Ayar
+ekranı soldan süzülerek açılır, kartlar yerinde kalır. Windows'ta animasyonlar kapalıysa hiçbiri oynamaz.
 
 <p align="center"><img src="docs/img/fx/yagmur.svg" alt="" width="100%"></p>
 
@@ -267,9 +267,8 @@ boyunca kendini günceller. Görünümü sen seçersin: **15 tarz** ve **12 renk
 **Renkler:** Koyu, Renkli gün akışı, Okyanus, Kor, Orman, Kuzey ışıkları, Gül, Grafit, Gün batımı, Lavanta, Kum, Nane.
 
 > [!TIP]
-> Ayarlar → **Görünüm → Seç**: her seçenek kendi önizlemesiyle bir kutucuk, seçtiğin anda masaüstüne uygulanır.
-> Tepsideki Masa simgesine sağ tıklayıp **Arka plan**, **Renk**, **Pencereden manzara** ya da **Kedi**'den de değişir.
-> İlk kurulumda da sorulur.
+> Ayarlar → **Görünüm**: her seçenek kendi önizlemesiyle bir kutucuk, seçtiğin anda masaüstüne uygulanır.
+> Tepsideki Masa simgesine sağ tıklayıp **Görünüm**'e basınca doğrudan o bölüm açılır. İlk kurulumda da sorulur.
 
 <table>
 <tr>
@@ -301,11 +300,11 @@ Yaklaşan sınavın dalgayı yükseltir. Bilgisayar ısınınca çizgiler sıcak
 ### Seçerken canlı önizleme
 
 <p align="center">
-  <img src="docs/img/gorunum-onizleme.png" alt="Görünüm ekranı: sağda seçenekler, solda canlı önizleme (duvar kağıdı, pixel oda, kartlar, müzik kartı, kilit saati)" width="100%">
+  <img src="docs/img/gorunum-onizleme.png" alt="Ayarlar → Görünüm: solda seçenekler, yanında canlı önizleme (duvar kağıdı, pixel oda, kartlar, müzik kartı, kilit saati)" width="100%">
 </p>
 
-Ayarlar → **Görünüm → Seç** açılınca pencere genişler: sağda seçenekler, solda duvar kağıdı, pixel oda, kartlar,
-müzik kartı ve kilit saatiyle büyük bir önizleme. Bir seçeneğin **üzerine gelince** önizlemede denenir,
+Ayarlar → **Görünüm**'de seçeneklerin yanında duvar kağıdı, pixel oda, kartlar, müzik kartı ve kilit saatiyle büyük
+bir önizleme var; gerçek kartlar da sağda açık kalır. Bir seçeneğin **üzerine gelince** önizlemede denenir,
 **tıklayınca** masaüstüne uygulanır. İlk kurulumdaki görünüm adımında da aynısı var.
 
 ### Kartlar, yazı, saat, müzik kartı
@@ -347,14 +346,19 @@ oyundayken hiç açılmaz.
 
 <br>
 
-### ⚙️ Kurulum birkaç saniye, sonra her şey ayarlardan
+### ⚙️ Kurulum birkaç saniye, sonra her şey tek ayar ekranından
 
 <p align="center">
-  <img src="docs/img/ayarlar.png" alt="İlk açılış soruları, takım seçimi, ders programı, not hesabı ve ayarlar" width="100%">
+  <img src="docs/img/ayarlar.png" alt="İlk açılış soruları, takım seçimi, ders programı, not hesabı, Kartlar ve Genel bölümleri" width="100%">
 </p>
 
-İlk açılışta dört soru: şehrin, öğrenci misin (okulunun takvimi), hangi takımlar, hangi kartlar. Sonrasında her
-kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden doldurur.
+İlk açılışta birkaç soru: şehrin, öğrenci misin (okulunun takvimi), hangi takımlar, nasıl görünsün, hangi kartlar.
+
+Ayarlar masaüstündeki kartların solunda **büyük bir ekran** olarak açılır, kartlar yerinde kalır; değiştirdiğin her
+şey hemen yanda görünür. Soldaki menüde iki grup var: **Masam** (Tarihler, Ders, İşler, Odak, Not, Ekran süresi) ve
+**Ayarlar** (Görünüm, Kartlar, Kilit ekranı, Genel). Her ayar kendi bölümünde tek seviyede durur, iç içe açılan
+ekran yok: maç kartının takımları, hava kartının şehri, şiirin teması gibi ayarlar **Kartlar**'da o kartın hemen
+altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden doldurur.
 
 <p align="center"><img src="docs/img/fx/aksam.svg" alt="" width="100%"></p>
 
@@ -418,10 +422,10 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | Özellik | Ne yapar |
 | --- | --- |
 | ⌨️ **Kısayol tuşları** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> ayarlar, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd> klasör aç. |
-| 🧷 **Tepsi menüsü** | Tarihler ve ayarlar, Klasör aç, Tema, Masaüstünü şimdi güncelle, Yardım (hata bildir), Çıkış. |
+| 🧷 **Tepsi menüsü** | Ayarlar, Görünüm, Klasör aç, Masaüstünü şimdi güncelle, Çıkış. Bütün ayarlar ayar ekranında; tepside alt menü yok. |
 | 🧩 **Kartları aç / kapa** | Her kart tek tıkla; kalanlar boşluğu kendiliğinden doldurur. |
-| 👋 **İlk açılış** | Dört soruda hazır: şehir, okul takvimi, takımlar, kartlar. |
-| 🔄 **Güncelleme** | Yeni sürümü kendisi indirir, tepsiden "Yeniden başlat ve güncelle". |
+| 👋 **İlk açılış** | Birkaç soruda hazır: şehir, okul takvimi, takımlar, görünüm, kartlar. |
+| 🔄 **Güncelleme** | Yeni sürümü kendisi indirir; Ayarlar → Genel'den ya da tepsiden hemen kurulur. |
 | 🛟 **Kendini toparlar** | Bir kart sayfası çökerse ya da donarsa kendiliğinden yeniden yüklenir; ekran çözünürlüğü değişince her şey yeniden kurulur. |
 | 🚀 **Başlangıçta** | İstersen Windows açılınca Masa da açılır. |
 
@@ -431,7 +435,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 
 1. **[Son sürümü indir](https://github.com/omertugrulbayram/masa/releases/latest)**: `Masa-Setup-<sürüm>.exe`
 2. Çalıştır. Yönetici izni istemez, birkaç saniyede kurulur ve açılır.
-3. Dört soruyu cevapla, hazır.
+3. Birkaç soruyu cevapla, hazır.
 
 > [!IMPORTANT]
 > Kurulum dosyası imzalı olmadığı için Windows **"Windows bilgisayarınızı korudu"** diyebilir:
@@ -542,7 +546,7 @@ Ders kartları ilk açılışta öğrenci değilim dersen görünmez. Kalan her 
 
 Masa'da hazır takvimi olan okullar çoğaldıkça herkes ilk açılışta tek tıkla hazır olur. Kod bilmen gerekmiyor:
 **[okul takvimi formunu](https://github.com/omertugrulbayram/masa/issues/new?template=takvim.yml)** doldur, üniversitenin
-resmî takvim bağlantısını yapıştır. Hata ve öneriler için tepsideki **Yardım → Hata bildir**; kod göndermek için
+resmî takvim bağlantısını yapıştır. Hata ve öneriler için Ayarlar → **Genel → Hata bildir**; kod göndermek için
 [katkı rehberi](CONTRIBUTING.md).
 
 ## Yol haritası

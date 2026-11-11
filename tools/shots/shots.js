@@ -422,9 +422,9 @@ async function main() {
       // 5) Ayar penceresi: ilk açılış, ders programı, notlar, takvim, ayarlar.
       const shots = [];
       const shoot = async (label, prep, opts = {}) => {
-        const ctx = await context(T0, { width: 340, height: 600 });
+        const ctx = await context(T0, { width: 1374, height: 1004 });
         const page = await ctx.newPage();
-        await page.goto(ui('index.html', { side: 'right' }));
+        await page.goto(ui('index.html'));
         await page.waitForFunction(() => window.__ready);
         await emit(page, 'state', demoState(T0, opts));
         await sleep(300);
@@ -437,10 +437,11 @@ async function main() {
       };
       await shoot('İlk açılış · okul', async (p) => { await p.click('#sNext'); }, { onboarded: false });
       await shoot('Takımlar', async (p) => { await p.click('#sNext'); await p.click('#sNext'); await p.waitForSelector('#sTeams label'); }, { onboarded: false });
-      await shoot('Ders programı', async (p) => { await p.click('#tabClasses'); });
-      await shoot('Not hesabı', async (p) => { await p.click('#tabClasses'); await p.click('.seg.sub button[data-sub="Grades"]'); });
-      await shoot('Ayarlar', async (p) => { await p.click('#gear'); await p.evaluate(() => { document.querySelector('#settings').scrollTop = 470; }); });
-      await collage(shots, 'ayarlar', { cols: 3, cell: { w: 340, h: 600 }, bg: await wallpaper(T0) });
+      await shoot('Ders programı', async (p) => { await p.click('.nav[data-cat="classes"]'); });
+      await shoot('Not hesabı', async (p) => { await p.click('.nav[data-cat="classes"]'); await p.click('.seg.sub button[data-sub="Grades"]'); });
+      await shoot('Kartlar', async (p) => { await p.click('.nav[data-cat="cards"]'); await p.waitForSelector('#teams label'); });
+      await shoot('Genel', async (p) => { await p.click('.nav[data-cat="general"]'); });
+      await collage(shots, 'ayarlar', { cols: 3, cell: { w: 916, h: 669 }, bg: await wallpaper(T0) });
     }
   } finally {
     await browser.close();

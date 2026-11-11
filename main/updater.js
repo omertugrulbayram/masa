@@ -32,8 +32,9 @@ function createUpdater(ctx) {
     updater.on('update-downloaded', (info) => {
       ready = info.version;
       ctx.log(`güncelleme indi: ${info.version}`);
-      ctx.notify('Masa güncellemesi hazır', `${info.version} indirildi. Masa yeniden başlayınca kurulur; tepsi simgesinden hemen de kurabilirsin.`);
+      ctx.notify('Masa güncellemesi hazır', `${info.version} indirildi. Masa yeniden başlayınca kurulur; Ayarlar → Genel'den ya da tepsi simgesinden hemen de kurabilirsin.`);
       ctx.windows.refreshTray();
+      ctx.pushState(); // ayar penceresinin Genel bölümünde "Şimdi kur" görünür
     });
     updater.on('error', (e) => ctx.logOnce(`güncelleme denetlenemedi: ${String(e?.message || e).split('\n')[0].trim()}`));
     check();

@@ -1,5 +1,4 @@
 const $ = (id) => document.getElementById(id);
-document.body.dataset.side = new URLSearchParams(location.search).get('side') || 'left';
 
 const dateFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 const headFmt = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -128,6 +127,7 @@ function render() {
   $('wxWall').checked = state.settings.wxWall !== false;
   $('claudeLink').checked = state.claudeLinked;
   renderFinderRoots(state.settings.finderRoots || []);
+  syncTeams();
   document.documentElement.dataset.theme = state.settings.theme === 'flow' ? 'flow' : 'dark';
   renderLooks();
   for (const k of ['focusMin', 'breakMin', 'breakEvery']) if (document.activeElement !== $(k)) $(k).value = state.settings[k];
@@ -183,13 +183,57 @@ function setPeriod(p) {
 $('tabToday').addEventListener('click', () => setPeriod('today'));
 $('tabWeek').addEventListener('click', () => setPeriod('week'));
 
-function toggleSettings(open) {
-  if (open) $('looks').hidden = true;
-  $('settings').hidden = !open;
-  $('gear').setAttribute('aria-expanded', String(open));
+// ── Bölümler: soldaki menü. Her bölüm tek seviye; son açılan bölüm hatırlanır (pencere kapanıp açılınca da).
+const CATS = {
+  dates: ['Tarihler', 'Kaç gün kaldığı masaüstünde görünür.'],
+  classes: ['Ders', 'Haftalık program, not hesabı ve okul takvimi.'],
+  todos: ['İşler', 'Bugün bitirmek istediklerin. İlk üçü masaüstünde.'],
+  focus: ['Odak', 'Sayaç ve odak ayarları.'],
+  note: ['Not', 'Masaüstündeki not kartında da görünür.'],
+  usage: ['Ekran süresi', 'Hangi uygulamada ne kadar kaldın, bilgisayar şu an ne yapıyor.'],
+  looks: ['Görünüm', 'Seçtiğin anda masaüstüne uygulanır; kartların sağda, değişikliği hemen görürsün.'],
+  cards: ['Kartlar', 'Hangi kartlar masaüstünde olsun, her kartın kendi ayarı yanında.'],
+  lock: ['Kilit ekranı', 'Dokunmayınca açılan sade saat ve Win+L ekranı.'],
+  general: ['Genel', 'Bildirimler, başlangıç, kartpostal, sürüm ve yardım.'],
+};
+let cat = '';
+function setCat(name) {
+  if (!CATS[name]) name = 'dates';
+  const changed = name !== cat;
+  cat = name;
+  try { localStorage.setItem('masa.cat', name); } catch { /* depolama kapalı */ }
+  document.querySelectorAll('.nav').forEach((b) => {
+    const on = b.dataset.cat === name;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.cat').forEach((s) => { s.hidden = s.dataset.cat !== name; });
+  $('catTitle').textContent = CATS[name][0];
+  $('catNote').textContent = CATS[name][1];
+  if (changed) $('scroll').scrollTop = 0;
+  // Görünüm bölümü: kutucuklar ilk açılışta kurulur, önizleme yanına gelir.
+  if (name === 'looks') {
+    buildLooks($('looksBody'));
+    drawLooks($('looksBody'), true);
+  }
+  if ($('setup').hidden) previewOn(name === 'looks', $('lpSlotLooks'));
+  if (name === 'cards') openTeams();
 }
-$('gear').addEventListener('click', () => toggleSettings($('settings').hidden));
-$('closeSettings').addEventListener('click', () => toggleSettings(false));
+document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => setCat(b.dataset.cat)));
+// Klavye: menüde yukarı/aşağı ok bir sonraki bölüme geçer.
+document.querySelector('.side').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const list = [...document.querySelectorAll('.nav')];
+  const i = list.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const next = list[(i + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length];
+  next.focus();
+  setCat(next.dataset.cat);
+});
+window.masa.onControlCat?.((name) => { if ($('setup').hidden) setCat(name); });
+// Genel bölümündeki uygulama düğmeleri (yardım, güncelleme, çıkış, duvar kağıdını yenile).
+document.querySelectorAll('[data-app]').forEach((b) => b.addEventListener('click', () => window.masa.appDo(b.dataset.app)));
 
 $('limit').addEventListener('change', async (e) => {
   const res = await window.masa.setSetting('tempLimit', e.target.value);
@@ -251,15 +295,6 @@ if (window.masa.onControlIn) {
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.masa.closeControl(); });
 
-const PANES = ['Dates', 'Classes', 'Todos', 'Focus', 'Note'];
-function setPane(name) {
-  for (const p of PANES) {
-    $(`pane${p}`).hidden = p !== name;
-    $(`tab${p}`).classList.toggle('on', p === name);
-  }
-}
-for (const p of PANES) $(`tab${p}`).addEventListener('click', () => setPane(p));
-
 // Haftalık ders programı: günlere göre bloklar; bugün ve şu anki ders vurgulu. Renkler masaüstü kartıyla aynı.
 const CLASS_COLORS = ['255, 196, 140', '140, 195, 255', '160, 225, 170', '255, 165, 195', '190, 170, 255', '250, 225, 120', '255, 140, 120'];
 const DAY_NAMES = ['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
@@ -300,7 +335,6 @@ function renderWeekClasses() {
   weekKey = key;
   $('clsWeek').replaceChildren(...days);
   $('clsClear').hidden = !schedule.length;
-  $('clsAdd').open ||= !schedule.length;
 }
 let weekKey = null;
 
@@ -542,21 +576,28 @@ async function fillTeams(box, selected, onChange) {
     return label;
   }));
   if (!res.ok) box.append(Object.assign(document.createElement('p'), { className: 'wait', textContent: res.error }));
+  return res.ok;
 }
 const teamsText = (ids) => (ids.length ? ids.map((id) => teamNames.get(id) || id).join(', ') : 'Takım seçilmedi');
 
-$('teamsBtn').addEventListener('click', () => {
-  const box = $('teams');
-  box.hidden = !box.hidden;
-  $('teamsBtn').textContent = box.hidden ? 'Seç' : 'Kapat';
-  if (box.hidden) return;
-  fillTeams(box, state.settings.teams || [], async (ids, input) => {
+// Kartlar bölümünde takım listesi maç kartının hemen altında açık durur; liste bölüm ilk açılınca bir kez yüklenir
+// (internet yoksa ya da yükleme başarısızsa bölüm bir daha açılınca yeniden denenir).
+let teamsLoaded = false;
+function openTeams() {
+  if (teamsLoaded || !state) return;
+  teamsLoaded = true;
+  fillTeams($('teams'), state.settings.teams || [], async (ids, input) => {
     if (ids.length > teamMax) { input.checked = false; $('teamsErr').hidden = false; $('teamsErr').textContent = `En fazla ${teamMax} takım seçebilirsin.`; return; }
     const res = await window.masa.setSetting('teams', ids);
     $('teamsErr').hidden = res.ok;
     $('teamsErr').textContent = res.error || '';
-  });
-});
+  }).then((ok) => { if (!ok) teamsLoaded = false; });
+}
+// Seçim başka yerden değiştiyse (kurulum sihirbazı) kutular kayıtlı seçime uysun.
+function syncTeams() {
+  const sel = new Set(state.settings.teams || []);
+  $('teams').querySelectorAll('input').forEach((x) => { if (document.activeElement !== x) x.checked = sel.has(x.value); });
+}
 
 // ── Görünüm seçimi: her seçenek kendi önizlemesiyle bir kutucuk. Duvar kağıdı kutucukları flow.js, oda kutucukları
 // pixel.js (tek kare), saat kutucukları faces.js ile çizilir; kart, yazı ve müzik kutucukları küçük HTML örnekleridir.
@@ -750,13 +791,24 @@ let lpOver = {};
 let lpWallKey = '', lpRoomKey = '', lpRoom = null, lpRaf = 0;
 const lpLook = (key) => lpOver[key] ?? (key === 'cardAlpha' ? state.settings.cardAlpha ?? 100 : lookOf(key));
 
-function previewOn(on) {
-  if (document.body.classList.contains('wide') === on && $('lookPreview').hidden === !on) return;
-  document.body.classList.toggle('wide', on);
-  $('lookPreview').hidden = !on;
-  window.masa.controlWide(on);
+// Önizleme tek bir öğe: Görünüm bölümünde ya da kurulumun görünüm adımında o yerin yanına (slot) taşınır.
+// İç ölçüleri 624 px için çizili; dar yerde bütünüyle küçültülür (zoom).
+const LP_W = 624;
+function fitPreview() {
+  const lp = $('lookPreview');
+  const slot = lp.parentElement;
+  if (lp.hidden || !slot?.classList.contains('lp-slot')) return;
+  const z = Math.min(1, Math.max(0.4, slot.clientWidth / LP_W));
+  if (Math.abs((Number(lp.style.zoom) || 1) - z) > 0.005) { lp.style.zoom = String(z); lpWallKey = ''; previewWith(lpOver); }
+}
+new ResizeObserver(fitPreview).observe(document.body);
+function previewOn(on, slot) {
+  const lp = $('lookPreview');
+  if (on && slot && lp.parentElement !== slot) slot.append(lp);
+  if (lp.hidden === !on) { if (on) fitPreview(); return; }
+  lp.hidden = !on;
   lpOver = {};
-  if (on) { lpWallKey = lpRoomKey = ''; requestAnimationFrame(drawPreview); }
+  if (on) { lpWallKey = lpRoomKey = ''; fitPreview(); requestAnimationFrame(drawPreview); }
 }
 function previewWith(over) {
   lpOver = over;
@@ -806,28 +858,11 @@ function drawPreview() {
   $('lpDate').textContent = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
 }
 setInterval(() => { if (!$('lookPreview').hidden && lpLook('clockStyle') === 'analog') drawPreview(); }, 1000);
-window.masa.onControlIn?.(() => { if (!$('lookPreview').hidden) window.masa.controlWide(true); });
 
 function renderLooks() {
-  const style = state.looks?.wallStyle.find(([id]) => id === lookOf('wallStyle'))?.[1];
-  const theme = state.looks?.theme.find(([id]) => id === lookOf('theme'))?.[1];
-  if (style && theme) $('looksNote').textContent = `${style} · ${theme}`;
   for (const root of [$('looksBody'), $('sLooks')]) if (root.childElementCount) drawLooks(root);
   drawPreview();
 }
-
-function toggleLooks(open) {
-  $('looks').hidden = !open;
-  previewOn(open);
-  if (!open) return;
-  toggleSettings(false);
-  buildLooks($('looksBody'));
-  $('looks').scrollTop = 0;
-  drawLooks($('looksBody'), true);
-}
-$('looksOpen').addEventListener('click', () => toggleLooks(true));
-$('closeLooks').addEventListener('click', () => { toggleLooks(false); toggleSettings(true); });
-window.masa.onLooksOpen(() => { if ($('setup').hidden) toggleLooks(true); });
 
 // İlk açılış: 5 adım. Seçimler son adımda birlikte uygulanır; şehir ilk adımda doğrulanır.
 const setup = { step: 1, school: 'none', teams: BASE_TEAMS.map((t) => t.id), started: false };
@@ -839,7 +874,7 @@ function showStep(n) {
   $('sNext').textContent = n === STEPS ? 'Başla' : 'İleri';
   $('sDots').replaceChildren(...Array.from({ length: STEPS }, (_, i) => Object.assign(document.createElement('i'), { className: i + 1 === n ? 'on' : '' })));
   if (n === 4) { buildLooks($('sLooks'), true); drawLooks($('sLooks'), true); }
-  previewOn(n === 4 && !$('setup').hidden);
+  previewOn(n === 4 && !$('setup').hidden, $('lpSlotSetup'));
   if (n === 3 && !$('sTeams').childElementCount) {
     fillTeams($('sTeams'), setup.teams, (ids, input) => {
       if (ids.length > teamMax) { input.checked = false; return; }
@@ -849,7 +884,6 @@ function showStep(n) {
 }
 function openSetup() {
   setup.started = true;
-  toggleSettings(false);
   const c = state.calendar;
   const opts = [['none', 'Hayır, okul kartı olmasın'], ...c.presets.map((p) => [p.id, `Evet · ${p.name} takvimi`]), ['custom', 'Evet · takvimimi kendim gireceğim']];
   $('sSchool').replaceChildren(...opts.map(([v, text]) => {
@@ -898,16 +932,24 @@ $('sNext').addEventListener('click', async () => {
   previewOn(false);
   // İstediyse masaüstünde Düzen modu açılır (ayar penceresi kapanır); yoksa öğrenciye sıradaki iş ders programı.
   if ($('sLayout').checked) window.masa.layoutEdit(true);
-  else if (student) { setPane('Classes'); $('clsAdd').open = true; $('clsName').focus(); }
+  if (student) { setCat('classes'); if (!$('sLayout').checked) $('clsName').focus(); } else setCat(cat);
 });
 $('setupAgain').addEventListener('click', openSetup);
 $('layoutEdit').addEventListener('click', () => window.masa.layoutEdit(true));
 
 window.masa.onState((s) => {
+  const first = !state;
   state = s;
   render();
-  $('version').textContent = s.version || '';
+  $('version').textContent = s.update ? `${s.version} · ${s.update} indirildi, kurulmayı bekliyor` : s.version || '';
+  $('sideVersion').textContent = s.version ? `Masa ${s.version}` : '';
+  $('updateNow').hidden = !s.update;
   $('teamsNote').textContent = `${teamsText(s.settings.teams || [])} · solda`;
+  if (first) {
+    let saved = '';
+    try { saved = localStorage.getItem('masa.cat') || ''; } catch { /* depolama kapalı */ }
+    setCat(saved);
+  }
   if (!s.onboarded && !setup.started) openSetup();
 });
 window.masa.ready();
