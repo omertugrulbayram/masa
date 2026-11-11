@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { _electron: electron } = require('playwright');
+const store = require('../../store');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SHOTS = process.env.MASA_SHOTS || '';
@@ -129,6 +130,25 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     const bad = await page.evaluate(() => window.masa.setSetting('theme', 'yok-boyle-tema'));
     assert.equal(bad.ok, false);
     assert.equal(data().settings.theme, 'ocean');
+
+    // Görünüm kodu: ekrandaki kod kayıtlı ayarların kodu; başka bir kodu yapıştırınca hepsi birden değişir.
+    assert.equal(await page.textContent('#lookCode'), store.encodeLook(data().settings));
+    const want = { ...data().settings, wallStyle: 'topo', theme: 'sand', roomView: 'col', cardStyle: 'pixel', font: 'lora', clockStyle: 'flip', musicStyle: 'kaset', cardAlpha: 55 };
+    await page.fill('#lookCodeIn', 'yanlış kod');
+    await page.click('#lookCodeForm button[type=submit]');
+    await page.waitForSelector('#lookCodeErr:not([hidden])');
+    await page.fill('#lookCodeIn', store.encodeLook(want).toLowerCase());
+    await page.click('#lookCodeForm button[type=submit]');
+    await page.waitForSelector('#lookCodeErr', { state: 'hidden' });
+    for (let i = 0; i < 40 && data().settings.font !== 'lora'; i++) await new Promise((r) => setTimeout(r, 100));
+    for (const key of ['wallStyle', 'theme', 'roomView', 'cardStyle', 'font', 'clockStyle', 'musicStyle', 'cardAlpha']) assert.equal(data().settings[key], want[key], key);
+    await page.waitForSelector('#looks .look.on[data-key="clockStyle"][data-id="flip"]');
+    // Masaüstü kartları yeni tarzı, yazıyı ve müzik kartı görünümünü aldı.
+    const scene = app.windows().find((p) => p.url().includes('scene.html'));
+    await scene.waitForFunction(() => document.body.classList.contains('card-pixel') && document.body.classList.contains('font-lora'));
+    assert.equal(await scene.$eval('#music', (m) => m.dataset.look), 'kaset');
+    assert.equal(await scene.evaluate(() => document.body.style.getPropertyValue('--ga')), '0.55');
+    await shot(page, '8-kod');
     await page.click('#closeLooks');
     await page.waitForSelector('#settings:not([hidden])');
     const log = fs.existsSync(path.join(dir, 'yardimci.log')) ? fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8') : '';

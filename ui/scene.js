@@ -20,6 +20,27 @@ let bgKey = '';
 const blurred = document.createElement('canvas');
 
 // Camın arkası: duvar kağıdının aynısı çizilip bulanıklaştırılır, her panele kendi yeri kesilir.
+// Kart görünümü (Ayarlar → Görünüm): tarz, köşe, saydamlık, yazı tipi, müzik kartı. Değişince yerleşim ve cam yenilenir.
+let cardLook = 'cam';
+let looksKey = '';
+const RADIUS = { keskin: '.35em', az: '.85em', orta: '1.6em', cok: '2.3em' };
+function applyLooks() {
+  const s = state?.settings || {};
+  const key = [s.cardStyle, s.cardRadius, s.cardAlpha, s.font, s.musicStyle].join('|');
+  if (key === looksKey) return false;
+  looksKey = key;
+  cardLook = s.cardStyle || 'cam';
+  const b = document.body;
+  for (const c of [...b.classList]) if (c.startsWith('card-') || c.startsWith('font-')) b.classList.remove(c);
+  b.classList.add(`card-${cardLook}`, `font-${s.font || 'outfit'}`);
+  const ga = Math.min(100, Math.max(20, Number(s.cardAlpha) || 100)) / 100;
+  b.style.setProperty('--ga', String(ga));
+  b.classList.toggle('ga-low', ga < 0.7);
+  b.style.setProperty('--gr', RADIUS[s.cardRadius] || RADIUS.orta);
+  $('music').dataset.look = s.musicStyle || 'plak';
+  return true;
+}
+
 function paintGlass() {
   if (!blurred.width) return;
   const dpr = devicePixelRatio;
@@ -33,6 +54,15 @@ function paintGlass() {
     const k = blurred.width / SW;
     x.drawImage(blurred, (r.left + OX) * k, (r.top + OY) * k, r.width * k, r.height * k, 0, 0, c.width, c.height);
     if (card.id === 'music' && coverImg.naturalWidth) { paintCover(x, c.width, c.height); return; }
+    // Renkli cam: duvar kağıdı az karartılır, renkleri öne çıkar.
+    if (cardLook === 'renkli') {
+      const g = x.createLinearGradient(0, 0, 0, c.height);
+      g.addColorStop(0, 'rgba(255,255,255,.1)');
+      g.addColorStop(1, 'rgba(0,0,0,.26)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, c.width, c.height);
+      return;
+    }
     const dark = document.body.classList.contains('dark');
     const t = x.createLinearGradient(0, 0, c.width, c.height);
     t.addColorStop(0, dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.2)');
@@ -1071,8 +1101,11 @@ window.sceneDebug = (v) => { debug = v; refreshBackground(true); };
 window.masa.onRedraw(() => refreshBackground(true));
 window.masa.onState((s) => {
   state = s;
+  const looked = applyLooks();
   renderWords();
   fit();
+  // Yazı tipi değişince kartların boyu değişir: yazı yüklenince yerleşim, cam ve tıklama alanları yenilenir.
+  if (looked) document.fonts.ready.then(() => { fit(); paintGlass(); publishRects(); });
   window.Layout.onState();
   refreshBackground(false);
   publishRects();

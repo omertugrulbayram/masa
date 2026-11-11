@@ -5,11 +5,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'">
 <title>Masa · tam ekran odak</title>
 <link rel="stylesheet" href="full.css">
+<link rel="stylesheet" href="faces.css">
 </head>
 <body>
 <main class="center">
   <p class="phase" id="phase">Odak</p>
-  <p class="time" id="time">25:00</p>
+  <p class="time face" id="time"></p>
   <div class="line" aria-hidden="true"><i id="bar"></i></div>
   <p class="note" id="note"></p>
   <div class="ask" id="ask">
@@ -26,6 +27,7 @@
   <button type="button" id="stop">Bitir</button>
   <button type="button" id="small">Sarkan saate geç <kbd>Esc</kbd></button>
 </nav>
+<script src="faces.js"></script>
 <script src="full.js"></script>
 </body>
 </html>

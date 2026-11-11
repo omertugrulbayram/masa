@@ -251,3 +251,65 @@ body.out .shell { opacity: 0; transform: translateX(28px) scale(.965); }
 .look.on .name { color: var(--text); }
 #closeLooks { justify-self: end; padding: 7px 14px; border: 0; border-radius: 11px; background: var(--bar); color: #1e2440; font-weight: 600; cursor: pointer; }
 .setup .look-sec + .look-sec { margin-top: 4px; }
+
+/* 3.32: kart / yazı / saat / müzik kutucukları, köşe düğmeleri, saydamlık, görünüm kodu */
+@font-face { font-family: Caveat; font-weight: 500; src: url(fonts/caveat-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Caveat; font-weight: 500; src: url(fonts/caveat-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: "Pixelify Sans"; font-weight: 400; src: url(fonts/pixelify-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Pixelify Sans"; font-weight: 400; src: url(fonts/pixelify-sans-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+.desk-mini { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-content: center; padding: 0 7px; --mr: 6px; --ga: 1; }
+.desk-mini-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mc { position: relative; display: grid; gap: 3px; align-content: center; height: 30px; padding: 0 5px; border-radius: var(--mr); background: rgba(10,12,22,calc(.72 * var(--ga))); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(4px); }
+.mc b { font: 300 11px/1 Outfit, sans-serif; color: #fff; }
+.mc i { display: block; height: 3px; border-radius: 2px; background: rgba(255,255,255,.5); }
+.mc i.short { width: 60%; }
+.desk-mini.card-koyu .mc { background: rgba(16,18,28,calc(.96 * var(--ga))); backdrop-filter: none; border-color: rgba(255,255,255,.06); }
+.desk-mini.card-renkli .mc { background: rgba(255,255,255,calc(.12 * var(--ga))); backdrop-filter: blur(4px) saturate(1.8); border-color: rgba(255,255,255,.35); }
+.desk-mini.card-kontur .mc { background: rgba(8,10,18,calc(.2 * var(--ga))); backdrop-filter: none; border: 1.5px solid rgba(255,255,255,.6); }
+.desk-mini.card-pixel .mc { border-radius: 0; border: 2px solid rgba(255,255,255,.5); clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)); }
+.font-pic { display: grid !important; place-content: center; gap: 1px; text-align: center; background: linear-gradient(135deg, #1c2342, #0e1124) !important; }
+.font-pic b { font-size: 20px; font-weight: 400; line-height: 1; color: #fff; }
+.font-pic span { font-size: 9.5px; color: var(--muted); }
+.ff-outfit { font-family: Outfit, sans-serif; }
+.ff-lora { font-family: Lora, Georgia, serif; }
+.ff-caveat { font-family: Caveat, cursive; }
+.ff-caveat b { font-size: 24px; } .ff-caveat span { font-size: 12px; }
+.ff-pixelify { font-family: "Pixelify Sans", sans-serif; }
+.ff-segoe { font-family: "Segoe UI", system-ui, sans-serif; }
+.ff-mono { font-family: "Cascadia Mono", Consolas, monospace; }
+.clock-pic { display: grid !important; place-items: center; background: #07080c !important; color: #f4f1ea; }
+.clock-pic .face { font: 200 21px/1 Outfit, sans-serif; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.clock-pic .face[data-face="analog"] { font-size: 28px; }
+.clock-pic .face .colon { opacity: .5; }
+.mm { position: absolute; inset: 0; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: linear-gradient(135deg, #2a2240, #121428); }
+.mm > i { display: none; flex: none; }
+.mm-cover { width: 26px; height: 26px; border-radius: 5px; background: linear-gradient(135deg, #ff9f7f, #a06ad8); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.mm-disc { order: 1; width: 24px; height: 24px; margin-left: -16px; border-radius: 50%; background: radial-gradient(circle, #ff9f7f 0 18%, transparent 20%), repeating-radial-gradient(circle, #121216 0 1px, #2a2a33 1px 2px); }
+.mm-cover { order: 0; }
+.mm-lines { order: 2; }
+.mm-plak .mm-disc, .mm-plak .mm-cover, .mm-kapak .mm-cover, .mm-kaset .mm-tape { display: block; }
+.mm-plak .mm-cover { position: relative; z-index: 1; }
+.mm-tape { width: 34px; height: 22px; border-radius: 3px; background: linear-gradient(#ff9f7f 0 45%, #24242c 45%); position: relative; }
+.mm-tape::before, .mm-tape::after { content: ""; position: absolute; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #eee; box-shadow: 0 0 0 2px #3a3226; }
+.mm-tape::before { left: 6px; } .mm-tape::after { right: 6px; }
+.mm-lines { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.mm-lines i { display: block; height: 3px; border-radius: 2px; background: rgba(255,255,255,.7); }
+.mm-lines i.short { width: 55%; background: rgba(255,255,255,.4); }
+.mm-lines i.bar { height: 2px; margin-top: 3px; background: linear-gradient(90deg, #ffb48a 40%, rgba(255,255,255,.2) 40%); }
+.mm-sade .mm-lines i { height: 4px; }
+.look-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 3px; border-radius: 11px; background: var(--sink); }
+.look-pill { padding: 6px 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+.look-pill.on { background: var(--light); color: var(--text); }
+.look-alpha { display: grid; grid-template-columns: auto 1fr 36px; gap: 8px; align-items: center; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.look-alpha input { accent-color: var(--bar); }
+.look-alpha b { font-weight: 600; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.look-code { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--sink); }
+.lc-row { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.lc-mine { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.lc-mine #lookCode { order: 3; }
+#lookCodeIn::placeholder { text-transform: none; font-family: Outfit, sans-serif; }
+.lc-label { flex: none; font-size: 12px; color: var(--muted); }
+#lookCode { grid-column: 1 / -1; min-width: 0; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,.22); text-align: center; white-space: nowrap; font: 600 12.5px "Cascadia Mono", Consolas, monospace; letter-spacing: .04em; color: var(--text); user-select: all; }
+#lookCodeIn { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--light); border-radius: 8px; background: rgba(0,0,0,.2); font: 12.5px "Cascadia Mono", Consolas, monospace; text-transform: uppercase; }
+.look-code .try { flex: none; }
+.look-code small { font-size: 11.5px; }

@@ -2,6 +2,15 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.32.0
+
+- **Kart tarzı**: Buzlu cam (eskisi), Düz koyu, Renkli cam, Çerçeve, Pixel çerçeve. Köşeler (Keskin / Az / Orta / Yuvarlak) ve kart saydamlığı (%20–100) ayrıca ayarlanıyor; saydamlık düşünce yazılar gölgeyle okunur kalıyor.
+- **Yazı tipi**: Modern (eskisi), Klasik, El yazısı, Pixel, Sistem, Daktilo. Masaüstü kartlarının hepsine uygulanıyor, boyları eşitleniyor.
+- **Kilit saati ve tam ekran odak sayacı için saat yüzü**: İnce (eskisi), Kalın, Klasik, Flip (rakam değişince kart döner), Analog (saatte akrep, yelkovan, saniye; sayaçta kalan süre halkası), Pixel LED.
+- **Müzik kartı görünümü**: Plak (eskisi), Kapak, Kaset (çalarken makaralar döner), Sade.
+- **Görünüm kodu**: bütün görünüm seçimlerin `MASA-1A3F-…` gibi kısa bir kod olur. Ayarlar → Görünüm'de kopyala, arkadaşın yapıştırıp **Uygula**'ya basınca aynı masaüstü onda da kurulur. Kod kişisel bilgi taşımaz.
+- Kurulumdaki görünüm adımına kart tarzı ve yazı tipi eklendi.
+
 ## 3.31.0
 
 - **Görünümü sen seç**: Ayarlar → Görünüm'de her seçenek kendi canlı önizlemesiyle bir kutucuk; seçtiğin anda masaüstüne uygulanır. İlk kurulumda da yeni bir adım olarak soruluyor, tepsi menüsünden de değişiyor (Arka plan, Renk, Pencereden manzara, Kedi).

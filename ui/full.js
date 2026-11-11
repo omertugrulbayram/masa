@@ -5,7 +5,6 @@ const $ = (id) => document.getElementById(id);
 let state = null;
 let timer = 0;
 
-const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const leftOf = (f) => (f.running ? Math.max(0, Math.ceil((f.endsAt - Date.now()) / 1000)) : f.left);
 
 function render() {
@@ -18,7 +17,9 @@ function render() {
   document.body.classList.toggle('paused', !done && !f.running);
   const left = done ? 0 : leftOf(f);
   $('phase').textContent = done ? 'Bitti' : rest ? 'Mola' : !f.running ? 'Duraklatıldı' : 'Odak';
-  $('time').textContent = done ? 'Süre doldu' : clock(left);
+  const total = f.total || 1;
+  window.Faces.render($('time'), state.settings?.clockStyle, done ? { text: 'Süre doldu' }
+    : { a: String(Math.floor(left / 60)).padStart(2, '0'), b: String(left % 60).padStart(2, '0'), frac: 1 - left / total });
   $('bar').style.width = `${((done ? 1 : 1 - left / (f.total || 1)) * 100).toFixed(2)}%`;
   const count = f.today?.count || 0;
   $('note').textContent = done ? '' : count ? `bugün ${count} tur` : '';

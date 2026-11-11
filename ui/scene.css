@@ -23,16 +23,16 @@
 @font-face { font-family: Caveat; font-weight: 600; src: url(fonts/caveat-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: Caveat; font-weight: 600; src: url(fonts/caveat-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
 /* Sağ kenarda buzlu cam paneller. Sol taraf simgelere, orta manzaraya kalır. */
-:root { --ink: #fdfbf7; --dim: rgba(253, 251, 247, .68); --bar: 48px; color-scheme: dark; }
+:root { --ink: #fdfbf7; --dim: rgba(253, 251, 247, .68); --bar: 48px; --font: Outfit, "Segoe UI", sans-serif; --gr: 1.6em; --ga: 1; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
-body { color: var(--ink); font: 300 16px/1.3 Outfit, "Segoe UI", sans-serif; }
+body { color: var(--ink); font: 300 16px/1.3 var(--font); }
 p { margin: 0; }
 ul { list-style: none; margin: 0; padding: 0; }
 .stack { position: fixed; top: var(--top, 16px); right: 20px; width: 28em; font-size: var(--u); display: grid; grid-template-columns: 11em 1fr; gap: 1em; }
-.glass { position: relative; isolation: isolate; min-width: 0; padding: 1.15em 1.25em; border-radius: 1.6em; overflow: hidden; background: rgba(24, 30, 62, .72); border: 1px solid rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
-.glass > canvas.bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.glass { position: relative; isolation: isolate; min-width: 0; padding: 1.15em 1.25em; border-radius: var(--gr); overflow: hidden; background: rgba(24, 30, 62, .72); border: 1px solid rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+.glass > canvas.bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: var(--ga); }
 body.solid .glass > canvas.bg { display: none; }
 body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
 .tool { position: absolute; top: .6em; right: .6em; width: 2.1em; height: 2.1em; padding: .36em; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); cursor: pointer; }
@@ -43,7 +43,7 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .label { color: var(--dim); font-size: .92em; font-weight: 400; display: flex; justify-content: space-between; }
 .label b { color: var(--ink); font-weight: 500; }
 .date { display: flex; flex-direction: column; justify-content: space-between; gap: .4em; }
-.date b { font: 200 2.9em/1 Outfit, "Segoe UI", sans-serif; }
+.date b { font: 200 2.9em/1 var(--font); }
 #month { font-weight: 500; }
 .date .dim { font-size: .92em; }
 .bars { height: 5.3em; margin-top: .6em; display: grid; grid-template-columns: repeat(7, 1fr); gap: .42em; }
@@ -55,12 +55,12 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .dial { position: relative; width: 8.6em; aspect-ratio: 1; }
 .dial svg { display: block; width: 100%; height: 100%; }
 .dial-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-#nextDays { font: 200 3.1em/1 Outfit, "Segoe UI", sans-serif; font-variant-numeric: lining-nums; }
+#nextDays { font: 200 3.1em/1 var(--font); font-variant-numeric: lining-nums; }
 #nextDays.word { font-size: 1.6em; }
 #nextUnit { color: var(--dim); font-size: .86em; }
 .dial-in.small b { max-width: 5em; font-weight: 500; font-size: .96em; line-height: 1.15; }
 .side { min-width: 0; display: grid; gap: .3em; }
-#nextName { font: 400 1.5em/1.15 Outfit, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+#nextName { font: 400 1.5em/1.15 var(--font); overflow-wrap: anywhere; }
 .rows { margin-top: .5em; display: grid; gap: .4em; font-size: .94em; }
 .rows li { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6em; align-items: center; }
 .rows span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -457,7 +457,7 @@ body.editing .stack > .glass:hover, body.editing .aside > .glass:hover { outline
 @keyframes barOut { to { opacity: 0; translate: 0 -10px; } }
 @keyframes phIn { from { opacity: 0; scale: .96; } to { opacity: 1; scale: 1; } }
 .ed-tools { position: absolute; z-index: 6; top: .55em; right: .55em; display: flex; gap: .3em; }
-.ed-tools button { width: 2em; height: 2em; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(10,12,22,.88); color: #fff; font: 500 .82em/1 Outfit, "Segoe UI", sans-serif; cursor: pointer; display: grid; place-items: center; }
+.ed-tools button { width: 2em; height: 2em; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(10,12,22,.88); color: #fff; font: 500 .82em/1 var(--font); cursor: pointer; display: grid; place-items: center; }
 .ed-tools button:hover { background: rgba(40,44,70,.95); }
 .ed-tools .ed-x:hover { background: rgba(120,30,40,.95); }
 .glass.dragging { position: fixed !important; z-index: 90; margin: 0; pointer-events: none; cursor: grabbing; outline: 0; scale: 1.04; box-shadow: 0 30px 60px -14px rgba(0,0,0,.7); transition: scale .35s cubic-bezier(.32, .72, 0, 1), opacity .3s ease, box-shadow .35s ease !important; animation: lift .35s cubic-bezier(.32, .72, 0, 1); }
@@ -472,3 +472,45 @@ body.editing .glass.dragging { outline: 0; }
 .glass.stand { display: none; min-height: 5.4em; place-content: center; text-align: center; color: var(--dim); font-size: .9em; background: rgba(10,12,22,.55); border-style: dashed; }
 body.editing .glass.stand { display: grid; }
 .glass.stand b { color: var(--ink); font-weight: 500; }
+
+/* 3.32: kart tarzı, köşeler, saydamlık (--ga), yazı tipi (--font). scene.js body sınıflarını ve değişkenleri ayarlar. */
+body:not(.solid) .glass:not(.pix) { background-color: rgba(10, 12, 22, calc(.8 * var(--ga))); }
+body.ga-low .glass { text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+body.card-koyu .glass > canvas.bg { display: none; }
+body.card-koyu .glass:not(.pix) { background-color: rgba(16, 18, 28, calc(.96 * var(--ga))); border-color: rgba(255,255,255,.07); box-shadow: 0 .6em 1.6em -.6em rgba(0,0,0,.6); }
+body.card-renkli .glass { border-color: rgba(255,255,255,.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.28); }
+body.card-kontur .glass > canvas.bg { display: none; }
+body.card-kontur .glass:not(.pix) { background-color: rgba(8, 10, 18, calc(.22 * var(--ga))); border: 1.5px solid rgba(255,255,255,.55); box-shadow: none; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+/* Pixel çerçeve: köşeler basamaklı kesilir, kenar 3 px düz çizgi. */
+body.card-pixel .glass { --pc: .45em; border-radius: 0; border: 3px solid rgba(255,255,255,.42); box-shadow: inset 0 0 0 3px rgba(0,0,0,.25);
+  clip-path: polygon(0 var(--pc), var(--pc) var(--pc), var(--pc) 0, calc(100% - var(--pc)) 0, calc(100% - var(--pc)) var(--pc), 100% var(--pc), 100% calc(100% - var(--pc)), calc(100% - var(--pc)) calc(100% - var(--pc)), calc(100% - var(--pc)) 100%, var(--pc) 100%, var(--pc) calc(100% - var(--pc)), 0 calc(100% - var(--pc))); }
+body.card-pixel .glass::after { display: none; }
+/* Yazı tipleri: x yüksekliği eşitlenir, küçük görünen el yazısı ve pixel de okunur kalır. */
+body.font-lora { --font: Lora, Georgia, serif; }
+body.font-caveat { --font: Caveat, "Segoe Print", cursive; }
+body.font-pixelify { --font: "Pixelify Sans", "Segoe UI", sans-serif; }
+body.font-segoe { --font: "Segoe UI", system-ui, sans-serif; }
+body.font-mono { --font: "Cascadia Mono", Consolas, monospace; }
+body:not(.font-outfit) .stack, body:not(.font-outfit) .aside { font-size-adjust: .5; }
+body.font-caveat .stack, body.font-caveat .aside { font-size-adjust: .56; }
+
+/* 3.32: müzik kartı görünümü (data-look). Plak = eskisi. */
+.music[data-look="kapak"] { grid-template-columns: 4.6em minmax(0, 1fr) auto; }
+.music[data-look="kapak"] .deck { width: 4.6em; }
+.music[data-look="kapak"] .disc, .music[data-look="sade"] .deck { display: none; }
+.music[data-look="sade"] { grid-template-columns: minmax(0, 1fr) auto; padding-left: 1.2em; }
+.music[data-look="sade"] #eq { width: 4.2em; height: 1.2em; }
+.music[data-look="sade"] #mTitle { font-size: 1.15em; }
+.tape { display: none; }
+.music[data-look="kaset"] .disc, .music[data-look="kaset"] .cover { display: none; }
+.music[data-look="kaset"] .tape { display: block; position: absolute; inset: .25em 0; border-radius: .45em; background: linear-gradient(#2a2a33, #1a1a21); box-shadow: 0 .25em .7em rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.08); }
+.tape .tl { position: absolute; left: .35em; right: .35em; top: .3em; height: 2.3em; border-radius: .3em; background: rgb(var(--acc)); opacity: .9; }
+.tape .tl::after { content: ""; position: absolute; left: 18%; right: 18%; top: .55em; height: 1.25em; border-radius: .65em; background: #15151b; }
+.tape .reel { position: absolute; z-index: 1; top: .92em; width: 1.05em; height: 1.05em; border-radius: 50%; background: conic-gradient(#e8e4dc 0 12%, #9a968e 12% 21%, #e8e4dc 21% 46%, #9a968e 46% 55%, #e8e4dc 55% 79%, #9a968e 79% 88%, #e8e4dc 88%); box-shadow: 0 0 0 .14em #3a3226; }
+.tape .reel::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: #15151b; }
+.tape .r1 { left: 1.35em; }
+.tape .r2 { right: 1.35em; }
+.tape .tb { position: absolute; left: 1.4em; right: 1.4em; bottom: .28em; height: .62em; border-radius: .2em .2em 0 0; background: #121217; }
+@media (prefers-reduced-motion: no-preference) {
+  .music[data-look="kaset"]:not(.paused) .reel { animation: spin 2.4s steps(36) infinite; }
+}

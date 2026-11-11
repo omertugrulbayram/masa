@@ -1,0 +1,43 @@
+/* Saat yüzleri (faces.js). Ölçü kabın yazı boyuna göre (em): kilit saatinde ve tam ekran sayaçta aynı oranda büyür. */
+@font-face { font-family: Lora; font-weight: 400; src: url(fonts/lora-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Lora; font-weight: 400; src: url(fonts/lora-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+@font-face { font-family: Lora; font-weight: 500; src: url(fonts/lora-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Lora; font-weight: 500; src: url(fonts/lora-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
+
+.face { display: inline-flex; align-items: center; justify-content: center; }
+.face .fc-text { display: none; }
+.face.fc-is-text > :not(.fc-text) { display: none; }
+.face.fc-is-text .fc-text { display: inline; }
+
+.face[data-face="kalin"] { font-weight: 600 !important; letter-spacing: -.045em !important; }
+.face[data-face="kalin"] .colon { opacity: .35; }
+.face[data-face="klasik"] { font-family: Lora, Georgia, serif; font-weight: 400 !important; letter-spacing: 0 !important; }
+.face[data-face="klasik"] .colon { opacity: .4; }
+
+/* Flip: her rakam ortasından çizgili koyu bir kart; rakam değişince bir kez yukarıdan döner. */
+.face[data-face="flip"] { gap: .05em; font-weight: 500 !important; letter-spacing: 0 !important; }
+.fc-card { position: relative; display: inline-grid; place-items: center; width: .66em; height: .98em; border-radius: .08em; font-size: .86em; line-height: 1;
+  background: linear-gradient(#25262e 0 50%, #1d1e25 50%); box-shadow: 0 .04em .1em rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); perspective: 3em; }
+.fc-card::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: rgba(0,0,0,.7); }
+.fc-card b { display: block; font-weight: inherit; }
+.fc-card.turn b { animation: fcFlip .55s cubic-bezier(.25, .8, .3, 1); transform-origin: 50% 50%; }
+@keyframes fcFlip { from { transform: rotateX(85deg); opacity: .25; } to { transform: none; opacity: 1; } }
+.fc-sep { margin: 0 .03em; opacity: .45; font-size: .7em; }
+@media (prefers-reduced-motion: reduce) { .fc-card.turn b { animation: none; } }
+
+/* Analog: ince kadran; saatte akrep, yelkovan, saniye; sayaçta kalan süre halkası ve ortada süre. */
+.face[data-face="analog"] svg { display: block; width: 1.5em; height: 1.5em; overflow: visible; }
+.fc-rim { fill: rgba(255,255,255,.025); stroke: rgba(255,255,255,.16); stroke-width: 1.2; }
+.fc-tick { stroke: rgba(255,255,255,.28); stroke-width: 1; }
+.fc-tick.big { stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.fc-hand { stroke: currentColor; stroke-linecap: round; }
+.fc-hand.h { stroke-width: 6.5; }
+.fc-hand.m { stroke-width: 3.8; }
+.fc-hand.s { stroke: var(--warm, #ffb48a); stroke-width: 1.4; }
+.fc-pin { fill: currentColor; }
+.fc-ring { fill: none; stroke: var(--acc, currentColor); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 100; }
+.face:not(.fc-timer) .fc-ring, .face.fc-timer .fc-hand, .face.fc-timer .fc-pin { display: none; }
+.fc-mid { fill: currentColor; font-size: 34px; font-weight: 200; letter-spacing: 0; font-family: Outfit, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+
+/* Pixel LED: 5x7 nokta matris; yanmayan noktalar çok soluk görünür. Rengi yazı rengi. */
+.face[data-face="pixel"] .fc-led { display: block; height: .7em; }

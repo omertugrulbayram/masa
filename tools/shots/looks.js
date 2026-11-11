@@ -1,9 +1,15 @@
 // Görünüm seçeneklerinin README görselleri: 15 duvar kağıdı tarzı (docs/img/tarzlar.png) ve pixel odanın
 // manzara / renk / kedi seçenekleri (docs/img/oda-secenekleri.png). Çizimler ui/flow.js ve ui/pixel.js'in kendisi.
+// Kart tarzları (docs/img/kart-tarzlari.png) ve kilit saati yüzleri (docs/img/saat-yuzleri.png) gerçek sayfalardan.
 // Kullanım: node tools/shots/looks.js
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
 const store = require('../../store');
+const fakeInit = require('./fake');
+const { demoState, ALBUM, LYRICS, TEAMS } = require('./demo');
 
 const root = path.join(__dirname, '..', '..');
 const out = (n) => path.join(root, 'docs', 'img', n);
@@ -28,7 +34,7 @@ async function page(browser, width, hour) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
+  const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--allow-file-access-from-files'] });
 
   // Tarzlar: her biri farklı bir renk temasıyla, akşam 20:30.
   const themes = ['dusk', 'ocean', 'lavender', 'sand', 'forest', 'aurora', 'rose', 'mint', 'flow', 'ember', 'dark', 'mono', 'ocean', 'dusk', 'lavender'];
@@ -71,6 +77,56 @@ async function page(browser, width, hour) {
     ['Kedi', Object.entries(store.CAT_COAT_NAMES).map(([id, n]) => [n, { view: 'deniz', color: 'krem', cat: id }])],
   ]);
   await pg.screenshot({ path: out('oda-secenekleri.png'), fullPage: true });
+  await pg.close();
+
+  // Kart tarzları ve saat yüzleri: gerçek sayfalar (scene.html, clock.html) sahte köprüyle, iframe'lerde.
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 800 }, deviceScaleFactor: 1, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
+  const T = new Date('2026-11-11T21:40:00+03:00');
+  await ctx.addInitScript(fakeInit, { time: T.getTime(), teams: TEAMS });
+  const ui = (p) => pathToFileURL(path.join(root, 'ui', p)).href;
+  // w×h hücrede fw×fh sayfa, scale ölçekte; offX sayfanın sağ kısmını göstermek için sola kaydırır.
+  const shoot = async (file, page, items, cols, w, h, fw, fh, scale, offX, wall) => {
+    const host = await ctx.newPage();
+    const cell = (i, name) => `<figure><div class="f" style="position:relative;width:${w}px;height:${h}px"><canvas class="wp" style="position:absolute;inset:0"></canvas><iframe id="f${i}" src="${ui(page)}" style="width:${fw}px;height:${fh}px;transform:scale(${scale});margin-left:${-offX}px"></iframe></div><figcaption>${name}</figcaption></figure>`;
+    const html = path.join(os.tmpdir(), `masa-looks-${file}.html`);
+    fs.writeFileSync(html, `<!doctype html><meta charset="utf-8"><style>:root{color-scheme:dark} ${CSS} .f{overflow:hidden;border-radius:10px;background:#07080c} iframe{position:relative;border:0;transform-origin:0 0;display:block;background:transparent}</style>
+      <div class="g" style="grid-template-columns:repeat(${cols}, ${w}px)">${items.map(([name], i) => cell(i, name)).join('')}</div>`);
+    await host.goto(pathToFileURL(html).href);
+    await host.waitForLoadState('load');
+    if (wall) {
+      // Kartların arkasında masaüstündeki gibi duvar kağıdı (aynı bölge, aynı ölçek).
+      await host.addScriptTag({ path: path.join(root, 'ui', 'flow.js') });
+      await host.evaluate(([v, fw, fh, w, h, scale, offX]) => {
+        const off = document.createElement('canvas');
+        off.width = fw; off.height = fh;
+        window.Flow.render(off.getContext('2d'), fw, fh, v);
+        document.querySelectorAll('canvas.wp').forEach((c) => {
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(off, offX / scale, 0, w / scale, h / scale, 0, 0, w, h);
+        });
+      }, [wall, fw, fh, w, h, scale, offX]);
+    }
+    for (const [i, [, settings]] of items.entries()) {
+      const frame = await (await host.$(`#f${i}`)).contentFrame();
+      await frame.waitForFunction(() => window.__ready);
+      const st = demoState(T, { settings });
+      st.looks = store.looksList();
+      await frame.evaluate(([s, art, lyr]) => {
+        window.__emit('state', s);
+        if (s.media) { window.__emit('media:art', { id: 1, data: art }); window.__emit('media:lyrics', { key: `${s.media.title}|${s.media.artist}`, lines: lyr }); }
+      }, [st, ALBUM, LYRICS]);
+    }
+    await host.waitForTimeout(4000); // beş sayfa birden açılıyor: giriş animasyonları bitsin
+    await host.setViewportSize({ width: 1600, height: 200 }); // tam sayfa çekim içerik kadar olsun
+    await host.screenshot({ path: out(file), fullPage: true });
+    await host.close();
+    fs.rmSync(html, { force: true });
+  };
+  const base = { theme: 'lavender', wallStyle: 'sade' };
+  await shoot('kart-tarzlari.png', 'scene.html', Object.entries(store.LOOKS.cardStyle[1]).map(([id, n]) => [n, { ...base, cardStyle: id }]),
+    5, 300, 400, 1500, 1000, 0.5, 450, { style: base.wallStyle, theme: base.theme, hour: 21.7, near: 0.3, heat: 0, wx: 'none', night: true });
+  await shoot('saat-yuzleri.png', 'clock.html', Object.entries(store.LOOKS.clockStyle[1]).map(([id, n]) => [n, { clockStyle: id }]),
+    3, 500, 281, 1000, 562, 0.5, 0);
   await browser.close();
-  console.log('docs/img/tarzlar.png, docs/img/oda-secenekleri.png');
+  console.log('docs/img/tarzlar.png, oda-secenekleri.png, kart-tarzlari.png, saat-yuzleri.png');
 })();

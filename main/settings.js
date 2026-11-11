@@ -9,7 +9,7 @@ const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
 // Sayı ayarları: [en az, en çok].
-const RANGES = { tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };
+const RANGES = { cardAlpha: store.CARD_ALPHA, tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };
 
 function createSettings(ctx) {
   function applyStartup() {
@@ -68,6 +68,10 @@ function createSettings(ctx) {
     } else if (key === 'lockImage') {
       s.lockImage = !!value;
       if (value) ctx.lockClock.syncImage(true); else ctx.lockClock.undoImage();
+    } else if (key === 'lookCode') {
+      // Görünüm kodu: bütün görünüm ayarları birden.
+      try { Object.assign(s, store.decodeLook(value)); } catch (e) { return { ok: false, error: e.message }; }
+      ctx.windows.refreshTray();
     } else if (key in store.LOOKS) {
       // Görünüm: duvar kağıdı tarzı ve renk teması, pixel odanın manzarası, renkleri ve kedisi.
       if (!(value in store.LOOKS[key][1])) return { ok: false, error: 'Bilinmeyen seçenek.' };

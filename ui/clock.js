@@ -65,8 +65,8 @@ function weatherWord(code) {
 
 function tick() {
   const d = new Date();
-  $('hh').textContent = pad(d.getHours());
-  $('mm').textContent = pad(d.getMinutes());
+  // Saat yüzü ayardan (settings.clockStyle): ince, kalın, klasik, flip, analog, pixel.
+  window.Faces.render($('time'), state?.settings?.clockStyle, { a: pad(d.getHours()), b: pad(d.getMinutes()), h: d.getHours(), m: d.getMinutes(), s: d.getSeconds() });
   $('date').textContent = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
 }
 
@@ -127,7 +127,7 @@ function drift() {
   f.setProperty('--dy', r(window.innerHeight * 0.02));
 }
 
-window.masa.onState((s) => { state = s; render(); });
+window.masa.onState((s) => { state = s; render(); tick(); });
 window.masa.onMatches((list) => { matches = Array.isArray(list) ? list : []; render(); });
 window.masa.onLyrics((l) => { lyrics = l && Array.isArray(l.lines) ? l : null; renderVerse(); });
 window.masa.onClockBg((url) => { if (url) $('bg').style.backgroundImage = `url("${url}")`; });

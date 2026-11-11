@@ -460,6 +460,8 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'flow.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'faces.js'), 'utf8'))(win);
+  assert.deepEqual([...win.Faces.styles].sort(), Object.keys(store.LOOKS.clockStyle[1]).sort());
   const ids = (names) => Object.keys(names).sort();
   assert.deepEqual([...win.Flow.themes].sort(), [...store.THEMES].sort());
   assert.deepEqual([...win.Flow.styles].sort(), ids(store.WALL_STYLE_NAMES));
@@ -478,6 +480,23 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   const a = win.Flow.keyOf(win.Flow.viewFrom({ settings: { wallStyle: 'dalga' }, dates: [] }));
   const b = win.Flow.keyOf(win.Flow.viewFrom({ settings: { wallStyle: 'topo' }, dates: [] }));
   assert.notEqual(a, b, 'tarz değişince duvar kağıdı yeniden çizilir');
+});
+
+test('görünüm kodu: üretilen kod aynı ayarlara döner, bozuk kod anlaşılır hata verir', () => {
+  const s = { ...store.DEFAULTS().settings, wallStyle: 'ebru', theme: 'mint', roomView: 'istanbul', catCoat: 'alaca', cardStyle: 'pixel', cardRadius: 'keskin', font: 'mono', clockStyle: 'analog', musicStyle: 'kaset', cardAlpha: 65 };
+  const code = store.encodeLook(s);
+  assert.match(code, /^MASA-[0-9A-Z]{4}(-[0-9A-Z]{1,4})+$/);
+  const back = store.decodeLook(code);
+  for (const key of [...Object.keys(store.LOOKS), 'cardAlpha']) assert.equal(back[key], s[key], key);
+  // Küçük harf, boşluk, eksik tire fark etmez.
+  assert.deepEqual(store.decodeLook(` ${code.toLowerCase().replace(/-/g, ' ')} `), back);
+  // Varsayılan ayarların kodu varsayılanlara döner.
+  const def = store.decodeLook(store.encodeLook(store.DEFAULTS().settings));
+  for (const [key, [d]] of Object.entries(store.LOOKS)) assert.equal(def[key], d, key);
+  assert.throws(() => store.decodeLook('merhaba'), /Masa görünüm kodu değil/);
+  assert.throws(() => store.decodeLook('MASA-2000'), /başka bir sürüm/);
+  assert.throws(() => store.decodeLook(code.slice(0, -2)), /eksik/);
+  assert.throws(() => store.decodeLook(`MASA-1${'Z'.repeat(Object.keys(store.LOOKS).length + 1)}`), /olmayan bir seçenek/);
 });
 
 test('parseWeather: open-meteo yanıtı hava kartına', () => {

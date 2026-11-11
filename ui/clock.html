@@ -5,17 +5,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src data:">
 <title>Masa</title>
 <link rel="stylesheet" href="clock.css">
+<link rel="stylesheet" href="faces.css">
 </head>
 <body>
 <div id="bg"></div>
 <div id="shade"></div>
 <main id="face">
-  <p id="time"><span id="hh">--</span><span class="colon">:</span><span id="mm">--</span></p>
+  <p id="time" class="face"></p>
   <p id="date"></p>
   <p id="verse" class="verse"></p>
   <ul id="info"></ul>
 </main>
 <p id="song" hidden></p>
+<script src="faces.js"></script>
 <script src="clock.js"></script>
 </body>
 </html>

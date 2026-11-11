@@ -559,40 +559,114 @@ $('teamsBtn').addEventListener('click', () => {
 });
 
 // ── Görünüm seçimi: her seçenek kendi önizlemesiyle bir kutucuk. Duvar kağıdı kutucukları flow.js, oda kutucukları
-// pixel.js ile (tek kare) çizilir; seçenekler ve adlar ana süreçten state.looks ile gelir. Seçim hemen uygulanır.
+// pixel.js (tek kare), saat kutucukları faces.js ile çizilir; kart, yazı ve müzik kutucukları küçük HTML örnekleridir.
+// Seçenekler ve adlar ana süreçten state.looks ile gelir. Seçim hemen uygulanır. En üstte görünüm kodu (paylaş / yapıştır).
+// [anahtar, başlık, varsayılan, tür, ilk kurulumda da sorulsun mu]
 const LOOK_GROUPS = [
-  ['wallStyle', 'Arka plan tarzı', 'ipek'],
-  ['theme', 'Renk', 'dark'],
-  ['roomView', 'Pencereden manzara', 'sehir'],
-  ['roomColor', 'Oda renkleri', 'mor'],
-  ['catCoat', 'Kedi', 'kara'],
+  ['wallStyle', 'Arka plan tarzı', 'ipek', 'wall', true],
+  ['theme', 'Renk', 'dark', 'wall', true],
+  ['roomView', 'Pencereden manzara', 'sehir', 'room', true],
+  ['roomColor', 'Oda renkleri', 'mor', 'room', true],
+  ['catCoat', 'Kedi', 'kara', 'room', true],
+  ['cardStyle', 'Kart tarzı', 'cam', 'card', true],
+  ['cardRadius', 'Köşeler', 'orta', 'seg', false],
+  ['font', 'Yazı tipi', 'outfit', 'font', true],
+  ['clockStyle', 'Kilit saati ve odak sayacı', 'ince', 'clock', false],
+  ['musicStyle', 'Müzik kartı', 'plak', 'music', false],
 ];
 const lookOf = (key) => state?.settings[key] || LOOK_GROUPS.find((g) => g[0] === key)[2];
 const roomLook = (over = {}) => ({ view: lookOf('roomView'), color: lookOf('roomColor'), cat: lookOf('catCoat'), ...over });
+const tag = (name, cls, text) => Object.assign(document.createElement(name), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
 
-function buildLooks(root) {
+// Kart kutucuğu: duvar kağıdının üstünde iki küçük kart (gerçek tarz ve köşeyle).
+function miniDesk(id) {
+  const desk = tag('span', `desk-mini card-${id}`);
+  desk.append(tag('canvas', 'mini-bg'));
+  const a = tag('span', 'mc');
+  a.append(tag('b', '', '14:25'), tag('i'));
+  const b = tag('span', 'mc');
+  b.append(tag('i'), tag('i', 'short'));
+  desk.append(a, b);
+  return desk;
+}
+// Müzik kartı kutucuğu: kapak / plak / kaset / sade çizgileri.
+function miniMusic(id) {
+  const m = tag('span', `mm mm-${id}`);
+  m.append(tag('i', 'mm-disc'), tag('i', 'mm-cover'), tag('i', 'mm-tape'), tag('span', 'mm-lines'));
+  m.querySelector('.mm-lines').append(tag('i'), tag('i', 'short'), tag('i', 'bar'));
+  return m;
+}
+
+function buildLooks(root, setup) {
   if (root.childElementCount || !state?.looks) return;
-  for (const [key, title] of LOOK_GROUPS) {
-    const sec = document.createElement('section');
-    sec.className = 'look-sec';
-    const grid = Object.assign(document.createElement('div'), { className: 'look-grid' });
+  if (!setup) root.append(buildCodeBox());
+  for (const [key, title, , kind, inSetup] of LOOK_GROUPS) {
+    if (setup && !inSetup) continue;
+    const sec = tag('section', 'look-sec');
+    const grid = tag('div', kind === 'seg' ? 'look-seg' : 'look-grid');
     for (const [id, name] of state.looks[key] || []) {
-      const tile = Object.assign(document.createElement('button'), { type: 'button', className: 'look', title: name });
+      const tile = Object.assign(tag('button', kind === 'seg' ? 'look-pill' : 'look'), { type: 'button', title: name });
       tile.dataset.key = key;
       tile.dataset.id = id;
-      const canvas = document.createElement('canvas');
-      // Kedi kutucuğu odanın pervaz kısmını büyütüp gösterir.
-      const frame = Object.assign(document.createElement('span'), { className: key === 'catCoat' ? 'pic crop' : 'pic' });
-      frame.append(canvas);
-      tile.append(frame, Object.assign(document.createElement('span'), { className: 'name', textContent: name }));
-      tile.addEventListener('click', async () => {
-        await window.masa.setSetting(key, id);
-      });
+      if (kind === 'seg') tile.textContent = name;
+      else {
+        const pic = tag('span', key === 'catCoat' ? 'pic crop' : 'pic');
+        if (kind === 'wall' || kind === 'room') pic.append(tag('canvas'));
+        else if (kind === 'card') pic.append(miniDesk(id));
+        else if (kind === 'font') { pic.classList.add('font-pic', `ff-${id}`); pic.append(tag('b', '', 'Aa'), tag('span', '', 'Pazartesi 14:25')); }
+        else if (kind === 'clock') { pic.classList.add('clock-pic'); pic.append(tag('span', 'face')); }
+        else if (kind === 'music') pic.append(miniMusic(id));
+        tile.append(pic, tag('span', 'name', name));
+      }
+      tile.addEventListener('click', () => window.masa.setSetting(key, id));
       grid.append(tile);
     }
-    sec.append(Object.assign(document.createElement('h3'), { textContent: title }), grid);
+    sec.append(tag('h3', '', title), grid);
+    if (key === 'cardRadius' && !setup) sec.append(buildAlpha());
     root.append(sec);
   }
+}
+
+// Saydamlık kaydırıcısı (20–100). Bırakınca kaydedilir; sürüklerken masaüstü canlı güncellenir.
+function buildAlpha() {
+  const row = tag('label', 'look-alpha');
+  const input = Object.assign(tag('input'), { type: 'range', min: '20', max: '100', step: '5', id: 'cardAlpha' });
+  const out = tag('b', '', '');
+  input.addEventListener('input', () => { out.textContent = `%${input.value}`; window.masa.setSetting('cardAlpha', Number(input.value)); });
+  row.append(tag('span', '', 'Saydamlık'), input, out);
+  return row;
+}
+
+// Görünüm kodu: kendi kodunu kopyala, başkasının kodunu yapıştırıp uygula.
+function buildCodeBox() {
+  const box = tag('section', 'look-code');
+  const mine = tag('div', 'lc-mine');
+  const code = Object.assign(tag('code'), { id: 'lookCode' });
+  const copy = Object.assign(tag('button', 'try', 'Kopyala'), { type: 'button', id: 'lookCopy' });
+  copy.addEventListener('click', async () => {
+    const text = state?.lookCode || '';
+    try { await navigator.clipboard.writeText(text); } catch {
+      const t = Object.assign(tag('textarea'), { value: text });
+      document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    copy.textContent = 'Kopyalandı';
+    setTimeout(() => { copy.textContent = 'Kopyala'; }, 1600);
+  });
+  mine.append(tag('span', 'lc-label', 'Görünüm kodun'), code, copy);
+  const form = Object.assign(tag('form', 'lc-row'), { id: 'lookCodeForm' });
+  const input = Object.assign(tag('input'), { id: 'lookCodeIn', type: 'text', maxLength: 40, placeholder: 'Bir kodu yapıştır: MASA-…', spellcheck: false });
+  const apply = Object.assign(tag('button', 'try', 'Uygula'), { type: 'submit' });
+  const err = Object.assign(tag('p', 'err'), { id: 'lookCodeErr', hidden: true, role: 'alert' });
+  form.append(input, apply);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await window.masa.setSetting('lookCode', input.value);
+    err.hidden = res.ok;
+    err.textContent = res.error || '';
+    if (res.ok) input.value = '';
+  });
+  box.append(mine, form, err, tag('small', 'empty', 'Kod duvar kağıdını, odayı, kartları, yazıyı ve saatleri taşır; kişisel bilgi içermez.'));
+  return box;
 }
 
 // Önizlemeler yalnız görünürken ve ilgili seçim, saat ya da hava değişince yeniden çizilir.
@@ -602,20 +676,49 @@ function drawLooks(root, force) {
   const view = window.Flow.viewFrom(state);
   const sky = [Math.floor(view.hour * 4), state.weather?.code ?? '', state.weather?.isDay ?? ''].join('|');
   const dpr = devicePixelRatio || 1;
-  root.querySelectorAll('.look').forEach((tile) => {
+  const code = root.querySelector('#lookCode');
+  if (code) code.textContent = state.lookCode || '';
+  const alpha = root.querySelector('#cardAlpha');
+  if (alpha && document.activeElement !== alpha) {
+    alpha.value = String(state.settings.cardAlpha ?? 100);
+    alpha.nextElementSibling.textContent = `%${alpha.value}`;
+  }
+  root.querySelectorAll('.look, .look-pill').forEach((tile) => {
     const { key, id } = tile.dataset;
-    tile.classList.toggle('on', lookOf(key) === id);
-    tile.setAttribute('aria-pressed', String(lookOf(key) === id));
-    const wall = key === 'wallStyle' || key === 'theme';
-    const dep = wall ? [lookOf('wallStyle'), lookOf('theme')] : [lookOf('roomView'), lookOf('roomColor'), lookOf('catCoat')];
-    const k = [sky, ...dep].join('|');
-    if (!force && lookDrawn.get(tile) === k) return;
-    const canvas = tile.querySelector('canvas');
+    const kind = LOOK_GROUPS.find((g) => g[0] === key)[3];
+    const on = lookOf(key) === id;
+    tile.classList.toggle('on', on);
+    tile.setAttribute('aria-pressed', String(on));
+    if (kind === 'seg' || kind === 'font') return;
     const pic = tile.querySelector('.pic');
     const w = pic.clientWidth, h = pic.clientHeight;
     if (!w || !h) return;
+    const dep = {
+      wall: [lookOf('wallStyle'), lookOf('theme')], room: [lookOf('roomView'), lookOf('roomColor'), lookOf('catCoat')],
+      card: [lookOf('wallStyle'), lookOf('theme'), lookOf('cardRadius'), state.settings.cardAlpha], clock: [], music: [],
+    }[kind];
+    const k = [sky, ...dep].join('|');
+    if (!force && lookDrawn.get(tile) === k) return;
     lookDrawn.set(tile, k);
-    if (wall) {
+    if (kind === 'clock') {
+      const d = new Date();
+      const p2 = (n) => String(n).padStart(2, '0');
+      window.Faces.render(pic.querySelector('.face'), id, { a: p2(d.getHours()), b: p2(d.getMinutes()), h: d.getHours(), m: d.getMinutes(), s: 0 });
+      return;
+    }
+    if (kind === 'card') {
+      // Seçili köşe ve saydamlık kart kutucuklarında da görünsün.
+      const mini = pic.querySelector('.desk-mini');
+      mini.style.setProperty('--mr', { keskin: '1px', az: '3px', orta: '6px', cok: '9px' }[lookOf('cardRadius')] || '6px');
+      mini.style.setProperty('--ga', String((state.settings.cardAlpha ?? 100) / 100));
+      const c = mini.querySelector('canvas');
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      window.Flow.render(c.getContext('2d'), c.width, c.height, { ...view, wx: 'none' });
+      return;
+    }
+    if (kind === 'music') return;
+    const canvas = tile.querySelector('canvas');
+    if (kind === 'wall') {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       window.Flow.render(canvas.getContext('2d'), canvas.width, canvas.height, { ...view, wx: 'none', [key === 'theme' ? 'theme' : 'style']: id });
@@ -662,7 +765,7 @@ function showStep(n) {
   $('sBack').style.visibility = n === 1 ? 'hidden' : 'visible';
   $('sNext').textContent = n === STEPS ? 'Başla' : 'İleri';
   $('sDots').replaceChildren(...Array.from({ length: STEPS }, (_, i) => Object.assign(document.createElement('i'), { className: i + 1 === n ? 'on' : '' })));
-  if (n === 4) { buildLooks($('sLooks')); drawLooks($('sLooks'), true); }
+  if (n === 4) { buildLooks($('sLooks'), true); drawLooks($('sLooks'), true); }
   if (n === 3 && !$('sTeams').childElementCount) {
     fillTeams($('sTeams'), setup.teams, (ids, input) => {
       if (ids.length > teamMax) { input.checked = false; return; }

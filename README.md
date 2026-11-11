@@ -298,6 +298,27 @@ Yaklaşan sınavın dalgayı yükseltir. Bilgisayar ısınınca çizgiler sıcak
 </p>
 </details>
 
+### Kartlar, yazı, saat, müzik kartı
+
+<p align="center">
+  <img src="docs/img/kart-tarzlari.png" alt="5 kart tarzı: Buzlu cam, Düz koyu, Renkli cam, Çerçeve, Pixel çerçeve" width="100%">
+</p>
+
+Kartların tarzını da sen seçersin: **Buzlu cam**, **Düz koyu**, **Renkli cam**, **Çerçeve** ya da **Pixel çerçeve**;
+köşeleri keskin ya da yuvarlak, saydamlığı %20 ile %100 arası. Yazı tipi: **Modern**, **Klasik**, **El yazısı**,
+**Pixel**, **Sistem**, **Daktilo**. Müzik kartı **plak**, **kapak**, **kaset** (çalarken makaralar döner) ya da **sade**.
+
+<p align="center">
+  <img src="docs/img/saat-yuzleri.png" alt="Kilit saati yüzleri: İnce, Kalın, Klasik, Flip, Analog, Pixel LED" width="100%">
+</p>
+
+Kilit saatinin ve tam ekran odak sayacının yüzü: **İnce**, **Kalın**, **Klasik**, **Flip** (rakam değişince kart
+döner), **Analog** (sayaçta kalan süre halkası) ya da **Pixel LED**.
+
+> [!TIP]
+> **Görünüm kodu:** Ayarlar → Görünüm'ün en üstünde bütün seçimlerin `MASA-1A3F-…` gibi kısa bir kod olur.
+> Kopyala, arkadaşına gönder; o yapıştırıp **Uygula**'ya basınca aynı masaüstü onda da kurulur. Kod kişisel bilgi taşımaz.
+
 Win+L ekranının resmi de istersen Masa'nın duvar kağıdı olur. Masa'yı kapatınca ya da kaldırınca eski duvar
 kağıdın geri gelir.
 
@@ -365,6 +386,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 | Özellik | Ne yapar |
 | --- | --- |
 | 🎨 **15 tarz × 12 renk** | İpek, dalgalar, tepeler, topografik, pixel manzara, ebru ve fazlası; önizlemeli seçim, renkler saate göre kayar. |
+| 🪟 **Kart, yazı, saat** | 5 kart tarzı, köşe ve saydamlık; 6 yazı tipi; 6 saat yüzü; 4 müzik kartı; paylaşılabilir görünüm kodu. |
 | 🌧️ **Havaya göre** | Yağmur, fırtına, kar, sis, bulut, açık gecede yıldızlar. İstersen kapatılır. |
 | 🌡️ **Sana göre** | Yaklaşan tarih dalgayı yükseltir, bilgisayar ısınınca sıcak renkler. |
 | 🔒 **Kilit saati** | Dokunmayınca tam ekran saat; dokununca kilitlenir. Çalan şarkının dizesi ya da günün cümlesi. Süresi ayarlanır, önizlenebilir. |
