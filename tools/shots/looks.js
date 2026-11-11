@@ -127,6 +127,22 @@ async function page(browser, width, hour) {
     5, 300, 400, 1500, 1000, 0.5, 450, { style: base.wallStyle, theme: base.theme, hour: 21.7, near: 0.3, heat: 0, wx: 'none', night: true });
   await shoot('saat-yuzleri.png', 'clock.html', Object.entries(store.LOOKS.clockStyle[1]).map(([id, n]) => [n, { clockStyle: id }]),
     3, 500, 281, 1000, 562, 0.5, 0);
+
+  // Görünüm ekranı + canlı önizleme (ayar penceresi genişlemiş hâliyle, 980x600, 2x). Fare "Pixel manzara"nın üzerinde.
+  const lp = await ctx.newPage();
+  await lp.setViewportSize({ width: 980, height: 600 });
+  await lp.goto(ui('index.html'));
+  const lst = demoState(T, { settings: { wallStyle: 'tepe', theme: 'dusk', roomView: 'istanbul', catCoat: 'sarman', clockStyle: 'flip', musicStyle: 'kaset' } });
+  Object.assign(lst, { looks: store.looksList(), lookCode: store.encodeLook(lst.settings), onboarded: true });
+  await lp.evaluate((s) => window.__emit('state', s), lst);
+  await lp.click('#gear');
+  await lp.click('#looksOpen');
+  const tile = lp.locator('#looks .look[data-key="wallStyle"][data-id="pixel"]');
+  await tile.scrollIntoViewIfNeeded();
+  await tile.hover();
+  await lp.waitForTimeout(1200);
+  await lp.screenshot({ path: out('gorunum-onizleme.png') });
+  await lp.close();
   await browser.close();
-  console.log('docs/img/tarzlar.png, oda-secenekleri.png, kart-tarzlari.png, saat-yuzleri.png');
+  console.log('docs/img/tarzlar.png, oda-secenekleri.png, kart-tarzlari.png, saat-yuzleri.png, gorunum-onizleme.png');
 })();

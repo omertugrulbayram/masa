@@ -298,6 +298,16 @@ Yaklaşan sınavın dalgayı yükseltir. Bilgisayar ısınınca çizgiler sıcak
 </p>
 </details>
 
+### Seçerken canlı önizleme
+
+<p align="center">
+  <img src="docs/img/gorunum-onizleme.png" alt="Görünüm ekranı: sağda seçenekler, solda canlı önizleme (duvar kağıdı, pixel oda, kartlar, müzik kartı, kilit saati)" width="100%">
+</p>
+
+Ayarlar → **Görünüm → Seç** açılınca pencere genişler: sağda seçenekler, solda duvar kağıdı, pixel oda, kartlar,
+müzik kartı ve kilit saatiyle büyük bir önizleme. Bir seçeneğin **üzerine gelince** önizlemede denenir,
+**tıklayınca** masaüstüne uygulanır. İlk kurulumdaki görünüm adımında da aynısı var.
+
 ### Kartlar, yazı, saat, müzik kartı
 
 <p align="center">
@@ -316,8 +326,6 @@ Kilit saatinin ve tam ekran odak sayacının yüzü: **İnce**, **Kalın**, **Kl
 döner), **Analog** (sayaçta kalan süre halkası) ya da **Pixel LED**.
 
 > [!TIP]
-> Görünüm ekranında solda büyük bir **canlı önizleme** var: bir seçeneğin üzerine gelince orada denenir, tıklayınca masaüstüne uygulanır.
->
 > **Görünüm kodu:** Ayarlar → Görünüm'ün en üstünde bütün seçimlerin `MASA-1A3F-…` gibi kısa bir kod olur.
 > Kopyala, arkadaşına gönder; o yapıştırıp **Uygula**'ya basınca aynı masaüstü onda da kurulur. Kod kişisel bilgi taşımaz.
 
