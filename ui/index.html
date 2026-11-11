@@ -8,6 +8,32 @@
 <link rel="stylesheet" href="faces.css">
 </head>
 <body>
+<!-- Görünüm önizlemesi: Görünüm ekranı ya da kurulumun görünüm adımı açıkken pencere genişler, burası solda görünür.
+     Seçeneğin üzerine gelince o seçenek denenir, tıklayınca uygulanır. -->
+<aside class="lp" id="lookPreview" hidden aria-label="Görünüm önizlemesi">
+  <div class="lp-head"><b>Önizleme</b><small id="lpHint">Bir seçeneğin üzerine gel: burada dener. Tıkla: masaüstüne uygular.</small></div>
+  <div class="lp-desk" id="lpDesk">
+    <canvas class="lp-wall" id="lpWall"></canvas>
+    <div class="lp-cards" id="lpCards">
+      <div class="pv-card pv-room"><canvas id="lpRoom"></canvas></div>
+      <div class="pv-card pv-music">
+        <span class="pv-deck"><i class="pv-disc"></i><i class="pv-cover"></i><i class="pv-tape"><i></i><i></i></i></span>
+        <span class="pv-mt"><small>ŞİMDİ ÇALIYOR</small><b>Gece Yarısı Treni</b><span>Kuzey Işıkları</span><i class="pv-bar"></i></span>
+        <span class="pv-play"></span>
+      </div>
+      <div class="pv-row">
+        <div class="pv-card pv-date"><b>3</b><small>gün</small><span>Proje teslimi</span><em>14 Kasım 2026</em></div>
+        <div class="pv-card pv-wx"><span class="pv-sun"></span><b>14°</b><span>Parçalı bulutlu</span><em>İstanbul · 9° / 16°</em></div>
+      </div>
+      <div class="pv-card pv-tasks"><span>Yapılacaklar</span><em>Rapor taslağı</em><em>Market</em></div>
+    </div>
+  </div>
+  <div class="lp-lock">
+    <canvas class="lp-lockbg" id="lpLockBg"></canvas>
+    <div class="lp-lockin"><span class="face" id="lpClock"></span><small id="lpDate"></small></div>
+    <span class="lp-tag">Kilit saati</span>
+  </div>
+</aside>
 <div class="shell">
   <main>
     <div class="col">

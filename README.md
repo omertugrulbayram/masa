@@ -316,6 +316,8 @@ Kilit saatinin ve tam ekran odak sayacının yüzü: **İnce**, **Kalın**, **Kl
 döner), **Analog** (sayaçta kalan süre halkası) ya da **Pixel LED**.
 
 > [!TIP]
+> Görünüm ekranında solda büyük bir **canlı önizleme** var: bir seçeneğin üzerine gelince orada denenir, tıklayınca masaüstüne uygulanır.
+>
 > **Görünüm kodu:** Ayarlar → Görünüm'ün en üstünde bütün seçimlerin `MASA-1A3F-…` gibi kısa bir kod olur.
 > Kopyala, arkadaşına gönder; o yapıştırıp **Uygula**'ya basınca aynı masaüstü onda da kurulur. Kod kişisel bilgi taşımaz.
 

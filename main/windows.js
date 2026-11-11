@@ -238,7 +238,7 @@ function createWindows(ctx) {
     win.loadFile(ctx.file('ui', 'index.html'), { query: { side: 'right' } });
     win.on('close', (e) => { if (!ctx.flags.quitting) { e.preventDefault(); hideControl(); } });
     // Başka bir yoldan gizlenirse ya da kapanırsa kartlar yine geri gelsin.
-    win.on('hide', () => setAway(false));
+    win.on('hide', () => { setAway(false); setControlWide(false); });
     win.on('closed', () => setAway(false));
     harden(win, 'ayarlar');
     manage('control', win);
@@ -276,6 +276,20 @@ function createWindows(ctx) {
       if (!controlShown()) toggleControl();
       ctx.send('control', 'looks:open');
     });
+  }
+
+  // Görünüm ekranı açıkken ayar penceresi sola doğru genişler: solda canlı önizleme, sağda seçenekler.
+  // Sağ ve alt kenar yerinde kalır; gizlenince eski boyuna döner.
+  const CONTROL_WIDE = 980;
+  function setControlWide(on) {
+    const win = ctx.win.control;
+    if (!win || win.isDestroyed()) return;
+    const b = win.getBounds();
+    const width = on ? CONTROL_WIDE : CONTROL.width;
+    if (Math.abs(b.width - width) <= 2) return; // ölçekli ekranda ±1–2 px yuvarlama
+    const a = screen.getDisplayMatching(b).workArea;
+    const x = Math.max(a.x, b.x + b.width - width);
+    win.setBounds({ x, y: b.y, width, height: CONTROL.height });
   }
 
   function hideControl() {
@@ -374,7 +388,7 @@ function createWindows(ctx) {
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray,
-    trackCursor, setRects, rebuild, onDisplayChange, setFocusAway, setEditing, toggleControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
+    trackCursor, setRects, rebuild, onDisplayChange, setFocusAway, setEditing, toggleControl, hideControl, setControlWide, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

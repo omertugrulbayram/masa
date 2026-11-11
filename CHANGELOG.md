@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.33.0
+
+- **Görünüm seçerken canlı önizleme**: Ayarlar → Görünüm (ve kurulumdaki görünüm adımı) açılınca pencere sola doğru genişliyor; solda duvar kağıdı, pixel oda, müzik kartı, bilgi kartları ve kilit saatiyle büyük bir önizleme var. Bir seçeneğin üzerine gelince önizlemede deneniyor, tıklayınca masaüstüne uygulanıyor. Saydamlık kaydırıcısı da önizlemeyi anında değiştiriyor. (Ayar penceresi açıkken masaüstü kartları kenara çekildiği için seçimin sonucu önceden görünmüyordu.)
+- Kart tarzı kutucuklarındaki küçük örnekler düzeldi.
+
 ## 3.32.0
 
 - **Kart tarzı**: Buzlu cam (eskisi), Düz koyu, Renkli cam, Çerçeve, Pixel çerçeve. Köşeler (Keskin / Az / Orta / Yuvarlak) ve kart saydamlığı (%20–100) ayrıca ayarlanıyor; saydamlık düşünce yazılar gölgeyle okunur kalıyor.

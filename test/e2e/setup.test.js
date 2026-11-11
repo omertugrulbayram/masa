@@ -24,6 +24,10 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
       if (!page) await new Promise((r) => setTimeout(r, 250));
     }
     assert.ok(page, 'ayar penceresi yok');
+    // Ayar penceresinin genişliği (Görünüm önizlemesi açıkken 980, değilken 340).
+    const ctlWidth = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).getBounds().width);
+    // Ölçekli ekranda DIP genişliği ±2 px yuvarlanabilir.
+    const widthIs = async (w) => { for (let i = 0; i < 30 && Math.abs((await ctlWidth()) - w) > 2; i++) await new Promise((r) => setTimeout(r, 100)); return Math.abs((await ctlWidth()) - w) <= 2; };
     await page.waitForSelector('#setup:not([hidden])', { timeout: 20000 });
     await shot(page, '1-hosgeldin');
 
@@ -46,8 +50,17 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
       await page.click(`#sLooks .look[data-key="${key}"][data-id="${id}"]`);
       await page.waitForSelector(`#sLooks .look.on[data-key="${key}"][data-id="${id}"]`, { timeout: 10000 });
     }
+    // Görünüm adımında pencere genişler, solda önizleme; üzerine gelinen seçenek önizlemede denenir.
+    await page.waitForSelector('#lookPreview:not([hidden])');
+    assert.ok(await widthIs(980), 'görünüm adımında pencere genişler');
+    await page.waitForFunction(() => window.innerWidth > 900, null, { timeout: 5000 }).catch(() => {});
+    assert.ok(await page.evaluate(() => window.innerWidth) > 900, 'sayfa da genişler (önizleme görünür)');
+    await page.hover('#sLooks .look[data-key="font"][data-id="caveat"]');
+    await page.waitForFunction(() => /Caveat/.test(document.getElementById('lpCards').style.fontFamily));
     await shot(page, '4-gorunum');
     await page.click('#sNext');
+    await page.waitForSelector('#lookPreview', { state: 'hidden' });
+    assert.ok(await widthIs(340), 'sonraki adımda pencere eski boyuna döner');
     await page.uncheck('#sDeals');
     assert.equal(await page.isChecked('#sLayout'), true, 'düzen modu varsayılan önerilir');
     await page.uncheck('#sLayout'); // bu test ders akışını dener (düzen modu scene.test.js'te)
@@ -114,6 +127,7 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await page.click('#gear');
     await page.waitForSelector('#settings:not([hidden])');
     await page.click('#looksOpen');
+    assert.ok(await widthIs(980), 'Görünüm ekranı önizlemeyle açılır');
     await page.waitForSelector('#looks:not([hidden]) .look[data-key="theme"][data-id="ocean"]');
     assert.equal(await page.isVisible('#settings'), false, 'görünüm ekranı ayarların yerine açılır');
     await page.click('#looks .look[data-key="theme"][data-id="ocean"]');
@@ -150,6 +164,7 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.equal(await scene.evaluate(() => document.body.style.getPropertyValue('--ga')), '0.55');
     await shot(page, '8-kod');
     await page.click('#closeLooks');
+    assert.ok(await widthIs(340), 'Bitti deyince pencere daralır');
     await page.waitForSelector('#settings:not([hidden])');
     const log = fs.existsSync(path.join(dir, 'yardimci.log')) ? fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8') : '';
     assert.doesNotMatch(log, /uncaught|unhandled|TypeError|ReferenceError/i);

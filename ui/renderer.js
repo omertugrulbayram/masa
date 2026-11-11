@@ -619,6 +619,8 @@ function buildLooks(root, setup) {
         tile.append(pic, tag('span', 'name', name));
       }
       tile.addEventListener('click', () => window.masa.setSetting(key, id));
+      for (const ev of ['mouseenter', 'focus']) tile.addEventListener(ev, () => previewWith({ [key]: id }));
+      for (const ev of ['mouseleave', 'blur']) tile.addEventListener(ev, () => previewWith({}));
       grid.append(tile);
     }
     sec.append(tag('h3', '', title), grid);
@@ -632,7 +634,7 @@ function buildAlpha() {
   const row = tag('label', 'look-alpha');
   const input = Object.assign(tag('input'), { type: 'range', min: '20', max: '100', step: '5', id: 'cardAlpha' });
   const out = tag('b', '', '');
-  input.addEventListener('input', () => { out.textContent = `%${input.value}`; window.masa.setSetting('cardAlpha', Number(input.value)); });
+  input.addEventListener('input', () => { out.textContent = `%${input.value}`; previewWith({ cardAlpha: Number(input.value) }); window.masa.setSetting('cardAlpha', Number(input.value)); });
   row.append(tag('span', '', 'Saydamlık'), input, out);
   return row;
 }
@@ -737,15 +739,86 @@ function drawLooks(root, force) {
   });
 }
 
+// ── Görünüm önizlemesi (solda): duvar kağıdı, pixel oda, kartlar, müzik kartı, kilit saati. Üzerine gelinen seçenek
+// (lpOver) kayıtlı ayarın yerine denenir. Her parça yalnız kendi seçimleri değişince yeniden çizilir.
+const LP_FONT = {
+  outfit: 'Outfit, sans-serif', lora: 'Lora, Georgia, serif', caveat: 'Caveat, cursive',
+  pixelify: '"Pixelify Sans", sans-serif', segoe: '"Segoe UI", system-ui, sans-serif', mono: '"Cascadia Mono", Consolas, monospace',
+};
+const LP_RADIUS = { keskin: '3px', az: '6px', orta: '11px', cok: '16px' };
+let lpOver = {};
+let lpWallKey = '', lpRoomKey = '', lpRoom = null, lpRaf = 0;
+const lpLook = (key) => lpOver[key] ?? (key === 'cardAlpha' ? state.settings.cardAlpha ?? 100 : lookOf(key));
+
+function previewOn(on) {
+  if (document.body.classList.contains('wide') === on && $('lookPreview').hidden === !on) return;
+  document.body.classList.toggle('wide', on);
+  $('lookPreview').hidden = !on;
+  window.masa.controlWide(on);
+  lpOver = {};
+  if (on) { lpWallKey = lpRoomKey = ''; requestAnimationFrame(drawPreview); }
+}
+function previewWith(over) {
+  lpOver = over;
+  cancelAnimationFrame(lpRaf);
+  lpRaf = requestAnimationFrame(drawPreview);
+}
+function drawPreview() {
+  if (!state || $('lookPreview').hidden) return;
+  const dpr = devicePixelRatio || 1;
+  const view = window.Flow.viewFrom(state);
+  // Duvar kağıdı (ve kilit saatinin bulanık zemini).
+  const style = lpLook('wallStyle'), theme = lpLook('theme');
+  const wallKey = [style, theme, Math.floor(view.hour * 4), view.wx, view.night].join('|');
+  if (wallKey !== lpWallKey) {
+    lpWallKey = wallKey;
+    const c = $('lpWall');
+    c.width = Math.round(c.clientWidth * dpr);
+    c.height = Math.round(c.clientHeight * dpr);
+    window.Flow.render(c.getContext('2d'), c.width, c.height, { ...view, style, theme });
+    const lb = $('lpLockBg');
+    lb.width = Math.round(lb.clientWidth / 2);
+    lb.height = Math.round(lb.clientHeight / 2);
+    lb.getContext('2d').drawImage(c, 0, 0, lb.width, lb.height);
+  }
+  // Kartlar: tarz, köşe, saydamlık, yazı tipi; müzik kartı görünümü.
+  const cards = $('lpCards');
+  const ga = Math.min(100, Math.max(20, Number(lpLook('cardAlpha')) || 100)) / 100;
+  cards.className = `lp-cards card-${lpLook('cardStyle')}${ga < 0.7 ? ' ga-low' : ''}`;
+  cards.style.setProperty('--ga', String(ga));
+  cards.style.setProperty('--pr', LP_RADIUS[lpLook('cardRadius')] || LP_RADIUS.orta);
+  const font = lpLook('font');
+  cards.style.fontFamily = LP_FONT[font] || LP_FONT.outfit;
+  cards.style.fontSizeAdjust = font === 'outfit' ? 'none' : font === 'caveat' ? '.56' : '.5';
+  cards.querySelector('.pv-music').dataset.look = lpLook('musicStyle');
+  // Pixel oda.
+  const roomKey = [lpLook('roomView'), lpLook('roomColor'), lpLook('catCoat'), Math.floor(view.hour * 12), state.weather?.code].join('|');
+  if (roomKey !== lpRoomKey) {
+    lpRoomKey = roomKey;
+    const look = () => ({ view: lpLook('roomView'), color: lpLook('roomColor'), cat: lpLook('catCoat') });
+    if (!lpRoom) lpRoom = window.PixelRoom.start($('lpRoom'), () => ({ state: { ...state, focus: {}, media: null } }), {}, { once: true, look });
+    else lpRoom.redraw();
+  }
+  // Kilit saati.
+  const d = new Date();
+  const p2 = (n) => String(n).padStart(2, '0');
+  window.Faces.render($('lpClock'), lpLook('clockStyle'), { a: p2(d.getHours()), b: p2(d.getMinutes()), h: d.getHours(), m: d.getMinutes(), s: d.getSeconds() });
+  $('lpDate').textContent = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+}
+setInterval(() => { if (!$('lookPreview').hidden && lpLook('clockStyle') === 'analog') drawPreview(); }, 1000);
+window.masa.onControlIn?.(() => { if (!$('lookPreview').hidden) window.masa.controlWide(true); });
+
 function renderLooks() {
   const style = state.looks?.wallStyle.find(([id]) => id === lookOf('wallStyle'))?.[1];
   const theme = state.looks?.theme.find(([id]) => id === lookOf('theme'))?.[1];
   if (style && theme) $('looksNote').textContent = `${style} · ${theme}`;
   for (const root of [$('looksBody'), $('sLooks')]) if (root.childElementCount) drawLooks(root);
+  drawPreview();
 }
 
 function toggleLooks(open) {
   $('looks').hidden = !open;
+  previewOn(open);
   if (!open) return;
   toggleSettings(false);
   buildLooks($('looksBody'));
@@ -766,6 +839,7 @@ function showStep(n) {
   $('sNext').textContent = n === STEPS ? 'Başla' : 'İleri';
   $('sDots').replaceChildren(...Array.from({ length: STEPS }, (_, i) => Object.assign(document.createElement('i'), { className: i + 1 === n ? 'on' : '' })));
   if (n === 4) { buildLooks($('sLooks'), true); drawLooks($('sLooks'), true); }
+  previewOn(n === 4 && !$('setup').hidden);
   if (n === 3 && !$('sTeams').childElementCount) {
     fillTeams($('sTeams'), setup.teams, (ids, input) => {
       if (ids.length > teamMax) { input.checked = false; return; }
@@ -821,6 +895,7 @@ $('sNext').addEventListener('click', async () => {
   await window.masa.setSetting('lockImage', $('sLockImage').checked); // kurulum bitmeden uygulanmaz
   $('sNext').disabled = false;
   $('setup').hidden = true;
+  previewOn(false);
   // İstediyse masaüstünde Düzen modu açılır (ayar penceresi kapanır); yoksa öğrenciye sıradaki iş ders programı.
   if ($('sLayout').checked) window.masa.layoutEdit(true);
   else if (student) { setPane('Classes'); $('clsAdd').open = true; $('clsName').focus(); }

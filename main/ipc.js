@@ -31,6 +31,7 @@ function registerIpc(ctx) {
   ipcMain.on('control:toggle', () => ctx.windows.toggleControl());
   ipcMain.on('layout:edit', (_e, on) => ctx.windows.setEditing(on !== false));
   ipcMain.on('control:hide', () => ctx.windows.hideControl());
+  ipcMain.on('control:wide', (_e, on) => ctx.windows.setControlWide(on === true));
 
   // Kilit saati
   ipcMain.on('clock:wake', () => ctx.lockClock.wake());
