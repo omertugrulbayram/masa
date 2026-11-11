@@ -129,8 +129,7 @@ function render() {
   $('claudeLink').checked = state.claudeLinked;
   renderFinderRoots(state.settings.finderRoots || []);
   document.documentElement.dataset.theme = state.settings.theme === 'flow' ? 'flow' : 'dark';
-  $('theme').value = state.settings.theme || 'dark';
-  if (!$('theme').value) $('theme').value = 'dark';
+  renderLooks();
   for (const k of ['focusMin', 'breakMin', 'breakEvery']) if (document.activeElement !== $(k)) $(k).value = state.settings[k];
   if (document.activeElement !== $('note')) $('note').value = state.note || '';
   renderFocus();
@@ -156,7 +155,6 @@ setInterval(() => { if (state && state.focus.phase !== 'idle') renderFocus(); },
 $('focusGo').addEventListener('click', () => window.masa.focus('toggle'));
 $('focusStop').addEventListener('click', () => window.masa.focus('stop'));
 
-$('theme').addEventListener('change', (e) => window.masa.setSetting('theme', e.target.value));
 for (const k of ['focusMin', 'breakMin', 'breakEvery']) {
   $(k).addEventListener('change', async (e) => {
     const res = await window.masa.setSetting(k, e.target.value);
@@ -186,6 +184,7 @@ $('tabToday').addEventListener('click', () => setPeriod('today'));
 $('tabWeek').addEventListener('click', () => setPeriod('week'));
 
 function toggleSettings(open) {
+  if (open) $('looks').hidden = true;
   $('settings').hidden = !open;
   $('gear').setAttribute('aria-expanded', String(open));
 }
@@ -559,15 +558,111 @@ $('teamsBtn').addEventListener('click', () => {
   });
 });
 
-// İlk açılış: 4 adım. Seçimler son adımda birlikte uygulanır; şehir ilk adımda doğrulanır.
+// ── Görünüm seçimi: her seçenek kendi önizlemesiyle bir kutucuk. Duvar kağıdı kutucukları flow.js, oda kutucukları
+// pixel.js ile (tek kare) çizilir; seçenekler ve adlar ana süreçten state.looks ile gelir. Seçim hemen uygulanır.
+const LOOK_GROUPS = [
+  ['wallStyle', 'Arka plan tarzı', 'ipek'],
+  ['theme', 'Renk', 'dark'],
+  ['roomView', 'Pencereden manzara', 'sehir'],
+  ['roomColor', 'Oda renkleri', 'mor'],
+  ['catCoat', 'Kedi', 'kara'],
+];
+const lookOf = (key) => state?.settings[key] || LOOK_GROUPS.find((g) => g[0] === key)[2];
+const roomLook = (over = {}) => ({ view: lookOf('roomView'), color: lookOf('roomColor'), cat: lookOf('catCoat'), ...over });
+
+function buildLooks(root) {
+  if (root.childElementCount || !state?.looks) return;
+  for (const [key, title] of LOOK_GROUPS) {
+    const sec = document.createElement('section');
+    sec.className = 'look-sec';
+    const grid = Object.assign(document.createElement('div'), { className: 'look-grid' });
+    for (const [id, name] of state.looks[key] || []) {
+      const tile = Object.assign(document.createElement('button'), { type: 'button', className: 'look', title: name });
+      tile.dataset.key = key;
+      tile.dataset.id = id;
+      const canvas = document.createElement('canvas');
+      // Kedi kutucuğu odanın pervaz kısmını büyütüp gösterir.
+      const frame = Object.assign(document.createElement('span'), { className: key === 'catCoat' ? 'pic crop' : 'pic' });
+      frame.append(canvas);
+      tile.append(frame, Object.assign(document.createElement('span'), { className: 'name', textContent: name }));
+      tile.addEventListener('click', async () => {
+        await window.masa.setSetting(key, id);
+      });
+      grid.append(tile);
+    }
+    sec.append(Object.assign(document.createElement('h3'), { textContent: title }), grid);
+    root.append(sec);
+  }
+}
+
+// Önizlemeler yalnız görünürken ve ilgili seçim, saat ya da hava değişince yeniden çizilir.
+const lookDrawn = new WeakMap();
+function drawLooks(root, force) {
+  if (!state || root.closest('[hidden]')) return;
+  const view = window.Flow.viewFrom(state);
+  const sky = [Math.floor(view.hour * 4), state.weather?.code ?? '', state.weather?.isDay ?? ''].join('|');
+  const dpr = devicePixelRatio || 1;
+  root.querySelectorAll('.look').forEach((tile) => {
+    const { key, id } = tile.dataset;
+    tile.classList.toggle('on', lookOf(key) === id);
+    tile.setAttribute('aria-pressed', String(lookOf(key) === id));
+    const wall = key === 'wallStyle' || key === 'theme';
+    const dep = wall ? [lookOf('wallStyle'), lookOf('theme')] : [lookOf('roomView'), lookOf('roomColor'), lookOf('catCoat')];
+    const k = [sky, ...dep].join('|');
+    if (!force && lookDrawn.get(tile) === k) return;
+    const canvas = tile.querySelector('canvas');
+    const pic = tile.querySelector('.pic');
+    const w = pic.clientWidth, h = pic.clientHeight;
+    if (!w || !h) return;
+    lookDrawn.set(tile, k);
+    if (wall) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      window.Flow.render(canvas.getContext('2d'), canvas.width, canvas.height, { ...view, wx: 'none', [key === 'theme' ? 'theme' : 'style']: id });
+      return;
+    }
+    const over = { roomView: { view: id }, roomColor: { color: id }, catCoat: { cat: id } }[key];
+    if (key === 'catCoat') {
+      // Oda 3 kat büyük çizilir, kutucukta kedinin oturduğu pervaz görünür.
+      canvas.style.width = `${w * 3}px`;
+      canvas.style.height = `${h * 3}px`;
+      canvas.style.left = `${-(w * 3 * 0.5 - w / 2)}px`;
+      canvas.style.top = `${-(h * 3 * 0.6 - h / 2)}px`;
+    }
+    if (!tile.room) tile.room = window.PixelRoom.start(canvas, () => ({ state: { ...state, focus: {}, media: null } }), {}, { once: true, look: () => roomLook(over) });
+    else tile.room.redraw();
+  });
+}
+
+function renderLooks() {
+  const style = state.looks?.wallStyle.find(([id]) => id === lookOf('wallStyle'))?.[1];
+  const theme = state.looks?.theme.find(([id]) => id === lookOf('theme'))?.[1];
+  if (style && theme) $('looksNote').textContent = `${style} · ${theme}`;
+  for (const root of [$('looksBody'), $('sLooks')]) if (root.childElementCount) drawLooks(root);
+}
+
+function toggleLooks(open) {
+  $('looks').hidden = !open;
+  if (!open) return;
+  toggleSettings(false);
+  buildLooks($('looksBody'));
+  $('looks').scrollTop = 0;
+  drawLooks($('looksBody'), true);
+}
+$('looksOpen').addEventListener('click', () => toggleLooks(true));
+$('closeLooks').addEventListener('click', () => { toggleLooks(false); toggleSettings(true); });
+window.masa.onLooksOpen(() => { if ($('setup').hidden) toggleLooks(true); });
+
+// İlk açılış: 5 adım. Seçimler son adımda birlikte uygulanır; şehir ilk adımda doğrulanır.
 const setup = { step: 1, school: 'none', teams: BASE_TEAMS.map((t) => t.id), started: false };
-const STEPS = 4;
+const STEPS = 5;
 function showStep(n) {
   setup.step = n;
   document.querySelectorAll('#setup .step').forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
   $('sBack').style.visibility = n === 1 ? 'hidden' : 'visible';
   $('sNext').textContent = n === STEPS ? 'Başla' : 'İleri';
   $('sDots').replaceChildren(...Array.from({ length: STEPS }, (_, i) => Object.assign(document.createElement('i'), { className: i + 1 === n ? 'on' : '' })));
+  if (n === 4) { buildLooks($('sLooks')); drawLooks($('sLooks'), true); }
   if (n === 3 && !$('sTeams').childElementCount) {
     fillTeams($('sTeams'), setup.teams, (ids, input) => {
       if (ids.length > teamMax) { input.checked = false; return; }

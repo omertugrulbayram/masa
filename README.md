@@ -42,7 +42,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/fx/sayilar.svg" alt="8 duvar kağıdı teması, 15 masaüstü kartı, 4 soruda kurulum, 0 hesap, reklam, takip" width="100%">
+  <img src="docs/img/fx/sayilar.svg" alt="180 duvar kağıdı görünümü, 15 masaüstü kartı, 5 adımda kurulum, 0 hesap, reklam, takip" width="100%">
 </p>
 
 <details>
@@ -67,7 +67,7 @@ dışındaki her yere tıklama masaüstüne geçer, simgelerin ve dosyaların es
 
 Arkadaki **duvar kağıdı bir resim dosyası değildir**. Masa onu ekranının gerçek çözünürlüğünde, kodla çizer ve gün
 boyunca yeniden çizer: sabah aydınlanır, akşam mora döner, dışarıda yağmur varsa camda damlalar belirir, sınavın
-yaklaştıkça dalga yükselir, bilgisayarın ısınınca çizgiler sıcak renklere kayar. 8 tema var.
+yaklaştıkça dalga yükselir, bilgisayarın ısınınca çizgiler sıcak renklere kayar. 15 tarz × 12 renk var.
 
 Masa önce **öğrenciler** düşünülerek yapıldı: ders programın, okulunun akademik takvimi, vize ve final haftaları,
 "finalden en az kaç almalıyım" hesabı. Ama okulla işi olmayan da kartları kapatıp istediğini bırakabilir.
@@ -177,7 +177,15 @@ kutuya yazabilirsin.
   <img src="docs/img/pixel-oda.png" alt="Pixel oda: sabah, öğle, gün batımı, yağmur, gece odak turu, kar" width="100%">
 </p>
 
-Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Ay evresi gerçek, gün doğumu ve batımı
+Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Odanı sen seçersin: pencereden **7 manzara**
+(şehir çatıları, deniz feneri, karlı dağlar, çam ormanı, İstanbul, kır, çöl), **8 oda rengi** ve **7 kedi**
+(kara, sarman, tekir, duman, beyaz, siyam, alaca). Gece İstanbul'da minarelerde kandiller, denizde fener yanar.
+
+<p align="center">
+  <img src="docs/img/oda-secenekleri.png" alt="Pixel oda seçenekleri: 7 pencere manzarası, 8 oda rengi, 7 kedi" width="100%">
+</p>
+
+ Ay evresi gerçek, gün doğumu ve batımı
 şehrine göre. Duvardaki poster çalan şarkının kapağı, takvim yaprağı sıradaki sınava kalan gün, pervazdaki LED
 saat gerçek saat. Bitki bu hafta tamamladığın odak turlarıyla büyür; mama kabı boşalınca kedi balık ister,
 kaba tıklayınca doyar.
@@ -250,11 +258,18 @@ açılınca kartlar çekilir, kapanınca geri gelir. Windows'ta animasyonlar kap
 </p>
 
 Masa'nın duvar kağıtları birer resim değil, **canlı çizimlerdir**. Ekranının gerçek çözünürlüğünde üretilir ve gün
-boyunca kendini günceller. **8 tema** var: **Koyu**, **Renkli gün akışı**, **Okyanus**, **Kor**, **Orman**,
-**Kuzey ışıkları**, **Gül** ve **Grafit**.
+boyunca kendini günceller. Görünümü sen seçersin: **15 tarz** ve **12 renk**, birbiriyle istediğin gibi eşleşir.
+
+<p align="center">
+  <img src="docs/img/tarzlar.png" alt="15 duvar kağıdı tarzı: İpek, Dalgalar, Kâğıt tepeler, Kum tepeleri, Topografik, Halkalar, Çokgen, Işık lekeleri, Yıldızlı gök, Pixel manzara, Pixel şehir, Yarım ton, Yumuşak geçiş, Retro yaylar, Ebru" width="100%">
+</p>
+
+**Renkler:** Koyu, Renkli gün akışı, Okyanus, Kor, Orman, Kuzey ışıkları, Gül, Grafit, Gün batımı, Lavanta, Kum, Nane.
 
 > [!TIP]
-> Temayı değiştirmenin en kısa yolu: tepsideki Masa simgesine sağ tıkla → **Tema**.
+> Ayarlar → **Görünüm → Seç**: her seçenek kendi önizlemesiyle bir kutucuk, seçtiğin anda masaüstüne uygulanır.
+> Tepsideki Masa simgesine sağ tıklayıp **Arka plan**, **Renk**, **Pencereden manzara** ya da **Kedi**'den de değişir.
+> İlk kurulumda da sorulur.
 
 <table>
 <tr>
@@ -276,7 +291,7 @@ Yaklaşan sınavın dalgayı yükseltir. Bilgisayar ısınınca çizgiler sıcak
 </table>
 
 <details>
-<summary><b>8 temanın hepsi yan yana</b></summary>
+<summary><b>İpek tarzında ilk 8 renk yan yana</b></summary>
 <br>
 <p align="center">
   <img src="docs/img/temalar.png" alt="Duvar kağıdı temaları: koyu, gün akışı, okyanus, kor, orman, kuzey ışıkları, gül, grafit" width="100%">
@@ -318,7 +333,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy. |
+| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. |
 | 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
@@ -349,7 +364,7 @@ kart tek tıkla açılıp kapanır; kapattığın kart kaybolur, kalanlar boşlu
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🎨 **8 tema** | Koyu, Renkli gün akışı, Okyanus, Kor, Orman, Kuzey ışıkları, Gül, Grafit; renkler saate göre kayar. |
+| 🎨 **15 tarz × 12 renk** | İpek, dalgalar, tepeler, topografik, pixel manzara, ebru ve fazlası; önizlemeli seçim, renkler saate göre kayar. |
 | 🌧️ **Havaya göre** | Yağmur, fırtına, kar, sis, bulut, açık gecede yıldızlar. İstersen kapatılır. |
 | 🌡️ **Sana göre** | Yaklaşan tarih dalgayı yükseltir, bilgisayar ısınınca sıcak renkler. |
 | 🔒 **Kilit saati** | Dokunmayınca tam ekran saat; dokununca kilitlenir. Çalan şarkının dizesi ya da günün cümlesi. Süresi ayarlanır, önizlenebilir. |

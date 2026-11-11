@@ -162,7 +162,7 @@
   <div class="settings" id="settings" hidden>
     <h2>Ayarlar</h2>
     <label class="set"><span>Bildirimler<small>Kapalıyken Masa hiçbir Windows bildirimi göstermez</small></span><input id="notify" type="checkbox"></label>
-    <label class="set"><span>Tema</span><select id="theme"><option value="dark">Koyu</option><option value="flow">Renkli gün akışı</option><option value="ocean">Okyanus</option><option value="ember">Kor</option><option value="forest">Orman</option><option value="aurora">Kuzey ışıkları</option><option value="rose">Gül</option><option value="mono">Grafit</option></select></label>
+    <div class="set"><span>Görünüm<small id="looksNote">Arka plan, renk, pixel oda, kedi</small></span><button type="button" class="try" id="looksOpen">Seç</button></div>
     <div class="set"><span>Odak / mola (dk)</span><span class="pair"><input id="focusMin" type="number" min="1" max="180" aria-label="Odak süresi"><input id="breakMin" type="number" min="1" max="180" aria-label="Mola süresi"></span></div>
     <label class="set"><span>Mola hatırlatıcı (dk)<small>Bu kadar dakika aralıksız ekrandaysan uyarır. 0 kapalı.</small></span><input id="breakEvery" type="number" min="0" max="240"></label>
     <p class="err" id="numErr" role="alert" hidden></p>
@@ -216,6 +216,14 @@
     <button id="closeSettings" type="button">Bitti</button>
   </div>
 
+  <!-- Görünüm: duvar kağıdı tarzı ve rengi, pixel odanın manzarası, renkleri, kedisi. Seçilen hemen uygulanır. -->
+  <div class="settings looks" id="looks" hidden>
+    <h2>Görünüm</h2>
+    <p class="empty">Seçtiğin anda masaüstüne uygulanır. Tepsi menüsünden de değişir.</p>
+    <div id="looksBody"></div>
+    <button id="closeLooks" type="button">Bitti</button>
+  </div>
+
   <!-- İlk açılış: birkaç soru, sonra hazır. Hepsi sonra Ayarlar'dan değişir. -->
   <div class="settings setup" id="setup" hidden>
     <section class="step" data-step="1">
@@ -236,6 +244,11 @@
       <p class="err" id="sTeamsErr" role="alert" hidden></p>
     </section>
     <section class="step" data-step="4" hidden>
+      <h2>Nasıl görünsün?</h2>
+      <p class="empty">Duvar kağıdını ve pixel odanı seç; seçtiğin anda masaüstünde görünür. Sonra Ayarlar → Görünüm'den değişir.</p>
+      <div id="sLooks"></div>
+    </section>
+    <section class="step" data-step="5" hidden>
       <h2>Neler olsun?</h2>
       <div class="choice">
         <label><input type="checkbox" id="sMusic" checked> Çalan müzik ve şarkı sözleri<small>YouTube Music, Spotify, tarayıcı</small></label>
@@ -254,6 +267,8 @@
     </div>
   </div>
 </div>
+<script src="flow.js"></script>
+<script src="pixel.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>

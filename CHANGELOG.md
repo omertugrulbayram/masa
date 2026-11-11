@@ -2,6 +2,13 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.31.0
+
+- **Görünümü sen seç**: Ayarlar → Görünüm'de her seçenek kendi canlı önizlemesiyle bir kutucuk; seçtiğin anda masaüstüne uygulanır. İlk kurulumda da yeni bir adım olarak soruluyor, tepsi menüsünden de değişiyor (Arka plan, Renk, Pencereden manzara, Kedi).
+- **15 duvar kağıdı tarzı**: İpek (eskisi), Dalgalar, Kâğıt tepeler, Kum tepeleri, Topografik, Halkalar, Çokgen, Işık lekeleri, Yıldızlı gök, Pixel manzara, Pixel şehir, Yarım ton, Yumuşak geçiş, Retro yaylar, Ebru. Hepsi seçtiğin renkle, saate ve havaya göre çiziliyor.
+- **4 yeni renk**: Gün batımı, Lavanta, Kum, Nane (toplam 12).
+- **Pixel oda**: pencereden 7 manzara (şehir çatıları, deniz feneri, karlı dağlar, çam ormanı, İstanbul, kır, çöl), 8 oda rengi (duvar, perde, ahşap), 7 kedi (kara, sarman, tekir, duman, beyaz, siyam, alaca). Gece İstanbul'da minarelerde kandiller, denizde fener yanıyor; karda dağlar, ağaçlar ve tepeler beyazlıyor.
+
 ## 3.30.0
 
 - **Daha az bellek**: müzik yardımcısı artık ayrı bir PowerShell süreci değil, ölçüm yardımcısının içinde çalışıyor. Arka planda iki yerine tek PowerShell (ölçümde PowerShell tarafı 139 → 109 MB, ~30 MB daha az).

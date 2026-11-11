@@ -68,9 +68,11 @@ function createSettings(ctx) {
     } else if (key === 'lockImage') {
       s.lockImage = !!value;
       if (value) ctx.lockClock.syncImage(true); else ctx.lockClock.undoImage();
-    } else if (key === 'theme') {
-      s.theme = store.THEMES.includes(value) ? value : 'dark';
-      ctx.windows.refreshTray(); // tepsideki tema işareti ayar penceresinden yapılan seçime uysun
+    } else if (key in store.LOOKS) {
+      // Görünüm: duvar kağıdı tarzı ve renk teması, pixel odanın manzarası, renkleri ve kedisi.
+      if (!(value in store.LOOKS[key][1])) return { ok: false, error: 'Bilinmeyen seçenek.' };
+      s[key] = value;
+      ctx.windows.refreshTray(); // tepsideki işaretler ayar penceresinden yapılan seçime uysun
     } else if (key === 'startup') {
       s.startup = !!value;
       applyStartup();

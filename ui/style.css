@@ -237,3 +237,17 @@ body.out .shell { opacity: 0; transform: translateX(28px) scale(.965); }
   .shell { transform-origin: right top; transition: opacity .26s ease, transform .5s cubic-bezier(.16, 1, .3, 1); }
   body.out .shell { transition: opacity .2s ease, transform .24s cubic-bezier(.55, 0, 1, .45); }
 }
+
+/* Görünüm seçimi: önizlemeli kutucuklar */
+.looks .look-sec h3 { margin: 6px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .03em; }
+.look-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.look { display: grid; gap: 3px; padding: 3px 3px 4px; border: 2px solid transparent; border-radius: 11px; background: var(--sink); cursor: pointer; font-size: 11px; text-align: center; transition: border-color .15s, transform .15s; }
+.look:hover { transform: translateY(-1px); }
+.look.on { border-color: var(--bar); }
+.look .pic { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--shade); }
+.look canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.look .crop canvas { position: absolute; width: 300%; height: 300%; }
+.look .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.look.on .name { color: var(--text); }
+#closeLooks { justify-self: end; padding: 7px 14px; border: 0; border-radius: 11px; background: var(--bar); color: #1e2440; font-weight: 600; cursor: pointer; }
+.setup .look-sec + .look-sec { margin-top: 4px; }

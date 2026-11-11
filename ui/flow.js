@@ -1,4 +1,4 @@
-// Akışkan ipek: arka arkaya dizilen ince tabakalar tek bir dalga boyunca yelpazelenir.
+// Masa duvar kağıdı: tarz (motif) × tema (renk paleti), saate ve havaya göre.
 (() => {
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -69,6 +69,30 @@
       [0, '#050506', '#0e0f12', '#1c1e24', '#3a3e48', '#aab0bc'],
       [12, '#060607', '#121317', '#24272e', '#4a4f5a', '#d6dae2'],
     ]),
+    dusk: day([
+      [0, '#0a0612', '#1a0d26', '#4a1a44', '#a0405a', '#f0a070'],
+      [8, '#0c0710', '#26112a', '#6a2650', '#e0685a', '#ffd08a'],
+      [14, '#0d0812', '#2c1430', '#7a2e58', '#f07a5a', '#ffe0a0'],
+      [19, '#0b0510', '#2a0e28', '#74204c', '#f0604a', '#ffc070'],
+    ]),
+    lavender: day([
+      [0, '#06050e', '#141230', '#2e2866', '#6a5ec0', '#cfc4ff'],
+      [8, '#08070f', '#1c1838', '#3e3684', '#8a7ee0', '#e8e0ff'],
+      [14, '#090810', '#201c40', '#463e90', '#9a8ef0', '#f2ecff'],
+      [19, '#08060f', '#1e1636', '#4a3080', '#a070d0', '#ffd0f0'],
+    ]),
+    sand: day([
+      [0, '#080604', '#1a140c', '#40301c', '#8a6a40', '#e0c290'],
+      [8, '#0a0805', '#241a10', '#5a4226', '#b88a52', '#f6e2b8'],
+      [14, '#0b0905', '#2a2012', '#6a4e2c', '#cca066', '#fff0cc'],
+      [19, '#0a0604', '#26160c', '#62381e', '#c47a44', '#ffd09a'],
+    ]),
+    mint: day([
+      [0, '#030807', '#0a1c19', '#10403a', '#36a088', '#b8f0e0'],
+      [8, '#040a09', '#0c241f', '#14544a', '#4fc0a0', '#d0fff0'],
+      [14, '#040b0a', '#0e2a24', '#186052', '#5ad0ae', '#e0fff6'],
+      [19, '#040908', '#10221e', '#1e4e48', '#5ab0a0', '#f0e0c0'],
+    ]),
   };
 
   function palette(hour, theme) {
@@ -80,8 +104,524 @@
     return a.c.map((col, k) => mix(col, b.c[k], t));
   }
 
-  const SHEETS = 22;
-  const STEP = 8;
+  // ── Arka plan tarzları ──
+  // Her tarz aynı 5 renkli paleti (deep, soft, inkA, inkB, shine) kullanır; renk temayla ve saatle değişir.
+  // Kimlikler store.js WALL_STYLES ile aynı olmalı (test denetler). Rastgelelik sabit tohumlu: her çizim aynı görünür.
+  const TAU = Math.PI * 2;
+
+  function seeded(seed) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Değer gürültüsü (0..1) ve katmanlı hâli.
+  function hash2(x, y, s) {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function noise(x, y, s = 1) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const u = ease(xf), v = ease(yf);
+    const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+    return lerp(lerp(a, b, u), lerp(c, d, u), v);
+  }
+  function fbm(x, y, s = 1, oct = 4) {
+    let sum = 0, amp = 0.5, f = 1, norm = 0;
+    for (let i = 0; i < oct; i++) { sum += amp * noise(x * f, y * f, s + i * 17); norm += amp; amp *= 0.5; f *= 2.03; }
+    return sum / norm;
+  }
+
+  function backdrop(ctx, W, H, p) {
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, css(p.soft));
+    bg.addColorStop(0.55, css(mix(p.soft, p.deep, 0.55)));
+    bg.addColorStop(1, css(p.deep));
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+  }
+  function halo(ctx, W, H, p, x, y, r, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, css(mix(p.inkB, p.shine, 0.5), a * (p.dark ? 0.45 : 1)));
+    g.addColorStop(1, css(p.inkB, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  // Güneş ya da ay yayı: saat 6–19 arası güneş, öbür saatler ay. Döner: {x, y, sun}.
+  function skyBody(W, H, hour, lift = 0.5) {
+    const sun = hour >= 6.5 && hour < 19;
+    const f = sun ? (hour - 6.5) / 12.5 : ((hour + 24 - 19) % 24) / 11.5;
+    return { x: W * (0.12 + 0.76 * f), y: H * (0.62 - Math.sin(Math.PI * clamp(f)) * lift), sun };
+  }
+  function ridgePath(ctx, W, H, y, step = 6) {
+    ctx.beginPath();
+    ctx.moveTo(-step, H + 2);
+    for (let x = -step; x <= W + step; x += step) ctx.lineTo(x, y(x / W));
+    ctx.lineTo(W + step, H + 2);
+    ctx.closePath();
+  }
+  function shadowed(ctx, H, deep, a, fn) {
+    ctx.save();
+    ctx.shadowColor = css(mix(deep, [0, 0, 0], 0.5), a);
+    ctx.shadowBlur = H * 0.03;
+    ctx.shadowOffsetY = -H * 0.006;
+    fn();
+    ctx.restore();
+  }
+  // Pixel tarzları küçük tuvalde çizilir, keskin büyütülür.
+  function pixelated(ctx, W, H, rows, draw) {
+    const h = rows, w = Math.round((W / H) * h);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    draw(g, w, h);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(c, 0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+  }
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const th = (x, y) => (BAYER[y & 3][x & 3] + 0.5) / 16;
+  const dot = (g, x, y, c) => { g.fillStyle = css(c); g.fillRect(x, y, 1, 1); };
+
+  const STYLES = {
+    // Akışkan ipek: arka arkaya dizilen ince tabakalar tek bir dalga boyunca yelpazelenir.
+    ipek(ctx, W, H, p) {
+      backdrop(ctx, W, H, p);
+      halo(ctx, W, H, p, W * 0.3, H * 0.62, W * (0.42 + p.near * 0.16), 0.5 + p.near * 0.3);
+      const SHEETS = 22, STEP = 8;
+      const spine = (u) => H * (0.8 - 0.46 * u + 0.17 * Math.sin(u * Math.PI * 1.9 + 0.55));
+      const envelope = (u) => {
+        const s = Math.sin(Math.PI * (u * 1.28 + 0.14));
+        return H * (0.05 + (0.46 + p.near * 0.14) * s * s);
+      };
+      const curve = (i, u) => {
+        const k = i / SHEETS - 0.5;
+        const drift = Math.sin(u * 4.2 + i * 0.28) * H * 0.012 * (1 + Math.abs(k) * 3);
+        return spine(u) + k * envelope(u + k * 0.1) + drift;
+      };
+      for (let i = 0; i < SHEETS; i++) {
+        const t = i / (SHEETS - 1);
+        const path = new Path2D();
+        path.moveTo(-STEP, curve(i, 0));
+        for (let x = 0; x <= W + STEP; x += STEP) path.lineTo(x, curve(i, x / W));
+        for (let x = W + STEP; x >= -STEP; x -= STEP) path.lineTo(x, curve(i + 1.35, x / W));
+        path.closePath();
+        const g = ctx.createLinearGradient(0, 0, W, 0);
+        const wave = Math.sin(t * Math.PI);
+        const body = mix(p.inkA, p.inkB, ease(t));
+        const lit = mix(body, p.shine, 0.3 + wave * 0.5);
+        const shift = lerp(0.18, 0.6, t);
+        g.addColorStop(0, css(mix(body, p.deep, 0.25), 0.82));
+        g.addColorStop(shift * 0.6, css(body, 0.9));
+        g.addColorStop(shift, css(lit, 0.96));
+        g.addColorStop(Math.min(0.97, shift + 0.26), css(body, 0.9));
+        g.addColorStop(1, css(mix(body, p.deep, 0.38), 0.82));
+        shadowed(ctx, H, p.deep, 0.34, () => { ctx.fillStyle = g; ctx.fill(path); });
+        const edge = ctx.createLinearGradient(0, 0, W, 0);
+        edge.addColorStop(0, css(p.shine, 0));
+        edge.addColorStop(shift, css(p.shine, p.dark ? 0.32 : 0.55));
+        edge.addColorStop(1, css(p.shine, 0.04));
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = Math.max(1, H / 900);
+        ctx.beginPath();
+        ctx.moveTo(-STEP, curve(i, 0));
+        for (let x = 0; x <= W + STEP; x += STEP) ctx.lineTo(x, curve(i, x / W));
+        ctx.stroke();
+      }
+    },
+
+    // Dalgalar: üst üste binen yatay dalga şeritleri, arkadakiler açık, öndekiler koyu.
+    dalga(ctx, W, H, p) {
+      backdrop(ctx, W, H, p);
+      halo(ctx, W, H, p, W * 0.7, H * 0.3, W * 0.5, 0.45);
+      const N = 11;
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1);
+        const base = H * (0.3 + t * 0.66);
+        const amp = H * (0.025 + 0.02 * Math.sin(i * 1.7));
+        const f = 1.4 + (i % 3) * 0.45, ph = i * 1.31;
+        const y = (u) => base + amp * Math.sin(u * TAU * f + ph) + amp * 0.45 * Math.sin(u * TAU * f * 2.3 + ph * 2);
+        const col = mix(mix(p.inkB, p.shine, 0.35 * (1 - t)), mix(p.inkA, p.deep, 0.5), ease(t));
+        ridgePath(ctx, W, H, y);
+        const g = ctx.createLinearGradient(0, base - amp, 0, H);
+        g.addColorStop(0, css(col));
+        g.addColorStop(1, css(mix(col, p.deep, 0.5)));
+        shadowed(ctx, H, p.deep, 0.4, () => { ctx.fillStyle = g; ctx.fill(); });
+        ctx.strokeStyle = css(p.shine, p.dark ? 0.14 * (1 - t) + 0.04 : 0.3);
+        ctx.lineWidth = Math.max(1, H / 1000);
+        ctx.beginPath();
+        for (let x = -6; x <= W + 6; x += 6) (x < 0 ? ctx.moveTo(x, y(x / W)) : ctx.lineTo(x, y(x / W)));
+        ctx.stroke();
+      }
+    },
+
+    // Kâğıt tepeler: kesilmiş kâğıt gibi yumuşak tepe katmanları, gökte güneş ya da ay.
+    tepe(ctx, W, H, p) {
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, css(p.deep));
+      sky.addColorStop(0.7, css(mix(p.soft, p.inkB, 0.35)));
+      sky.addColorStop(1, css(mix(p.inkB, p.shine, 0.4)));
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+      const b = skyBody(W, H, p.hour, 0.4);
+      halo(ctx, W, H, p, b.x, b.y, H * 0.5, 0.6);
+      ctx.fillStyle = css(mix(p.shine, [255, 255, 255], 0.4), 0.92);
+      ctx.beginPath(); ctx.arc(b.x, b.y, H * 0.05, 0, TAU); ctx.fill();
+      const r = seeded(77);
+      const N = 6;
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1);
+        const base = H * (0.5 + t * 0.4);
+        const a1 = H * (0.06 + r() * 0.06), a2 = H * (0.02 + r() * 0.03);
+        const f1 = 0.8 + r() * 1.2, f2 = 2 + r() * 2.5, p1 = r() * TAU, p2 = r() * TAU;
+        const y = (u) => base - a1 * Math.sin(u * TAU * f1 * 0.5 + p1) - a2 * Math.sin(u * TAU * f2 * 0.5 + p2);
+        const col = mix(mix(p.inkB, p.soft, 0.4), mix(p.inkA, p.deep, 0.7), t);
+        ridgePath(ctx, W, H, y);
+        shadowed(ctx, H, p.deep, 0.55, () => { ctx.fillStyle = css(col); ctx.fill(); });
+      }
+    },
+
+    // Kum tepeleri: keskin sırtlı kumullar, bir yüzü ışıkta bir yüzü gölgede.
+    kumul(ctx, W, H, p) {
+      backdrop(ctx, W, H, p);
+      const b = skyBody(W, H, p.hour, 0.45);
+      halo(ctx, W, H, p, b.x, b.y, H * 0.6, 0.55);
+      const r = seeded(41);
+      const N = 4;
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1);
+        const base = H * (0.5 + t * 0.42);
+        const a = H * (0.1 + r() * 0.08), f = 0.7 + r() * 0.8, ph = r() * TAU;
+        // Sırt: sinüsün mutlak değeri sivri tepe verir.
+        const ridge = (u) => base - a * (1 - Math.abs(Math.sin(u * Math.PI * f + ph))) - H * 0.015 * Math.sin(u * 7 + i);
+        const lit = mix(mix(p.inkB, p.shine, 0.45 - t * 0.3), p.deep, t * 0.45);
+        const shade = mix(lit, p.deep, 0.45);
+        ridgePath(ctx, W, H, ridge);
+        ctx.save();
+        shadowed(ctx, H, p.deep, 0.4, () => { ctx.fillStyle = css(lit); ctx.fill(); });
+        ctx.clip();
+        const dx = W * 0.16, dy = 0;
+        ctx.beginPath();
+        ctx.moveTo(-6, ridge(0));
+        for (let x = -6; x <= W + 6; x += 6) ctx.lineTo(x, ridge(x / W));
+        for (let x = W + 6; x >= -6; x -= 6) ctx.lineTo(x, ridge((x - dx) / W) + dy);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(0, base - a, 0, base + H * 0.1);
+        g.addColorStop(0, css(shade, 0.95));
+        g.addColorStop(1, css(shade, 0.5));
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.restore();
+      }
+    },
+
+    // Topografik: gürültü haritasının eş yükselti çizgileri (marching squares).
+    topo(ctx, W, H, p) {
+      backdrop(ctx, W, H, p);
+      halo(ctx, W, H, p, W * 0.35, H * 0.55, W * 0.55, 0.4);
+      const cols = 192, rows = Math.round(cols * (H / W));
+      const sx = W / cols, sy = H / rows;
+      const v = [];
+      for (let j = 0; j <= rows; j++) {
+        const row = [];
+        for (let i = 0; i <= cols; i++) row.push(fbm(i / 38, j / 38, 5, 4));
+        v.push(row);
+      }
+      const LEVELS = 18;
+      for (let l = 1; l < LEVELS; l++) {
+        const lv = 0.18 + (l / LEVELS) * 0.66;
+        const major = l % 4 === 0;
+        const t = l / LEVELS;
+        ctx.strokeStyle = css(mix(p.inkB, p.shine, t * 0.8), (major ? 0.7 : 0.4) * (p.dark ? 1 : 1.2));
+        ctx.lineWidth = Math.max(1, H / (major ? 520 : 1100));
+        ctx.beginPath();
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+          const a = v[j][i], b = v[j][i + 1], c = v[j + 1][i + 1], d = v[j + 1][i];
+          const idx = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (c > lv ? 2 : 0) | (d > lv ? 1 : 0);
+          if (idx === 0 || idx === 15) continue;
+          const x = i * sx, y = j * sy;
+          const T = [x + sx * ((lv - a) / (b - a)), y];
+          const R = [x + sx, y + sy * ((lv - b) / (c - b))];
+          const B = [x + sx * ((lv - d) / (c - d)), y + sy];
+          const L = [x, y + sy * ((lv - a) / (d - a))];
+          const seg = {
+            1: [L, B], 2: [B, R], 3: [L, R], 4: [T, R], 5: [L, T, B, R], 6: [T, B], 7: [L, T],
+            8: [L, T], 9: [T, B], 10: [T, R, L, B], 11: [T, R], 12: [L, R], 13: [B, R], 14: [L, B],
+          }[idx];
+          for (let k = 0; k < seg.length; k += 2) { ctx.moveTo(seg[k][0], seg[k][1]); ctx.lineTo(seg[k + 1][0], seg[k + 1][1]); }
+        }
+        ctx.stroke();
+      }
+    },
+
+    // Halkalar: suya düşen damla gibi iç içe halkalar, iki merkez.
+    halka(ctx, W, H, p) {
+      backdrop(ctx, W, H, p);
+      const centers = [[W * 0.72, H * 0.62, 26], [W * 0.18, H * 0.2, 12]];
+      for (const [cx, cy, n] of centers) {
+        const step = H * 0.055;
+        for (let i = n; i >= 1; i--) {
+          const t = i / n;
+          const col = mix(mix(p.inkB, p.shine, 0.5 * (1 - t)), mix(p.inkA, p.deep, 0.3), t);
+          ctx.beginPath();
+          ctx.arc(cx, cy, i * step, 0, TAU);
+          shadowed(ctx, H, p.deep, 0.45, () => { ctx.fillStyle = css(col, 0.55 + 0.45 * (1 - t)); ctx.fill(); });
+          ctx.strokeStyle = css(p.shine, 0.12 * (1 - t) + 0.03);
+          ctx.lineWidth = Math.max(1, H / 1200);
+          ctx.stroke();
+        }
+      }
+    },
+
+    // Çokgen: titretilmiş noktalardan üçgen ağ; renk köşegen boyunca akar, her yüz biraz farklı ışık alır.
+    cokgen(ctx, W, H, p) {
+      const r = seeded(19);
+      const cols = 18, rows = Math.max(6, Math.round(cols * (H / W)));
+      const pts = [];
+      for (let j = 0; j <= rows; j++) {
+        const row = [];
+        for (let i = 0; i <= cols; i++) {
+          const edgeX = i === 0 || i === cols, edgeY = j === 0 || j === rows;
+          row.push([(i + (edgeX ? 0 : (r() - 0.5) * 0.8)) * (W / cols), (j + (edgeY ? 0 : (r() - 0.5) * 0.8)) * (H / rows)]);
+        }
+        pts.push(row);
+      }
+      const colorAt = (x, y, k) => {
+        const u = clamp(x / W * 0.6 + (1 - y / H) * 0.4 + (fbm(x / W * 3, y / H * 3, 3, 2) - 0.5) * 0.4);
+        const base = u < 0.5 ? mix(p.deep, p.inkA, u * 2) : mix(p.inkA, p.inkB, (u - 0.5) * 2);
+        return mix(base, k > 0 ? p.shine : p.deep, Math.abs(k) * 0.35);
+      };
+      const tri = (a, b, c) => {
+        const x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3;
+        const col = css(colorAt(x, y, (r() - 0.45) * 0.8));
+        ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.closePath(); ctx.fill(); ctx.stroke();
+      };
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const a = pts[j][i], b = pts[j][i + 1], c = pts[j + 1][i + 1], d = pts[j + 1][i];
+        if ((i + j) % 2) { tri(a, b, c); tri(a, c, d); } else { tri(a, b, d); tri(b, c, d); }
+      }
+      halo(ctx, W, H, p, W * 0.75, H * 0.25, W * 0.4, 0.25);
+    },
+
+    // Işık lekeleri: odak dışı şehir ışıkları gibi yumuşak daireler.
+    isik(ctx, W, H, p) {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, css(p.deep));
+      bg.addColorStop(1, css(mix(p.soft, p.deep, 0.4)));
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      const r = seeded(63);
+      for (let i = 0; i < 58; i++) {
+        const big = i < 12;
+        const x = r() * W, y = H * (0.15 + r() * 0.85);
+        const rad = H * (big ? 0.08 + r() * 0.1 : 0.015 + r() * 0.05);
+        const col = mix(p.inkB, p.shine, r());
+        const a = big ? 0.06 + r() * 0.08 : 0.12 + r() * 0.22;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        g.addColorStop(0, css(col, a * 0.8));
+        g.addColorStop(0.8, css(col, a));
+        g.addColorStop(1, css(col, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
+        if (!big && r() < 0.4) {
+          ctx.strokeStyle = css(col, a * 0.8);
+          ctx.lineWidth = Math.max(1, rad * 0.06);
+          ctx.beginPath(); ctx.arc(x, y, rad * 0.86, 0, TAU); ctx.stroke();
+        }
+      }
+    },
+
+    // Yıldızlı gök: çapraz Samanyolu, binlerce yıldız, altta tepe silueti.
+    yildiz(ctx, W, H, p) {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, css(mix(p.deep, [0, 0, 0], 0.3)));
+      bg.addColorStop(1, css(p.soft));
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      const r = seeded(7);
+      const band = (x) => H * (0.95 - (x / W) * 0.85);
+      for (let i = 0; i < 9; i++) {
+        const x = W * (i / 8), y = band(x) + (r() - 0.5) * H * 0.1, rad = H * (0.16 + r() * 0.14);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        g.addColorStop(0, css(mix(p.inkB, p.shine, r() * 0.6), 0.26));
+        g.addColorStop(1, css(p.inkB, 0));
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      const n = Math.round((W * H) / 520);
+      for (let i = 0; i < n; i++) {
+        let x = r() * W, y = r() * H;
+        if (r() < 0.55) { x = r() * W; y = band(x) + (r() + r() + r() - 1.5) * H * 0.12; }
+        const big = r() < 0.03;
+        ctx.fillStyle = `rgba(255,255,255,${big ? 0.95 : 0.3 + r() * 0.6})`;
+        ctx.beginPath(); ctx.arc(x, y, Math.max(0.6, H * (big ? 0.0022 : 0.0007 + r() * 0.0011)), 0, TAU); ctx.fill();
+      }
+      const hill = (u) => H * (0.86 - 0.05 * Math.sin(u * 3.1 + 0.4) - 0.03 * Math.sin(u * 9.3));
+      ridgePath(ctx, W, H, hill);
+      ctx.fillStyle = css(mix(p.deep, [0, 0, 0], 0.55));
+      ctx.fill();
+    },
+
+    // Pixel manzara: titretilmiş gök, güneş ya da ay, üç sıra dağ, önde çam ağaçları.
+    pixel(ctx, W, H, p) {
+      pixelated(ctx, W, H, 180, (g, w, h) => {
+        const top = p.deep, bot = mix(p.inkB, p.shine, 0.45);
+        const bands = 7;
+        for (let y = 0; y < h; y++) {
+          const v = (y / (h * 0.75)) * (bands - 1);
+          const lo = Math.min(bands - 1, Math.floor(v)), f = v - lo;
+          for (let x = 0; x < w; x++) {
+            const idx = Math.min(bands - 1, f > th(x, y) ? lo + 1 : lo);
+            dot(g, x, y, mix(top, bot, idx / (bands - 1)));
+          }
+        }
+        const b = skyBody(w, h, p.hour, 0.45);
+        const bx = Math.round(b.x), by = Math.round(b.y * 0.7);
+        for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) {
+          const d = Math.hypot(x, y);
+          if (d <= 5) dot(g, bx + x, by + y, b.sun ? mix(p.shine, [255, 255, 255], 0.5) : [240, 236, 214]);
+          else if (d <= 8 && th(bx + x, by + y) < 0.35) dot(g, bx + x, by + y, mix(p.shine, bot, 0.4));
+        }
+        if (!b.sun) {
+          const r = seeded(3);
+          for (let i = 0; i < 90; i++) dot(g, Math.floor(r() * w), Math.floor(r() * h * 0.5), [255, 255, 255].map((c) => c * (0.5 + r() * 0.5)));
+        }
+        const layers = 3;
+        for (let l = 0; l < layers; l++) {
+          const t = l / (layers - 1);
+          const col = mix(mix(bot, p.inkA, 0.5), mix(p.deep, [0, 0, 0], 0.3), t);
+          const hi = mix(col, p.shine, 0.18);
+          const base = h * (0.62 + t * 0.14);
+          for (let x = 0; x < w; x++) {
+            const yy = Math.round(base - h * (0.18 - t * 0.06) * fbm(x / (40 - t * 14), l * 3, 11 + l, 3));
+            for (let y = yy; y < h; y++) dot(g, x, y, y === yy ? hi : col);
+            if (l === 0 && yy < base - h * 0.11) for (let y = yy; y < yy + 3 && y < base - h * 0.1; y++) dot(g, x, y, mix([240, 244, 255], col, (y - yy) * 0.25));
+          }
+        }
+        const r = seeded(29);
+        const tree = mix(p.deep, [0, 0, 0], 0.55);
+        for (let x = 0; x < w; x += 3 + Math.floor(r() * 5)) {
+          const th2 = 6 + Math.floor(r() * 9), base = h - 1 - Math.floor(r() * 6);
+          for (let j = 0; j < th2; j++) {
+            const half = Math.floor((j / th2) * 3.2);
+            for (let i = -half; i <= half; i++) dot(g, x + i, base - th2 + j, tree);
+          }
+          for (let y = base; y < h; y++) dot(g, x, y, tree);
+        }
+      });
+    },
+
+    // Pixel şehir: üç sıra bina, akşam ve gece pencereler yanar.
+    sehir(ctx, W, H, p) {
+      pixelated(ctx, W, H, 180, (g, w, h) => {
+        const top = p.deep, bot = mix(p.inkB, p.shine, 0.4);
+        for (let y = 0; y < h; y++) {
+          const v = (y / h) * 6, lo = Math.floor(v), f = v - lo;
+          for (let x = 0; x < w; x++) dot(g, x, y, mix(top, bot, Math.min(6, f > th(x, y) ? lo + 1 : lo) / 6));
+        }
+        const b = skyBody(w, h, p.hour, 0.5);
+        const bx = Math.round(b.x), by = Math.round(b.y * 0.6);
+        for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (Math.hypot(x, y) <= 4.6) dot(g, bx + x, by + y, b.sun ? mix(p.shine, [255, 255, 255], 0.5) : [240, 236, 214]);
+        const lit = !b.sun || p.hour > 17.5 || p.hour < 7;
+        const glow = [255, 207, 110];
+        for (let l = 0; l < 3; l++) {
+          const r = seeded(50 + l);
+          const t = l / 2;
+          const col = mix(mix(bot, p.inkA, 0.6), mix(p.deep, [0, 0, 0], 0.45), t);
+          const edge = mix(col, p.shine, 0.15);
+          for (let x = -2; x < w;) {
+            const bw = 6 + Math.floor(r() * 12), bh = Math.round(h * (0.12 + r() * (0.32 - t * 0.1)) + t * 10);
+            const y0 = h - bh;
+            for (let i = 0; i < bw; i++) for (let y = y0; y < h; y++) dot(g, x + i, y, y === y0 ? edge : col);
+            if (r() < 0.3) for (let y = y0 - 5; y < y0; y++) dot(g, x + Math.floor(bw / 2), y, col);
+            if (l > 0) for (let y = y0 + 3; y < h - 2; y += 3) for (let i = 2; i < bw - 2; i += 3) {
+              if (r() < (lit ? 0.4 : 0.06)) { dot(g, x + i, y, mix(glow, col, l === 1 ? 0.45 : 0.1)); dot(g, x + i, y + 1, mix(glow, col, l === 1 ? 0.6 : 0.3)); }
+            }
+            x += bw + Math.floor(r() * 3);
+          }
+        }
+      });
+    },
+
+    // Yarım ton: matbaa noktaları; büyüklükleri yumuşak bir dalgayla değişir.
+    nokta(ctx, W, H, p) {
+      ctx.fillStyle = css(mix(p.deep, p.soft, 0.3));
+      ctx.fillRect(0, 0, W, H);
+      const s = H / 46;
+      for (let y = s / 2, j = 0; y < H + s; y += s, j++) for (let x = (j % 2) * s / 2; x < W + s; x += s) {
+        const u = x / W, v = y / H;
+        const k = clamp(0.5 + 0.5 * Math.sin(u * 5.2 + Math.sin(v * 3.4) * 1.6) * Math.cos(v * 4.1 - u * 1.3) + (fbm(u * 2, v * 2, 9, 2) - 0.5) * 0.6);
+        const rad = s * 0.48 * k;
+        if (rad < s * 0.05) continue;
+        ctx.fillStyle = css(mix(mix(p.inkA, p.inkB, u), p.shine, k * 0.5), 0.9);
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
+      }
+    },
+
+    // Yumuşak geçiş: birkaç büyük renk lekesi birbirine karışır; en sade tarz.
+    sade(ctx, W, H, p) {
+      backdrop(ctx, W, H, p);
+      const blobs = [[0.15, 0.2, 0.7, p.inkA], [0.85, 0.3, 0.6, p.inkB], [0.6, 0.9, 0.75, mix(p.inkB, p.shine, 0.4)], [0.3, 0.75, 0.5, p.inkA]];
+      for (const [x, y, r, c] of blobs) {
+        const g = ctx.createRadialGradient(W * x, H * y, 0, W * x, H * y, W * r);
+        g.addColorStop(0, css(c, p.dark ? 0.75 : 0.8));
+        g.addColorStop(1, css(c, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+    },
+
+    // Retro şeritler: sol alttan yükselen kalın, iç içe renk yayları.
+    retro(ctx, W, H, p) {
+      backdrop(ctx, W, H, p);
+      const cx = W * 0.08, cy = H * 1.05, N = 6, wdt = H * 0.075;
+      const cols = [p.shine, mix(p.shine, p.inkB, 0.5), p.inkB, mix(p.inkB, p.inkA, 0.5), p.inkA, mix(p.inkA, p.deep, 0.4)];
+      for (let i = 0; i < N; i++) {
+        const rad = H * 0.55 + (N - 1 - i) * wdt;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, Math.PI, TAU);
+        ctx.lineWidth = wdt * 0.82;
+        ctx.strokeStyle = css(cols[i], 0.92);
+        shadowed(ctx, H, p.deep, 0.35, () => ctx.stroke());
+      }
+      const sun = H * 0.36;
+      ctx.beginPath(); ctx.arc(cx, cy, sun, Math.PI, TAU);
+      ctx.fillStyle = css(mix(p.shine, [255, 255, 255], 0.3), 0.95);
+      ctx.fill();
+    },
+
+    // Ebru: suda dağılan boya gibi iç içe kıvrılan renkler (gürültüyle alan bükme).
+    ebru(ctx, W, H, p) {
+      const w = Math.min(560, W), h = Math.round(w * (H / W));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      const img = g.createImageData(w, h);
+      const d = img.data;
+      const stops = [p.deep, p.inkA, p.inkB, p.shine, p.inkB, p.inkA];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const u = (x / w) * 3, v = (y / w) * 3;
+        const qx = fbm(u, v, 1, 3), qy = fbm(u + 5.2, v + 1.3, 2, 3);
+        const rx = fbm(u + 3.5 * qx + 1.7, v + 3.5 * qy + 9.2, 3, 3), ry = fbm(u + 3.5 * qx + 8.3, v + 3.5 * qy + 2.8, 4, 3);
+        const k = fbm(u + 3.2 * rx, v + 3.2 * ry, 6, 3);
+        const t = clamp((k - 0.25) / 0.5) * (stops.length - 1);
+        const i = Math.min(stops.length - 2, Math.floor(t));
+        const col = mix(stops[i], stops[i + 1], ease(t - i));
+        const o = (y * w + x) * 4;
+        d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(c, 0, 0, W, H);
+      if (p.dark) { ctx.fillStyle = css(p.deep, 0.25); ctx.fillRect(0, 0, W, H); }
+    },
+  };
 
   function render(ctx, W, H, view) {
     const dark = view.theme !== 'flow';
@@ -93,71 +633,8 @@
       shine = mix(shine, [255, 214, 170], view.heat * 0.6);
       soft = mix(soft, [190, 60, 50], view.heat * 0.5);
     }
-    const near = view.near;
-
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, css(soft));
-    bg.addColorStop(0.55, css(mix(soft, deep, 0.55)));
-    bg.addColorStop(1, css(deep));
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    const halo = ctx.createRadialGradient(W * 0.3, H * 0.62, 0, W * 0.3, H * 0.62, W * (0.42 + near * 0.16));
-    halo.addColorStop(0, css(mix(inkB, shine, 0.5), (0.5 + near * 0.3) * (dark ? 0.45 : 1)));
-    halo.addColorStop(1, css(inkB, 0));
-    ctx.fillStyle = halo;
-    ctx.fillRect(0, 0, W, H);
-
-    // Tabakaların ortak dalgası; zarf daraldıkça şeritler bir araya toplanır.
-    const spine = (u) => H * (0.8 - 0.46 * u + 0.17 * Math.sin(u * Math.PI * 1.9 + 0.55));
-    const envelope = (u) => {
-      const s = Math.sin(Math.PI * (u * 1.28 + 0.14));
-      return H * (0.05 + (0.46 + near * 0.14) * s * s);
-    };
-    const curve = (i, u) => {
-      const k = i / SHEETS - 0.5;
-      const drift = Math.sin(u * 4.2 + i * 0.28) * H * 0.012 * (1 + Math.abs(k) * 3);
-      return spine(u) + k * envelope(u + k * 0.1) + drift;
-    };
-
-    for (let i = 0; i < SHEETS; i++) {
-      const t = i / (SHEETS - 1);
-      const path = new Path2D();
-      path.moveTo(-STEP, curve(i, 0));
-      for (let x = 0; x <= W + STEP; x += STEP) path.lineTo(x, curve(i, x / W));
-      for (let x = W + STEP; x >= -STEP; x -= STEP) path.lineTo(x, curve(i + 1.35, x / W));
-      path.closePath();
-
-      const g = ctx.createLinearGradient(0, 0, W, 0);
-      const wave = Math.sin(t * Math.PI);
-      const body = mix(inkA, inkB, ease(t));
-      const lit = mix(body, shine, 0.3 + wave * 0.5);
-      const shift = lerp(0.18, 0.6, t);
-      g.addColorStop(0, css(mix(body, deep, 0.25), 0.82));
-      g.addColorStop(shift * 0.6, css(body, 0.9));
-      g.addColorStop(shift, css(lit, 0.96));
-      g.addColorStop(Math.min(0.97, shift + 0.26), css(body, 0.9));
-      g.addColorStop(1, css(mix(body, deep, 0.38), 0.82));
-
-      ctx.save();
-      ctx.shadowColor = css(mix(deep, [0, 0, 0], 0.45), 0.34);
-      ctx.shadowBlur = H * 0.03;
-      ctx.shadowOffsetY = -H * 0.006;
-      ctx.fillStyle = g;
-      ctx.fill(path);
-      ctx.restore();
-
-      const edge = ctx.createLinearGradient(0, 0, W, 0);
-      edge.addColorStop(0, css(shine, 0));
-      edge.addColorStop(shift, css(shine, dark ? 0.32 : 0.55));
-      edge.addColorStop(1, css(shine, 0.04));
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = Math.max(1, H / 900);
-      ctx.beginPath();
-      ctx.moveTo(-STEP, curve(i, 0));
-      for (let x = 0; x <= W + STEP; x += STEP) ctx.lineTo(x, curve(i, x / W));
-      ctx.stroke();
-    }
+    const p = { deep, soft, inkA, inkB, shine, dark, near: view.near || 0, hour: view.hour };
+    (STYLES[view.style] || STYLES.ipek)(ctx, W, H, p);
 
     weatherFx(ctx, W, H, view);
 
@@ -170,15 +647,6 @@
       f[i] += n; f[i + 1] += n; f[i + 2] += n;
     }
     ctx.putImageData(full, 0, 0);
-  }
-
-  function seeded(seed) {
-    return () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
   }
 
   // Hava efektleri duvar kağıdına bir kez çizilir; animasyon yok, işlemciye yük bindirmez.
@@ -297,12 +765,13 @@
     const days = next ? next.left : null;
     const near = days == null ? 0.1 : ease(1 - Math.min(Math.max(days, 0), 365) / 365);
     const theme = PALETTES[state?.settings.theme] ? state.settings.theme : 'dark';
+    const style = STYLES[state?.settings.wallStyle] ? state.settings.wallStyle : 'ipek';
     const wx = state?.settings.wxWall === false ? 'none' : wxKind(state?.weather);
     const night = state?.weather ? !state.weather.isDay : hour < 6.5 || hour >= 19;
-    return { hour, near, heat: clamp((temp - (limit - 15)) / 15), theme, wx, night, ...debug };
+    return { hour, near, heat: clamp((temp - (limit - 15)) / 15), theme, style, wx, night, ...debug };
   }
 
-  const keyOf = (v) => [v.theme, v.wx, v.night, Math.floor(v.hour * 4), Math.round(v.near * 20), Math.round(v.heat * 4)].join('|');
+  const keyOf = (v) => [v.style, v.theme, v.wx, v.night, Math.floor(v.hour * 4), Math.round(v.near * 20), Math.round(v.heat * 4)].join('|');
 
-  window.Flow = { render, viewFrom, keyOf, themes: Object.keys(PALETTES) };
+  window.Flow = { render, viewFrom, keyOf, themes: Object.keys(PALETTES), styles: Object.keys(STYLES) };
 })();

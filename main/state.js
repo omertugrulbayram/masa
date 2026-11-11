@@ -3,6 +3,8 @@
 const { app } = require('electron');
 const store = require('../store');
 
+const LOOKS_LIST = store.looksList(); // görünüm seçeneklerinin adları (sabit)
+
 function createState(ctx) {
   return function pushState() {
     const { data } = ctx;
@@ -33,6 +35,7 @@ function createState(ctx) {
       claudeLinked: !!data.settings.claudeLinked,
       live: ctx.sampler.live,
       settings: data.settings,
+      looks: LOOKS_LIST,
       layout: store.cleanLayout(data.settings.layout), // kartların yeri (Düzen modu); kayıt yoksa varsayılan
       poem: ctx.poem.today(),
       postcard: data.postcard || null,

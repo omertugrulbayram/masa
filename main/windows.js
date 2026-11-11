@@ -269,6 +269,15 @@ function createWindows(ctx) {
     });
   }
 
+  // Tepsiden "Görünümü seç…": ayar penceresi açılır, görünüm seçim ekranı gelir.
+  function openLooks() {
+    // whenReady pencere başına tek bekleyen tutar: önce yüklenmesini bekle, sonra aç.
+    whenReady('control', createControl, () => {
+      if (!controlShown()) toggleControl();
+      ctx.send('control', 'looks:open');
+    });
+  }
+
   function hideControl() {
     const win = ctx.win.control;
     if (!win || win.isDestroyed() || !win.isVisible() || controlLeaving) return;
@@ -333,13 +342,17 @@ function createWindows(ctx) {
       ...(ready ? [{ label: `Yeniden başlat ve güncelle (${ready})`, click: () => ctx.updater.installNow() }, { type: 'separator' }] : []),
       { label: 'Tarihler ve ayarlar', click: toggleControl },
       { label: `Klasör aç (${ctx.dev ? 'Ctrl+Alt+Shift+Boşluk' : 'Ctrl+Alt+Boşluk'})`, click: toggleFinder },
-      {
-        label: 'Tema',
-        submenu: store.THEMES.map((id) => ({
-          label: store.THEME_NAMES[id], type: 'radio', checked: (ctx.data.settings.theme || 'dark') === id,
-          click: () => ctx.settings.set('theme', id),
-        })),
-      },
+      ...[['Arka plan', 'wallStyle'], ['Renk', 'theme'], ['Pencereden manzara', 'roomView'], ['Kedi', 'catCoat']].map(([label, key]) => {
+        const [def, names] = store.LOOKS[key];
+        return {
+          label,
+          submenu: Object.entries(names).map(([id, name]) => ({
+            label: name, type: 'radio', checked: (ctx.data.settings[key] || def) === id,
+            click: () => ctx.settings.set(key, id),
+          })),
+        };
+      }),
+      { label: 'Görünümü seç…', click: () => openLooks() },
       { label: 'Masaüstünü şimdi güncelle', click: redrawWall },
       {
         label: 'Yardım',

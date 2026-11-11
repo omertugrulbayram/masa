@@ -4,12 +4,29 @@ const fs = require('fs');
 // Milli takım + 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor, Türkiye. Takımlar ayardan değişir.
 const NATIONAL_TEAMS = [{ id: '465', name: 'Türkiye' }];
 const DEFAULT_TEAMS = ['432', '436', '1895', '997', '465'];
-// Duvar kağıdı temaları: paletler ui/flow.js'te, seçim ui/index.html'de ve tepsi menüsünde (aynı kimlik ve adlar; test denetler).
+// Görünüm seçenekleri. Çizimler ui/flow.js (duvar kağıdı tarzı + renk teması) ve ui/pixel.js'te (oda); kimlikler aynı olmalı (test denetler).
+// Adlar ayar penceresine state.looks ile, tepsi menüsüne doğrudan gider.
 const THEME_NAMES = {
   dark: 'Koyu', flow: 'Renkli gün akışı', ocean: 'Okyanus', ember: 'Kor',
   forest: 'Orman', aurora: 'Kuzey ışıkları', rose: 'Gül', mono: 'Grafit',
+  dusk: 'Gün batımı', lavender: 'Lavanta', sand: 'Kum', mint: 'Nane',
 };
 const THEMES = Object.keys(THEME_NAMES);
+const WALL_STYLE_NAMES = {
+  ipek: 'İpek', dalga: 'Dalgalar', tepe: 'Kâğıt tepeler', kumul: 'Kum tepeleri', topo: 'Topografik',
+  halka: 'Halkalar', cokgen: 'Çokgen', isik: 'Işık lekeleri', yildiz: 'Yıldızlı gök', pixel: 'Pixel manzara',
+  sehir: 'Pixel şehir', nokta: 'Yarım ton', sade: 'Yumuşak geçiş', retro: 'Retro yaylar', ebru: 'Ebru',
+};
+const ROOM_VIEW_NAMES = { sehir: 'Şehir çatıları', deniz: 'Deniz feneri', dag: 'Karlı dağlar', orman: 'Çam ormanı', istanbul: 'İstanbul', kir: 'Kır', col: 'Çöl' };
+const ROOM_COLOR_NAMES = { mor: 'Mor akşam', gece: 'Gece mavisi', nane: 'Nane', seftali: 'Şeftali', kulube: 'Dağ evi', krem: 'Krem', beton: 'Beton', pembe: 'Pembe' };
+const CAT_COAT_NAMES = { kara: 'Kara', sarman: 'Sarman', tekir: 'Tekir', duman: 'Duman', beyaz: 'Beyaz', siyam: 'Siyam', alaca: 'Alaca' };
+// Ayar anahtarı → [varsayılan, adlar]
+const LOOKS = {
+  wallStyle: ['ipek', WALL_STYLE_NAMES], theme: ['dark', THEME_NAMES],
+  roomView: ['sehir', ROOM_VIEW_NAMES], roomColor: ['mor', ROOM_COLOR_NAMES], catCoat: ['kara', CAT_COAT_NAMES],
+};
+// Ayar penceresinin seçim kutucukları için: { anahtar: [[kimlik, ad], ...] }
+const looksList = () => Object.fromEntries(Object.entries(LOOKS).map(([k, [, names]]) => [k, Object.entries(names)]));
 const MAX_TEAMS = 8;
 
 const DATA_VERSION = 3;
@@ -31,7 +48,7 @@ const DEFAULTS = () => ({
   notified: {},
   settings: {
     tempLimit: 90, mode: 'scene', startup: true, city: { name: 'İstanbul', lat: 41.01, lon: 28.98 },
-    finderRoots: [], theme: 'dark', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
+    finderRoots: [], theme: 'dark', wallStyle: 'ipek', roomView: 'sehir', roomColor: 'mor', catCoat: 'kara', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
@@ -1083,7 +1100,7 @@ function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
 
 module.exports = {
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
-  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, migrate, load, save, dayKey, validDate,
+  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, LOOKS, looksList, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, today, week, lastDays,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,

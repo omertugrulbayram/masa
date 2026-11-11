@@ -455,16 +455,29 @@ test('parseClaudeUsage: kullanım yanıtını kart biçimine çevirir', () => {
   assert.equal(store.parseClaudeUsage(null), null);
 });
 
-test('temalar: store, flow.js paletleri ve ayar seçimi aynı kimlikleri taşır', () => {
+test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => {
   const root = path.join(__dirname, '..');
-  const html = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
-  const select = html.match(/<select id="theme">([\s\S]*?)<\/select>/)[1];
-  assert.deepEqual([...select.matchAll(/value="([a-z]+)">([^<]+)</g)].map((m) => [m[1], m[2]]), Object.entries(store.THEME_NAMES));
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'flow.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
+  const ids = (names) => Object.keys(names).sort();
   assert.deepEqual([...win.Flow.themes].sort(), [...store.THEMES].sort());
-  assert.equal(win.Flow.viewFrom({ settings: { theme: 'ocean' }, dates: [] }).theme, 'ocean');
-  assert.equal(win.Flow.viewFrom({ settings: { theme: 'yok' }, dates: [] }).theme, 'dark');
+  assert.deepEqual([...win.Flow.styles].sort(), ids(store.WALL_STYLE_NAMES));
+  assert.deepEqual([...win.PixelRoom.views].sort(), ids(store.ROOM_VIEW_NAMES));
+  assert.deepEqual([...win.PixelRoom.colors].sort(), ids(store.ROOM_COLOR_NAMES));
+  assert.deepEqual([...win.PixelRoom.coats].sort(), ids(store.CAT_COAT_NAMES));
+  // Varsayılanlar listede, ayar penceresine giden liste her anahtar için dolu.
+  for (const [key, [def, names]] of Object.entries(store.LOOKS)) {
+    assert.ok(def in names, key);
+    assert.equal(store.DEFAULTS().settings[key], def, key);
+    assert.deepEqual(store.looksList()[key], Object.entries(names));
+  }
+  assert.equal(win.Flow.viewFrom({ settings: { theme: 'ocean', wallStyle: 'ebru' }, dates: [] }).style, 'ebru');
+  assert.equal(win.Flow.viewFrom({ settings: { theme: 'yok', wallStyle: 'yok' }, dates: [] }).theme, 'dark');
+  assert.equal(win.Flow.viewFrom({ settings: { wallStyle: 'yok' }, dates: [] }).style, 'ipek');
+  const a = win.Flow.keyOf(win.Flow.viewFrom({ settings: { wallStyle: 'dalga' }, dates: [] }));
+  const b = win.Flow.keyOf(win.Flow.viewFrom({ settings: { wallStyle: 'topo' }, dates: [] }));
+  assert.notEqual(a, b, 'tarz değişince duvar kağıdı yeniden çizilir');
 });
 
 test('parseWeather: open-meteo yanıtı hava kartına', () => {

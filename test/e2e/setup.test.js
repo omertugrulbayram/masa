@@ -37,10 +37,20 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     // Varsayılan listeden (milli takım + 4 büyükler) Trabzonspor'u çıkar.
     await page.uncheck('#sTeams input[value="997"]');
     await page.click('#sNext');
+    // Görünüm: kutucuklar önizlemeli; seçim hemen kaydedilir.
+    await page.waitForSelector('#sLooks .look[data-key="wallStyle"][data-id="ebru"]', { timeout: 20000 });
+    assert.ok(await page.$eval('#sLooks .look[data-key="wallStyle"][data-id="ipek"]', (t) => t.classList.contains('on')), 'varsayılan tarz seçili');
+    assert.ok(await page.$eval('#sLooks .look[data-key="roomView"][data-id="deniz"] canvas', (c) => c.width > 0), 'oda önizlemesi çizildi');
+    for (const [key, id] of [['wallStyle', 'ebru'], ['theme', 'lavender'], ['roomView', 'istanbul'], ['roomColor', 'nane'], ['catCoat', 'sarman']]) {
+      await page.click(`#sLooks .look[data-key="${key}"][data-id="${id}"]`);
+      await page.waitForSelector(`#sLooks .look.on[data-key="${key}"][data-id="${id}"]`, { timeout: 10000 });
+    }
+    await shot(page, '4-gorunum');
+    await page.click('#sNext');
     await page.uncheck('#sDeals');
     assert.equal(await page.isChecked('#sLayout'), true, 'düzen modu varsayılan önerilir');
     await page.uncheck('#sLayout'); // bu test ders akışını dener (düzen modu scene.test.js'te)
-    await shot(page, '4-neler');
+    await shot(page, '5-neler');
     await page.click('#sNext');
     await page.waitForSelector('#setup', { state: 'hidden' });
 
@@ -50,6 +60,7 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.equal(d.academic.preset, 'subu-2026-27');
     assert.deepEqual([...d.settings.teams].sort(), ['1895', '432', '436', '465']);
     assert.equal(d.settings.deals, false);
+    assert.deepEqual([d.settings.wallStyle, d.settings.theme, d.settings.roomView, d.settings.roomColor, d.settings.catCoat], ['ebru', 'lavender', 'istanbul', 'nane', 'sarman']);
     assert.equal(d.settings.lockImage, false, 'kilit ekranı resmi sorulmadan açılmaz');
     assert.ok(!d.settings.hidden.includes('classes'));
     // Öğrenci: Ders sekmesi açık, ders ekleme formu açık.
@@ -98,15 +109,28 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.equal(d.academic.preset, 'custom');
     assert.ok(d.academic.events.some((e) => e.name === 'Proje teslimi' && e.from === '2026-12-15' && e.to === '2026-12-15'));
 
-    // Tema: ayarlardan seçilir, kaydedilir (tepsi menüsü de bu sırada yeniden kurulur); bilinmeyen tema koyuya döner.
+    // Görünüm: Ayarlar → Görünüm → kutucuk; kaydedilir (tepsi menüsü de bu sırada yeniden kurulur). Bilinmeyen seçenek reddedilir.
     await page.click('#gear');
     await page.waitForSelector('#settings:not([hidden])');
-    await page.selectOption('#theme', 'ocean');
-    for (let i = 0; i < 40 && data().settings.theme !== 'ocean'; i++) await new Promise((r) => setTimeout(r, 100));
+    await page.click('#looksOpen');
+    await page.waitForSelector('#looks:not([hidden]) .look[data-key="theme"][data-id="ocean"]');
+    assert.equal(await page.isVisible('#settings'), false, 'görünüm ekranı ayarların yerine açılır');
+    await page.click('#looks .look[data-key="theme"][data-id="ocean"]');
+    await page.click('#looks .look[data-key="wallStyle"][data-id="pixel"]');
+    for (let i = 0; i < 40 && data().settings.wallStyle !== 'pixel'; i++) await new Promise((r) => setTimeout(r, 100));
     assert.equal(data().settings.theme, 'ocean');
-    await page.evaluate(() => window.masa.setSetting('theme', 'yok-boyle-tema'));
-    for (let i = 0; i < 40 && data().settings.theme !== 'dark'; i++) await new Promise((r) => setTimeout(r, 100));
-    assert.equal(data().settings.theme, 'dark');
+    assert.equal(data().settings.wallStyle, 'pixel');
+    await page.waitForSelector('#looks .look.on[data-key="wallStyle"][data-id="pixel"]');
+    assert.equal(await page.$$eval('#looks .look.on[data-key="wallStyle"]', (l) => l.length), 1, 'grupta tek seçili');
+    // Oda kutucukları kendi seçeneklerini çizer: iki farklı oda rengi farklı görünür.
+    const px = (id) => page.$eval(`#looks .look[data-key="roomColor"][data-id="${id}"] canvas`, (c) => c.toDataURL());
+    assert.notEqual(await px('mor'), await px('beton'));
+    await shot(page, '7-gorunum-ayar');
+    const bad = await page.evaluate(() => window.masa.setSetting('theme', 'yok-boyle-tema'));
+    assert.equal(bad.ok, false);
+    assert.equal(data().settings.theme, 'ocean');
+    await page.click('#closeLooks');
+    await page.waitForSelector('#settings:not([hidden])');
     const log = fs.existsSync(path.join(dir, 'yardimci.log')) ? fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8') : '';
     assert.doesNotMatch(log, /uncaught|unhandled|TypeError|ReferenceError/i);
   } finally {
