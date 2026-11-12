@@ -200,7 +200,7 @@
   const OPEN_BOOK = ['.pp..pp.', 'pipfpipp', 'ppifppip', 'cccccccc'];
 
   // Sahnelere giden ortak kedi ve sembol çizimleri.
-  const KIT = { CAT_SIT, CAT_SLEEP, TAILS, HEAD, GLYPH };
+  const KIT = { CAT_SIT, CAT_SLEEP, TAILS, HEAD, GLYPH, DIGITS };
 
   function geo(W, H) {
     const wx0 = Math.round(W * 0.1), wx1 = Math.round(W * 0.6);
@@ -221,6 +221,7 @@
   // opt.look: ayarlardaki görünümün yerine bu görünüm ({view, color, cat} ya da onu döndüren fonksiyon).
   function start(canvas, read, actions = {}, opt = {}) {
     const C = { ...BASE };
+    if (!opt.once && !canvas.dataset.title) canvas.dataset.title = canvas.title; // sahneler kendi ipucunu yazar, odaya dönünce geri gelir
     let look = { view: 'sehir', color: 'mor', cat: 'kara', scene: 'oda' };
     let coat = CAT_COATS.kara;
     function applyLook(l) {
@@ -907,10 +908,15 @@
     }
 
     // Odadan başka bir sahne seçiliyse (ui/scenes.js) kare onun tamponundan gelir.
-    let sc = null;
+    let sc = null, posterKey = null, posterPix = null;
     function sceneFrame(W, H, S, d, now, c, kind, read) {
-      const { state, level, acc } = read;
+      const { state, level, acc, cover } = read;
       if (!sc || sc.id !== look.scene) sc = window.PixelScenes.create(look.scene, KIT);
+      if (!opt.once) { const t = sc.title || canvas.dataset.title || ''; if (canvas.title !== t) canvas.title = t; }
+      // Sahnelerdeki takvim yaprağı ve poster odadakiyle aynı veriden: sıradaki tarihe kalan gün, çalan şarkının kapağı.
+      updatePoster(cover);
+      if (posterKey !== posterSrc) { posterKey = posterSrc; posterPix = poster.getContext('2d').getImageData(0, 0, 9, 9).data; }
+      const next = (state.dates || []).find((x) => x.left >= 0);
       const hour = d.getHours() + d.getMinutes() / 60;
       const phase = state.focus?.phase || 'idle';
       const playing = state.media?.status === 'Playing' || state.media?.status === 'Changing';
@@ -920,6 +926,7 @@
         W, H, now, frame, c, kind, sky: skyAt(c), night: c < 6.3 || c > 19, moon: moonPhase(d), hour, month: d.getMonth(),
         playing, beat, bob, tilt, tail, acc, phase, focusing: phase === 'work' && !!state.focus?.running,
         stage: plantStage(state.focus?.week ?? 0), fullness: clamp(1 - (now - fedAt) / FED_MS), coat,
+        calNum: next ? next.left : d.getDate(), calExam: !!next, poster: posterPix,
       });
       if (native.width !== W || native.height !== H) { native.width = W; native.height = H; }
       if (!B.img) B.img = new ImageData(B.d, B.w, B.h);
@@ -990,6 +997,7 @@
       const wantScene = SCENES.includes(want.scene) ? want.scene : 'oda';
       if (lookKey !== [look.view, look.color, look.cat].join('/') || wantScene !== look.scene) applyLook({ view: VIEWS.includes(want.view) ? want.view : 'sehir', color: ROOM_COLORS[want.color] ? want.color : 'mor', cat: CAT_COATS[want.cat] ? want.cat : 'kara', scene: wantScene });
       if (look.scene !== 'oda') { sceneFrame(W, H, S, d, now, c, kind, input); return; }
+      if (!opt.once && canvas.dataset.title && canvas.title !== canvas.dataset.title) canvas.title = canvas.dataset.title;
       const nextKey = [W, H, Math.floor(c * 12), kind, lamp, stage, focusing, calNum, calExam, lookKey].join('|');
       if (nextKey !== key) {
         const sizeChanged = !G || G.W !== W || G.H !== H;
@@ -1155,7 +1163,19 @@
       }
     });
 
-    setInterval(frameDraw, 100);
+    // Oda ve sahneler saniyede 10, oyunlar 30 kare.
+    const loop = () => {
+      try { frameDraw(); } catch (e) { console.error(e); } // bir karedeki hata döngüyü durdurmasın
+      setTimeout(loop, look.scene !== 'oda' && sc?.fps ? 1000 / sc.fps : 100);
+    };
+    setTimeout(loop, 100); // ilk kare de bir sonraki turda: çağıran sayfa start()'tan sonra hazırlığını bitirsin
+    // Oyunlar fareyi izleyebilir (tuğla kırmada raket).
+    canvas.addEventListener('mousemove', (ev) => {
+      if (look.scene === 'oda' || !sc?.move) return;
+      const dpr = devicePixelRatio;
+      sc.move(Math.floor((ev.offsetX * dpr) / S), Math.floor((ev.offsetY * dpr) / S), Date.now());
+    });
+    canvas.addEventListener('mouseleave', () => { if (look.scene !== 'oda') sc?.move?.(null, null, Date.now()); });
     return { redraw: () => { key = ''; } };
   }
 

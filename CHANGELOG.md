@@ -2,6 +2,16 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.38.0
+
+- **Sahnelerde saat ve takvim.** Odadaki LED saat artık her sahnede: akvaryumun camında, trende kompartıman duvarında, kampta radyonun ekranında, teraryumda duvarda; koi bahçesinde duvarda yuvarlak saat. Saate tıklayınca tarih görünür. Koi bahçesi ve teraryumda sıradaki tarihe kalan günü gösteren takvim yaprağı, teraryumda çalan şarkının kapağı poster olarak.
+- **Sahnelere yeni canlılar:** akvaryumda yengeç ve kabarcık çıkaran dalgıç; koi bahçesinde dolup devrilen bambu (shishi-odoshi) ve nilüferden nilüfere zıplayan kurbağa; kampta baykuş, kayan yıldız ve müzik çalarken nota çıkaran radyo; trende karşıdan hızla geçen tren.
+- **3 küçük oyun (Ayarlar → Görünüm → Pixel sahne):** Kedi koşusu, Tuğla kırma, Yılan. Kartta durmadan oynuyorlar: kimse dokunmazken kendi kendilerine (OTO), karta tıklayınca kontrol sende (SEN), oyun bitince yine kendilerine dönüyorlar. Senin rekorun saklanır; otomatik oyun rekor kırmaz. Oyunlar saniyede 30 kare.
+  - Kedi koşusu: seçtiğin kedi gece/gündüz şehir çatılarında koşar, bacalardan ve antenlerden atlar, balık toplar. Tıkla: zıpla, havadayken bir kez daha.
+  - Tuğla kırma: raket fareyi izler, tıkla: topu at. Beş desen, üçüncü seviyeden sonra iki vuruşluk metal tuğlalar, üç can.
+  - Yılan: tıkladığın yöne döner, beşinci elma altın (3 puan).
+- Kart üzerine gelince her sahnenin ne yaptığını söyleyen ipucu.
+
 ## 3.37.0
 
 - **Pixel kart için 5 yeni sahne.** Ayarlar → Görünüm → **Pixel sahne**: Oda (eskisi), **Akvaryum**, **Tren penceresi**, **Kamp ateşi**, **Koi bahçesi**, **Teraryum**. Hepsi odadaki gibi kodla piksel piksel çiziliyor ve yaşıyor: gerçek saat ve gün doğumu/batımı, hava (yağmur, kar, sis, fırtına), gerçek ay evresi, müzikte ritim, bu haftaki odak turlarıyla büyüyen bitkiler, tıklayınca tepki.

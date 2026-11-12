@@ -696,7 +696,7 @@ const LOOK_GROUPS = [
 const lookOf = (key) => state?.settings[key] || LOOK_GROUPS.find((g) => g[0] === key)[2];
 const roomLook = (over = {}) => ({ view: lookOf('roomView'), color: lookOf('roomColor'), cat: lookOf('catCoat'), scene: lookOf('pixelScene'), ...over });
 // Sahneye göre anlamı olmayan gruplar gizlenir: manzara ve oda rengi yalnız odada, kedi kedili sahnelerde.
-const CATLESS = ['akvaryum', 'teraryum'];
+const CATLESS = ['akvaryum', 'teraryum', 'tugla', 'yilan'];
 const lookGroupOn = (key, scene) => (key === 'roomView' || key === 'roomColor' ? scene === 'oda' : key === 'catCoat' ? !CATLESS.includes(scene) : true);
 const tag = (name, cls, text) => Object.assign(document.createElement(name), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
 

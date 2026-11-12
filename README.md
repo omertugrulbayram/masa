@@ -199,6 +199,17 @@ Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat
 - 🌿 **Teraryum**: cam evde eğrelti, fittonia, sinek mantarları, kelebek, uğur böceği, camı tırmanan salyangoz.
   Bitkiler odak turlarıyla büyür, 5. evrede çiçek açar. Gece mum ve ateş böceği; tıklayınca su püskürtülür.
 
+Her sahnede saat var (tıklayınca tarih); koi ve teraryumda sıradaki tarihe kalan günü gösteren takvim yaprağı,
+teraryumda çalan şarkının kapağı. Akvaryumda yengeç ve dalgıç, koide shishi-odoshi ve kurbağa, kampta radyo, baykuş
+ve kayan yıldız, trende karşıdan geçen tren.
+
+Bir de kartta durmadan oynayan **3 küçük oyun** var. Kimse dokunmazken kendi kendine oynar (OTO); karta tıklayınca
+kontrol sende (SEN), oyun bitince yine kendine döner. Rekorun bu bilgisayarda saklanır, üst şeritte saat hep görünür.
+
+- 🐈 **Kedi koşusu**: kedin şehir çatılarında koşar; tıkla, zıpla (havada bir kez daha). Bacalar, antenler, çatı aralıkları, balıklar.
+- 🧱 **Tuğla kırma**: raket fareyi izler, tıkla, topu at. Her seviye başka desen, üç can.
+- 🐍 **Yılan**: tıkladığın yöne döner; beşinci elma altın.
+
 <p align="center">
   <img src="docs/img/oda-secenekleri.png" alt="Pixel oda seçenekleri: 7 pencere manzarası, 8 oda rengi, 7 kedi" width="100%">
 </p>
@@ -391,7 +402,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 5 başka sahne: akvaryum, tren, kamp ateşi, koi bahçesi, teraryum. |
+| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 5 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum) ya da kendi kendine oynayan 3 oyun (kedi koşusu, tuğla kırma, yılan). |
 | 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |

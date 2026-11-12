@@ -460,6 +460,7 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'flow.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'faces.js'), 'utf8'))(win);
   assert.deepEqual([...win.Faces.styles].sort(), Object.keys(store.LOOKS.clockStyle[1]).sort());
@@ -677,6 +678,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
   const root = path.join(__dirname, '..');
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
   const kit = win.PixelRoom.kit;
   const cases = [
@@ -692,8 +694,10 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
         for (let f = 0; f < 25; f++) {
           B = sc.draw({ W, H, now: 1e12 + f * 100, frame: f, sky: win.PixelRoom.skyAt(v.c), night: v.c < 6.3 || v.c > 19, moon: 0.4,
             beat: !!v.playing && f % 4 === 0, bob: 0, tilt: 0, tail: f % 2, acc: null, phase: 'idle', focusing: false, stage: f % 6,
-            fullness: f > 12 ? 0.1 : 1, coat: win.PixelRoom.coatOf('alaca'), ...v });
+            fullness: f > 12 ? 0.1 : 1, coat: win.PixelRoom.coatOf('alaca'), calNum: 3, calExam: f % 2 === 0, poster: new Uint8ClampedArray(324).fill(200), ...v });
           if (f === 10) sc.click(Math.floor(W / 2), Math.floor(H * 0.7), { now: 1e12 + f * 100 });
+          if (f === 12) sc.click(W - 4, 3, { now: 1e12 + f * 100 }); // saat köşesi: tarih
+          if (f === 14) sc.move?.(Math.floor(W / 3), Math.floor(H / 2), 1e12 + f * 100);
         }
         assert.equal(B.w, W); assert.equal(B.h, H);
         let empty = 0;

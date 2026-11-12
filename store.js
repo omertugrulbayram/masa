@@ -22,7 +22,9 @@ const ROOM_VIEW_NAMES = { sehir: 'Şehir çatıları', deniz: 'Deniz feneri', da
 const ROOM_COLOR_NAMES = { mor: 'Mor akşam', gece: 'Gece mavisi', nane: 'Nane', seftali: 'Şeftali', kulube: 'Dağ evi', krem: 'Krem', beton: 'Beton', pembe: 'Pembe' };
 const CAT_COAT_NAMES = { kara: 'Kara', sarman: 'Sarman', tekir: 'Tekir', duman: 'Duman', beyaz: 'Beyaz', siyam: 'Siyam', alaca: 'Alaca' };
 // Pixel kartın sahnesi: oda (ui/pixel.js) ya da ui/scenes.js'teki sahneler.
-const PIXEL_SCENE_NAMES = { oda: 'Oda', akvaryum: 'Akvaryum', tren: 'Tren penceresi', kamp: 'Kamp ateşi', koi: 'Koi bahçesi', teraryum: 'Teraryum' };
+const PIXEL_SCENE_NAMES = { oda: 'Oda', akvaryum: 'Akvaryum', tren: 'Tren penceresi', kamp: 'Kamp ateşi', koi: 'Koi bahçesi', teraryum: 'Teraryum',
+  kosu: 'Oyun: Kedi koşusu', tugla: 'Oyun: Tuğla kırma', yilan: 'Oyun: Yılan',
+};
 // Kart, yazı, saat ve müzik kartı görünümü (ui/scene.css, ui/faces.js).
 const CARD_STYLE_NAMES = { cam: 'Buzlu cam', koyu: 'Düz koyu', renkli: 'Renkli cam', kontur: 'Çerçeve', pixel: 'Pixel çerçeve' };
 const CARD_RADIUS_NAMES = { keskin: 'Keskin', az: 'Az', orta: 'Orta', cok: 'Yuvarlak' };
