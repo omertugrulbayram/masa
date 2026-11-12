@@ -100,6 +100,8 @@
 
   // Kullanıcının seçtiği görünüm (settings.roomView / roomColor / catCoat). Kimlikler store.js ile aynı (test denetler).
   const VIEWS = ['sehir', 'deniz', 'dag', 'orman', 'istanbul', 'kir', 'col'];
+  // Pixel sahne: oda ya da ui/scenes.js'teki sahnelerden biri (scenes.js bu dosyadan önce yüklenir).
+  const SCENES = ['oda', ...(window.PixelScenes?.ids || [])];
   // Oda renkleri: duvar, perde, ahşap ve masa tonları; anahtarı olmayan renk BASE'ten gelir.
   const pal = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, hex(v)]));
   const ROOM_COLORS = {
@@ -197,6 +199,9 @@
   ];
   const OPEN_BOOK = ['.pp..pp.', 'pipfpipp', 'ppifppip', 'cccccccc'];
 
+  // Sahnelere giden ortak kedi ve sembol çizimleri.
+  const KIT = { CAT_SIT, CAT_SLEEP, TAILS, HEAD, GLYPH };
+
   function geo(W, H) {
     const wx0 = Math.round(W * 0.1), wx1 = Math.round(W * 0.6);
     const wy0 = Math.round(H * 0.15), wy1 = Math.round(H * 0.7);
@@ -216,7 +221,7 @@
   // opt.look: ayarlardaki görünümün yerine bu görünüm ({view, color, cat} ya da onu döndüren fonksiyon).
   function start(canvas, read, actions = {}, opt = {}) {
     const C = { ...BASE };
-    let look = { view: 'sehir', color: 'mor', cat: 'kara' };
+    let look = { view: 'sehir', color: 'mor', cat: 'kara', scene: 'oda' };
     let coat = CAT_COATS.kara;
     function applyLook(l) {
       look = l;
@@ -884,12 +889,55 @@
       });
     }
 
+    // Müzik seviyesinden vuruş: kedinin başı iner, yana eğilir; kuyruk müzikte daha sık sallanır. Vuruş karesinde true.
+    function rhythm(playing, level, now) {
+      let beat = false;
+      if (playing) {
+        const lv = level || 0;
+        avg = avg * 0.9 + lv * 0.1;
+        beat = lv > 0.02 ? lv > avg * 1.18 && lv > 0.18 && now - lastBeat > 260 : now - lastBeat > 500;
+        if (beat) {
+          lastBeat = now;
+          bob = 1;
+          tilt = tilt === 1 ? -1 : tilt === -1 ? 0 : 1;
+        } else if (now - lastBeat > 140) bob = 0;
+      } else { bob = 0; tilt = 0; }
+      if (now - tailAt > (playing ? 450 : 1400)) { tail ^= 1; tailAt = now; }
+      return beat;
+    }
+
+    // Odadan başka bir sahne seçiliyse (ui/scenes.js) kare onun tamponundan gelir.
+    let sc = null;
+    function sceneFrame(W, H, S, d, now, c, kind, read) {
+      const { state, level, acc } = read;
+      if (!sc || sc.id !== look.scene) sc = window.PixelScenes.create(look.scene, KIT);
+      const hour = d.getHours() + d.getMinutes() / 60;
+      const phase = state.focus?.phase || 'idle';
+      const playing = state.media?.status === 'Playing' || state.media?.status === 'Changing';
+      const beat = rhythm(playing, level, now);
+      const fedAt = state.cat?.fedAt || 0;
+      const B = sc.draw({
+        W, H, now, frame, c, kind, sky: skyAt(c), night: c < 6.3 || c > 19, moon: moonPhase(d), hour, month: d.getMonth(),
+        playing, beat, bob, tilt, tail, acc, phase, focusing: phase === 'work' && !!state.focus?.running,
+        stage: plantStage(state.focus?.week ?? 0), fullness: clamp(1 - (now - fedAt) / FED_MS), coat,
+      });
+      if (native.width !== W || native.height !== H) { native.width = W; native.height = H; }
+      if (!B.img) B.img = new ImageData(B.d, B.w, B.h);
+      native.getContext('2d').putImageData(B.img, 0, 0);
+      const out = canvas.getContext('2d');
+      out.imageSmoothingEnabled = false;
+      out.clearRect(0, 0, canvas.width, canvas.height);
+      out.drawImage(native, 0, 0, W * S, H * S);
+      key = ''; // odaya dönülünce yeniden kurulsun
+    }
+
     function frameDraw() {
       const card = canvas.parentElement;
       if (card?.hidden) return;
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const { state, level, acc, cover, lyric = '', matchDay = null, cheer = null, focusScene = false, room: events = null } = read();
+      const input = read();
+      const { state, level, acc, cover, lyric = '', matchDay = null, cheer = null, focusScene = false, room: events = null } = input;
       if (!state) return;
       frame++;
       const dpr = devicePixelRatio;
@@ -937,9 +985,11 @@
       }
 
       const st = state.settings || {};
-      const want = (typeof opt.look === 'function' ? opt.look() : opt.look) || { view: st.roomView, color: st.roomColor, cat: st.catCoat };
+      const want = (typeof opt.look === 'function' ? opt.look() : opt.look) || { view: st.roomView, color: st.roomColor, cat: st.catCoat, scene: st.pixelScene };
       const lookKey = [want.view, want.color, want.cat].join('/');
-      if (lookKey !== [look.view, look.color, look.cat].join('/')) applyLook({ view: VIEWS.includes(want.view) ? want.view : 'sehir', color: ROOM_COLORS[want.color] ? want.color : 'mor', cat: CAT_COATS[want.cat] ? want.cat : 'kara' });
+      const wantScene = SCENES.includes(want.scene) ? want.scene : 'oda';
+      if (lookKey !== [look.view, look.color, look.cat].join('/') || wantScene !== look.scene) applyLook({ view: VIEWS.includes(want.view) ? want.view : 'sehir', color: ROOM_COLORS[want.color] ? want.color : 'mor', cat: CAT_COATS[want.cat] ? want.cat : 'kara', scene: wantScene });
+      if (look.scene !== 'oda') { sceneFrame(W, H, S, d, now, c, kind, input); return; }
       const nextKey = [W, H, Math.floor(c * 12), kind, lamp, stage, focusing, calNum, calExam, lookKey].join('|');
       if (nextKey !== key) {
         const sizeChanged = !G || G.W !== W || G.H !== H;
@@ -1031,18 +1081,7 @@
       }
 
       // Ritim: seviye yürüyen ortalamanın belirgin üstüne çıkınca baş aşağı iner; pikaptan nota çıkar.
-      if (playing) {
-        const lv = level || 0;
-        avg = avg * 0.9 + lv * 0.1;
-        const beat = lv > 0.02 ? lv > avg * 1.18 && lv > 0.18 && now - lastBeat > 260 : now - lastBeat > 500;
-        if (beat) {
-          lastBeat = now;
-          bob = 1;
-          tilt = tilt === 1 ? -1 : tilt === -1 ? 0 : 1;
-          if (Math.random() < 0.35) notes.push({ g: 'note', x: G.ttX + 3 + Math.round(Math.random() * 3), y: G.ttY - 6, life: 22, c: acc || C.heart, vx: Math.random() < 0.5 ? -0.12 : 0.08 });
-        } else if (now - lastBeat > 140) bob = 0;
-      } else { bob = 0; tilt = 0; }
-      if (now - tailAt > (playing ? 450 : 1400)) { tail ^= 1; tailAt = now; }
+      if (rhythm(playing, level, now) && Math.random() < 0.35) notes.push({ g: 'note', x: G.ttX + 3 + Math.round(Math.random() * 3), y: G.ttY - 6, life: 22, c: acc || C.heart, vx: Math.random() < 0.5 ? -0.12 : 0.08 });
       const head = drawCat(g, env, now);
       // Şarkı sözünde yeni satır başlayınca pervazdaki kedi de "söyler": başından bir nota çıkar.
       if (lyric !== lastLyric) {
@@ -1094,9 +1133,13 @@
     // Mama kabına tıklayınca kedi doyar; başka yere tıklayınca uyanıp kalp çıkarır.
     if (opt.once) { frameDraw(); return { redraw: () => { key = ''; frameDraw(); } }; }
     canvas.addEventListener('click', (ev) => {
-      if (!G) return;
       const dpr = devicePixelRatio;
       const nx = Math.floor((ev.offsetX * dpr) / S), ny = Math.floor((ev.offsetY * dpr) / S);
+      if (look.scene !== 'oda') {
+        if (sc && sc.click(nx, ny, { now: Date.now() }) === 'feed') actions.feed?.();
+        return;
+      }
+      if (!G) return;
       if (nx >= G.clockX - 1 && nx <= G.clockX + 21 && ny >= G.clockY - 1 && ny <= G.clockY + 9) {
         dateUntil = Date.now() + 4000;
         return;
@@ -1116,5 +1159,5 @@
     return { redraw: () => { key = ''; } };
   }
 
-  window.PixelRoom = { start, kindOf, plantStage, views: VIEWS, colors: Object.keys(ROOM_COLORS), coats: Object.keys(CAT_COATS) };
+  window.PixelRoom = { start, kindOf, plantStage, views: VIEWS, colors: Object.keys(ROOM_COLORS), coats: Object.keys(CAT_COATS), scenes: SCENES, kit: KIT, coatOf: (id) => CAT_COATS[id] || CAT_COATS.kara, skyAt };
 })();

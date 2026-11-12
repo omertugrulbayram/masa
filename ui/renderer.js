@@ -683,6 +683,7 @@ function syncTeams() {
 const LOOK_GROUPS = [
   ['wallStyle', 'Arka plan tarzı', 'ipek', 'wall', true],
   ['theme', 'Renk', 'dark', 'wall', true],
+  ['pixelScene', 'Pixel sahne', 'oda', 'room', true],
   ['roomView', 'Pencereden manzara', 'sehir', 'room', true],
   ['roomColor', 'Oda renkleri', 'mor', 'room', true],
   ['catCoat', 'Kedi', 'kara', 'room', true],
@@ -693,7 +694,10 @@ const LOOK_GROUPS = [
   ['musicStyle', 'Müzik kartı', 'plak', 'music', false],
 ];
 const lookOf = (key) => state?.settings[key] || LOOK_GROUPS.find((g) => g[0] === key)[2];
-const roomLook = (over = {}) => ({ view: lookOf('roomView'), color: lookOf('roomColor'), cat: lookOf('catCoat'), ...over });
+const roomLook = (over = {}) => ({ view: lookOf('roomView'), color: lookOf('roomColor'), cat: lookOf('catCoat'), scene: lookOf('pixelScene'), ...over });
+// Sahneye göre anlamı olmayan gruplar gizlenir: manzara ve oda rengi yalnız odada, kedi kedili sahnelerde.
+const CATLESS = ['akvaryum', 'teraryum'];
+const lookGroupOn = (key, scene) => (key === 'roomView' || key === 'roomColor' ? scene === 'oda' : key === 'catCoat' ? !CATLESS.includes(scene) : true);
 const tag = (name, cls, text) => Object.assign(document.createElement(name), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
 
 // Kart kutucuğu: duvar kağıdının üstünde iki küçük kart (gerçek tarz ve köşeyle).
@@ -721,6 +725,7 @@ function buildLooks(root, setup) {
   for (const [key, title, , kind, inSetup] of LOOK_GROUPS) {
     if (setup && !inSetup) continue;
     const sec = tag('section', 'look-sec');
+    sec.dataset.key = key;
     const grid = tag('div', kind === 'seg' ? 'look-seg' : 'look-grid');
     for (const [id, name] of state.looks[key] || []) {
       const tile = Object.assign(tag('button', kind === 'seg' ? 'look-pill' : 'look'), { type: 'button', title: name });
@@ -785,7 +790,7 @@ function buildCodeBox() {
     err.textContent = res.error || '';
     if (res.ok) input.value = '';
   });
-  box.append(mine, form, err, tag('small', 'empty', 'Kod duvar kağıdını, odayı, kartları, yazıyı ve saatleri taşır; kişisel bilgi içermez.'));
+  box.append(mine, form, err, tag('small', 'empty', 'Kod duvar kağıdını, pixel sahneyi, kartları, yazıyı ve saatleri taşır; kişisel bilgi içermez.'));
   return box;
 }
 
@@ -803,6 +808,8 @@ function drawLooks(root, force) {
     alpha.value = String(state.settings.cardAlpha ?? 100);
     alpha.nextElementSibling.textContent = `%${alpha.value}`;
   }
+  const scene = lookOf('pixelScene');
+  root.querySelectorAll('.look-sec[data-key]').forEach((sec) => { sec.hidden = !lookGroupOn(sec.dataset.key, scene); });
   root.querySelectorAll('.look, .look-pill').forEach((tile) => {
     const { key, id } = tile.dataset;
     const kind = LOOK_GROUPS.find((g) => g[0] === key)[3];
@@ -814,7 +821,7 @@ function drawLooks(root, force) {
     const w = pic.clientWidth, h = pic.clientHeight;
     if (!w || !h) return;
     const dep = {
-      wall: [lookOf('wallStyle'), lookOf('theme')], room: [lookOf('roomView'), lookOf('roomColor'), lookOf('catCoat')],
+      wall: [lookOf('wallStyle'), lookOf('theme')], room: [lookOf('roomView'), lookOf('roomColor'), lookOf('catCoat'), lookOf('pixelScene')],
       card: [lookOf('wallStyle'), lookOf('theme'), lookOf('cardRadius'), state.settings.cardAlpha], clock: [], music: [],
     }[kind];
     const k = [sky, ...dep].join('|');
@@ -844,7 +851,8 @@ function drawLooks(root, force) {
       window.Flow.render(canvas.getContext('2d'), canvas.width, canvas.height, { ...view, wx: 'none', [key === 'theme' ? 'theme' : 'style']: id });
       return;
     }
-    const over = { roomView: { view: id }, roomColor: { color: id }, catCoat: { cat: id } }[key];
+    // Sahne kutucukları kendi sahnesini gösterir; manzara, renk ve kedi kutucukları odayı (kedi pervazda).
+    const over = { pixelScene: { scene: id }, roomView: { view: id, scene: 'oda' }, roomColor: { color: id, scene: 'oda' }, catCoat: { cat: id, scene: 'oda' } }[key];
     if (key === 'catCoat') {
       // Oda 3 kat büyük çizilir, kutucukta kedinin oturduğu pervaz görünür.
       canvas.style.width = `${w * 3}px`;
@@ -923,10 +931,10 @@ function drawPreview() {
   cards.style.fontSizeAdjust = font === 'outfit' ? 'none' : font === 'caveat' ? '.56' : '.5';
   cards.querySelector('.pv-music').dataset.look = lpLook('musicStyle');
   // Pixel oda.
-  const roomKey = [lpLook('roomView'), lpLook('roomColor'), lpLook('catCoat'), Math.floor(view.hour * 12), state.weather?.code].join('|');
+  const roomKey = [lpLook('roomView'), lpLook('roomColor'), lpLook('catCoat'), lpLook('pixelScene'), Math.floor(view.hour * 12), state.weather?.code].join('|');
   if (roomKey !== lpRoomKey) {
     lpRoomKey = roomKey;
-    const look = () => ({ view: lpLook('roomView'), color: lpLook('roomColor'), cat: lpLook('catCoat') });
+    const look = () => ({ view: lpLook('roomView'), color: lpLook('roomColor'), cat: lpLook('catCoat'), scene: lpLook('pixelScene') });
     if (!lpRoom) lpRoom = window.PixelRoom.start($('lpRoom'), () => ({ state: { ...state, focus: {}, media: null } }), {}, { once: true, look });
     else lpRoom.redraw();
   }

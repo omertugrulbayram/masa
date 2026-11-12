@@ -21,6 +21,8 @@ const WALL_STYLE_NAMES = {
 const ROOM_VIEW_NAMES = { sehir: 'Şehir çatıları', deniz: 'Deniz feneri', dag: 'Karlı dağlar', orman: 'Çam ormanı', istanbul: 'İstanbul', kir: 'Kır', col: 'Çöl' };
 const ROOM_COLOR_NAMES = { mor: 'Mor akşam', gece: 'Gece mavisi', nane: 'Nane', seftali: 'Şeftali', kulube: 'Dağ evi', krem: 'Krem', beton: 'Beton', pembe: 'Pembe' };
 const CAT_COAT_NAMES = { kara: 'Kara', sarman: 'Sarman', tekir: 'Tekir', duman: 'Duman', beyaz: 'Beyaz', siyam: 'Siyam', alaca: 'Alaca' };
+// Pixel kartın sahnesi: oda (ui/pixel.js) ya da ui/scenes.js'teki sahneler.
+const PIXEL_SCENE_NAMES = { oda: 'Oda', akvaryum: 'Akvaryum', tren: 'Tren penceresi', kamp: 'Kamp ateşi', koi: 'Koi bahçesi', teraryum: 'Teraryum' };
 // Kart, yazı, saat ve müzik kartı görünümü (ui/scene.css, ui/faces.js).
 const CARD_STYLE_NAMES = { cam: 'Buzlu cam', koyu: 'Düz koyu', renkli: 'Renkli cam', kontur: 'Çerçeve', pixel: 'Pixel çerçeve' };
 const CARD_RADIUS_NAMES = { keskin: 'Keskin', az: 'Az', orta: 'Orta', cok: 'Yuvarlak' };
@@ -33,7 +35,10 @@ const LOOKS = {
   roomView: ['sehir', ROOM_VIEW_NAMES], roomColor: ['mor', ROOM_COLOR_NAMES], catCoat: ['kara', CAT_COAT_NAMES],
   cardStyle: ['cam', CARD_STYLE_NAMES], cardRadius: ['orta', CARD_RADIUS_NAMES], font: ['outfit', FONT_NAMES],
   clockStyle: ['ince', CLOCK_STYLE_NAMES], musicStyle: ['plak', MUSIC_STYLE_NAMES],
+  pixelScene: ['oda', PIXEL_SCENE_NAMES],
 };
+// Görünüm kodu ilk sürümde bu kadar anahtar taşıyordu; sonra eklenenler eski kodlarda yoksa varsayılan alır.
+const LOOKS_V1 = 10;
 const CARD_ALPHA = [20, 100]; // kart saydamlığı: 100 = eskisi gibi, 20 = neredeyse yalnız yazı
 
 // Görünüm kodu: "MASA-1ABC-DEFG-HIJK". 1 = biçim sürümü; sonra her anahtarın seçenek sırası (base36) ve saydamlık/5.
@@ -54,15 +59,19 @@ function decodeLook(code) {
   const body = raw.slice(4).toLowerCase();
   if (body[0] !== CODE_VERSION) throw new Error("Bu kod Masa'nın başka bir sürümünden; Masa'yı güncelle.");
   const keys = Object.keys(LOOKS);
-  if (body.length !== keys.length + 2) throw new Error('Kod eksik ya da fazla; tamamını yapıştır.');
+  // Eski (daha az anahtarlı) kod da geçerli: eksik anahtarlar varsayılan kalır. Fazlası yeni bir sürümden gelir.
+  const n = body.length - 2;
+  if (n > keys.length) throw new Error("Bu kod Masa'nın daha yeni bir sürümünden; Masa'yı güncelle.");
+  if (n < LOOKS_V1) throw new Error('Kod eksik ya da fazla; tamamını yapıştır.');
   const out = {};
   keys.forEach((key, k) => {
+    if (k >= n) { out[key] = LOOKS[key][0]; return; }
     const ids = Object.keys(LOOKS[key][1]);
     const id = ids[parseInt(body[k + 1], 36)];
     if (!id) throw new Error("Kodda bu sürümde olmayan bir seçenek var; Masa'yı güncelle.");
     out[key] = id;
   });
-  const alpha = parseInt(body[keys.length + 1], 36) * 5;
+  const alpha = parseInt(body[n + 1], 36) * 5;
   if (!(alpha >= CARD_ALPHA[0] && alpha <= CARD_ALPHA[1])) throw new Error('Kod bozuk.');
   out.cardAlpha = alpha;
   return out;
@@ -90,7 +99,7 @@ const DEFAULTS = () => ({
   notified: {},
   settings: {
     tempLimit: 90, mode: 'scene', startup: true, city: { name: 'İstanbul', lat: 41.01, lon: 28.98 },
-    finderRoots: [], theme: 'dark', wallStyle: 'ipek', roomView: 'sehir', roomColor: 'mor', catCoat: 'kara',
+    finderRoots: [], theme: 'dark', wallStyle: 'ipek', roomView: 'sehir', roomColor: 'mor', catCoat: 'kara', pixelScene: 'oda',
     cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
@@ -1143,7 +1152,7 @@ function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
 
 module.exports = {
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
-  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
+  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, today, week, lastDays,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,

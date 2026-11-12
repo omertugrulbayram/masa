@@ -2,6 +2,17 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.37.0
+
+- **Pixel kart için 5 yeni sahne.** Ayarlar → Görünüm → **Pixel sahne**: Oda (eskisi), **Akvaryum**, **Tren penceresi**, **Kamp ateşi**, **Koi bahçesi**, **Teraryum**. Hepsi odadaki gibi kodla piksel piksel çiziliyor ve yaşıyor: gerçek saat ve gün doğumu/batımı, hava (yağmur, kar, sis, fırtına), gerçek ay evresi, müzikte ritim, bu haftaki odak turlarıyla büyüyen bitkiler, tıklayınca tepki.
+  - Akvaryum: yedi tür balık ve neon tetra sürüsü, koridoraslar, salyangoz, hazine sandığı, kabarcık taşı, ışık huzmeleri. Lamba 08–22 arası açık. Tıklayınca yem; aç kalınca balıklar yüzeyde dolaşır.
+  - Tren penceresi: kayan katmanlı manzara, köyler ve minareler, direkler, nehir köprüsü, tünel; titreyen çay bardağı, simit, koltukta kedin.
+  - Kamp ateşi: alev simülasyonu, kıvılcım, duman, demlik, çadırda fener, ateş böcekleri; ateşin ışığı kediye vurur.
+  - Koi bahçesi: beş koi, taş fener, nilüfer, mevsime göre değişen ağaç; halkalar ve suya düşen yapraklar.
+  - Teraryum: katmanlı toprak, eğrelti, mantarlar, çiçek, kelebek, uğur böceği; gece mum.
+- Seçtiğin kedi tren, kamp ve koi sahnelerinde de seninle. Manzara ve oda rengi seçenekleri yalnız Oda seçiliyken görünür.
+- Görünüm kodu sahneyi de taşır; önceki sürümlerin kodları hâlâ geçerli.
+
 ## 3.36.0
 
 - **Yeni duvar kağıdı: Boğaz.** İstanbul silueti: solda tarihî yarımadanın iki büyük camisi (kubbeler, minareler), uzakta asma köprü ve Çamlıca kulesiyle Anadolu yakası, suyun ortasında Kız Kulesi, sağda Galata Kulesi ve tepedeki evler. Gündüz martılar uçar, güneş ya da ay suya vurur. Akşam pencereler, köprünün ışıkları, minare şerefeleri ve Kız Kulesi yanar, kubbeler alttan aydınlanır, bütün ışıklar suda titrer. Bir vapur saate göre soldan sağa Boğaz'ı geçer (yaklaşık 45 dakikada bir), arkasında köpük izi; gece yarısından sabah 06:30'a kadar sefer yok. Seçtiğin 12 rengin hepsiyle çalışır. Ayarlar → Görünüm → Arka plan tarzı → **Boğaz**.

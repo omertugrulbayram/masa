@@ -459,6 +459,7 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   const root = path.join(__dirname, '..');
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'flow.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'faces.js'), 'utf8'))(win);
   assert.deepEqual([...win.Faces.styles].sort(), Object.keys(store.LOOKS.clockStyle[1]).sort());
@@ -468,6 +469,7 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   assert.deepEqual([...win.PixelRoom.views].sort(), ids(store.ROOM_VIEW_NAMES));
   assert.deepEqual([...win.PixelRoom.colors].sort(), ids(store.ROOM_COLOR_NAMES));
   assert.deepEqual([...win.PixelRoom.coats].sort(), ids(store.CAT_COAT_NAMES));
+  assert.deepEqual([...win.PixelRoom.scenes].sort(), ids(store.PIXEL_SCENE_NAMES));
   // Varsayılanlar listede, ayar penceresine giden liste her anahtar için dolu.
   for (const [key, [def, names]] of Object.entries(store.LOOKS)) {
     assert.ok(def in names, key);
@@ -483,7 +485,7 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
 });
 
 test('görünüm kodu: üretilen kod aynı ayarlara döner, bozuk kod anlaşılır hata verir', () => {
-  const s = { ...store.DEFAULTS().settings, wallStyle: 'ebru', theme: 'mint', roomView: 'istanbul', catCoat: 'alaca', cardStyle: 'pixel', cardRadius: 'keskin', font: 'mono', clockStyle: 'analog', musicStyle: 'kaset', cardAlpha: 65 };
+  const s = { ...store.DEFAULTS().settings, wallStyle: 'ebru', theme: 'mint', roomView: 'istanbul', catCoat: 'alaca', cardStyle: 'pixel', cardRadius: 'keskin', font: 'mono', clockStyle: 'analog', musicStyle: 'kaset', pixelScene: 'koi', cardAlpha: 65 };
   const code = store.encodeLook(s);
   assert.match(code, /^MASA-[0-9A-Z]{4}(-[0-9A-Z]{1,4})+$/);
   const back = store.decodeLook(code);
@@ -493,9 +495,15 @@ test('görünüm kodu: üretilen kod aynı ayarlara döner, bozuk kod anlaşıl�
   // Varsayılan ayarların kodu varsayılanlara döner.
   const def = store.decodeLook(store.encodeLook(store.DEFAULTS().settings));
   for (const [key, [d]] of Object.entries(store.LOOKS)) assert.equal(def[key], d, key);
+  // Pixel sahneden önceki (10 anahtarlı) kodlar hâlâ geçerli; sahne varsayılan (oda) kalır.
+  const raw = code.replace(/-/g, '').slice(4);
+  const old = store.decodeLook('MASA' + raw.slice(0, 11) + raw.slice(-1));
+  assert.equal(old.pixelScene, 'oda');
+  assert.equal(old.musicStyle, 'kaset');
+  assert.equal(old.cardAlpha, 65);
   assert.throws(() => store.decodeLook('merhaba'), /Masa görünüm kodu değil/);
   assert.throws(() => store.decodeLook('MASA-2000'), /başka bir sürüm/);
-  assert.throws(() => store.decodeLook(code.slice(0, -2)), /eksik/);
+  assert.throws(() => store.decodeLook('MASA' + raw.slice(0, -3)), /eksik/);
   assert.throws(() => store.decodeLook(`MASA-1${'Z'.repeat(Object.keys(store.LOOKS).length + 1)}`), /olmayan bir seçenek/);
 });
 
@@ -663,4 +671,35 @@ test('kart düzeni: bilinmeyen ve tekrar eden yuvalar atılır, eksikler varsay�
   assert.equal(new Set(all).size, all.length);
   assert.deepEqual(store.cleanLayout(null), store.cleanLayout(store.DEFAULT_LAYOUT));
   assert.equal(store.cleanLayout(null).main[0].id, 'pix');
+});
+
+test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz doldurur, tıklamaya dayanır', () => {
+  const root = path.join(__dirname, '..');
+  const win = {};
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
+  const kit = win.PixelRoom.kit;
+  const cases = [
+    { c: 12, hour: 12, kind: 'clear', month: 3 }, { c: 18.2, hour: 18.3, kind: 'part', month: 9, playing: true },
+    { c: 23, hour: 23, kind: 'clear', month: 6 }, { c: 14, hour: 14, kind: 'rain', month: 10 },
+    { c: 10, hour: 10, kind: 'snow', month: 0 }, { c: 4, hour: 4, kind: 'storm', month: 7 }, { c: 7, hour: 7, kind: 'fog', month: 5 },
+  ];
+  for (const id of win.PixelScenes.ids) {
+    for (const [W, H] of [[128, 60], [96, 54], [150, 66]]) {
+      for (const v of cases) {
+        const sc = win.PixelScenes.create(id, kit);
+        let B;
+        for (let f = 0; f < 25; f++) {
+          B = sc.draw({ W, H, now: 1e12 + f * 100, frame: f, sky: win.PixelRoom.skyAt(v.c), night: v.c < 6.3 || v.c > 19, moon: 0.4,
+            beat: !!v.playing && f % 4 === 0, bob: 0, tilt: 0, tail: f % 2, acc: null, phase: 'idle', focusing: false, stage: f % 6,
+            fullness: f > 12 ? 0.1 : 1, coat: win.PixelRoom.coatOf('alaca'), ...v });
+          if (f === 10) sc.click(Math.floor(W / 2), Math.floor(H * 0.7), { now: 1e12 + f * 100 });
+        }
+        assert.equal(B.w, W); assert.equal(B.h, H);
+        let empty = 0;
+        for (let i = 3; i < B.d.length; i += 4) if (B.d[i] !== 255) empty++;
+        assert.equal(empty, 0, `${id} ${W}x${H} ${v.kind}: boş piksel`);
+      }
+    }
+  }
 });

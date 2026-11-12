@@ -181,6 +181,24 @@ Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Odanı 
 (şehir çatıları, deniz feneri, karlı dağlar, çam ormanı, İstanbul, kır, çöl), **8 oda rengi** ve **7 kedi**
 (kara, sarman, tekir, duman, beyaz, siyam, alaca). Gece İstanbul'da minarelerde kandiller, denizde fener yanar.
 
+Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat, hava, ay evresi ve müzikle yaşar:
+
+<p align="center">
+  <img src="docs/img/pixel-sahneler.png" alt="Pixel sahneler: akvaryum, tren penceresi, gece kamp ateşi, sonbaharda koi bahçesi, teraryum, karlı tren yolculuğu" width="100%">
+</p>
+
+- 🐠 **Akvaryum**: japon balığı, oranda, melek, beta, palyaço, lepistes, neon tetra sürüsü, dipte koridoraslar,
+  salyangoz, ara sıra açılan hazine sandığı. Lamba 08–22 arası yanar, sonra ay ışığı. Tıklayınca yem atılır,
+  balıklar toplanır (kedinin mama kabıyla aynı sayaç). Müzikte ritimle sıçrarlar; bitkiler odak turlarıyla uzar.
+- 🚆 **Tren penceresi**: kayan dağlar, minareli köyler, kavaklar, tarlalar, direkler ve teller; ara sıra nehir
+  köprüsü ve tünel. Masada ray birleşimlerinde titreyen çay bardağı ve simit, koltukta pencereden bakan kedin.
+- 🔥 **Kamp ateşi**: gerçek alev simülasyonu, kıvılcım, duman, demlik; ateşin ışığı yere, çadıra ve kediye vurur.
+  Gece ateş böcekleri, gündüz kuşlar. Yağmurda ateş küçülür, tüter. Tıklayınca ateş dürtülür.
+- 🎏 **Koi bahçesi**: beş koi, taş fener, nilüfer; ağaç mevsime göre (sakura, yaz, kızıl akçaağaç, karlı dallar).
+  Yaprak ve yağmur halkaları, gece fenerin ve ayın suda titreyen ışığı. Suya tıklayınca yem.
+- 🌿 **Teraryum**: cam evde eğrelti, fittonia, sinek mantarları, kelebek, uğur böceği, camı tırmanan salyangoz.
+  Bitkiler odak turlarıyla büyür, 5. evrede çiçek açar. Gece mum ve ateş böceği; tıklayınca su püskürtülür.
+
 <p align="center">
   <img src="docs/img/oda-secenekleri.png" alt="Pixel oda seçenekleri: 7 pencere manzarası, 8 oda rengi, 7 kedi" width="100%">
 </p>
@@ -373,7 +391,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. |
+| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 5 başka sahne: akvaryum, tren, kamp ateşi, koi bahçesi, teraryum. |
 | 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
