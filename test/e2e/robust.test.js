@@ -93,8 +93,10 @@ test('ekran değişir, pencere kapanır, yardımcı ölür, bilgisayar uyur: Mas
       assert.equal(all, '1', 'ayrı bir müzik PowerShell süreci kalmamalı');
     }
     const hwndFile = path.join(dir, 'pencere.txt');
+    // 1. satır tutamaç; sonrakiler Düzen modu ve kart alanları (sampler.js writeHwnd).
+    const fileHwnd = () => fs.readFileSync(hwndFile, 'utf8').split(/\r?\n/)[0];
     const panelHwnd = () => onWindow(app, 'scene.html', (w) => w.getNativeWindowHandle().readBigUInt64LE(0).toString());
-    if (win32) assert.equal(fs.readFileSync(hwndFile, 'utf8'), await panelHwnd());
+    if (win32) assert.equal(fileHwnd(), await panelHwnd());
 
     // Ana ekranı taklit eder: görev çubuğu büyüdü (yalnız çalışma alanı) ya da ölçek değişti.
     const fakeDisplay = (change) => app.evaluate(({ screen }, change) => {
@@ -162,7 +164,7 @@ test('ekran değişir, pencere kapanır, yardımcı ölür, bilgisayar uyur: Mas
     // Yardımcı bu sürede yeniden başlatılmadı, yeni kartlar penceresini bağladı.
     if (win32) {
       assert.deepEqual(helpersOf(parent), [helper], 'ekran değişince yardımcı yeniden başlamamalı');
-      await until('yeni pencere tutamacı', async () => fs.readFileSync(hwndFile, 'utf8') === await panelHwnd());
+      await until('yeni pencere tutamacı', async () => fileHwnd() === await panelHwnd());
     }
 
     // 5) Explorer yeniden başladı, Windows kartlar penceresini kapattı: kendiliğinden yeniden kurulur.
@@ -170,7 +172,7 @@ test('ekran değişir, pencere kapanır, yardımcı ölür, bilgisayar uyur: Mas
     await until('beklenmedik kapanış günlüğü', () => /kartlar penceresi beklenmedik şekilde kapandı/.test(log()));
     await until('kartlar yeniden kuruldu (explorer)', async () => (await cardCount(app)) === cards);
     if (win32) {
-      await until('yeni pencere tutamacı (explorer)', async () => fs.readFileSync(hwndFile, 'utf8') === await panelHwnd());
+      await until('yeni pencere tutamacı (explorer)', async () => fileHwnd() === await panelHwnd());
       assert.deepEqual(helpersOf(parent), [helper]);
     }
 

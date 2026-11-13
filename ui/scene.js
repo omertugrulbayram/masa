@@ -355,35 +355,159 @@ function renderRates() {
   $('fxAge').textContent = new Date(r.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 }
 
+// Kısayollar: simgeler ayrı kanaldan gelir (durum saniyede birkaç kez gider, simgeler büyük).
 let linksKey = null;
+let linkIcons = {};
+window.masa.onShortcutIcons?.((map) => { linkIcons = map || {}; linksKey = null; if (state) renderLinks(); });
 function renderLinks() {
-  const key = state.shortcuts.map((s) => `${s.id}:${s.name}:${s.icon.length}`).join('|');
+  if (linkDrag) return; // sürüklerken liste yeniden kurulmaz
+  const max = state.shortcutMax || 8;
+  const key = JSON.stringify([state.shortcuts.map((s) => [s.id, s.name, (linkIcons[s.id] || '').length]), max]);
   if (key === linksKey) return;
   linksKey = key;
   const tiles = state.shortcuts.map((s) => {
     const b = el('button', 'tile');
     b.type = 'button';
-    b.title = s.name;
-    if (s.icon) {
+    b.title = `${s.name} · sürükleyerek yerini değiştir`;
+    b.dataset.id = s.id;
+    const icon = linkIcons[s.id];
+    if (icon) {
       const img = document.createElement('img');
-      img.src = s.icon;
+      img.src = icon;
       img.alt = '';
+      img.draggable = false;
       b.append(img);
     } else b.append(el('span', 'ph', s.kind === 'folder' ? '▤' : s.name.slice(0, 1).toUpperCase()));
     b.append(el('small', '', s.name));
-    b.addEventListener('click', () => window.masa.openShortcut(s.id));
+    b.addEventListener('click', () => { if (!linkMoved) window.masa.openShortcut(s.id); });
     b.addEventListener('contextmenu', (e) => { e.preventDefault(); window.masa.shortcutMenu(s.id); });
+    b.addEventListener('pointerdown', (e) => linkDown(e, b));
     return b;
   });
-  if (tiles.length < 8) {
+  if (tiles.length < max) {
     const add = el('button', 'tile add');
     add.type = 'button';
-    add.title = 'Kısayol ekle';
+    add.title = 'Kısayol ekle (ya da masaüstünden buraya sürükle)';
     add.append(el('span', 'ph', '+'), el('small', '', 'Ekle'));
     add.addEventListener('click', () => window.masa.addShortcut());
     tiles.push(add);
   }
   $('tiles').replaceChildren(...tiles);
+}
+
+// Sürükleyerek sıralama (iPhone ana ekranı gibi): kutucuk imleci yaylı izler, diğerleri yeni yerine kayar (FLIP),
+// bırakınca yerine oturur. 5 px'ten az kıpırdama tıklamadır. Sıra ana sürece kimlik listesi olarak gider.
+const EASE = 'cubic-bezier(.32, .72, 0, 1)';
+let linkDrag = null;
+let linkMoved = false;
+const linkTiles = () => [...$('tiles').querySelectorAll('.tile[data-id]')];
+function flipTiles(before) {
+  for (const [t, r] of before) {
+    if (t === linkDrag?.tile) continue;
+    const n = t.getBoundingClientRect();
+    const dx = r.left - n.left, dy = r.top - n.top;
+    if (!dx && !dy) continue;
+    t.getAnimations().forEach((a) => { if (a.id === 'flip') a.cancel(); });
+    t.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 380, easing: EASE, id: 'flip' });
+  }
+}
+// Kutucuğun dönüşümsüz (yerleşik) konumu: offsetLeft/Top transform'dan etkilenmez.
+const homeOf = (t) => ({ x: t.offsetLeft, y: t.offsetTop });
+function paintDrag(d) { d.tile.style.transform = `translate(${d.x.toFixed(1)}px, ${d.y.toFixed(1)}px) scale(1.12)`; }
+function linkDown(e, tile) {
+  if (e.button !== 0) return;
+  linkMoved = false;
+  const h = homeOf(tile);
+  linkDrag = { tile, sx: e.clientX, sy: e.clientY, hx: h.x, hy: h.y, x: 0, y: 0, tx: 0, ty: 0, on: false, raf: 0, lastMove: 0 };
+  tile.setPointerCapture(e.pointerId);
+  tile.addEventListener('pointermove', linkMove);
+  tile.addEventListener('pointerup', linkUp);
+  tile.addEventListener('pointercancel', linkUp);
+}
+function linkFollow() {
+  const d = linkDrag;
+  if (!d?.on) return;
+  d.x += (d.tx - d.x) * 0.38;
+  d.y += (d.ty - d.y) * 0.38;
+  paintDrag(d);
+  d.raf = requestAnimationFrame(linkFollow);
+}
+function linkMove(e) {
+  const d = linkDrag;
+  if (!d) return;
+  if (!d.on) {
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return;
+    d.on = true;
+    linkMoved = true;
+    d.tile.classList.add('lifting');
+    $('tiles').classList.add('sorting');
+    d.raf = requestAnimationFrame(linkFollow);
+  }
+  // İmlecin başlangıçtan kayması, kutucuğun o anki yerleşik yerine göre.
+  const h = homeOf(d.tile);
+  d.tx = e.clientX - d.sx - (h.x - d.hx);
+  d.ty = e.clientY - d.sy - (h.y - d.hy);
+  // Hedef: imlecin altındaki kutucuk (Ekle hariç). Karar en çok 140 ms'de bir değişir, kayan kutucuklar sekmesin.
+  const now = performance.now();
+  if (now - d.lastMove < 140) return;
+  const tiles = linkTiles();
+  const over = tiles.find((t) => {
+    if (t === d.tile) return false;
+    const r = t.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  });
+  if (!over) return;
+  const before = new Map(tiles.map((t) => [t, t.getBoundingClientRect()]));
+  const from = tiles.indexOf(d.tile), to = tiles.indexOf(over);
+  const h0 = homeOf(d.tile);
+  over.parentNode.insertBefore(d.tile, from < to ? over.nextSibling : over);
+  // Taşınan kutucuk ekranda yerinde kalsın: yerleşik yerindeki fark kaymaya eklenir.
+  const h1 = homeOf(d.tile);
+  d.x -= h1.x - h0.x; d.y -= h1.y - h0.y;
+  d.tx -= h1.x - h0.x; d.ty -= h1.y - h0.y;
+  paintDrag(d);
+  flipTiles(before);
+  d.lastMove = now;
+}
+function linkUp() {
+  const d = linkDrag;
+  if (!d) return;
+  d.tile.removeEventListener('pointermove', linkMove);
+  d.tile.removeEventListener('pointerup', linkUp);
+  d.tile.removeEventListener('pointercancel', linkUp);
+  cancelAnimationFrame(d.raf);
+  linkDrag = null;
+  if (!d.on) return;
+  const from = d.tile.style.transform;
+  d.tile.style.transform = '';
+  d.tile.classList.remove('lifting');
+  d.tile.animate([{ transform: from }, { transform: 'none' }], { duration: 420, easing: EASE });
+  $('tiles').classList.remove('sorting');
+  const ids = linkTiles().map((t) => t.dataset.id);
+  if (ids.join() !== state.shortcuts.map((s) => s.id).join()) window.masa.orderShortcuts(ids);
+  setTimeout(() => { linkMoved = false; }, 0); // bırakmanın ardından gelen tıklama kısayolu açmasın
+}
+
+// Masaüstünden / Gezgin'den karta sürüklenen dosya ve kısayollar eklenir.
+{
+  const card = document.querySelector('.links');
+  const over = (e) => {
+    if (![...(e.dataTransfer?.types || [])].includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'link';
+    card.classList.add('dropping');
+  };
+  card.addEventListener('dragenter', over);
+  card.addEventListener('dragover', over);
+  card.addEventListener('dragleave', (e) => { if (!card.contains(e.relatedTarget)) card.classList.remove('dropping'); });
+  card.addEventListener('drop', (e) => {
+    e.preventDefault();
+    card.classList.remove('dropping');
+    if (e.dataTransfer?.files?.length) window.masa.dropShortcuts(e.dataTransfer.files);
+  });
+  // Pencerenin başka yerine bırakılan dosya sayfayı açmaya çalışmasın.
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => e.preventDefault());
 }
 
 const clock = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
@@ -790,7 +914,9 @@ function renderDeals() {
   if (key === dealKey) return;
   dealKey = key;
   const card = $('deals');
+  const wasHidden = card.hidden;
   card.hidden = !(live.length || next.length || steam.length);
+  if (wasHidden !== card.hidden) requestAnimationFrame(() => { fitAside(); publishRects(); });
   $('epicHead').hidden = !(live.length || next.length);
   $('steamHead').hidden = !steam.length;
   // Kapalıyken başlıkta özet: "2 bedava · 3 indirim".
@@ -829,7 +955,11 @@ function renderTasks() {
     li.addEventListener('click', () => window.masa.toggleTodo(t.id));
     return li;
   }));
-  if (!shown.length) $('taskList').replaceChildren(el('li', 'none', 'Ayar düğmesinden ilk işini ekle.'));
+  if (!shown.length) {
+    const li = el('li', 'none go', 'İlk işini eklemek için tıkla.');
+    li.dataset.go = 'todos#todoText';
+    $('taskList').replaceChildren(li);
+  }
 }
 
 // Bugünün dersleri: şu anki / sıradaki dersi ana süreç hesaplar (state.classes). Her dersin rengi sabittir.
@@ -976,12 +1106,18 @@ function limitWindow(id, win) {
   $(`${id}At`).textContent = `${sameDay ? 'Bugün' : when.toLocaleDateString('tr-TR', { weekday: 'short' })} ${clock} sıfırlanır`;
 }
 
+// Claude limiti alınamıyorsa sebebi kartta görünür (tıklayınca ayarlardaki açıklamaya gider); eski ölçüm varsa
+// değerler kalır, başlıkta uyarı çıkar.
 function renderLimits() {
   const c = state.claude;
+  const prob = state.claudeLinked ? state.claudeProblem : null;
   const show = !!c && state.claudeLinked;
   document.querySelectorAll('.limit').forEach((n) => { n.hidden = !show; });
-  $('limitNone').hidden = show;
-  $('limitNone').textContent = state.claudeLinked ? 'Claude Code kullanınca burada görünür.' : 'Ayar düğmesinden Claude limitini aç.';
+  const none = $('limitNone');
+  none.hidden = show && !prob;
+  none.classList.toggle('warn', !!prob);
+  none.textContent = !state.claudeLinked ? 'Claude limitini açmak için tıkla.'
+    : prob ? `${prob.text} · ne yapmalı? tıkla` : 'Claude Code kullanınca burada görünür.';
   $('limitAge').textContent = '';
   if (!show) return;
   limitWindow('five', c.limits.five_hour);
@@ -1060,6 +1196,23 @@ function fit() {
     u = Math.max(U * 0.78, u * (room / used) - 0.05);
     root.setProperty('--u', `${u.toFixed(2)}px`);
   }
+  fitAside();
+}
+
+// Sol sütun (şiir, klasör aç, maçlar, oyun fırsatları, dersler) ekrana sığmazsa en alttaki kart ekranın dışına
+// taşıyordu (büyük yazı tipi/kart tarzı seçilince oyun fırsatları "kayboluyordu"): sütun en çok %30 küçülür.
+function fitAside() {
+  const a = $('aside');
+  if (!a) return;
+  const room = innerHeight - 8;
+  let s = 1;
+  a.style.setProperty('--as', '1');
+  for (let i = 0; i < 5; i++) {
+    const r = a.getBoundingClientRect();
+    if (r.bottom <= room || s <= 0.7) break;
+    s = Math.max(0.7, s * ((room - r.top) / (r.bottom - r.top)) - 0.01);
+    a.style.setProperty('--as', s.toFixed(3));
+  }
 }
 
 let lastRects = '';
@@ -1072,6 +1225,11 @@ function publishRects() {
   if (text !== lastRects) { lastRects = text; window.masa.sendRects(rects); }
 }
 $('open').addEventListener('click', () => window.masa.toggleControl());
+// "buradan ekle" yazıları: ayar penceresi doğrudan ilgili bölümde, ilgili kutu vurgulu açılır (data-go="bölüm#öğe").
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  if (go && !document.body.classList.contains('editing')) window.masa.goSettings(go.dataset.go);
+});
 window.Layout.attach({ fit, fitClasses, paintGlass, publishRects, relayout, state: () => state });
 $('focusCard').addEventListener('click', () => window.masa.focus('toggle'));
 // Oyun fırsatları açılır/kapanır. Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;
@@ -1083,7 +1241,7 @@ $('dealsToggle').addEventListener('click', () => {
 });
 $('dealsBody').addEventListener('transitionend', (e) => {
   if (e.target !== e.currentTarget || e.propertyName !== 'grid-template-rows') return;
-  fitClasses(); paintGlass(); publishRects();
+  fitClasses(); fitAside(); paintGlass(); publishRects();
 });
 
 const glassWatch = new ResizeObserver(() => { paintGlass(); publishRects(); });

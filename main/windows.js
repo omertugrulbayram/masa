@@ -156,6 +156,7 @@ function createWindows(ctx) {
     if (away === on) return;
     away = on;
     ctx.send('panels', 'scene:away', on);
+    pushCards();
     if (on && catching && ctx.win.panels && !ctx.win.panels.isDestroyed()) { catching = false; ctx.win.panels.setIgnoreMouseEvents(true); }
   }
 
@@ -182,6 +183,7 @@ function createWindows(ctx) {
     if (on && ctx.focus.locked()) return ctx.focus.nudge();
     if (on === editing) return;
     editing = on;
+    ctx.sampler.setPanel({ edit: on }); // yardımcı Düzen modunda pencereyi alta itmez
     if (on) {
       hideControl();
       win.setIgnoreMouseEvents(false);
@@ -196,6 +198,25 @@ function createWindows(ctx) {
 
   function setRects(list) {
     rects = Array.isArray(list) ? list : [];
+    pushCards();
+  }
+
+  // Kart alanları ekran pikseliyle yardımcıya gider: masaüstü simgeleri kartların altında kalmasın (sampler.ps1).
+  // Ayardan kapatılabilir; geliştirme kopyası gerçek masaüstüne dokunmaz (MASA_ICON_GUARD=1 ile açılır).
+  const guardOn = () => ctx.data.settings.iconGuard !== false && process.platform === 'win32' && (!ctx.dev || process.env.MASA_ICON_GUARD === '1');
+  function pushCards() {
+    const win = ctx.win.panels;
+    if (!win || win.isDestroyed()) return;
+    let cards = [];
+    if (guardOn() && !away) {
+      const b = win.getBounds();
+      const pad = 6;
+      cards = rects.filter((r) => r.right - r.left > 4 && r.bottom - r.top > 4).slice(0, 40).map((r) => {
+        const s = screen.dipToScreenRect(win, { x: Math.floor(b.x + r.left - pad), y: Math.floor(b.y + r.top - pad), width: Math.ceil(r.right - r.left + 2 * pad), height: Math.ceil(r.bottom - r.top + 2 * pad) });
+        return [s.x, s.y, s.x + s.width, s.y + s.height].map(Math.round);
+      });
+    }
+    ctx.sampler.setPanel({ cards });
   }
 
   // Ekran değişince yalnız etkilenen pencere baştan kurulur: ekran boyutu/ölçeği değiştiyse duvar kağıdı da,
@@ -247,13 +268,31 @@ function createWindows(ctx) {
     };
   }
 
+  // Ayar penceresi sıradan bir pencere gibi davranır: başlığından (üst şerit) tutulup taşınır, başka uygulamaya
+  // geçince onun arkasında kalır (eskiden hep üstteydi), görev çubuğunda görünür. Taşınan yer Masa açık kaldıkça
+  // hatırlanır; ekran değişip yer dışarıda kalırsa varsayılana döner.
+  let controlPos = null;
+  let placing = false;
+  function placeControl(win) {
+    const b = controlBounds();
+    if (controlPos) {
+      const a = screen.getDisplayNearestPoint({ x: controlPos.x + 40, y: controlPos.y + 20 }).workArea;
+      const inside = controlPos.x + 80 > a.x && controlPos.x + 80 < a.x + a.width && controlPos.y >= a.y - 4 && controlPos.y + 40 < a.y + a.height;
+      if (inside) { b.x = controlPos.x; b.y = controlPos.y; } else controlPos = null;
+    }
+    placing = true;
+    win.setBounds(b);
+    placing = false;
+  }
+
   function createControl() {
     const win = new BrowserWindow({
       ...controlBounds(),
-      frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
-      skipTaskbar: true, show: false, hasShadow: false, alwaysOnTop: true, icon: ctx.iconPath(), title: 'Masa',
+      frame: false, transparent: true, resizable: false, movable: true, maximizable: false, minimizable: false,
+      skipTaskbar: false, show: false, hasShadow: false, alwaysOnTop: false, icon: ctx.iconPath(), title: 'Masa',
       webPreferences: webPreferences(),
     });
+    win.on('moved', () => { if (!placing && !win.isDestroyed()) { const [x, y] = win.getPosition(); controlPos = { x, y }; } });
     ctx.win.control = win;
     win.setMenu(null);
     win.loadFile(ctx.file('ui', 'index.html'));
@@ -283,14 +322,15 @@ function createWindows(ctx) {
       controlLeaving = null;
       if (cat) ctx.send('control', 'control:cat', cat);
       if (win.isVisible() && !wasLeaving) { if (!inactive) win.focus(); return; }
-      if (!wasLeaving) win.setBounds(controlBounds()); // ekran ya da görev çubuğu değişmiş olabilir
+      if (!wasLeaving) placeControl(win); // ekran ya da görev çubuğu değişmiş olabilir
       if (inactive) win.showInactive();
       else { win.show(); win.focus(); }
       ctx.send('control', 'control:in');
     });
   }
-  // Tepsiden doğrudan bir bölüme gitmek (Görünüm).
-  const openControl = (cat) => showControl(false, typeof cat === 'string' ? cat : '');
+  // Doğrudan bir bölüme gitmek (tepsiden Görünüm; kartlardaki "buradan ekle" bağlantıları): "bölüm" ya da
+  // "bölüm#öğe" (öğe vurgulanır, yazı kutusuysa odaklanır).
+  const openControl = (cat) => showControl(false, typeof cat === 'string' && /^[a-z]{2,12}(#[A-Za-z][A-Za-z0-9_-]{0,40})?$/.test(cat) ? cat : '');
 
   function hideControl() {
     const win = ctx.win.control;
@@ -380,7 +420,7 @@ function createWindows(ctx) {
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray, appAction,
-    trackCursor, setRects, rebuild, onDisplayChange, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
+    trackCursor, setRects, refreshCards: pushCards, rebuild, onDisplayChange, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

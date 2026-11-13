@@ -128,7 +128,7 @@ app.whenReady().then(() => {
   claude.fetchUsage();
   matches.find();
   deals.update();
-  ctx.shortcuts.loadAll().then(ctx.pushState);
+  ctx.shortcuts.loadAll().then(ctx.pushState).catch((e) => ctx.log(`kısayol simgeleri: ${e.message}`));
   ctx.updater.start();
 
   // Klasör listesi açılıştan biraz sonra çıkarılır (ilk saniyelerde diski meşgul etmesin), sonra 10 dk'da bir.

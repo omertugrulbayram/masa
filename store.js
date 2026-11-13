@@ -296,7 +296,7 @@ function pruneFocus(data, now = new Date(), keepDays = 90) {
   for (const day of Object.keys(data.focusLog)) if (day < limit) delete data.focusLog[day];
 }
 
-const MAX_SHORTCUTS = 8;
+const MAX_SHORTCUTS = 24;
 
 function addShortcut(data, target, kind, id) {
   const clean = String(target || '').trim();
@@ -304,7 +304,7 @@ function addShortcut(data, target, kind, id) {
   if (data.shortcuts.some((s) => s.target.toLowerCase() === clean.toLowerCase())) throw new Error('Bu kısayol zaten var.');
   if (data.shortcuts.length >= MAX_SHORTCUTS) throw new Error(`En fazla ${MAX_SHORTCUTS} kısayol olur.`);
   const base = clean.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || clean;
-  const name = (kind === 'folder' ? base : base.replace(/\.(lnk|exe|url|bat|cmd)$/i, '')).slice(0, 40);
+  const name = (kind === 'folder' ? base : base.replace(/\.(lnk|exe|url|bat|cmd|appref-ms)$/i, '')).slice(0, 40);
   const item = { id, name, target: clean, kind: kind === 'folder' ? 'folder' : 'file' };
   data.shortcuts.push(item);
   return item;
@@ -312,6 +312,14 @@ function addShortcut(data, target, kind, id) {
 
 function removeShortcut(data, id) {
   data.shortcuts = data.shortcuts.filter((s) => s.id !== id);
+}
+
+// Sürükleyerek yeni sıra: listede olmayan ya da bilinmeyen kimlikler yok sayılır, unutulanlar sona eklenir.
+function orderShortcuts(data, ids) {
+  const byId = new Map(data.shortcuts.map((s) => [s.id, s]));
+  const next = [];
+  for (const id of ids) { const s = byId.get(id); if (s) { next.push(s); byId.delete(id); } }
+  data.shortcuts = [...next, ...byId.values()];
 }
 
 // ping çıktısı Windows diline göre değişir: "time=12ms", "süre=12ms", "time<1ms".
@@ -898,6 +906,8 @@ const FILE_KINDS = {
   pdf: ['pdf'], word: ['doc', 'docx', 'odt', 'rtf'], slide: ['ppt', 'pptx', 'odp', 'key'], sheet: ['xls', 'xlsx', 'csv', 'ods'],
   image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp', 'tif', 'tiff'], video: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'wmv'],
   audio: ['mp3', 'wav', 'm4a', 'flac', 'ogg', 'aac'], archive: ['zip', 'rar', '7z'], book: ['epub'],
+  // Uygulama ve oyun kısayolları (Başlat menüsü, masaüstü): Steam/Epic oyunları .url, diğerleri .lnk.
+  app: ['lnk', 'url', 'appref-ms'],
 };
 const EXT_KIND = new Map(Object.entries(FILE_KINDS).flatMap(([k, exts]) => exts.map((x) => [x, k])));
 const fileKind = (name) => EXT_KIND.get(String(name || '').split('.').pop().toLowerCase()) || null;
@@ -913,6 +923,7 @@ const TYPE_WORDS = new Map(Object.entries({
   video: 'video videoyu videosu videosunu videolar videolari',
   audio: 'sarki sarkiyi sarkisi muzik mp3',
   archive: 'zip zipi rar arsiv arsivi',
+  app: 'uygulama uygulamasi uygulamasini uygulamayi oyun oyunu oyununu oyunlar program programi programini app',
 }).flatMap(([k, words]) => words.split(' ').map((w) => [w, k])));
 
 // Yazılmakta olan son sözcük bir kalıp ya da tür sözcüğünün başıysa ("ders notlarım kla…", "vize sla…") o da
@@ -1031,7 +1042,8 @@ function rankFolders(entries, text, used = {}, now = Date.now(), limit = 7) {
     s -= 40 * skipped;
     s -= 6 * Math.max(0, tokens.length - (e.alias ? foldText(e.alias).split(' ').length : 0) - hit.size);
     s -= 1.5 * (e.depth || 0);
-    if (e.file) s -= want === 'folder' ? 35 : want ? 0 : 10;
+    // Uygulama/oyun kısayolu ipucusuz aramada öne geçer ("valorant" yazınca oyun açılsın).
+    if (e.file) s -= want === 'folder' ? 35 : want ? 0 : e.kind === 'app' ? -8 : 10;
     else if (want === 'file') s -= 35;
     s += bonus(e);
     out.push({ e, s });
@@ -1164,14 +1176,48 @@ function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
   return Object.keys(limits).length ? { limits, at } : null;
 }
 
+// Claude limiti alınamadıysa sebebi: kısa metin (kartta) + ne yapılacağı (ayarlarda). code ya da HTTP status gelir.
+// retryMs: sunucu "şu kadar bekle" dediyse (Retry-After saniye ya da tarih).
+const CLAUDE_PROBLEMS = {
+  nocreds: ['Claude Code girişi yok', 'Bu bilgisayarda Claude Code\'a giriş yapılmamış. Terminalde claude yazıp hesabınla giriş yap; limit kendiliğinden gelir.'],
+  credsread: ['Claude Code oturumu okunamadı', 'Claude Code\'un oturum dosyası okunamadı. Claude Code\'u bir kez açıp kapat; düzelmezse /login ile yeniden giriş yap.'],
+  apikey: ['Abonelik girişi yok', 'Claude Code API anahtarıyla kullanılıyor. 5 saatlik ve haftalık limit yalnız Pro/Max aboneliğiyle giriş yapınca vardır (/login).'],
+  expired: ['Oturum süresi doldu', 'Claude Code oturumunun süresi dolmuş. Claude Code\'u bir kez açınca yenilenir; Masa bunu fark edip hemen yeniden sorar.'],
+  auth: ['Oturum geçersiz', 'Claude Code oturumu geçersiz (401). Claude Code\'da /login ile yeniden giriş yap.'],
+  scope: ['İzin yok', 'Bu oturumun limit okuma izni yok (403). Claude Code\'u güncelleyip /login ile yeniden giriş yap.'],
+  busy: ['Çok sık soruldu', 'Anthropic kısa süreliğine sorguyu durdurdu (429). Masa bekleyip kendisi yeniden dener.'],
+  server: ['Anthropic yanıt vermiyor', 'Anthropic tarafında geçici bir sorun var. Masa birkaç dakika sonra kendisi yeniden dener.'],
+  offline: ['İnternet yok', 'Anthropic\'e ulaşılamadı. İnternet bağlantını, VPN ya da güvenlik duvarını kontrol et.'],
+  timeout: ['Yanıt gecikti', 'Anthropic 15 saniyede yanıt vermedi. Bağlantı yavaş olabilir; Masa yeniden dener.'],
+  format: ['Yanıt anlaşılamadı', 'Limit yanıtı beklenen biçimde değil; Claude tarafı değişmiş olabilir. Masa\'yı güncelle.'],
+  http: ['Limit alınamadı', 'Beklenmeyen bir hata oldu. Ayarlar → Genel → Günlük dosyasını hata bildirimine ekle.'],
+};
+function claudeProblem({ code, status, retryAfter, detail } = {}, now = Date.now()) {
+  if (!code) {
+    code = status === 401 ? 'auth' : status === 403 ? 'scope' : status === 429 ? 'busy' : status >= 500 ? 'server' : 'http';
+  }
+  const [text, fix] = CLAUDE_PROBLEMS[code] || CLAUDE_PROBLEMS.http;
+  let retryMs = 0;
+  if (retryAfter != null && retryAfter !== '') {
+    const n = Number(retryAfter);
+    retryMs = Number.isFinite(n) ? n * 1000 : Math.max(0, Date.parse(retryAfter) - now) || 0;
+    retryMs = Math.min(retryMs, 6 * 3600000);
+  }
+  const out = { code, text, fix, retryMs };
+  if (status) out.status = status;
+  if (detail) out.detail = String(detail).slice(0, 200);
+  return out;
+}
+
 module.exports = {
+  claudeProblem,
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
   DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, today, week, lastDays,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,
   addFocus, focusToday, focusWeek, pruneFocus, breakWatcher, heatWatcher,
-  addShortcut, removeShortcut, MAX_SHORTCUTS,
+  addShortcut, removeShortcut, orderShortcuts, MAX_SHORTCUTS,
   parsePing, parseRates, parseRatesText,
   parseLrc, lineAt, songQuery, pickLyrics,
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,

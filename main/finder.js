@@ -18,6 +18,8 @@ const MAX_ROOTS = 10;
 const NO_DESCEND = /^(node_modules|\.git|\.svn|__pycache__|\.venv|venv|env|site-packages|\.cache|cache|caches|temp|tmp|appdata|bin|obj|dist|build|target|vendor|packages|\.idea|\.vscode)$/i;
 // Hiç listelenmeyenler: gizli/sistem adları.
 const SKIP = /^(\.|\$|~\$)|^(desktop\.ini|thumbs\.db|system volume information)$/i;
+// Başlat menüsündeki uygulama dışı kısayollar.
+const NOT_APP = /uninstall|kald[ıi]r|readme|beni oku|help\b|yard[ıi]m|website|web sitesi|on facebook|manual|kılavuz/i;
 
 function createFinder(ctx) {
   let entries = [];
@@ -37,6 +39,12 @@ function createFinder(ctx) {
         .map(([key, name, alias]) => { try { return { path: app.getPath(key), name, alias }; } catch { return null; } });
     const od = process.env.OneDrive || process.env.OneDriveConsumer;
     if (od && !test) list.push({ path: od, name: 'OneDrive', alias: 'onedrive' });
+    // Başlat menüsü: kurulu uygulama ve oyunların kısayolları (Valorant, Steam/Epic oyunları…). Yalnız kısayollar alınır.
+    if (!test && process.platform === 'win32') {
+      for (const base of [process.env.APPDATA, process.env.ProgramData]) {
+        if (base) list.push({ path: path.join(base, 'Microsoft', 'Windows', 'Start Menu', 'Programs'), name: 'Başlat menüsü', alias: '', apps: true });
+      }
+    }
     for (const p of ctx.data?.settings.finderRoots || []) if (typeof p === 'string') list.push({ path: p, name: path.basename(p) || p });
     const seen = new Set();
     return list.filter((r) => r && fs.existsSync(r.path) && !seen.has(r.path.toLowerCase()) && seen.add(r.path.toLowerCase()));
@@ -49,19 +57,23 @@ function createFinder(ctx) {
     for (const r of roots()) {
       if (paths.has(r.path.toLowerCase())) continue;
       paths.add(r.path.toLowerCase());
-      next.push({ path: r.path, name: r.name, parent: '', depth: 0, alias: r.alias, where: '' });
-      queue.push({ dir: r.path, depth: 0, where: r.name });
+      if (!r.apps) next.push({ path: r.path, name: r.name, parent: '', depth: 0, alias: r.alias, where: '' });
+      queue.push({ dir: r.path, depth: 0, where: r.name, apps: !!r.apps });
     }
     let steps = 0, dirs = next.length, files = 0;
     while (queue.length && dirs < MAX) {
-      const { dir, depth, where } = queue.shift();
+      const { dir, depth, where, apps } = queue.shift();
       let list;
       try { list = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { continue; }
       for (const d of list) {
         if (d.isSymbolicLink() || SKIP.test(d.name)) continue;
         if (d.isFile()) {
           const kind = files < MAX_FILES && store.fileKind(d.name);
-          if (kind) { files++; next.push({ path: path.join(dir, d.name), name: d.name, parent: path.basename(dir), depth: depth + 1, where, file: true, kind }); }
+          // Başlat menüsünde yalnız kısayollar; kaldırma/yardım/site kısayolları listelenmez.
+          if (kind && (!apps || (kind === 'app' && !NOT_APP.test(d.name)))) {
+            files++;
+            next.push({ path: path.join(dir, d.name), name: d.name, parent: path.basename(dir), depth: apps ? 0 : depth + 1, where, file: true, kind });
+          }
           continue;
         }
         if (!d.isDirectory()) continue;
@@ -70,8 +82,8 @@ function createFinder(ctx) {
         if (paths.has(p.toLowerCase())) continue;
         paths.add(p.toLowerCase());
         dirs++;
-        next.push({ path: p, name: d.name, parent: path.basename(dir), depth: depth + 1, where });
-        if (depth + 1 < DEPTH && !NO_DESCEND.test(d.name)) queue.push({ dir: p, depth: depth + 1, where: `${where} › ${d.name}` });
+        if (!apps) next.push({ path: p, name: d.name, parent: path.basename(dir), depth: depth + 1, where });
+        if (depth + 1 < DEPTH && !NO_DESCEND.test(d.name)) queue.push({ dir: p, depth: depth + 1, where: `${where} › ${d.name}`, apps });
       }
       if (++steps % 200 === 0) await new Promise((r) => setImmediate(r));
     }
@@ -94,7 +106,7 @@ function createFinder(ctx) {
     else if (Date.now() - builtAt > STALE_MS) refresh();
     const used = ctx.data.finder?.used || {};
     return store.rankFolders(entries, String(text || '').slice(0, 200), used)
-      .map((e) => ({ id: idOf(e.path), name: e.name, where: e.where, ...(e.file ? { file: true, kind: e.kind } : {}) }));
+      .map((e) => ({ id: idOf(e.path), name: e.kind === 'app' ? e.name.replace(/\.(lnk|url|appref-ms)$/i, '') : e.name, where: e.where, ...(e.file ? { file: true, kind: e.kind } : {}) }));
   }
 
   // reveal: açmak yerine Gezgin'de yerini göster (dosya seçili gelir).

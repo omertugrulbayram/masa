@@ -119,10 +119,41 @@ test('kısayollar: ad, tekrar, sınır', () => {
   assert.equal(store.addShortcut(data, 'C:\\Uygulamalar\\Chrome.lnk', 'file', 1).name, 'Chrome');
   assert.equal(store.addShortcut(data, 'D:\\Dersler\\', 'folder', 2).name, 'Dersler');
   assert.throws(() => store.addShortcut(data, 'c:\\uygulamalar\\chrome.LNK', 'file', 3), /zaten/);
-  for (let i = 3; i <= 8; i++) store.addShortcut(data, `C:\\a${i}.exe`, 'file', i);
-  assert.throws(() => store.addShortcut(data, 'C:\\b.exe', 'file', 9), /En fazla 8/);
+  for (let i = 3; i <= store.MAX_SHORTCUTS; i++) store.addShortcut(data, `C:\\a${i}.exe`, 'file', i);
+  assert.throws(() => store.addShortcut(data, 'C:\\b.exe', 'file', 99), /En fazla 24/);
+  // Sürükleyerek sıralama: bilinmeyen kimlik yok sayılır, unutulanlar sona eklenir.
+  store.orderShortcuts(data, [5, 'yok', 1]);
+  assert.deepEqual(data.shortcuts.slice(0, 3).map((s) => s.id), [5, 1, 2]);
+  assert.equal(data.shortcuts.length, store.MAX_SHORTCUTS);
   store.removeShortcut(data, 1);
-  assert.equal(data.shortcuts.length, 7);
+  assert.equal(data.shortcuts.length, store.MAX_SHORTCUTS - 1);
+  assert.equal(store.addShortcut(data, 'C:\\Oyunlar\\Fortnite.url', 'file', 50).name, 'Fortnite');
+});
+
+test('klasör aç: Başlat menüsündeki oyun kısayolu adıyla bulunur ve öne geçer', () => {
+  assert.equal(store.fileKind('VALORANT.lnk'), 'app');
+  assert.equal(store.fileKind('Fortnite.url'), 'app');
+  const E = [
+    { path: 'C:/sm/Riot Games/VALORANT.lnk', name: 'VALORANT.lnk', parent: 'Riot Games', depth: 0, where: 'Başlat menüsü', file: true, kind: 'app' },
+    { path: 'C:/d/valorant notlar', name: 'valorant notlar', parent: 'd', depth: 2, where: 'Belgeler' },
+    { path: 'C:/d/valorant.png', name: 'valorant.png', parent: 'd', depth: 2, where: 'Resimler', file: true, kind: 'image' },
+  ];
+  assert.equal(store.rankFolders(E, 'valorant')[0].name, 'VALORANT.lnk');
+  assert.equal(store.rankFolders(E, 'valo')[0].name, 'VALORANT.lnk');
+  assert.equal(store.rankFolders(E, 'valorant klasörü')[0].name, 'valorant notlar');
+});
+
+test('Claude limiti: hata sınıfları ve Retry-After', () => {
+  assert.equal(store.claudeProblem({ status: 401 }).code, 'auth');
+  assert.equal(store.claudeProblem({ status: 403 }).code, 'scope');
+  assert.equal(store.claudeProblem({ status: 503 }).code, 'server');
+  assert.equal(store.claudeProblem({ status: 418 }).code, 'http');
+  assert.equal(store.claudeProblem({ code: 'expired' }).text, 'Oturum süresi doldu');
+  const busy = store.claudeProblem({ status: 429, retryAfter: '120' });
+  assert.deepEqual([busy.code, busy.retryMs], ['busy', 120000]);
+  const now = Date.parse('2026-11-13T10:00:00Z');
+  assert.equal(store.claudeProblem({ status: 429, retryAfter: 'Fri, 13 Nov 2026 10:10:00 GMT' }, now).retryMs, 600000);
+  assert.equal(store.claudeProblem({ code: 'nope' }).text, 'Limit alınamadı');
 });
 
 test('ping ve kur ayrıştırma', () => {

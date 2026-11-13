@@ -67,29 +67,83 @@ public static class MasaSampler {
     // birlikte one gelir. Explorer yeniden baslarsa (masaustu penceresi degisir) yeniden baglanir.
     // Kartlar penceresi yeniden kurulunca (ekran degisti, Explorer yeniden basladi) Masa yeni tutamaci dosyaya yazar;
     // yardimci yeniden baslatilmaz, yeni pencereyi yarim saniye icinde baglar.
-    static IntPtr ReadHwnd(string file, IntPtr fallback) {
-        if (string.IsNullOrEmpty(file)) return fallback;
+    // Dosya: 1. satir tutamac; 2. satir "edit" (Duzen modu: pencere one gelir, alta itilmez); sonraki satirlar
+    // "sol ust sag alt" kart alanlari (ekran pikseli). Alan varsa masaustu simgeleri kartlarin altindan cekilir.
+    public struct Panel { public IntPtr Hwnd; public bool Edit; public List<RECT> Cards; }
+    public static Panel ReadPanel(string file, IntPtr fallback) {
+        var p = new Panel { Hwnd = fallback, Cards = new List<RECT>() };
+        if (string.IsNullOrEmpty(file)) return p;
         try {
+            if (!System.IO.File.Exists(file)) return p;
+            string[] lines = System.IO.File.ReadAllText(file).Split('\n');
             long v;
-            if (System.IO.File.Exists(file) && long.TryParse(System.IO.File.ReadAllText(file).Trim(), out v)) return new IntPtr(v);
+            if (lines.Length > 0 && long.TryParse(lines[0].Trim(), out v)) p.Hwnd = new IntPtr(v);
+            if (lines.Length > 1) p.Edit = lines[1].Trim() == "edit";
+            for (int i = 2; i < lines.Length; i++) {
+                string[] n = lines[i].Trim().Split(' ');
+                int l, t, r, b;
+                if (n.Length == 4 && int.TryParse(n[0], out l) && int.TryParse(n[1], out t) && int.TryParse(n[2], out r) && int.TryParse(n[3], out b) && r > l && b > t)
+                    p.Cards.Add(new RECT { Left = l, Top = t, Right = r, Bottom = b });
+            }
         } catch { }
-        return fallback;
+        return p;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out RECT r);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hWnd, int attr, out int value, int size);
+    const uint GW_HWNDNEXT = 2, GW_OWNER = 4;
+
+    static bool Overlaps(RECT a, RECT b) { return a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom; }
+
+    // Kartlar penceresi tiklaninca etkinlesir ve uygulamalarin ustune cikar; baska pencereye gecilse bile, tiklanmayan
+    // uygulamalarin ustunde kaliyordu. Pencere ile masaustu arasinda kartlarla cakisan gorunur bir uygulama penceresi
+    // varsa pencere yeniden en alta (sahibi masaustunun hemen ustune) itilir. Duzen modunda itilmez.
+    // Donus: itildiyse true.
+    public static bool KeepBottom(IntPtr own, IntPtr host) {
+        RECT me;
+        if (!GetWindowRect(own, out me)) return false;
+        IntPtr w = own;
+        for (int i = 0; i < 4000; i++) {
+            w = GetWindow(w, GW_HWNDNEXT);
+            if (w == IntPtr.Zero || w == host) return false;
+            if (!IsWindowVisible(w) || IsIconic(w) || GetWindow(w, GW_OWNER) == host) continue;
+            int cloaked = 0;
+            DwmGetWindowAttribute(w, 14, out cloaked, 4); // DWMWA_CLOAKED: baska sanal masaustu, gizli UWP
+            if (cloaked != 0) continue;
+            RECT r;
+            if (!GetWindowRect(w, out r) || r.Right - r.Left < 2 || r.Bottom - r.Top < 2 || !Overlaps(me, r)) continue;
+            SetWindowPos(own, HWND_BOTTOM, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+            return true;
+        }
+        return false;
     }
 
     static void AttachToDesktop(IntPtr first, string file) {
+        // Ekran pikseliyle calisilir (kart alanlari ve simge konumlari olceklenmeden).
+        try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch { }
         IntPtr host = IntPtr.Zero, last = IntPtr.Zero;
         for (int i = 0; ; i++) {
             try {
-                IntPtr own = ReadHwnd(file, first);
+                Panel p = ReadPanel(file, first);
+                IntPtr own = p.Hwnd;
                 if (own != last) { last = own; host = IntPtr.Zero; i = 0; }
-                if (i % 4 == 0 && own != IntPtr.Zero && IsWindow(own)) {
-                    IntPtr h = DesktopHost();
-                    if (h != IntPtr.Zero && (h != host || GetWindowLongPtr(own, GWLP_HWNDPARENT) != h)) {
-                        SetWindowPos(own, HWND_NOTOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
-                        SetWindowLongPtr(own, GWLP_HWNDPARENT, h);
-                        SetWindowPos(own, HWND_BOTTOM, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
-                        host = h;
+                if (own != IntPtr.Zero && IsWindow(own)) {
+                    if (i % 4 == 0) {
+                        IntPtr h = DesktopHost();
+                        if (h != IntPtr.Zero && (h != host || GetWindowLongPtr(own, GWLP_HWNDPARENT) != h)) {
+                            SetWindowPos(own, HWND_NOTOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+                            SetWindowLongPtr(own, GWLP_HWNDPARENT, h);
+                            SetWindowPos(own, HWND_BOTTOM, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+                            host = h;
+                        }
                     }
+                    if (host != IntPtr.Zero && !p.Edit) KeepBottom(own, host);
+                    if (i % 4 == 2 && !p.Edit && p.Cards.Count > 0) DesktopIcons.Clear(p.Cards, false);
                 }
             } catch { }
             Thread.Sleep(500);
@@ -307,6 +361,128 @@ public static class MasaSampler {
         try {
             if (!string.IsNullOrEmpty(restore) && System.IO.File.Exists(restore)) ApplyFrom(restore);
         } catch { }
+    }
+}
+
+// Masaustu simgeleri kartlarin altinda kalmasin: kartlarla cakisan simge en yakin bos izgara yerine tasinir.
+// Simgeler Explorer'in liste gorunumundedir (SysListView32); konumlar onun bellegi uzerinden okunur. "Otomatik
+// duzenle" aciksa Explorer simgeleri kendi dizer, dokunulmaz.
+public static class DesktopIcons {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+    [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong(IntPtr hWnd, int index);
+    [DllImport("user32.dll")] static extern int MapWindowPoints(IntPtr from, IntPtr to, ref MasaSampler.RECT r, int n);
+    [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action, uint param, ref MasaSampler.RECT r, uint flags);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll")] static extern IntPtr VirtualAllocEx(IntPtr proc, IntPtr addr, IntPtr size, uint type, uint protect);
+    [DllImport("kernel32.dll")] static extern bool VirtualFreeEx(IntPtr proc, IntPtr addr, IntPtr size, uint type);
+    [DllImport("kernel32.dll")] static extern bool ReadProcessMemory(IntPtr proc, IntPtr addr, byte[] buf, IntPtr size, out IntPtr read);
+    [DllImport("kernel32.dll")] static extern bool WriteProcessMemory(IntPtr proc, IntPtr addr, byte[] buf, IntPtr size, out IntPtr written);
+
+    const uint LVM_GETITEMCOUNT = 0x1004, LVM_GETITEMRECT = 0x100E, LVM_GETITEMPOSITION = 0x1010, LVM_SETITEMPOSITION32 = 0x1031, LVM_GETITEMSPACING = 0x1033;
+    const int LVS_AUTOARRANGE = 0x100;
+
+    public static IntPtr ListView() {
+        IntPtr pm = FindWindow("Progman", null);
+        IntPtr view = pm == IntPtr.Zero ? IntPtr.Zero : FindWindowEx(pm, IntPtr.Zero, "SHELLDLL_DefView", null);
+        IntPtr w = IntPtr.Zero;
+        while (view == IntPtr.Zero && (w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero)
+            view = FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null);
+        return view == IntPtr.Zero ? IntPtr.Zero : FindWindowEx(view, IntPtr.Zero, "SysListView32", null);
+    }
+
+    static bool Hit(MasaSampler.RECT a, List<MasaSampler.RECT> list) {
+        foreach (var b in list) if (a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom) return true;
+        return false;
+    }
+
+    // Kart alanlari ekran pikseliyle gelir. dryRun: tasimaz, ne olacagini yazar (deneme icin).
+    public static string Clear(List<MasaSampler.RECT> cards, bool dryRun) {
+        IntPtr lv = ListView();
+        if (lv == IntPtr.Zero) return "liste yok";
+        if ((GetWindowLong(lv, -16) & LVS_AUTOARRANGE) != 0) return "otomatik duzen";
+        int count = SendMessage(lv, LVM_GETITEMCOUNT, IntPtr.Zero, IntPtr.Zero).ToInt32();
+        if (count <= 0 || count > 2000) return "simge yok";
+        // Kart alanlari ve calisma alani liste gorunumunun koordinatlarina cevrilir.
+        var local = new List<MasaSampler.RECT>();
+        foreach (var c in cards) { var r = c; MapWindowPoints(IntPtr.Zero, lv, ref r, 2); local.Add(r); }
+        var work = new MasaSampler.RECT();
+        SystemParametersInfo(0x30, 0, ref work, 0); // SPI_GETWORKAREA: ana ekran, gorev cubugu haric
+        MapWindowPoints(IntPtr.Zero, lv, ref work, 2);
+
+        uint pid;
+        GetWindowThreadProcessId(lv, out pid);
+        IntPtr proc = OpenProcess(0x0008 | 0x0010 | 0x0020 | 0x0400, false, pid);
+        if (proc == IntPtr.Zero) return "erisim yok";
+        IntPtr mem = VirtualAllocEx(proc, IntPtr.Zero, new IntPtr(64), 0x1000 | 0x2000, 0x04);
+        var log = new StringBuilder();
+        try {
+            if (mem == IntPtr.Zero) return "bellek yok";
+            var pos = new int[count, 2];
+            var box = new MasaSampler.RECT[count];
+            byte[] buf = new byte[16];
+            IntPtr n;
+            for (int i = 0; i < count; i++) {
+                SendMessage(lv, LVM_GETITEMPOSITION, new IntPtr(i), mem);
+                ReadProcessMemory(proc, mem, buf, new IntPtr(8), out n);
+                pos[i, 0] = BitConverter.ToInt32(buf, 0); pos[i, 1] = BitConverter.ToInt32(buf, 4);
+                byte[] init = new byte[16]; // RECT.left = LVIR_BOUNDS (0)
+                WriteProcessMemory(proc, mem, init, new IntPtr(16), out n);
+                SendMessage(lv, LVM_GETITEMRECT, new IntPtr(i), mem);
+                ReadProcessMemory(proc, mem, buf, new IntPtr(16), out n);
+                box[i] = new MasaSampler.RECT { Left = BitConverter.ToInt32(buf, 0), Top = BitConverter.ToInt32(buf, 4), Right = BitConverter.ToInt32(buf, 8), Bottom = BitConverter.ToInt32(buf, 12) };
+            }
+            int sp = SendMessage(lv, LVM_GETITEMSPACING, IntPtr.Zero, IntPtr.Zero).ToInt32();
+            int sx = sp & 0xFFFF, sy = (sp >> 16) & 0xFFFF;
+            if (sx < 16 || sy < 16) return "aralik yok";
+            // Izgara: simgelerin konumu sx/sy adimlariyla dizilir; baslangic en soldaki/ustteki simgeden.
+            int gx = int.MaxValue, gy = int.MaxValue;
+            for (int i = 0; i < count; i++) { gx = Math.Min(gx, pos[i, 0]); gy = Math.Min(gy, pos[i, 1]); }
+            gx = ((gx % sx) + sx) % sx; gy = ((gy % sy) + sy) % sy;
+            var taken = new List<MasaSampler.RECT>();
+            var bad = new List<int>();
+            for (int i = 0; i < count; i++) { if (Hit(box[i], local)) bad.Add(i); else taken.Add(box[i]); }
+            log.Append("simge ").Append(count).Append(" aralik ").Append(sx).Append('x').Append(sy).Append(" kart altinda ").Append(bad.Count);
+            foreach (int i in bad) {
+                int ox = box[i].Left - pos[i, 0], oy = box[i].Top - pos[i, 1], w = box[i].Right - box[i].Left, h = box[i].Bottom - box[i].Top;
+                bool done = false;
+                // Windows'un dizisi gibi: soldan saga sutun sutun, her sutunda yukaridan asagi.
+                for (int x = gx; x + ox + w <= work.Right + 2 && !done; x += sx) {
+                    for (int y = gy; y + oy + h <= work.Bottom + 2 && !done; y += sy) {
+                        var r = new MasaSampler.RECT { Left = x + ox, Top = y + oy, Right = x + ox + w, Bottom = y + oy + h };
+                        if (r.Left < work.Left - 2 || r.Top < work.Top - 2 || Hit(r, local) || Hit(r, taken)) continue;
+                        if (!dryRun) {
+                            // LVM_SETITEMPOSITION (lParam'da konum) Win11 masaustunde simgeyi oynatmiyor; 32 bitlik
+                            // surum konumu Explorer'in bellegine yazilan POINT'ten okur ve calisiyor.
+                            BitConverter.GetBytes(x).CopyTo(buf, 0);
+                            BitConverter.GetBytes(y).CopyTo(buf, 4);
+                            WriteProcessMemory(proc, mem, buf, new IntPtr(8), out n);
+                            SendMessage(lv, LVM_SETITEMPOSITION32, new IntPtr(i), mem);
+                            Console.Error.WriteLine("simge kartin altindan cekildi: " + pos[i, 0] + "," + pos[i, 1] + " -> " + x + "," + y);
+                        }
+                        taken.Add(r);
+                        log.Append(" | ").Append(i).Append(": ").Append(pos[i, 0]).Append(',').Append(pos[i, 1]).Append(" -> ").Append(x).Append(',').Append(y);
+                        done = true;
+                    }
+                }
+            }
+            return log.ToString();
+        } finally {
+            if (mem != IntPtr.Zero) VirtualFreeEx(proc, mem, IntPtr.Zero, 0x8000);
+            CloseHandle(proc);
+        }
+    }
+
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+    // Deneme: tek kart alaniyla (ekran pikseli) tasimadan ne olacagini yazar.
+    public static string Try(int l, int t, int r, int b) {
+        SetThreadDpiAwarenessContext(new IntPtr(-4));
+        var list = new List<MasaSampler.RECT>();
+        list.Add(new MasaSampler.RECT { Left = l, Top = t, Right = r, Bottom = b });
+        return Clear(list, true);
     }
 }
 '@

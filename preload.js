@@ -1,10 +1,11 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('masa', {
   onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
   ready: () => ipcRenderer.send('ready'),
   saveWall: (bytes) => ipcRenderer.invoke('wall:save', bytes),
   toggleControl: () => ipcRenderer.send('control:toggle'),
+  goSettings: (target) => ipcRenderer.send('control:go', target),
   onRedraw: (cb) => ipcRenderer.on('redraw', () => cb()),
   addDate: (title, date) => ipcRenderer.invoke('dates:add', title, date),
   removeDate: (id) => ipcRenderer.invoke('dates:remove', id),
@@ -25,12 +26,16 @@ contextBridge.exposeInMainWorld('masa', {
   openShortcut: (id) => ipcRenderer.send('shortcut:open', id),
   addShortcut: () => ipcRenderer.send('shortcut:add'),
   shortcutMenu: (id) => ipcRenderer.send('shortcut:menu', id),
+  orderShortcuts: (ids) => ipcRenderer.send('shortcut:order', ids),
+  dropShortcuts: (files) => ipcRenderer.send('shortcut:drop', [...files].map((f) => webUtils.getPathForFile(f)).filter(Boolean)),
+  onShortcutIcons: (cb) => ipcRenderer.on('shortcut:icons', (_e, map) => cb(map)),
   linkClaude: (on) => ipcRenderer.invoke('claude:link', on),
+  refreshClaude: () => ipcRenderer.send('claude:refresh'),
   setCity: (name) => ipcRenderer.invoke('city:set', name),
   setSetting: (key, value) => ipcRenderer.invoke('settings:set', key, value),
   deskGather: (name, style) => ipcRenderer.invoke('desk:gather', name, style),
   deskUndo: () => ipcRenderer.invoke('desk:undo'),
-  deskIcons: (style) => ipcRenderer.invoke('desk:icons', style),
+  deskIcons: (style, name) => ipcRenderer.invoke('desk:icons', style, name),
   sendRects: (rects) => ipcRenderer.send('panel:rects', rects),
   sendHangRect: (r) => ipcRenderer.send('hang:rect', r),
   onHangIn: (cb) => ipcRenderer.on('hang:in', () => cb()),

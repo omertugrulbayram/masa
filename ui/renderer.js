@@ -116,6 +116,7 @@ function render() {
   $('lockClock').checked = state.settings.lockClock !== false;
   $('focusView').value = state.settings.focusView || 'ask';
   $('notify').checked = state.settings.notify !== false;
+  $('iconGuard').checked = state.settings.iconGuard !== false;
   $('poemTheme').value = state.settings.poemTheme || 'parsomen';
   $('postcards').checked = state.settings.postcards !== false;
   renderDesk();
@@ -127,6 +128,13 @@ function render() {
   $('pixelSize').value = state.settings.pixelSize || 'm';
   $('wxWall').checked = state.settings.wxWall !== false;
   $('claudeLink').checked = state.claudeLinked;
+  // Claude: bağlanırken düşülen not (özel durum çubuğu vb.) ve limit alınamıyorsa sebebi + ne yapılacağı.
+  const cNote = state.claudeLinked ? state.settings.claudeNote || '' : '';
+  $('claudeNote').hidden = !cNote;
+  $('claudeNote').textContent = cNote;
+  const prob = state.claudeLinked ? state.claudeProblem : null;
+  $('claudeProb').hidden = !prob;
+  if (prob) { $('claudeProbText').textContent = prob.text; $('claudeProbFix').textContent = prob.fix; }
   renderFinderRoots(state.settings.finderRoots || []);
   syncTeams();
   renderBadges();
@@ -309,7 +317,126 @@ document.querySelector('.side').addEventListener('keydown', (e) => {
   next.focus();
   setCat(next.dataset.cat);
 });
-window.masa.onControlCat?.((name) => { if ($('setup').hidden) setCat(name); });
+window.masa.onControlCat?.((name) => { if ($('setup').hidden) goTarget(name); });
+// ── Ayarlarda ara: bütün bölümlerdeki ayar satırları (başlık + açıklama) ve menü bölümleri. Türkçe harfler
+// sadeleştirilerek eşleşir ("sicaklik" → Sıcaklık). Sonuca tıklayınca (ya da Enter) bölüm açılır, ayar vurgulanır.
+// Kartlardaki "buradan ekle" bağlantıları da aynı yolu kullanır: control:cat "bölüm#öğe".
+const fold = (t) => String(t || '').toLocaleLowerCase('tr-TR').replace(/[çğıöşüâîû]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' })[c]).replace(/\s+/g, ' ').trim();
+// Arayanın kullanabileceği başka kelimeler (ayar metninde geçmeyen).
+const SEARCH_EXTRA = {
+  claudeLink: 'claude limit kullanim code token', iconGuard: 'geri donusum cop kutusu simge alt', city: 'hava sehir konum',
+  deskGather: 'klasor topla masaustu', notify: 'bildirim sessiz', startup: 'acilis baslangic windows', lockClock: 'ekran koruyucu',
+  todoText: 'yapilacaklar is gorev todo', dateTitle: 'sinav vize geri sayim dogum gunu', limit: 'sicaklik isi cpu', fdAdd: 'arama dosya bul',
+};
+let searchIndex = null;
+function textOf(node) {
+  if (!node) return '';
+  const c = node.cloneNode(true);
+  c.querySelectorAll('small, select, option, input, button').forEach((x) => x.remove());
+  return c.textContent.replace(/\s+/g, ' ').trim();
+}
+function buildSearch() {
+  if (searchIndex) return searchIndex;
+  if ($('looksBody') && !$('looksBody').childElementCount) buildLooks($('looksBody'));
+  const list = [];
+  document.querySelectorAll('.nav').forEach((b) => list.push({ title: textOf(b), where: 'Bölüm', cat: b.dataset.cat, el: null }));
+  document.querySelectorAll('.shell .cat').forEach((sec) => {
+    const cat = sec.dataset.cat;
+    sec.querySelectorAll('.set, .set-col, h3').forEach((row) => {
+      const head = row.matches('h3') ? row : row.querySelector(':scope > span, :scope > label') || row;
+      const title = textOf(head);
+      if (!title) return;
+      const small = row.querySelector('small')?.textContent || '';
+      const ctl = row.querySelector('input, select, button') || row;
+      const box = row.closest('.box');
+      const group = box?.querySelector('h3, .set.head > span');
+      const where = [CATS[cat]?.[0], group && group !== head ? textOf(group) : ''].filter(Boolean).join(' › ');
+      list.push({ title, small, where, cat, el: row, ctl, key: fold(`${title} ${small} ${where} ${SEARCH_EXTRA[ctl.id] || ''}`) });
+    });
+  });
+  for (const x of list) x.key ||= fold(`${x.title} ${SEARCH_EXTRA[x.cat] || ''}`);
+  searchIndex = list;
+  return list;
+}
+
+// Bölümü aç, alt sekmeyi seç, satırı görünür yap ve kısa bir vurguyla göster; yazı kutusuysa imleci içine koy.
+function goTo(cat, row, ctl) {
+  setCat(cat);
+  if (!row) return;
+  const pane = row.closest('.sub-pane');
+  if (pane) document.querySelector(`.seg.sub button[data-sub="${pane.id.replace(/^sub/, '')}"]`)?.click();
+  const mark = row.matches('input, select, textarea, button') ? row.closest('.set, .set-col, form, .box') || row : row;
+  requestAnimationFrame(() => {
+    // Yalnız içerik alanı kayar (scrollIntoView gövdeyi de kaydırıp başlığı pencerenin dışına itiyordu).
+    const sc = $('scroll');
+    const r = mark.getBoundingClientRect(), b = sc.getBoundingClientRect();
+    sc.scrollTo({ top: Math.max(0, sc.scrollTop + r.top - b.top - (sc.clientHeight - r.height) / 2), behavior: 'smooth' });
+    mark.classList.remove('hit');
+    void mark.offsetWidth;
+    mark.classList.add('hit');
+    setTimeout(() => mark.classList.remove('hit'), 1900);
+    const input = ctl && ctl.matches('input[type=text], input[type=date], input[type=number], textarea') ? ctl : null;
+    if (input) setTimeout(() => input.focus({ preventScroll: true }), 250);
+  });
+}
+function goTarget(spec) {
+  const [cat, id] = String(spec).split('#');
+  const el = id ? document.getElementById(id) : null;
+  if (!el) return setCat(cat);
+  goTo(el.closest('.cat')?.dataset.cat || cat, el, el);
+}
+
+{
+  const input = $('setSearch');
+  const listEl = $('searchList');
+  let hits = [], sel = 0;
+  const close = () => { listEl.hidden = true; hits = []; };
+  const pick = (h) => {
+    if (!h) return;
+    close();
+    input.value = '';
+    input.blur();
+    goTo(h.cat, h.el, h.ctl);
+  };
+  const show = () => {
+    const q = fold(input.value);
+    if (!q) return close();
+    const words = q.split(' ');
+    hits = buildSearch()
+      .map((x) => ({ x, score: words.every((w) => x.key.includes(w)) ? (fold(x.title).startsWith(q) ? 0 : fold(x.title).includes(q) ? 1 : 2) + (x.el ? 0 : 0.5) : -1 }))
+      .filter((h) => h.score >= 0).sort((a, b) => a.score - b.score).slice(0, 12).map((h) => h.x);
+    sel = 0;
+    listEl.replaceChildren(...(hits.length ? hits.map((h, i) => {
+      const li = tag('li', i === sel ? 'on' : '');
+      li.setAttribute('role', 'option');
+      li.append(tag('b', '', h.title), tag('small', '', [h.where, h.small].filter(Boolean).join(' · ')));
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); pick(h); });
+      return li;
+    }) : [tag('li', 'none', 'Bulunamadı. Başka bir kelime dene.')]));
+    listEl.hidden = false;
+  };
+  input.addEventListener('input', show);
+  input.addEventListener('focus', show);
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); if (input.value) { input.value = ''; close(); } else input.blur(); return; }
+    if (!hits.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      sel = (sel + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
+      [...listEl.children].forEach((li, i) => li.classList.toggle('on', i === sel));
+      const li = listEl.children[sel];
+      if (li) {
+        if (li.offsetTop < listEl.scrollTop) listEl.scrollTop = li.offsetTop;
+        else if (li.offsetTop + li.offsetHeight > listEl.scrollTop + listEl.clientHeight) listEl.scrollTop = li.offsetTop + li.offsetHeight - listEl.clientHeight;
+      }
+    } else if (e.key === 'Enter') { e.preventDefault(); pick(hits[sel]); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && $('setup').hidden) { e.preventDefault(); input.focus(); input.select(); }
+  });
+}
+
 // Genel bölümündeki uygulama düğmeleri (yardım, güncelleme, çıkış, duvar kağıdını yenile).
 document.querySelectorAll('[data-app]').forEach((b) => b.addEventListener('click', () => window.masa.appDo(b.dataset.app)));
 
@@ -319,6 +446,7 @@ $('limit').addEventListener('change', async (e) => {
   $('limitErr').textContent = res.error || '';
 });
 $('scene').addEventListener('change', (e) => window.masa.setSetting('scene', e.target.checked));
+$('claudeRetry').addEventListener('click', () => window.masa.refreshClaude());
 $('claudeLink').addEventListener('change', async (e) => {
   const res = await window.masa.linkClaude(e.target.checked);
   $('claudeErr').hidden = res.ok;
@@ -334,6 +462,7 @@ $('dealsOn').addEventListener('change', (e) => window.masa.setSetting('deals', e
 $('lockClock').addEventListener('change', (e) => window.masa.setSetting('lockClock', e.target.checked));
 $('focusView').addEventListener('change', (e) => window.masa.setSetting('focusView', e.target.value));
 $('notify').addEventListener('change', (e) => window.masa.setSetting('notify', e.target.checked));
+$('iconGuard').addEventListener('change', (e) => window.masa.setSetting('iconGuard', e.target.checked));
 $('poemTheme').addEventListener('change', (e) => window.masa.setSetting('poemTheme', e.target.value));
 $('postcards').addEventListener('change', (e) => window.masa.setSetting('postcards', e.target.checked));
 
@@ -368,8 +497,9 @@ function renderDesk() {
   $('deskStatus').textContent = deskMsg || text;
   iconTiles($('deskIcons'), state.settings.deskIcons || null, async (id) => {
     if (off) return;
-    const res = await window.masa.deskIcons(id);
-    deskShow(res, res.ok ? (res.folder ? 'Simgeler değişti.' : 'Geri Dönüşüm Kutusu simgesi değişti (toplama klasörü yok).') : '');
+    const res = await window.masa.deskIcons(id, $('deskName').value);
+    deskShow(res, res.ok ? (res.folder ? `"${res.name}" klasörü ve Geri Dönüşüm Kutusu simgesi değişti.`
+      : `Geri Dönüşüm Kutusu simgesi değişti. Masaüstünde "${res.name}" adında klasör yok: klasörünün adını yukarıya yaz, simgeyi yeniden seç.`) : '');
   });
   $('deskIcons').querySelectorAll('button').forEach((b) => { b.disabled = off; });
 }

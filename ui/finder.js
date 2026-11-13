@@ -21,7 +21,7 @@
         li.className = i === sel ? 'on' : '';
         const icon = document.createElement('i');
         icon.className = 'fd-ic';
-        icon.textContent = it.file ? '📄' : '📂';
+        icon.textContent = it.kind === 'app' ? '🎮' : it.file ? '📄' : '📂';
         const text = document.createElement('div');
         const name = document.createElement('b');
         name.textContent = it.name;

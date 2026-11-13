@@ -60,11 +60,23 @@ function createSampler(ctx) {
   }
 
   // Kartlar penceresinin tutamacı dosyayla verilir: pencere yeniden kurulunca yardımcı yeniden başlatılmaz.
+  // 2. satır Düzen modu ("edit": pencere öne gelebilir), sonraki satırlar kart alanları (ekran pikseli, "sol üst sağ
+  // alt"): yardımcı masaüstü simgelerini bu alanların altından çeker (sampler.ps1 DesktopIcons).
   const hwndFile = () => ctx.userFile('pencere.txt');
+  const panel = { edit: false, cards: [] };
+  let written = '';
   function writeHwnd() {
     const win = ctx.win.panels;
     if (!win || win.isDestroyed()) return;
-    try { fs.writeFileSync(hwndFile(), win.getNativeWindowHandle().readBigUInt64LE(0).toString()); } catch (e) { ctx.log(`pencere tutamacı yazılamadı: ${e.message}`); }
+    const text = [win.getNativeWindowHandle().readBigUInt64LE(0).toString(), panel.edit ? 'edit' : '',
+      ...panel.cards.map((r) => r.join(' '))].join('\n');
+    if (text === written) return;
+    try { fs.writeFileSync(hwndFile(), text); written = text; } catch (e) { ctx.log(`pencere tutamacı yazılamadı: ${e.message}`); }
+  }
+  function setPanel(info) {
+    if ('edit' in info) panel.edit = !!info.edit;
+    if (Array.isArray(info.cards)) panel.cards = info.cards;
+    writeHwnd();
   }
 
   // Kartlar penceresi (yeniden) yüklendi: yardımcı çalışıyorsa yalnız yeni pencereyi bağlar, değilse başlar.
@@ -142,6 +154,7 @@ function createSampler(ctx) {
     start,
     stop,
     attach,
+    setPanel,
     restart: () => { if (helper) start(); },
     running: () => !!helper,
     pid: () => helper?.pid || 0,

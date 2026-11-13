@@ -21,6 +21,7 @@ function registerIpc(ctx) {
     ctx.lyrics.send();
     ctx.matches.resend();
     ctx.deals.resend();
+    ctx.shortcuts.sendIcons();
   });
 
   // Duvar kağıdı ve paneller
@@ -29,6 +30,8 @@ function registerIpc(ctx) {
   ipcMain.on('hang:rect', (_e, r) => ctx.hang.setRect(r));
   ipcMain.on('chooser:close', () => ctx.chooser.close());
   ipcMain.on('control:toggle', () => ctx.windows.toggleControl());
+  // Kartlardaki 'ayarlardan ekle' bağlantıları: bölüm ve öğe adı windows.openControl'da doğrulanır.
+  ipcMain.on('control:go', (_e, target) => ctx.windows.openControl(String(target || '')));
   ipcMain.on('layout:edit', (_e, on) => ctx.windows.setEditing(on !== false));
   ipcMain.on('control:hide', () => ctx.windows.hideControl());
   // Ayar penceresinin Genel bölümü: yardım, güncelleme, çıkış (yalnız bilinen işler).
@@ -41,7 +44,7 @@ function registerIpc(ctx) {
   const deskStyle = (s) => { if (s != null && !(s in store.DESK_ICON_NAMES)) throw new Error('Bilinmeyen simge tarzı.'); return s; };
   ipcMain.handle('desk:gather', desk((name, style) => ctx.desk.gather(typeof name === 'string' ? name : undefined, deskStyle(style ?? null))));
   ipcMain.handle('desk:undo', desk(() => ctx.desk.undo()));
-  ipcMain.handle('desk:icons', desk((style) => ctx.desk.setIcons(deskStyle(style) || 'cam')));
+  ipcMain.handle('desk:icons', desk((style, name) => ctx.desk.setIcons(deskStyle(style) || 'cam', typeof name === 'string' ? name : undefined)));
 
   // Kilit saati
   ipcMain.on('clock:wake', () => ctx.lockClock.wake());
@@ -93,6 +96,9 @@ function registerIpc(ctx) {
   ipcMain.on('shortcut:open', (_e, id) => ctx.shortcuts.open(String(id)));
   ipcMain.on('shortcut:add', () => ctx.shortcuts.addMenu());
   ipcMain.on('shortcut:menu', (_e, id) => ctx.shortcuts.itemMenu(String(id)));
+  ipcMain.on('shortcut:order', (_e, ids) => ctx.shortcuts.reorder(ids));
+  // Sürükle bırak: yollar sayfadan gelir (kullanıcının bıraktığı dosyalar), shortcuts.drop var olanları kabul eder.
+  ipcMain.on('shortcut:drop', (_e, paths) => ctx.shortcuts.drop(paths));
 
   // Kedi, odak
   ipcMain.on('cat:feed', () => {
@@ -119,6 +125,7 @@ function registerIpc(ctx) {
     } catch { return { ok: false, error: 'Şehir bulunamadı. İnternet bağlantını kontrol et.' }; }
   });
   ipcMain.handle('claude:link', action((on) => ctx.claude.link(!!on)));
+  ipcMain.on('claude:refresh', () => ctx.claude.refresh());
   ipcMain.handle('settings:set', (_e, key, value) => ctx.settings.set(key, value));
 
   // Klasör bulucu: sorgu metni gelir, sonuçta yol değil kimlik gider; açınca bulucu penceresi kapanır.

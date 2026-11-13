@@ -5,7 +5,7 @@ const store = require('../store');
 const ROOM_SIZES = ['s', 'm', 'l'];
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
 // Sayı ayarları: [en az, en çok].
@@ -25,6 +25,7 @@ function createSettings(ctx) {
       s[key] = n;
     } else if (FLAGS.includes(key)) {
       s[key] = !!value;
+      if (key === 'iconGuard') ctx.windows.refreshCards();
     } else if (key === 'scene') {
       s.mode = value ? 'scene' : 'text';
       if (value) ctx.windows.redrawWall();

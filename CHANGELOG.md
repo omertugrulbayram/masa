@@ -2,6 +2,23 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.42.0
+
+Kullanıcı geri bildirimleriyle gelen düzeltmeler.
+
+- **Kısayollar gerçek simgeleriyle:** Fortnite gibi Epic/Steam oyunları (`.url`) artık tarayıcı simgesiyle değil oyunun kendi simgesiyle, başlatıcı ve uygulama kısayolları "exe" simgesiyle değil kendi logolarıyla görünür. Simgeler Gezgin'in gösterdiğiyle aynı ve daha keskin.
+- **Chrome'dan oluşturulan site kısayolu** artık yalnız tarayıcıyı değil o siteyi açar: dosya seçme penceresi kısayolu hedef exe'ye çevirmiyor, kısayolun kendisi saklanıyor. (Eskiden eklediğin site kısayolunu bir kez kaldırıp yeniden ekle.)
+- **Kısayolları sürükleyerek sırala:** iPhone ana ekranı gibi; tutup sürükle, diğerleri yumuşakça kayar. **Masaüstünden karta sürükle bırak** ile de eklenir. Sınır **8'den 24'e** çıktı.
+- **Klasör aç** artık Başlat menüsündeki uygulama ve oyunları da bulur ("valorant" yaz, oyun açılır).
+- **Masa hep en altta:** karta tıklayınca Masa öne çıkıp diğer pencerelerin üstünde kalabiliyordu; artık hemen masaüstüne geri iner. Ayar penceresi de "her zaman üstte" değil, başka uygulamaya geçince arkada kalır ve görev çubuğunda görünür.
+- **Ayarlar penceresi taşınabilir:** üst şeridinden tutup sürükle.
+- **Ayarlarda arama:** sağ üstteki kutu (Ctrl+F); Türkçe harfsiz de bulur ("sicaklik"). Sonuca tıklayınca o bölüm açılır, ayar vurgulanır.
+- **Kartlardaki ipuçları tıklanabilir:** "İlk işini eklemek için tıkla", "İlk tarihini eklemek için tıkla", Claude kartı: tıklayınca ayarlar doğrudan ilgili yerde, yazı kutusu hazır açılır.
+- **Masaüstü simgeleri Masa'nın altında kalmaz:** kartların altına düşen simge (ör. Geri Dönüşüm Kutusu) en yakın boş yere kayar. Ayarlar → Genel → Masaüstü'nden kapatılabilir. Windows'ta "Simgeleri otomatik düzenle" açıksa dokunulmaz.
+- **Masaüstü klasör simgesi değişiyor:** çöp kutusu değişip klasör değişmiyordu; artık Windows'un klasör ayarıyla uygulanıyor ve Gezgin hemen yeniliyor. Ayarlardaki klasör adı kutusuna kendi klasörünün adını yazarsan simge ona uygulanır.
+- **Claude limiti:** alınamazsa sebebi kartta ve ayarlarda yazıyor (giriş yok, oturum süresi dolmuş, abonelik girişi yok, izin yok, çok sık soruldu, internet yok…) ve ne yapacağını söylüyor; "Şimdi dene" düğmesi. Claude Code'da özel bir durum çubuğun varsa artık hata vermiyor, limit yine de 5 dakikada bir soruluyor. Claude Code oturumu yenileyince beklemeden yeniden sorulur; geçici hatalarda bekleme artarak uzar. `CLAUDE_CONFIG_DIR` desteklenir.
+- **Oyun fırsatları kaybolmuyor:** büyük yazı tipi ya da kart tarzı seçilince sol sütun ekrana sığmayıp en alttaki oyun fırsatları ekranın dışına taşıyordu; sütun artık sığacak kadar küçülür.
+
 ## 3.41.0
 
 - **Masaüstünü tek klasöre topla.** Ayarlar → Genel → Masaüstü → **Topla** (ya da ilk kurulumun son adımında "Masaüstümü tek klasöre topla"): masaüstündeki her şey seçtiğin adla tek bir klasöre taşınır (varsayılan `masaüstü`). Neyin nereye gittiği kaydedilir; **Geri al** her şeyi eski yerine koyar, boşalan klasörü kaldırır. Açık (kilitli) dosyalar atlanır, adı çakışan dosya `ad (2)` olur. İki tıkla çalışır (ilki "Emin misin?" sorar).

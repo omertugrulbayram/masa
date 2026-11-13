@@ -95,6 +95,10 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .limits { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: .45em 1.3em; }
 .limits .label, .limits .none { grid-column: 1 / -1; }
 .limits .none { color: var(--dim); }
+.limits .none.warn { color: #ffb59f; }
+/* Ayara götüren ipuçları: tıklanabilir olduğu belli olsun. */
+.go { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: .25em; transition: color .15s; }
+.go:hover { color: var(--ink); text-decoration-color: rgba(255,255,255,.75); }
 .limit { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15em .5em; font-size: .92em; }
 .limit b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .limit div { grid-column: 1 / -1; height: .42em; border-radius: .22em; background: rgba(255,255,255,.16); overflow: hidden; }
@@ -143,6 +147,11 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .tile small { max-width: 100%; font-size: .68em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile.add .ph { background: none; border: 1.5px dashed rgba(255,255,255,.4); color: var(--dim); font-size: 1.3em; font-weight: 200; }
 .tile.add small { color: var(--dim); }
+/* Sıralama: kaldırılan kutucuk büyür, gölgelenir ve öndedir; diğerleri FLIP ile kayar. */
+.tile { position: relative; touch-action: none; user-select: none; }
+.tile.lifting { z-index: 5; background: rgba(255,255,255,.16); box-shadow: 0 .6em 1.4em rgba(0,0,0,.35); cursor: grabbing; }
+.tiles.sorting .tile:not(.lifting) { pointer-events: none; }
+.links.dropping { outline: 2px dashed rgba(255,255,255,.55); outline-offset: -6px; }
 
 /* 3.4.1: panel sola genişledi; tarih halkası ile ekran süresi yan yana, dikey düzende. */
 .stack { width: 34em; grid-template-columns: 1fr 1fr; }
@@ -219,7 +228,7 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 /* 3.12: Seçili takımların bugünkü maçları — kart sütununun solunda, en üstte tek başına. Sütun küçülse de bu kart
    kendi ölçeğinde (--u0) kalır. Skorbord düzeni: üstte turnuva + durum, altta iki takım satırı, sağda saat ya da skor.
    Logolar açık bir yuvarlakta durur (siyah-beyaz armalar koyu camda kaybolmasın). */
-.aside { position: fixed; top: var(--top, 16px); right: calc(20px + 34 * var(--u) + 14px); width: 17.5em; font-size: var(--u0); display: grid; gap: 1em; align-content: start; }
+.aside { position: fixed; top: var(--top, 16px); right: calc(20px + 34 * var(--u) + 14px); width: 17.5em; font-size: calc(var(--u0) * var(--as, 1)); display: grid; gap: 1em; align-content: start; }
 .matches { display: grid; gap: .7em; padding: 1em 1.1em 1.05em; }
 #mxList { display: grid; gap: .8em; }
 #mxList li { min-width: 0; display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; column-gap: .65em; row-gap: .42em; align-items: center; }

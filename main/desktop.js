@@ -125,7 +125,12 @@ function createDesktopCore(opts) {
       empty = `${iconPath(style, 'empty')},0`;
       full = `${iconPath(style, 'full')},0`;
     }
-    if (opts.system) opts.powershell(REFRESH, { MASA_BIN_EMPTY: empty || 'windows', MASA_BIN_FULL: full || 'windows' });
+    if (opts.system) {
+      opts.powershell(REFRESH, {
+        MASA_BIN_EMPTY: empty || 'windows', MASA_BIN_FULL: full || 'windows',
+        MASA_DESK_FOLDER: hasFolder ? folder : '', MASA_DESK_ICON: hasFolder && style !== 'windows' ? iconPath(style, 'folder') : '',
+      });
+    }
     opts.log(`masaüstü simgeleri: ${style}${hasFolder ? '' : ' (klasör yok, yalnız Geri Dönüşüm Kutusu)'}`);
     return { folder: hasFolder };
   }
@@ -146,8 +151,11 @@ function createDesktopCore(opts) {
   return { gather, undo, setIcons, status, cleanName };
 }
 
-// Geri Dönüşüm Kutusu simgesi + Gezgin'e "simgeler değişti" haberi. Yollar ortam değişkeniyle gelir
-// (Türkçe harfli kullanıcı adlarında komut satırı kodlaması bozulmasın).
+// Geri Dönüşüm Kutusu simgesi + toplama klasörünün simgesi + Gezgin'e "simgeler değişti" haberi. Yollar ortam
+// değişkeniyle gelir (Türkçe harfli kullanıcı adlarında komut satırı kodlaması bozulmasın).
+// Klasör: yalnız desktop.ini yazmak yetmiyordu (Gezgin önbellekteki eski simgeyi gösteriyordu, çöp kutusu değişip
+// klasör değişmiyordu). Windows'un klasör ayarı API'si (SHGetSetFolderCustomSettings, FCS_FORCEWRITE) desktop.ini'yi
+// ve klasör niteliğini kendisi yazar ve Gezgin'e haber verir; ardından klasör ve masaüstü için ayrıca "öğe değişti".
 const REFRESH = `
 $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\CLSID\\{645FF040-5081-101B-9F08-00AA002F954E}\\DefaultIcon'
 $e = $env:MASA_BIN_EMPTY; $f = $env:MASA_BIN_FULL
@@ -158,8 +166,39 @@ try { $n = (New-Object -ComObject Shell.Application).NameSpace(10).Items().Count
 Set-ItemProperty -Path $k -Name 'empty' -Value $e
 Set-ItemProperty -Path $k -Name 'full' -Value $f
 Set-ItemProperty -Path $k -Name '(default)' -Value $(if ($n -gt 0) { $f } else { $e })
-Add-Type -Namespace MasaDesk -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, IntPtr a, IntPtr b);'
-[MasaDesk.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class MasaDeskShell {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct FCS {
+        public uint dwSize; public uint dwMask; public IntPtr pvid; public string pszWebViewTemplate; public uint cchWebViewTemplate;
+        public string pszWebViewTemplateVersion; public string pszInfoTip; public uint cchInfoTip; public IntPtr pclsid; public uint dwFlags;
+        public string pszIconFile; public uint cchIconFile; public int iIconIndex; public string pszLogo; public uint cchLogo;
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHGetSetFolderCustomSettings(ref FCS fcs, string path, uint rw);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern void SHChangeNotify(int e, uint f, string a, IntPtr b);
+    [DllImport("shell32.dll")] static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);
+    public static int SetFolderIcon(string folder, string icon) {
+        var f = new FCS();
+        f.dwSize = (uint)Marshal.SizeOf(typeof(FCS));
+        f.dwMask = 0x10; // FCSM_ICONFILE
+        f.pszIconFile = icon; f.cchIconFile = 0; f.iIconIndex = 0;
+        return SHGetSetFolderCustomSettings(ref f, folder, 0x2); // FCS_FORCEWRITE
+    }
+    public static void Changed(string path) {
+        SHChangeNotify(0x00002000, 0x0005, path, IntPtr.Zero); // SHCNE_UPDATEITEM, SHCNF_PATHW
+        SHChangeNotify(0x00001000, 0x0005, System.IO.Path.GetDirectoryName(path), IntPtr.Zero); // SHCNE_UPDATEDIR
+    }
+    public static void Assoc() { SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); }
+}
+'@
+$d = $env:MASA_DESK_FOLDER; $i = $env:MASA_DESK_ICON
+if ($d -and (Test-Path -LiteralPath $d)) {
+  if ($i) { $r = [MasaDeskShell]::SetFolderIcon($d, $i); if ($r -ne 0) { [Console]::Error.WriteLine("klasor simgesi: $r") } }
+  [MasaDeskShell]::Changed($d)
+}
+[MasaDeskShell]::Assoc()
 Start-Process -WindowStyle Hidden ie4uinit.exe -ArgumentList '-show'
 `;
 
@@ -197,7 +236,21 @@ function createDesktop(ctx) {
       return res;
     },
     undo() { guard(); const res = core.undo(); cache = null; return res; },
-    setIcons(style) { guard(); const res = core.setIcons(style, name()); ctx.data.settings.deskIcons = style; cache = null; return res; },
+    // Ad verilirse (ayarlardaki kutudaki ad) ve masaüstünde o adda klasör varsa simge ona uygulanır ve o ad hatırlanır:
+    // klasörü elle açmış/adını değiştirmiş biri de simgeyi kendi klasörüne alabilsin.
+    setIcons(style, n) {
+      guard();
+      let folder = name();
+      if (n != null) {
+        const clean = core.cleanName(n);
+        const p = path.join(testDir || app.getPath('desktop'), clean);
+        if (fs.existsSync(p) && fs.statSync(p).isDirectory()) { folder = clean; ctx.data.settings.deskFolder = clean; }
+      }
+      const res = core.setIcons(style, folder);
+      ctx.data.settings.deskIcons = style;
+      cache = null;
+      return { ...res, name: folder };
+    },
     // Durum (pushState saniyede birkaç kez çağırır): 20 sn önbellek.
     status() {
       if (!allowed()) return { allowed: false };
