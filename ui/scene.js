@@ -26,13 +26,13 @@ let looksKey = '';
 const RADIUS = { keskin: '.35em', az: '.85em', orta: '1.6em', cok: '2.3em' };
 function applyLooks() {
   const s = state?.settings || {};
-  const key = [s.cardStyle, s.cardRadius, s.cardAlpha, s.font, s.musicStyle].join('|');
+  const key = [s.cardStyle, s.cardRadius, s.cardAlpha, s.font, s.musicStyle, s.textStyle].join('|');
   if (key === looksKey) return false;
   looksKey = key;
   cardLook = s.cardStyle || 'cam';
   const b = document.body;
-  for (const c of [...b.classList]) if (c.startsWith('card-') || c.startsWith('font-')) b.classList.remove(c);
-  b.classList.add(`card-${cardLook}`, `font-${s.font || 'outfit'}`);
+  for (const c of [...b.classList]) if (c.startsWith('card-') || c.startsWith('font-') || c.startsWith('txt-')) b.classList.remove(c);
+  b.classList.add(`card-${cardLook}`, `font-${s.font || 'outfit'}`, `txt-${s.textStyle || 'sade'}`);
   const ga = Math.min(100, Math.max(20, Number(s.cardAlpha) || 100)) / 100;
   b.style.setProperty('--ga', String(ga));
   b.classList.toggle('ga-low', ga < 0.7);

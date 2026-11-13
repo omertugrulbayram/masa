@@ -494,6 +494,49 @@ body.font-mono { --font: "Cascadia Mono", Consolas, monospace; }
 body:not(.font-outfit) .stack, body:not(.font-outfit) .aside { font-size-adjust: .5; }
 body.font-caveat .stack, body.font-caveat .aside { font-size-adjust: .56; }
 
+/* 3.39: yeni kart tarzları. Opak tarzlarda bulanık duvar kağıdı (canvas.bg) gizlenir. Pixel kart (#pix) zeminini korur. */
+body.card-gradyan .glass > canvas.bg, body.card-retro .glass > canvas.bg, body.card-blok .glass > canvas.bg,
+body.card-terminal .glass > canvas.bg, body.card-serit .glass > canvas.bg, body.card-yumusak .glass > canvas.bg { display: none; }
+body.card-gradyan .glass:not(.pix) { background: linear-gradient(135deg, rgba(92,64,170,calc(.86 * var(--ga))), rgba(24,96,128,calc(.86 * var(--ga)))); border-color: rgba(255,255,255,.22); }
+body.card-gradyan .glass:not(.pix):nth-child(3n+2) { background: linear-gradient(135deg, rgba(170,70,110,calc(.86 * var(--ga))), rgba(80,52,160,calc(.86 * var(--ga)))); }
+body.card-gradyan .glass:not(.pix):nth-child(3n) { background: linear-gradient(135deg, rgba(30,120,110,calc(.86 * var(--ga))), rgba(40,60,140,calc(.86 * var(--ga)))); }
+body.card-retro .glass { border-radius: 0; border: 2px solid; border-color: rgba(255,255,255,.7) rgba(0,0,0,.7) rgba(0,0,0,.7) rgba(255,255,255,.7); box-shadow: inset 1px 1px 0 rgba(255,255,255,.22), inset -1px -1px 0 rgba(0,0,0,.45); }
+body.card-retro .glass:not(.pix) { background-color: rgba(22,34,70,calc(.94 * var(--ga))); }
+body.card-retro .glass:not(.pix)::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: .42em; background: linear-gradient(90deg, #12307e, #4a8ad8); pointer-events: none; }
+body.card-blok .glass { border: 2px solid rgba(255,255,255,.88); border-radius: calc(var(--gr) * .5); box-shadow: .28em .28em 0 rgba(255,138,92,.95); }
+body.card-blok .glass:not(.pix) { background-color: rgba(18,18,26,calc(.97 * var(--ga))); }
+body.card-blok .glass:nth-child(3n+2) { box-shadow: .28em .28em 0 rgba(122,170,255,.95); }
+body.card-blok .glass:nth-child(3n) { box-shadow: .28em .28em 0 rgba(124,224,150,.95); }
+body.card-cift .glass { border: 4px double rgba(255,255,255,.62); box-shadow: none; }
+body.card-bilet .glass { border: 1.5px dashed rgba(255,255,255,.62); box-shadow: none; }
+body.card-bilet .glass:not(.pix) { background-color: rgba(10,12,22,calc(.55 * var(--ga))); }
+body.card-terminal .glass { --ink: #c8ffd4; --dim: rgba(150,240,170,.72); color: var(--ink); border: 1px solid rgba(110,255,150,.45); border-radius: .3em; box-shadow: inset 0 0 0 1px rgba(110,255,150,.08); }
+body.card-terminal .glass:not(.pix) { background: repeating-linear-gradient(rgba(4,12,8,calc(.95 * var(--ga))) 0 2px, rgba(10,22,14,calc(.95 * var(--ga))) 2px 3px); }
+body.card-yumusak .glass { border: 0; border-radius: calc(var(--gr) * 1.3); box-shadow: 0 .8em 2em -.8em rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 0 rgba(0,0,0,.28); }
+body.card-yumusak .glass:not(.pix) { background: linear-gradient(rgba(44,48,70,calc(.9 * var(--ga))), rgba(26,28,44,calc(.9 * var(--ga)))); }
+body.card-serit .glass { border: 0; border-left: .32em solid #ffb46a; border-radius: calc(var(--gr) * .4); box-shadow: 0 .4em 1.2em -.6em rgba(0,0,0,.6); }
+body.card-serit .glass:not(.pix) { background-color: rgba(14,16,26,calc(.92 * var(--ga))); }
+body.card-serit .glass:nth-child(4n+2) { border-left-color: #8ab4ff; }
+body.card-serit .glass:nth-child(4n+3) { border-left-color: #7ce096; }
+body.card-serit .glass:nth-child(4n) { border-left-color: #ff8ab0; }
+/* 3.39: Windows'un kendi yazı tipleri (indirme gerekmez). */
+body.font-bahnschrift { --font: Bahnschrift, "Segoe UI", sans-serif; }
+body.font-georgia { --font: Georgia, "Times New Roman", serif; }
+body.font-inkfree { --font: "Ink Free", "Segoe Print", cursive; }
+body.font-segoeprint { --font: "Segoe Print", "Ink Free", cursive; }
+body.font-candara { --font: Candara, "Segoe UI", sans-serif; }
+body.font-trebuchet { --font: "Trebuchet MS", "Segoe UI", sans-serif; }
+body.font-comic { --font: "Comic Sans MS", "Segoe Print", cursive; }
+body.font-sitka { --font: "Sitka Text", Georgia, serif; }
+/* 3.39: yazı efekti. Büyük rakamlar: saat, kalan gün, sıcaklık. */
+body.txt-golge .glass { text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+body.txt-kontur .glass { text-shadow: -1px -1px 0 rgba(0,0,0,.8), 1px -1px 0 rgba(0,0,0,.8), -1px 1px 0 rgba(0,0,0,.8), 1px 1px 0 rgba(0,0,0,.8); }
+body.txt-kalin .glass { font-weight: 400; }
+body.txt-kalin .date b, body.txt-kalin #nextDays, body.txt-kalin .wx-top b { font-weight: 600; }
+body.txt-genis .glass { letter-spacing: .035em; }
+body.txt-genis .label { text-transform: uppercase; letter-spacing: .07em; font-size: .76em; }
+body.txt-renkli .date b, body.txt-renkli #nextDays, body.txt-renkli .wx-top b { background: linear-gradient(120deg, #ffd27a, #ff8ab0 55%, #8ab4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
 /* 3.32: müzik kartı görünümü (data-look). Plak = eskisi. */
 .music[data-look="kapak"] { grid-template-columns: 4.6em minmax(0, 1fr) auto; }
 .music[data-look="kapak"] .deck { width: 4.6em; }

@@ -460,6 +460,7 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'flow.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes2.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'faces.js'), 'utf8'))(win);
@@ -678,6 +679,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
   const root = path.join(__dirname, '..');
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes2.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
   const kit = win.PixelRoom.kit;
@@ -698,6 +700,8 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
           if (f === 10) sc.click(Math.floor(W / 2), Math.floor(H * 0.7), { now: 1e12 + f * 100 });
           if (f === 12) sc.click(W - 4, 3, { now: 1e12 + f * 100 }); // saat köşesi: tarih
           if (f === 14) sc.move?.(Math.floor(W / 3), Math.floor(H / 2), 1e12 + f * 100);
+          if (f === 16) sc.press?.(true);
+          if (f === 20) sc.press?.(false);
         }
         assert.equal(B.w, W); assert.equal(B.h, H);
         let empty = 0;

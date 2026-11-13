@@ -1175,7 +1175,10 @@
       const dpr = devicePixelRatio;
       sc.move(Math.floor((ev.offsetX * dpr) / S), Math.floor((ev.offsetY * dpr) / S), Date.now());
     });
-    canvas.addEventListener('mouseleave', () => { if (look.scene !== 'oda') sc?.move?.(null, null, Date.now()); });
+    canvas.addEventListener('mouseleave', () => { if (look.scene !== 'oda') { sc?.move?.(null, null, Date.now()); sc?.press?.(false); } });
+    // Basılı tutma (balık avında bölgeyi yükseltir).
+    canvas.addEventListener('mousedown', () => { if (look.scene !== 'oda') sc?.press?.(true); });
+    canvas.addEventListener('mouseup', () => { if (look.scene !== 'oda') sc?.press?.(false); });
     return { redraw: () => { key = ''; } };
   }
 

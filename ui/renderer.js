@@ -690,13 +690,14 @@ const LOOK_GROUPS = [
   ['cardStyle', 'Kart tarzı', 'cam', 'card', true],
   ['cardRadius', 'Köşeler', 'orta', 'seg', false],
   ['font', 'Yazı tipi', 'outfit', 'font', true],
+  ['textStyle', 'Yazı efekti', 'sade', 'text', false],
   ['clockStyle', 'Kilit saati ve odak sayacı', 'ince', 'clock', false],
   ['musicStyle', 'Müzik kartı', 'plak', 'music', false],
 ];
 const lookOf = (key) => state?.settings[key] || LOOK_GROUPS.find((g) => g[0] === key)[2];
 const roomLook = (over = {}) => ({ view: lookOf('roomView'), color: lookOf('roomColor'), cat: lookOf('catCoat'), scene: lookOf('pixelScene'), ...over });
 // Sahneye göre anlamı olmayan gruplar gizlenir: manzara ve oda rengi yalnız odada, kedi kedili sahnelerde.
-const CATLESS = ['akvaryum', 'teraryum', 'tugla', 'yilan'];
+const CATLESS = ['akvaryum', 'teraryum', 'tugla', 'yilan', 'karinca', 'gokta', 'sayi'];
 const lookGroupOn = (key, scene) => (key === 'roomView' || key === 'roomColor' ? scene === 'oda' : key === 'catCoat' ? !CATLESS.includes(scene) : true);
 const tag = (name, cls, text) => Object.assign(document.createElement(name), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
 
@@ -727,7 +728,9 @@ function buildLooks(root, setup) {
     const sec = tag('section', 'look-sec');
     sec.dataset.key = key;
     const grid = tag('div', kind === 'seg' ? 'look-seg' : 'look-grid');
-    for (const [id, name] of state.looks[key] || []) {
+    // Pixel sahnede önce sahneler, sonra oyunlar (adı "Oyun:" ile başlar).
+    const opts = key === 'pixelScene' ? [...(state.looks[key] || [])].sort((a, b) => a[1].startsWith('Oyun') - b[1].startsWith('Oyun')) : state.looks[key] || [];
+    for (const [id, name] of opts) {
       const tile = Object.assign(tag('button', kind === 'seg' ? 'look-pill' : 'look'), { type: 'button', title: name });
       tile.dataset.key = key;
       tile.dataset.id = id;
@@ -737,6 +740,7 @@ function buildLooks(root, setup) {
         if (kind === 'wall' || kind === 'room') pic.append(tag('canvas'));
         else if (kind === 'card') pic.append(miniDesk(id));
         else if (kind === 'font') { pic.classList.add('font-pic', `ff-${id}`); pic.append(tag('b', '', 'Aa'), tag('span', '', 'Pazartesi 14:25')); }
+        else if (kind === 'text') { pic.classList.add('font-pic', `tx-${id}`); pic.append(tag('b', '', '14:25'), tag('span', '', 'Pazartesi')); }
         else if (kind === 'clock') { pic.classList.add('clock-pic'); pic.append(tag('span', 'face')); }
         else if (kind === 'music') pic.append(miniMusic(id));
         tile.append(pic, tag('span', 'name', name));
@@ -748,6 +752,7 @@ function buildLooks(root, setup) {
     }
     sec.append(tag('h3', '', title), grid);
     if (key === 'cardRadius' && !setup) sec.append(buildAlpha());
+    if (key === 'pixelScene' && !setup) sec.append(Object.assign(tag('div', 'game-recs'), { id: 'gameRecs' }));
     root.append(sec);
   }
 }
@@ -794,6 +799,25 @@ function buildCodeBox() {
   return box;
 }
 
+// Oyun rekorları: her oyunun rekoru ve bu haftanın en iyisi (oyunlar masaüstü kartında oynanır, aynı depolama).
+function renderRecords(root) {
+  const box = root.querySelector('#gameRecs');
+  if (!box || !window.MasaGames) return;
+  const names = Object.fromEntries(state.looks.pixelScene || []);
+  const recs = window.MasaGames.records().filter((x) => x.best || x.week);
+  const k = JSON.stringify(recs);
+  if (box.dataset.k === k) return;
+  box.dataset.k = k;
+  box.replaceChildren();
+  if (!recs.length) { box.append(tag('small', 'empty', 'Oyun rekorların burada görünür: bir oyun seç, karta tıkla, oyna.')); return; }
+  box.append(tag('b', '', 'Rekorların'));
+  for (const x of recs) {
+    const row = tag('span', 'gr-row');
+    row.append(tag('i', '', (names[x.id] || x.id).replace(/^Oyun: /, '')), tag('em', '', `bu hafta ${x.week}`), tag('strong', '', String(x.best)));
+    box.append(row);
+  }
+}
+
 // Önizlemeler yalnız görünürken ve ilgili seçim, saat ya da hava değişince yeniden çizilir.
 const lookDrawn = new WeakMap();
 function drawLooks(root, force) {
@@ -809,6 +833,7 @@ function drawLooks(root, force) {
     alpha.nextElementSibling.textContent = `%${alpha.value}`;
   }
   const scene = lookOf('pixelScene');
+  renderRecords(root);
   root.querySelectorAll('.look-sec[data-key]').forEach((sec) => { sec.hidden = !lookGroupOn(sec.dataset.key, scene); });
   root.querySelectorAll('.look, .look-pill').forEach((tile) => {
     const { key, id } = tile.dataset;
@@ -817,6 +842,7 @@ function drawLooks(root, force) {
     tile.classList.toggle('on', on);
     tile.setAttribute('aria-pressed', String(on));
     if (kind === 'seg' || kind === 'font') return;
+    if (kind === 'text') { tile.querySelector('.pic').style.fontFamily = LP_FONT[lookOf('font')] || LP_FONT.outfit; return; }
     const pic = tile.querySelector('.pic');
     const w = pic.clientWidth, h = pic.clientHeight;
     if (!w || !h) return;
@@ -870,6 +896,14 @@ function drawLooks(root, force) {
 const LP_FONT = {
   outfit: 'Outfit, sans-serif', lora: 'Lora, Georgia, serif', caveat: 'Caveat, cursive',
   pixelify: '"Pixelify Sans", sans-serif', segoe: '"Segoe UI", system-ui, sans-serif', mono: '"Cascadia Mono", Consolas, monospace',
+  bahnschrift: 'Bahnschrift, "Segoe UI", sans-serif',
+  georgia: 'Georgia, "Times New Roman", serif',
+  inkfree: '"Ink Free", "Segoe Print", cursive',
+  segoeprint: '"Segoe Print", "Ink Free", cursive',
+  candara: 'Candara, "Segoe UI", sans-serif',
+  trebuchet: '"Trebuchet MS", "Segoe UI", sans-serif',
+  comic: '"Comic Sans MS", "Segoe Print", cursive',
+  sitka: '"Sitka Text", Georgia, serif',
 };
 const LP_RADIUS = { keskin: '3px', az: '6px', orta: '11px', cok: '16px' };
 let lpOver = {};
@@ -923,7 +957,7 @@ function drawPreview() {
   // Kartlar: tarz, köşe, saydamlık, yazı tipi; müzik kartı görünümü.
   const cards = $('lpCards');
   const ga = Math.min(100, Math.max(20, Number(lpLook('cardAlpha')) || 100)) / 100;
-  cards.className = `lp-cards card-${lpLook('cardStyle')}${ga < 0.7 ? ' ga-low' : ''}`;
+  cards.className = `lp-cards card-${lpLook('cardStyle')} txt-${lpLook('textStyle')}${ga < 0.7 ? ' ga-low' : ''}`;
   cards.style.setProperty('--ga', String(ga));
   cards.style.setProperty('--pr', LP_RADIUS[lpLook('cardRadius')] || LP_RADIUS.orta);
   const font = lpLook('font');

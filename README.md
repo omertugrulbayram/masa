@@ -209,6 +209,16 @@ kontrol sende (SEN), oyun bitince yine kendine döner. Rekorun bu bilgisayarda s
 - 🐈 **Kedi koşusu**: kedin şehir çatılarında koşar; tıkla, zıpla (havada bir kez daha). Bacalar, antenler, çatı aralıkları, balıklar.
 - 🧱 **Tuğla kırma**: raket fareyi izler, tıkla, topu at. Her seviye başka desen, üç can.
 - 🐍 **Yılan**: tıkladığın yöne döner; beşinci elma altın.
+- 🪽 **Uçan kedi**: tıkla, kanat çırp; taş sütunların arasından geç.
+- 🎣 **Balık avı**: şamandıra batınca tıkla, sonra basılı tutarak yeşil bölgeyi balığın üstünde tut. Altı tür balık.
+- ☄️ **Göktaşı**: gemi fareyi izler, kendiliğinden ateş eder; büyük taşlar ikiye bölünür, yıldız üçlü atış verir.
+- 🔢 **2048**: ızgaranın tıkladığın yanına kaydırır.
+
+Ayarlar → Görünüm'de oyunların altında rekorların ve bu haftanın en iyileri durur.
+
+Üç sahne daha: 🚀 **Uzay istasyonu** (halkalı gezegen, uydu, kuyruklu yıldız, kasklı kedin süzülür),
+🐜 **Karınca yuvası** (tünellerde yürüyen karıncalar kırıntı taşır, yuva odak turlarınla genişler),
+🎣 **Göl iskelesi** (kedin olta tutar, tuttuğu balıklar kovada birikir).
 
 <p align="center">
   <img src="docs/img/oda-secenekleri.png" alt="Pixel oda seçenekleri: 7 pencere manzarası, 8 oda rengi, 7 kedi" width="100%">

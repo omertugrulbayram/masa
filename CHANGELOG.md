@@ -2,6 +2,16 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.39.0
+
+- **4 yeni oyun** (Pixel sahne): **Uçan kedi** (tıkla, kanat çırp, sütunların arasından geç), **Balık avı** (şamandıra batınca tıkla, sonra fareyi basılı tutarak yeşil bölgeyi balıkta tut; hamsiden yayına altı tür), **Göktaşı** (gemi fareyi izler ve ateş eder, taşlar bölünür, yıldız üçlü atış verir), **2048** (ızgaranın tıkladığın yanına kaydırır). Hepsi kendi kendine oynar, tıklayınca kontrol sende.
+- **Rekor tablosu:** Ayarlar → Görünüm → Pixel sahne'nin altında her oyunun rekoru ve bu haftanın en iyisi.
+- **3 yeni sahne:** **Uzay istasyonu** (lombozdan halkalı gezegen, mavi gezegen, uydu, kuyruklu yıldız; kasklı kedin süzülür, gece kırmızı gece ışığı), **Karınca yuvası** (toprak kesitinde tüneller, kraliçe, yumurtalar; karıncalar kırıntı taşır, tıklayınca kırıntı atarsın, yuva odak turlarınla genişler), **Göl iskelesi** (kedin olta tutar, şamandıra batınca çeker, bugün tuttukları kovada sayılır; kayık, ördekler, ateş böcekleri).
+- **8 yeni kart tarzı:** Renk geçişi, Retro pencere, Gölgeli blok, Çift çizgi, Kesik çizgi, Terminal, Yumuşak, Renkli şerit.
+- **8 yeni yazı tipi** (Windows'un kendi yazıları, indirme yok): Teknik, Gazete, Defter, Kalem, Yumuşak, Sade, Çizgi roman, Kitap.
+- **Yeni ayar: Yazı efekti** — Sade, Gölgeli, Konturlu, Kalın, Geniş aralık, Renkli rakamlar (saat, kalan gün ve sıcaklık renk geçişli).
+- Pixel sahne listesinde önce sahneler, sonra oyunlar.
+
 ## 3.38.0
 
 - **Sahnelerde saat ve takvim.** Odadaki LED saat artık her sahnede: akvaryumun camında, trende kompartıman duvarında, kampta radyonun ekranında, teraryumda duvarda; koi bahçesinde duvarda yuvarlak saat. Saate tıklayınca tarih görünür. Koi bahçesi ve teraryumda sıradaki tarihe kalan günü gösteren takvim yaprağı, teraryumda çalan şarkının kapağı poster olarak.
