@@ -146,7 +146,18 @@ if (PS) {
   const shades = (h) => { const c = rgbOf(phex(h)); return [mix(c, [255, 255, 255], 0.28), c, mix(c, [0, 0, 0], 0.3), mix(c, [0, 0, 0], 0.58)].map(u32); };
   const GOLD = ramp('#fff0a0', '#ffd050', '#c89020', '#7a5410');
 
-  function arena(kit) {
+  // Haftanın bossu (Boss savaşı sahnesi): pixelfx yaratıkları büyütülerek. cx, cy: yaratığın kaynakta ortası.
+  // Canı son 7 günün odak turuyla erir: BOSS_GOAL tur → yenilir. Büyüleriyle senin dövüşçüne saldırır.
+  const BOSS_GOAL = 10;
+  const BOSSES = [
+    { id: 'kafatasi', name: 'KAFATASI', title: 'ATES KAFATASI', critter: 'flyingSkull', n: 1, cx: 48, cy: 80, attacks: [fireballThrow, meteorCall] },
+    { id: 'gozcu', name: 'GOZCU', title: 'GOZCU', critter: 'eyeball', n: 1, cx: 48, cy: 60, attacks: [lightningCall, iceLance] },
+  ];
+  const weekNo = (now) => { const d = new Date(now); const s = new Date(d.getFullYear(), 0, 1); return Math.floor((d - s) / (7 * 86400000)); };
+
+  function arena(kit, mode = 'arena') {
+    const BOSSMODE = mode === 'boss';
+    let boss = null, bossFx = null, bossWeek = -1, bossDown = false, bossGone = 0;
     let W = 0, H = 0, B = null, bg = null, bgKey = '', F = null, U = null, last = 0, clock = 0;
     const R = rng(4242);
     let round = 0, phase = 'intro', phaseT = 0, banner = null, cur = null, lingering = [], sparks = [], cheer = 0, superNext = false, rest = 0.6;
@@ -188,7 +199,26 @@ if (PS) {
       L = fighter(you, 0, youLvl);
       Rf = fighter(foe, 1, foe.boss ? youLvl + 2 : Math.max(1, youLvl + Math.floor(R() * 3) - 1));
     }
+    function startBoss() {
+      const you = FIGHTERS.find((d) => d.id === youId()) || FIGHTERS[0];
+      if (!L || L.def !== you) L = fighter(you, 0, youLvl);
+      const wk = weekNo(env?.now ?? Date.now());
+      const def = BOSSES[((wk % BOSSES.length) + BOSSES.length) % BOSSES.length];
+      if (wk !== bossWeek || !boss) { bossWeek = wk; bossDown = false; bossGone = 0; bossFx = window.MasaFx?.make(def.critter, { seed: 5 }); }
+      boss = { def: { ...def, mats: {}, boss: true }, side: 1, x: W * 0.74, face: -1, hp: 100, max: 100, shown: 100, lag: 100, wins: 0, mode: 'idle', t: 0, vx: 0, flash: 0, lvl: 0 };
+      Rf = boss;
+      stage = 'zindan'; bg = null;
+      Object.assign(L, { hp: L.max, shown: L.max, lag: L.max, mode: 'idle', vx: 0, flash: 0, skin: null });
+      L.x = W * 0.28; L.face = 1;
+      cur = null;
+      phase = 'intro'; phaseT = 0;
+      banner = bossDown ? { text: 'BOSS YENILDI', t: 0, life: 1.6, gold: true } : { text: `BOSS: ${def.title}`, t: 0, life: 1.8, gold: false };
+      rest = 1.8;
+    }
+    // Boss'un canı: son 7 günün odak turu hedefe yaklaştıkça erir.
+    const bossLeft = () => clamp(1 - (env?.state?.focus?.week ?? 0) / BOSS_GOAL);
     function startRound() {
+      if (BOSSMODE) return startBoss();
       // Yeni eşleşme: üç turda bir, dövüşçün değişince, boss gelince ya da gidince.
       const swap = !L || L.wins + Rf.wins >= 3 || L.def.id !== youId() || !!Rf.def.boss !== bossWanted();
       if (swap) { newPair(); round = 0; }
@@ -203,7 +233,32 @@ if (PS) {
     const say = (text, life = 1.1, gold = true) => { banner = { text, t: 0, life, gold }; };
 
     // ── Sıradaki karşılaşma: kim, hangi hamle, nerede durulacak.
+    function planBoss() {
+      if (bossDown) { L.mode = 'win'; L.t = 0; phase = 'pause'; rest = 3; return; }
+      const room = W - 34;
+      if (R() < 0.55 || bossLeft() <= 0) {
+        // Senin hamlen: boss yerinde süzülür, sen hamlenin mesafesine yürürsün.
+        const open = L.def.list.slice(0, 1 + L.lvl).filter((m) => m.tx <= room && boss.x - m.tx >= 17);
+        const pick = bossLeft() <= 0 && L.def.super.act?.target?.x <= boss.x - 17 ? { mod: L.def.super, dmg: 0, tx: L.def.super.act.target.x, super: true } : open[Math.floor(R() * open.length)];
+        if (!pick) return;
+        L.tx = boss.x - pick.tx; L.face = 1;
+        boss.tx = boss.x;
+        cur = { att: L, def: boss, pick, act: null };
+        phase = 'walk';
+        return;
+      }
+      // Boss'un büyüsü: büyü senin dövüşçüne ulaşacak yerden atılır (boss tarafından gelir).
+      const mod = boss.def.attacks[Math.floor(R() * boss.def.attacks.length)];
+      const tx = mod.act?.target?.x ?? 60;
+      const act = createAct(mod, { x: Math.round(L.x + tx), y: floorY(), flip: true, seed: 1 + Math.floor(R() * 999) });
+      const hits = (mod.act?.hits || []).filter((h) => h.target !== false).length || 1;
+      cur = { att: boss, def: L, pick: { mod, dmg: 16, tx }, act, bossCast: true, ox: boss.x, end: Math.max(...(mod.act?.poses || [[0]]).map((p) => p[0])) };
+      act.onHit = (h) => hit(cur, h, 16 / hits);
+      boss.mode = 'act'; boss.t = 0;
+      phase = 'act';
+    }
     function plan() {
+      if (BOSSMODE) return planBoss();
       const att = focusWin ? L : R() < 0.5 ? L : Rf, def = att === L ? Rf : L;
       const room = W - 34;
       let pick;
@@ -232,6 +287,12 @@ if (PS) {
         let r = R() * ok.reduce((s, m) => s + m.w, 0);
         pick = ok.find((m) => (r -= m.w) < 0) || ok[0];
       }
+      // Kılıç kılıca: iki silahlı dövüşçü (boss değil) bazen aynı anda saldırır; mesafe ikisinin hamlesinin ortalaması.
+      let pick2 = null;
+      if (!pick.super && att.def.weapon && def.def.weapon && !def.def.boss && !att.def.boss && R() < 0.16) {
+        const m2 = def.def.list.filter((m) => /melee/.test(m.mod.meta?.tags?.join(' ') || '') && m.tx <= room)[0];
+        if (m2 && /melee/.test(pick.mod.meta?.tags?.join(' ') || '')) { pick2 = m2; pick = { ...pick, tx: Math.round((pick.tx + m2.tx) / 2) }; }
+      }
       // İkisinin ortası korunur, hamlenin mesafesine açılır; sahneden taşarsa kaydırılır.
       const dir = att.x < def.x ? 1 : -1;
       let c = (att.x + def.x) / 2;
@@ -239,7 +300,7 @@ if (PS) {
       att.tx = c - (dir * pick.tx) / 2;
       def.tx = c + (dir * pick.tx) / 2;
       att.face = dir; def.face = -dir;
-      cur = { att, def, pick, act: null };
+      cur = { att, def, pick, pick2, act: null };
       phase = 'walk';
     }
     function begin() {
@@ -254,11 +315,52 @@ if (PS) {
       cur.ox = att.x;
       cur.end = Math.max(...(pick.mod.act?.poses || [[0]]).map((p) => p[0]));
       att.mode = 'act';
+      if (cur.pick2) {
+        const d2 = cur.def, p2 = cur.pick2;
+        const o2 = { x: Math.round(d2.x), y: floorY(), flip: d2.face < 0, seed: 1 + Math.floor(R() * 999) };
+        if (d2.def.fxPalette && p2.mod.meta?.options?.palette) o2.palette = d2.def.fxPalette;
+        cur.act2 = createAct(p2.mod, o2);
+        cur.act2.onHit = (h) => hit(cur, h, 0);
+        cur.ox2 = d2.x;
+        cur.end2 = Math.max(...(p2.mod.act?.poses || [[0]]).map((p) => p[0]));
+        d2.mode = 'act';
+      }
       if (pick.focus) say('ODAK TAMAM!', 1.3);
       else if (pick.super) say(pick.mod === meteorCall ? 'METEOR!' : pick.mod === lightningCall ? 'YILDIRIM!' : 'NUR!', 1.2);
       phase = 'act';
     }
     function hit(c, h, dmg) {
+      if (BOSSMODE) {
+        const cx = c.def.x - c.def.face * 5, cy = floorY() + Math.round(h.y ?? -26);
+        if (c.def === boss) {
+          boss.flash = 0.08; cheer = 0.6;
+          if (bossLeft() <= 0 && !bossDown) {
+            bossDown = true; bossGone = 0.001;
+            for (let i = 0; i < 6; i++) window.MasaFx?.burst(i % 2 ? 'collectBurst' : 'hitSpark', Math.round(boss.x + (R() - 0.5) * 20), Math.round(H * 0.5 + (R() - 0.5) * 20));
+            say('BOSS YENILDI!', 2.4);
+            L.mode = 'win'; L.t = 0;
+          }
+          return;
+        }
+        // Boss'un büyüsü seni vurdu: can azalır ama 25'in altına inmez; blok da olabilir.
+        if (R() < 0.25) { L.mode = 'block'; L.t = 0; L.vx = -L.face * 20; sparks.push(createFx(parry, { x: Math.round(cx), y: cy, flip: false, seed: 1 + Math.floor(R() * 99) })); return; }
+        L.hp = Math.max(25, L.hp - dmg);
+        L.mode = 'hurt'; L.t = 0; L.flash = h.flash ?? 0.07;
+        if (h.skin) { L.skin = h.skin; L.skinT = 1.1; }
+        L.vx = -L.face * (30 + Math.abs(h.push ?? 1.5) * 10);
+        return;
+      }
+      if (c.pick2) {
+        if (c.clashed) return;
+        c.clashed = true;
+        const mx = Math.round((c.att.x + c.def.x) / 2), my = floorY() + Math.round(h.y ?? -26);
+        sparks.push(createFx(parry, { x: mx, y: my, seed: 1 + Math.floor(R() * 99) }));
+        sparks.push(createFx(hitSpark, { x: mx, y: my, seed: 1 + Math.floor(R() * 99) }));
+        for (const f of [c.att, c.def]) { f.vx = -f.face * 46; f.flash = 0.05; }
+        cheer = 0.9;
+        say('KILIC KILICA!', 1.1);
+        return;
+      }
       const def = c.def;
       if (def.hp <= 0) return;
       const blocked = !c.pick.super && def.mode !== 'hurt' && R() < (def.def.boss ? 0.3 : 0.22);
@@ -288,9 +390,10 @@ if (PS) {
       clock += dt;
       if (banner) { banner.t += dt; if (banner.t > banner.life) banner = null; }
       if (cheer > 0) cheer -= dt;
-      const frozen = cur?.act?.frozen;
+      const frozen = cur?.act?.frozen || cur?.act2?.frozen;
       // Vuruşta her şey bir an durur (act kendi donmasını tutar).
       if (cur?.act) cur.act.update(dt);
+      if (cur?.act2) cur.act2.update(dt);
       for (const a of lingering) a.update(dt);
       lingering = lingering.filter((a) => !a.done());
       for (const s of sparks) s.update(dt);
@@ -309,6 +412,12 @@ if (PS) {
           if (Math.abs(f.vx) < 2) f.vx = 0;
         }
         if ((f.mode === 'hurt' && f.t > 0.38) || (f.mode === 'block' && f.t > 0.42) || (f.mode === 'win' && phase !== 'ko' && f.t > 1.4)) f.mode = 'idle';
+      }
+      if (BOSSMODE && boss) {
+        boss.hp = bossDown ? 0 : bossLeft() * 100;
+        if (bossGone > 0) bossGone += dt;
+        if (L.mode !== 'hurt') L.hp = Math.min(L.max, L.hp + dt * 2);
+        if (weekNo(env?.now ?? Date.now()) !== bossWeek && phase !== 'act') startBoss();
       }
       phaseT += dt;
       if (phase === 'intro') {
@@ -332,13 +441,21 @@ if (PS) {
         if (done || phaseT > 4) { phaseT = 0; begin(); }
       } else if (phase === 'act') {
         const a = cur.act;
-        if (a.t >= cur.end || a.done()) {
+        const a2 = cur.act2, done2 = !a2 || a2.t >= cur.end2 || a2.done();
+        if ((a.t >= cur.end || a.done()) && done2) {
           // Hamle bitti: adımları gövdeye işlenir, efekt kalan ömrünü arkada tamamlar.
+          if (a2) {
+            const q2 = a2.pose || {};
+            cur.def.x = clamp(cur.ox2 + cur.def.face * (q2.x ?? 0), 17, W - 17);
+            cur.def.mode = 'idle';
+            if (!a2.done()) lingering.push(a2);
+          }
           const q = a.pose || {};
-          cur.att.x = clamp(cur.ox + cur.att.face * (q.x ?? 0), 17, W - 17);
+          if (!cur.bossCast) cur.att.x = clamp(cur.ox + cur.att.face * (q.x ?? 0), 17, W - 17);
           cur.att.mode = 'idle';
           if (!a.done()) lingering.push(a);
           if (L.x > Rf.x !== (L.face < 0)) { L.face = L.x < Rf.x ? 1 : -1; Rf.face = -L.face; }
+          if (BOSSMODE) { if (cur.att === boss) boss.mode = 'idle'; phase = 'pause'; rest = 0.5 + R() * 0.9; cur = null; return; }
           if (cur.ko) {
             const win = cur.att;
             win.wins++;
@@ -381,6 +498,7 @@ if (PS) {
     function poseOf(f) {
       const g = f.def.weapon ? f.def.guard : READY;
       const breathe = (Math.floor(f.t * 2.4 + f.side) & 1);
+      if (cur?.act2 && cur.def === f && f.mode === 'act') { const q = cur.act2.pose || g; return f.def.weapon && !q.weapon ? { ...q, weapon: f.def.weapon } : q; }
       if (cur?.act && cur.att === f && f.mode === 'act') { const q = cur.act.pose || g; return f.def.weapon && !q.weapon ? { ...q, weapon: f.def.weapon, sa: q.sa ?? -1.2 } : q; }
       if (f.mode === 'walk') {
         const s = Math.floor(f.walked / 3) & 1 ? 1 : -1;
@@ -532,7 +650,49 @@ if (PS) {
     // Arena: eşleşmeyle birlikte değişir (kervansaray, Kapadokya, Galata).
     const STAGES = ['kervansaray', 'kapadokya', 'galata'];
     let stage = 'kervansaray', pairs = 0;
+    // ── Zindan (boss savaşı): iri taş bloklar, duvar meşaleleri, zincirler, kırmızı sancaklar, taş zemin.
+    function buildZindan(ctx) {
+      bg = Buf(W, H);
+      const hz = Math.round(H * 0.7);
+      const ST = [hex('#4a4a5e'), hex('#3c3c4e'), hex('#2e2e3e'), hex('#22222e')];
+      for (let y = 0; y < hz; y++) for (let x = 0; x < W; x++) {
+        const row = Math.floor(y / 7), ry = y % 7, off = row % 2 ? 7 : 0, rx = (x + off) % 14;
+        let c = ST[1 + (hash(Math.floor((x + off) / 14) * 7 + row * 13) < 0.3 ? 1 : 0)];
+        if (ry === 6 || rx === 13) c = ST[3];
+        else if (ry === 0 || rx === 0) c = ST[0];
+        bg.set(x, y, mix(c, [10, 8, 18], y / hz * 0.35));
+      }
+      // sancaklar
+      for (const sx of [Math.round(W * 0.38), Math.round(W * 0.62)]) {
+        for (let y = 12; y < 30; y++) for (let x = -3; x <= 3; x++) { const tip = y > 26 && Math.abs(x) < y - 26; if (!tip) bg.set(sx + x, y, x === -3 ? [120, 20, 30] : x === 3 ? [70, 10, 20] : [150, 28, 38]); }
+        for (let y = 16; y < 22; y++) bg.set(sx, y, [230, 180, 70]);
+        for (let x = -4; x <= 4; x++) bg.set(sx + x, 11, [90, 70, 50]);
+      }
+      // zincirler
+      for (const cx of [Math.round(W * 0.14), Math.round(W * 0.88)]) for (let y = 10; y < 26; y++) bg.set(cx + (y % 2), y, [90, 92, 104]);
+      // zemin
+      for (let y = hz; y < H; y++) for (let x = 0; x < W; x++) {
+        const v = (y - hz) / (H - hz), tile = (Math.floor(x / (10 + v * 6)) + Math.floor((y - hz) / 4)) % 2;
+        let c = tile ? [64, 62, 78] : [54, 52, 68];
+        if (y === hz) c = [30, 28, 40];
+        if (hash(x * 9 + y * 31) < 0.05) c = [40, 38, 52];
+        bg.set(x, y, c);
+      }
+      return { top: 10, hz, torches: [Math.round(W * 0.22), Math.round(W * 0.5), Math.round(W * 0.8)] };
+    }
+    function lifeZindan(ctx, G) {
+      // meşaleler: titreyen alev ve duvara vuran ışık
+      for (const [i, tx] of G.torches.entries()) {
+        const ty = 18, fl = 0.75 + 0.25 * Math.sin(clock * 11 + i * 2) * Math.sin(clock * 6.7 + i);
+        for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) { const d = Math.hypot(x, y) / 10; if (d < 1) B.blend(tx + x, ty + y, [255, 150, 70], 0.55 * fl * (1 - d) * (1 - d)); }
+        B.set(tx, ty + 3, [90, 70, 50]); B.set(tx, ty + 4, [90, 70, 50]); B.set(tx - 1, ty + 2, [120, 90, 60]); B.set(tx + 1, ty + 2, [120, 90, 60]);
+        B.set(tx, ty + 1, [255, 120, 40]); B.set(tx - 1, ty + 1, [230, 80, 30]); B.set(tx + 1, ty + 1, [230, 80, 30]);
+        B.set(tx, ty, fl > 0.8 ? [255, 250, 200] : [255, 210, 110]); B.set(tx + (fl > 0.85 ? 1 : 0), ty - 1, [255, 170, 60]);
+        if (fl > 0.7) B.set(tx, ty - 2, [255, 120, 40]);
+      }
+    }
     function buildBg(ctx) {
+      if (stage === 'zindan') return buildZindan(ctx);
       if (stage === 'kapadokya') return buildKapadokya(ctx);
       if (stage === 'galata') return buildGalata(ctx);
       return buildKervansaray(ctx);
@@ -616,6 +776,7 @@ if (PS) {
 
     // Kemerlerdeki seyirciler ve fenerler: her karede.
     function life(ctx, G) {
+      if (stage === 'zindan') return lifeZindan(ctx, G);
       if (stage === 'kapadokya') return lifeKapadokya(ctx, G);
       if (stage === 'galata') return lifeGalata(ctx, G);
       return lifeKervansaray(ctx, G);
@@ -711,7 +872,7 @@ if (PS) {
         }
         // ad ve kazanılan turlar
         // Ad ve seviye (SV3); boss kırmızı.
-        const nw = widthOf(f.def.name, 'mini'), lv = `SV${f.lvl}`, lw = widthOf(lv, 'mini');
+        const nw = widthOf(f.def.name, 'mini'), lv = BOSSMODE && f === boss ? `${Math.min(BOSS_GOAL, env?.state?.focus?.week ?? 0)}/${BOSS_GOAL}` : `SV${f.lvl}`, lw = widthOf(lv, 'mini');
         const nx = left ? x0 : x0 + bw - nw - lw - 3;
         glyphs(f.def.name, 'mini', nx, 1, f.def.boss ? [255, 110, 90] : [244, 240, 255], true);
         glyphs(lv, 'mini', nx + nw + 3, 1, f.side === 0 ? [255, 214, 90] : [170, 176, 200], true);
@@ -729,27 +890,41 @@ if (PS) {
       }
     }
 
-    let bgGeo = null;
+    let bgGeo = null, lastDt = 0;
     function render(ctx) {
       if (!bg) { const g = buildBg(ctx); bgGeo = g; }
       const G = bgGeo;
       B.d.set(bg.d);
       life(ctx, G);
+      if (BOSSMODE && boss && bossFx && bossGone < 1.2) {
+        const d = boss.def, n = d.n, bob = Math.round(Math.sin(clock * 1.6) * 2), X = Math.round(boss.x) + (boss.flash > 0 ? 1 : 0), Y = Math.round(H * (n > 1 ? 0.6 : 0.5)) + bob;
+        bossFx.update(lastDt);
+        const fade = bossGone > 0 ? clamp(1 - bossGone / 1.2) : 1;
+        if (fade > 0.05) {
+          // gölge
+          for (let x = -10; x <= 10; x++) B.blend(X + x, floorY() + 1, [0, 0, 0], 0.35 * fade * (1 - Math.abs(x) / 11));
+          if (fade >= 1) bossFx.paint(B, X - (d.cx - bossFx.meta.origin[0]) * n, Y - (d.cy - bossFx.meta.origin[1]) * n, 0.9, 1 / n);
+          else if (Math.floor(clock * 20) & 1) bossFx.paint(B, X - (d.cx - bossFx.meta.origin[0]) * n, Y - (d.cy - bossFx.meta.origin[1]) * n, 0.9, 1 / n);
+        }
+      }
       clearFrame(F);
-      const shake = cur?.act ? cur.act.shake : [0, 0];
+      const sh1 = cur?.act ? cur.act.shake : [0, 0], sh2 = cur?.act2 ? cur.act2.shake : [0, 0];
+      const shake = Math.abs(sh2[0]) + Math.abs(sh2[1]) > Math.abs(sh1[0]) + Math.abs(sh1[1]) ? sh2 : sh1;
       F.ox = -shake[0]; F.oy = -shake[1];
       const act = cur?.act, live = act && act.t >= 0;
       for (const a of lingering) a.fx.draw(F, 'back');
       if (live) act.fx.draw(F, 'back');
+      if (cur?.act2 && cur.act2.t >= 0) cur.act2.fx.draw(F, 'back');
       // gölgeler
-      for (const f of [L, Rf]) {
+      for (const f of BOSSMODE ? [L] : [L, Rf]) {
         const y = floorY() + 1, w = f.mode === 'ko' && f.t > 0.4 ? 13 : 8;
         for (let x = -w; x <= w; x++) { const px = Math.round(f.x) + x + shake[0]; if (px >= 0 && px < W && y < H) { const i = y * W + px; F.color[i] = (F.color[i] & 0xffffff) | (Math.max(F.color[i] >>> 24, 100) << 24); } }
       }
       // arkadaki önce: yere düşen ya da saldırmayan
       const order = [L, Rf].sort((a, b) => (a === cur?.att ? 1 : 0) - (b === cur?.att ? 1 : 0));
-      for (const f of order) body(f, poseOf(f), shake[0], shake[1]);
+      for (const f of order) if (!(BOSSMODE && f === boss)) body(f, poseOf(f), shake[0], shake[1]);
       if (live) act.fx.draw(F, 'front');
+      if (cur?.act2 && cur.act2.t >= 0) cur.act2.fx.draw(F, 'front');
       for (const a of lingering) a.fx.draw(F, 'front');
       for (const s of sparks) s.draw(F, 'front');
       composite(F, B.d, U, 0.9);
@@ -772,16 +947,17 @@ if (PS) {
       if (!L) startRound();
       if (L.def.id !== youId() && phase !== 'act') startRound();
       const pref = st?.settings?.arenaStage;
-      if (STAGES.includes(pref) && pref !== stage) { stage = pref; bg = null; }
+      if (!BOSSMODE && STAGES.includes(pref) && pref !== stage) { stage = pref; bg = null; }
       if (seenLvl && youLvl > seenLvl) { L.lvl = youLvl; dress(L); say(`SEVIYE ${youLvl}!`, 1.6); L.mode = L.mode === 'idle' ? 'win' : L.mode; L.t = 0; }
       seenLvl = youLvl;
       L.lvl = youLvl;
       const done = st?.focus?.today?.count ?? -1;
-      if (seenFocus >= 0 && done > seenFocus && Rf.hp > 0) focusWin = true;
+      if (!BOSSMODE && seenFocus >= 0 && done > seenFocus && Rf.hp > 0) focusWin = true;
       seenFocus = done;
       if ((ctx.matchDay?.colors?.join() || '') !== L.dressed) dress(L);
       const dt = last ? clamp((ctx.now - last) / 1000, 0, 0.1) : 0;
       last = ctx.now;
+      lastDt = dt;
       update(dt);
       return render(ctx);
     }
@@ -791,8 +967,9 @@ if (PS) {
       superNext = true;
       if (phase === 'pause') rest = Math.min(rest, 0.15);
     }
-    return { draw: drawWrap, click, fps: 24, title: 'Dövüş arenası: tıkla, sıradaki hamle süper olsun' };
+    return { draw: drawWrap, click, fps: 24, title: BOSSMODE ? 'Boss savaşı: haftanın bossunun canı odak turlarınla erir (son 7 günde 10 tur)' : 'Dövüş arenası: tıkla, sıradaki hamle süper olsun' };
   }
 
   PS.register('dovus', arena);
+  PS.register('boss', (kit) => arena(kit, 'boss'));
 }

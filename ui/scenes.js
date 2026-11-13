@@ -414,6 +414,7 @@
   function akvaryum(kit) {
     let W = 0, H = 0, bg = null, B = null, key = '';
     let fish = [], tetras = [], lead = null, cories = [], bubbles = [], flakes = [], fx = [], snail = null, plants = [];
+    let bubbleFx = null, bubbleLast = 0;
     let sandTop = [], chest = 0, nextChest = 0, beatN = 0, clock = null, dateUntil = 0, crab = null, diverAt = 0;
     const r = rng(1234);
     const SURF = 5;
@@ -626,8 +627,8 @@
       if (now > nextChest) { chest = now + 1800; nextChest = now + 14000 + r() * 8000; }
       const open = now < chest;
       if (open && frame % 3 === 0) bubbles.push({ x: W * 0.6 - 2 + r() * 4, y: sandTop[Math.round(W * 0.6)] - 7, sp: 0.3 + r() * 0.15, ph: r() * TAU, big: r() < 0.4 });
-      // Hava taşından sürekli kabarcık.
-      if (frame % 4 === 0) bubbles.push({ x: W - 9 + r() * 2, y: sandTop[W - 9] - 1, sp: 0.3 + r() * 0.25, ph: r() * TAU, big: r() < 0.3 });
+      // Hava taşından sürekli kabarcık (pixelfx varsa onun parlak kabarcık sütunu, döngüsü bubbleFx).
+      if (!window.MasaFx && frame % 4 === 0) bubbles.push({ x: W - 9 + r() * 2, y: sandTop[W - 9] - 1, sp: 0.3 + r() * 0.25, ph: r() * TAU, big: r() < 0.3 });
 
       // Işık huzmeleri (lamba açıkken) ve dipteki kostik ışık ağı.
       if (lit > 0.05) {
@@ -718,6 +719,12 @@
 
       // Kabarcıklar: sallanarak çıkar, yüzeyde patlar.
       const bub = mix(hex('#8aa8e0'), hex('#e8fbff'), lit), bubHi = hex('#ffffff');
+      if (window.MasaFx) {
+        if (!bubbleFx) bubbleFx = window.MasaFx.make('bubbles', { seed: 4 });
+        bubbleFx.update(bubbleLast ? Math.min(0.1, (now - bubbleLast) / 1000) : 0);
+        bubbleLast = now;
+        bubbleFx.paint(B, W - 8, sandTop[W - 9] + 1, 0.6, 2);
+      }
       for (const b of bubbles) {
         b.y -= b.sp; b.sp = Math.min(0.7, b.sp + 0.004);
         const x = Math.round(b.x + Math.sin(t * 3 + b.ph) * 0.8);
@@ -1735,6 +1742,7 @@
     let W = 0, H = 0, B = null, bg = null, key = '', G = null;
     const r = rng(555);
     let fx = [], drops = [], mist = [], fly = null, bug = null, snail = null, ff = null, clock = null, cal = null, dateUntil = 0;
+    let candleFx = null, candleLast = 0;
 
     function geo() {
       const sh = Math.round(H * 0.86);
@@ -1913,9 +1921,16 @@
       if (dark > 0.4 && tx1 + 16 < W) {
         const cX = tx1 + 8, cY = sh - 14;
         pointLight(B, cX + 1, cY + 1, 16, hex('#ffc070'), 0.9 * dark, 1, 0, 0, W, sh);
-        const fl = Math.floor(now / 150) % 3;
-        B.set(cX + 1, cY + 1, hex('#ffd27a')); B.set(cX + 1 + (fl === 1 ? 1 : 0), cY, hex('#fff2b0'));
-        if (fl !== 2) B.set(cX + 1, cY - 1, hex('#ffb347'));
+        if (window.MasaFx) {
+          if (!candleFx) candleFx = window.MasaFx.make('candle', { seed: 2 });
+          candleFx.update(candleLast ? Math.min(0.1, (now - candleLast) / 1000) : 0);
+          candleLast = now;
+          candleFx.paint(B, cX + 1, cY + 5, 0.9, 4);
+        } else {
+          const fl = Math.floor(now / 150) % 3;
+          B.set(cX + 1, cY + 1, hex('#ffd27a')); B.set(cX + 1 + (fl === 1 ? 1 : 0), cY, hex('#fff2b0'));
+          if (fl !== 2) B.set(cX + 1, cY - 1, hex('#ffb347'));
+        }
         ff.ph += 0.05;
         ff.x = ax + Math.sin(ff.ph * 0.7) * (tx1 - tx0) * 0.3; ff.y = by0 + 8 + Math.sin(ff.ph) * 5;
         if (Math.sin(ff.ph * 3) > 0) { B.set(ff.x, ff.y, hex('#e8ff8a')); B.blend(ff.x + 1, ff.y, hex('#b8e05a'), 0.4); }

@@ -26,7 +26,7 @@ const PIXEL_SCENE_NAMES = { oda: 'Oda', akvaryum: 'Akvaryum', tren: 'Tren pencer
   kosu: 'Oyun: Kedi koşusu', tugla: 'Oyun: Tuğla kırma', yilan: 'Oyun: Yılan',
   uzay: 'Uzay istasyonu', karinca: 'Karınca yuvası', iskele: 'Göl iskelesi',
   ucan: 'Oyun: Uçan kedi', balik: 'Oyun: Balık avı', gokta: 'Oyun: Göktaşı', sayi: 'Oyun: 2048',
-  dovus: 'Dövüş arenası', // yeni sahneler sona: görünüm kodu sıra numarasıyla tutar
+  dovus: 'Dövüş arenası', boss: 'Boss savaşı', // yeni sahneler sona: görünüm kodu sıra numarasıyla tutar
 };
 // Kart, yazı, saat ve müzik kartı görünümü (ui/scene.css, ui/faces.js).
 const CARD_STYLE_NAMES = {

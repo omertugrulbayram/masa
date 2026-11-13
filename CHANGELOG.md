@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.47.0
+
+- **Yeni pixel sahne: Boss savaşı.** Görünüm → Pixel sahne → Boss savaşı. Zindanda, meşaleler ve sancaklar arasında senin dövüşçün haftanın bossuyla dövüşür: alevler içinde süzülen Ateş Kafatası ya da dev bakan göz Gözcü (haftadan haftaya değişir). Boss'un can çubuğu son 7 günün odak turlarınla erir; 10 tura ulaşınca sıradaki darbende boss patlar, "BOSS YENILDI!". Boss da büyüleriyle (ateş topu, meteor, yıldırım, buz mızrağı) sana saldırır; dövüşçün yere düşmez.
+- **Kılıç kılıca:** arenada iki silahlı dövüşçü bazen aynı anda saldırır; kılıçlar çarpışır, kıvılcım saçılır, ikisi de geri savrulur.
+- **Akvaryum:** hava taşından ışık huzmeli, parlak kabarcık sütunu. **Teraryum:** gece pirinç şamdanda gerçek bir mum alevi.
+
 ## 3.46.0
 
 - **İki yeni arena:** Kapadokya (peri bacaları, tüf yayla, gökte süzülen balonlar) ve Galata (gece Boğaz: karşı kıyının ışıkları ve sudaki yansımaları, kule, kubbe ve minareler, karşıdan karşıya geçen vapur, gündüz martılar, tahta iskele). Arena her eşleşmede sırayla değişir; Ayarlar → Kartlar → Pixel oda → Arena'dan birini sabitleyebilirsin.

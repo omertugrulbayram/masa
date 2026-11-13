@@ -17,12 +17,17 @@ import * as hitSpark from './pixelfx/src/fx/impacts/hit-spark.js';
 import * as collectBurst from './pixelfx/src/fx/pickups/collect-burst.js';
 import * as splash from './pixelfx/src/fx/water/splash.js';
 import * as ripples from './pixelfx/src/fx/water/ripples.js';
+import * as bubbles from './pixelfx/src/fx/water/bubbles.js';
+import * as candle from './pixelfx/src/fx/fire/candle.js';
+import * as flyingSkull from './pixelfx/src/fx/critters/flying-skull.js';
+import * as eyeball from './pixelfx/src/fx/critters/eyeball.js';
 
-const FX = { campfire, rain, snow, shootingStars, fireflies, fallingLeaves, cherryBlossoms, hitSpark, collectBurst, splash, ripples };
+const FX = { campfire, rain, snow, shootingStars, fireflies, fallingLeaves, cherryBlossoms, hitSpark, collectBurst, splash, ripples, bubbles, candle, flyingSkull, eyeball };
 
 // Çizim: s = 1 (1:1), 2 ya da 4 (blok ortalaması, küçük sahneler için). x0, y0: efekt çerçevesinin sol üstü sahnede.
 // mask: 'sky' ise yalnız gök pikselleri (B.m).
 function blit(frame, B, x0, y0, k, s, mask) {
+  if (s < 1) return blitUp(frame, B, x0, y0, k, Math.round(1 / s), mask);
   const { w, h } = frame, C = frame.color, Lt = frame.light, d = B.d, W = B.w, H = B.h, m = mask === 'sky' ? B.m : null;
   const jw = Math.ceil(w / s), jh = Math.ceil(h / s);
   const ja = Math.max(0, -y0), jb = Math.min(jh, H - y0), ia = Math.max(0, -x0), ib = Math.min(jw, W - x0);
@@ -47,6 +52,27 @@ function blit(frame, B, x0, y0, k, s, mask) {
         d[q] += (r / a - d[q]) * al; d[q + 1] += (g / a - d[q + 1]) * al; d[q + 2] += (b / a - d[q + 2]) * al;
       }
       if (lr || lg || lb) { d[q] += (lr / n) * k; d[q + 1] += (lg / n) * k; d[q + 2] += (lb / n) * k; }
+    }
+  }
+}
+
+// Büyüterek çizim: her kaynak pikseli n×n (boss gibi iri yaratıklar).
+function blitUp(frame, B, x0, y0, k, n, mask) {
+  const { w, h } = frame, C = frame.color, Lt = frame.light, d = B.d, W = B.w, H = B.h, m = mask === 'sky' ? B.m : null;
+  for (let sy = 0; sy < h; sy++) for (let sx = 0; sx < w; sx++) {
+    const c = C[sy * w + sx], l = Lt[sy * w + sx] & 0xffffff;
+    if (!c && !l) continue;
+    const a = (c >>> 24) / 255;
+    for (let v = 0; v < n; v++) {
+      const py = y0 + sy * n + v;
+      if (py < 0 || py >= H) continue;
+      for (let u = 0; u < n; u++) {
+        const px = x0 + sx * n + u;
+        if (px < 0 || px >= W || (m && !m[py * W + px])) continue;
+        const q = (py * W + px) * 4;
+        if (c) { d[q] += ((c & 255) - d[q]) * a; d[q + 1] += (((c >>> 8) & 255) - d[q + 1]) * a; d[q + 2] += (((c >>> 16) & 255) - d[q + 2]) * a; }
+        if (l) { d[q] += (l & 255) * k; d[q + 1] += ((l >>> 8) & 255) * k; d[q + 2] += ((l >>> 16) & 255) * k; }
+      }
     }
   }
 }
