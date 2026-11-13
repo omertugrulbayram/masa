@@ -28,7 +28,7 @@ import * as hitSpark from './pixelfx/src/fx/impacts/hit-spark.js';
 
 const PS = window.PixelScenes;
 if (PS) {
-  const { hex, mix, clamp, rng, hash, Buf, dgrad, grade, moon, sun, darkOf, warmOf } = PS.lib;
+  const { hex, mix, clamp, rng, hash, Buf, dgrad, grade, darkOf, warmOf } = PS.lib;
   const rgbOf = (c) => [c & 255, (c >>> 8) & 255, (c >>> 16) & 255];
   const u32 = (c) => (255 << 24 | (c[2] & 255) << 16 | (c[1] & 255) << 8 | (c[0] & 255)) >>> 0;
 
@@ -145,7 +145,7 @@ if (PS) {
     // ── Sıradaki karşılaşma: kim, hangi hamle, nerede durulacak.
     function plan() {
       const att = R() < 0.5 ? L : Rf, def = att === L ? Rf : L;
-      const room = W - 26;
+      const room = W - 34;
       let pick;
       if (superNext) {
         const tx = att.def.super.act?.target?.x ?? 60;
@@ -161,7 +161,7 @@ if (PS) {
       // İkisinin ortası korunur, hamlenin mesafesine açılır; sahneden taşarsa kaydırılır.
       const dir = att.x < def.x ? 1 : -1;
       let c = (att.x + def.x) / 2;
-      c = clamp(c, 13 + pick.tx / 2, W - 13 - pick.tx / 2);
+      c = clamp(c, 17 + pick.tx / 2, W - 17 - pick.tx / 2);
       att.tx = c - (dir * pick.tx) / 2;
       def.tx = c + (dir * pick.tx) / 2;
       att.face = dir; def.face = -dir;
@@ -228,7 +228,7 @@ if (PS) {
         f.shown += (f.hp - f.shown) * Math.min(1, dt * 14);
         if (f.lag > f.shown) f.lag = Math.max(f.shown, f.lag - dt * (f.lag - f.shown > 1 ? 30 : 60));
         if (f.vx) {
-          f.x = clamp(f.x + f.vx * dt, 12, W - 12);
+          f.x = clamp(f.x + f.vx * dt, 17, W - 17);
           f.vx *= Math.pow(0.0015, dt);
           if (Math.abs(f.vx) < 2) f.vx = 0;
         }
@@ -259,7 +259,7 @@ if (PS) {
         if (a.t >= cur.end || a.done()) {
           // Hamle bitti: adımları gövdeye işlenir, efekt kalan ömrünü arkada tamamlar.
           const q = a.pose || {};
-          cur.att.x = clamp(cur.ox + cur.att.face * (q.x ?? 0), 12, W - 12);
+          cur.att.x = clamp(cur.ox + cur.att.face * (q.x ?? 0), 17, W - 17);
           cur.att.mode = 'idle';
           if (!a.done()) lingering.push(a);
           if (L.x > Rf.x !== (L.face < 0)) { L.face = L.x < Rf.x ? 1 : -1; Rf.face = -L.face; }
@@ -305,7 +305,7 @@ if (PS) {
     function poseOf(f) {
       const g = f.def.weapon ? f.def.guard : READY;
       const breathe = (Math.floor(f.t * 2.4 + f.side) & 1);
-      if (cur?.act && cur.att === f && f.mode === 'act') return cur.act.pose || g;
+      if (cur?.act && cur.att === f && f.mode === 'act') { const q = cur.act.pose || g; return f.def.weapon && !q.weapon ? { ...q, weapon: f.def.weapon, sa: q.sa ?? -1.2 } : q; }
       if (f.mode === 'walk') {
         const s = Math.floor(f.walked / 3) & 1 ? 1 : -1;
         return { ...g, ffx: (g.ffx ?? 7) + s * 3, fbx: (g.fbx ?? -7) - s * 3, crouch: (g.crouch ?? 3) + (s > 0 ? 1 : 0) };
@@ -330,9 +330,6 @@ if (PS) {
       // Gök
       dgrad(bg, 0, W - 1, 0, top + 2, [ctx.sky[0], ctx.sky[1]], true);
       if (ctx.night && (ctx.kind === 'clear' || ctx.kind === 'part')) for (let i = 0; i < W / 3; i++) { const x = Math.floor(hash(i * 13) * W), y = Math.floor(hash(i * 7 + 3) * top); bg.sky(x, y, mix([255, 255, 255], ctx.sky[0], 0.2 + hash(i) * 0.5)); }
-      const bx = Math.round(W * 0.14), by = Math.round(top * 0.45);
-      if (ctx.night) moon(bg, bx, by, 3, ctx.moon, ctx.sky[0]);
-      else if (ctx.kind === 'clear' || ctx.kind === 'part') sun(bg, bx, by, 3, hex('#fff4c8'), hex('#ffd98a'));
       // Uzakta kubbe ve minare (gökle karışan siluet)
       const sil = mix(ctx.sky[1], [40, 30, 44], 0.55), silHi = mix(sil, ctx.sky[1], 0.35);
       const dx = Math.round(W * 0.72), dr = Math.round(H * 0.13);
@@ -470,9 +467,10 @@ if (PS) {
     function hud(now) {
       const d = new Date(now), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
       const t = `${hh}:${mm}`, tw = widthOf(t, 'mini'), cx = Math.round(W / 2);
-      const bw = Math.max(16, Math.round(W / 2 - tw / 2 - 8));
+      // Sol üstte kartın ayar düğmesi var: çubuklar iki yandan da içeriden başlar.
+      const IN = 13, bw = Math.max(16, Math.round(W / 2 - tw / 2 - 6 - IN));
       for (const f of [L, Rf]) {
-        const left = f.side === 0, x0 = left ? 3 : W - 3 - bw, y0 = 8;
+        const left = f.side === 0, x0 = left ? IN : W - IN - bw, y0 = 8;
         for (let x = -1; x <= bw; x++) { B.set(x0 + x, y0 - 1, [16, 10, 18]); B.set(x0 + x, y0 + 3, [16, 10, 18]); }
         for (let y = -1; y <= 3; y++) { B.set(x0 - 1, y0 + y, [16, 10, 18]); B.set(x0 + bw, y0 + y, [16, 10, 18]); }
         const fill = Math.round((f.shown / 100) * bw), lag = Math.round((f.lag / 100) * bw);
@@ -538,7 +536,7 @@ if (PS) {
       if (ctx.W !== W || ctx.H !== H) {
         W = ctx.W; H = ctx.H;
         B = Buf(W, H); F = createFrame(W, H); U = new Uint32Array(B.d.buffer);
-        if (L) { L.x = clamp(L.x, 12, W - 12); Rf.x = clamp(Rf.x, 12, W - 12); }
+        if (L) { L.x = clamp(L.x, 17, W - 17); Rf.x = clamp(Rf.x, 17, W - 17); }
       }
       if (!L) startRound();
       const dt = last ? clamp((ctx.now - last) / 1000, 0, 0.1) : 0;

@@ -454,7 +454,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 8 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, göl iskelesi) ya da kendi kendine oynayan, fare ve klavyeyle oynanan 7 oyun. |
+| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 8 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, göl iskelesi) ya da kendi kendine oynayan, fare ve klavyeyle oynanan 7 oyun, ya da kervansarayda kendi kendine dövüşen pixel savaşçılar (dövüş arenası). |
 | 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |

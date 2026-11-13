@@ -4,6 +4,7 @@ Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sür�
 
 ## 3.44.0
 
+- **Yeni pixel sahne: Dövüş arenası.** Görünüm → Pixel sahne → Dövüş arenası. Kervansaray avlusunda, kilimin üstünde iki pixel dövüşçü kendi kendine dövüşür: Alp (yumruk), Kuzgun (kılıç), Kor (çekiç, ateş) ve Ayaz (mızrak, buz). Her hamlede hazırlanma, vuruş anında donma ve sarsıntı, kıvılcım, toz ve büyü efektleri; geri savrulma, blok, nakavt ve zafer pozu. Üstte can çubukları ve ortada gerçek saat; gök saate ve havaya göre değişir, kemerlerde fenerler yanar, seyirciler vuruşta zıplar. Karta tıklarsan sıradaki hamle süper hamle olur (meteor, yıldırım, nur). Dövüşçüler Masa'ya özgüdür. Karakter iskeleti ve efektler pixelfx (MIT) ile.
 - **Ambiyans kartı ve müzik görselleştiricisi kaldırıldı.** Kayıtlı ayarları da silinir; müzik kartı eski hâline döner.
 
 ## 3.43.0
