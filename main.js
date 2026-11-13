@@ -19,7 +19,6 @@ const { createPostcard } = require('./main/postcard');
 const { createRecap } = require('./main/recap');
 const { createPhoto } = require('./main/photo');
 const { createReport } = require('./main/report');
-const { installViz } = require('./main/viz');
 const { createClaude } = require('./main/claude');
 const { createFocus } = require('./main/focus');
 const { createHang } = require('./main/hang');
@@ -124,7 +123,6 @@ app.whenReady().then(() => {
     if (/^masa-duvar-\d\.jpg$/.test(f)) fs.rmSync(ctx.userFile(f), { force: true });
   }
   const { windows, sampler, feeds, matches, deals, focus, reminders, lockClock, claude } = ctx;
-  installViz(ctx);
   windows.createWall();
   // İlk açılış: ayar penceresi kurulum sihirbazıyla kendiliğinden açılır.
   // Geliştirme/test kopyasında odak alınmaz: o sırada başka yerde yazılan tuşları yakalamasın.

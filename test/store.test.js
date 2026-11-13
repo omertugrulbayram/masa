@@ -128,15 +128,15 @@ test('Masa özeti: dönem aralığı, toplamlar, şarkılar, unvan, bildirim bir
   assert.deepEqual(store.recapDue(data, at(2026, 12, 8, 10)), []);
 });
 
-test('ambiyans ve fotoğraf ayarları temizlenir', () => {
-  const a = store.cleanAmbient({ mix: { yagmur: 140, somine: '30', yok: 50, dalga: 0 }, master: -5, on: 1 });
-  assert.deepEqual(a, { on: true, master: 0, duck: true, focus: false, mix: { yagmur: 100, somine: 30 } });
-  const b = store.cleanAmbient({ mix: { yagmur: 0 } }, a);
-  assert.deepEqual(b.mix, { somine: 30 });
-  assert.equal(b.on, true);
+test('fotoğraf ayarları temizlenir; kaldırılan ambiyans ayarı yüklenirken silinir', () => {
   const p = store.cleanPhoto({ block: 'kaba', palette: 'yok', colors: 99, dither: 0, id: '../x' }, store.PHOTO_DEFAULTS);
   assert.deepEqual(p, { ...store.PHOTO_DEFAULTS, block: 'kaba', dither: false, id: '' });
   assert.equal(store.cleanPhoto({ id: 'mh7k2x' }).id, 'mh7k2x');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'masa-')), 'veri.json');
+  fs.writeFileSync(file, JSON.stringify({ v: 3, settings: { ambient: { on: true }, musicViz: 'dalga', hidden: ['ambient', 'fx'] } }));
+  const loaded = store.load(file).settings;
+  assert.ok(!('ambient' in loaded) && !('musicViz' in loaded));
+  assert.deepEqual(loaded.hidden, ['fx']);
 });
 
 test('tarihler: doğrulama, sıralama, hatırlatma bir kez', () => {
@@ -570,6 +570,7 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes2.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'arena.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'faces.js'), 'utf8'))(win);
   assert.deepEqual([...win.Faces.styles].sort(), Object.keys(store.LOOKS.clockStyle[1]).sort());
@@ -790,6 +791,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes2.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'arena.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
   const kit = win.PixelRoom.kit;
   const cases = [

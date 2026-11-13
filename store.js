@@ -26,6 +26,7 @@ const PIXEL_SCENE_NAMES = { oda: 'Oda', akvaryum: 'Akvaryum', tren: 'Tren pencer
   kosu: 'Oyun: Kedi koşusu', tugla: 'Oyun: Tuğla kırma', yilan: 'Oyun: Yılan',
   uzay: 'Uzay istasyonu', karinca: 'Karınca yuvası', iskele: 'Göl iskelesi',
   ucan: 'Oyun: Uçan kedi', balik: 'Oyun: Balık avı', gokta: 'Oyun: Göktaşı', sayi: 'Oyun: 2048',
+  dovus: 'Dövüş arenası', // yeni sahneler sona: görünüm kodu sıra numarasıyla tutar
 };
 // Kart, yazı, saat ve müzik kartı görünümü (ui/scene.css, ui/faces.js).
 const CARD_STYLE_NAMES = {
@@ -41,8 +42,6 @@ const FONT_NAMES = {
 const TEXT_STYLE_NAMES = { sade: 'Sade', golge: 'Gölgeli', kontur: 'Konturlu', kalin: 'Kalın', genis: 'Geniş aralık', renkli: 'Renkli rakamlar' };
 const CLOCK_STYLE_NAMES = { ince: 'İnce', kalin: 'Kalın', klasik: 'Klasik', flip: 'Flip', analog: 'Analog', pixel: 'Pixel LED' };
 const MUSIC_STYLE_NAMES = { plak: 'Plak', kapak: 'Kapak', kaset: 'Kaset', sade: 'Sade' };
-// Müzik görselleştirici (ui/viz.js): bilgisayarın çıkan sesi dinlenip müzik kartının altında çizilir.
-const MUSIC_VIZ_NAMES = { kapali: 'Kapalı', cubuk: 'Çubuklar', ayna: 'Ayna', dalga: 'Dalga', pixel: 'Pixel' };
 // Ayar anahtarı → [varsayılan, adlar]. Sıra görünüm kodunun sırasıdır: yeni anahtar ve seçenek hep SONA eklenir.
 const LOOKS = {
   wallStyle: ['ipek', WALL_STYLE_NAMES], theme: ['dark', THEME_NAMES],
@@ -50,7 +49,6 @@ const LOOKS = {
   cardStyle: ['cam', CARD_STYLE_NAMES], cardRadius: ['orta', CARD_RADIUS_NAMES], font: ['outfit', FONT_NAMES],
   clockStyle: ['ince', CLOCK_STYLE_NAMES], musicStyle: ['plak', MUSIC_STYLE_NAMES],
   pixelScene: ['oda', PIXEL_SCENE_NAMES], textStyle: ['sade', TEXT_STYLE_NAMES],
-  musicViz: ['cubuk', MUSIC_VIZ_NAMES],
 };
 // Görünüm kodu ilk sürümde bu kadar anahtar taşıyordu; sonra eklenenler eski kodlarda yoksa varsayılan alır.
 const LOOKS_V1 = 10;
@@ -113,21 +111,6 @@ function cleanPhoto(value = {}, old = PHOTO_DEFAULTS) {
   };
 }
 
-// Ambiyans mikseri (ui/ambient.js): sesler kodla üretilir, ses dosyası yok. mix = ses → 0..100 (0 = kapalı).
-const AMBIENT_NAMES = { yagmur: 'Yağmur', gok: 'Gök gürültüsü', somine: 'Şömine', ruzgar: 'Rüzgâr', dalga: 'Dalgalar', kus: 'Kuşlar', dere: 'Dere', gurultu: 'Kahverengi gürültü' };
-const AMBIENT_DEFAULTS = { on: false, master: 70, duck: true, focus: false };
-function cleanAmbient(value = {}, old = {}) {
-  const v = { ...AMBIENT_DEFAULTS, ...old, ...value };
-  const pct = (n, d) => (n != null && n !== '' && Number.isFinite(Number(n)) ? Math.max(0, Math.min(100, Math.round(Number(n)))) : d);
-  const both = { ...(old.mix || {}), ...(value.mix || {}) };
-  const mix = {};
-  for (const id of Object.keys(AMBIENT_NAMES)) {
-    const n = pct(both[id], 0);
-    if (n > 0) mix[id] = n;
-  }
-  return { on: !!v.on, master: pct(v.master, AMBIENT_DEFAULTS.master), duck: !!v.duck, focus: !!v.focus, mix };
-}
-
 const DATA_VERSION = 3;
 const DEFAULTS = () => ({
   v: DATA_VERSION,
@@ -149,11 +132,11 @@ const DEFAULTS = () => ({
   settings: {
     tempLimit: 90, mode: 'scene', startup: true, city: { name: 'İstanbul', lat: 41.01, lon: 28.98 },
     finderRoots: [], theme: 'dark', wallStyle: 'ipek', roomView: 'sehir', roomColor: 'mor', catCoat: 'kara', pixelScene: 'oda', textStyle: 'sade',
-    cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', musicViz: 'cubuk', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
+    cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
-    photo: { ...PHOTO_DEFAULTS }, ambient: { ...AMBIENT_DEFAULTS, mix: {} }, recaps: true,
+    photo: { ...PHOTO_DEFAULTS }, recaps: true,
   },
   bounds: null,
 });
@@ -183,7 +166,11 @@ function load(file) {
   try {
     const raw = migrate(JSON.parse(fs.readFileSync(file, 'utf8')));
     const base = DEFAULTS();
-    return { ...base, ...raw, settings: { ...base.settings, ...raw.settings } };
+    const settings = { ...base.settings, ...raw.settings };
+    delete settings.ambient; // 3.43.0'daki ambiyans ve görselleştirici kaldırıldı
+    delete settings.musicViz;
+    if (Array.isArray(settings.hidden)) settings.hidden = settings.hidden.filter((id) => id !== 'ambient');
+    return { ...base, ...raw, settings };
   } catch (e) {
     if (e.code !== 'ENOENT') {
       try { fs.copyFileSync(file, `${file}.bozuk`); } catch {}
@@ -514,10 +501,10 @@ function pickLyrics(list, dur) {
 // Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
 // Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
 // data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
-const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'ambient'];
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes'];
 const DEFAULT_LAYOUT = {
   main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
-    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half'], ['ambient', 'full']].map(([id, size]) => ({ id, size })),
+    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half']].map(([id, size]) => ({ id, size })),
   side: ['finder', 'poem', 'matches', 'deals', 'classes'],
 };
 function cleanLayout(value) {
@@ -1392,7 +1379,7 @@ module.exports = {
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
   DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, pruneSongs, KEEP_DAYS, today, week, lastDays,
-  MUSIC_VIZ_NAMES, PHOTO_BLOCKS, PHOTO_PALETTES, PHOTO_COLORS, PHOTO_DEFAULTS, cleanPhoto, AMBIENT_NAMES, AMBIENT_DEFAULTS, cleanAmbient,
+  PHOTO_BLOCKS, PHOTO_PALETTES, PHOTO_COLORS, PHOTO_DEFAULTS, cleanPhoto,
   RECAP_PERIODS, recapRange, recap, recapDue,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,

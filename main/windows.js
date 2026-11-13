@@ -118,8 +118,7 @@ function createWindows(ctx) {
       ...b, frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
       // focusable: false olursa Windows panele gelen tıklamayı yutar, ayar düğmesi çalışmaz.
       fullscreenable: false, focusable: true, skipTaskbar: true, show: false, hasShadow: false, title: 'Masa',
-      // Ambiyans sesleri ayar penceresinden başlatılır: kartlar sayfasında tıklama olmadan da ses çalabilsin.
-      webPreferences: webPreferences({ backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' }),
+      webPreferences: webPreferences({ backgroundThrottling: false }),
     });
     ctx.win.panels = win;
     win.setMenu(null);

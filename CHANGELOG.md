@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.44.0
+
+- **Ambiyans kartı ve müzik görselleştiricisi kaldırıldı.** Kayıtlı ayarları da silinir; müzik kartı eski hâline döner.
+
 ## 3.43.0
 
 - **Masa özeti:** yeni **Özet** bölümü haftanı, ayını ya da yılını tek bir kartta gösterir: ekran süresi ve günlük ortalaman, odak turların ve en uzun serin, en çok kullandığın 5 uygulama, en çok dinlediğin 5 şarkı ve sanatçın, en yoğun günün, bir de dönemin unvanı ("Odak ustası", "Müzik kurdu"…). Arka planı seçtiğin duvar kağıdı. **Kopyala** ile WhatsApp'a ya da hikâyene yapıştır, **Kaydet** ile PNG olarak sakla. Yeni hafta ve yeni ay başlayınca bildirim gelir, tıklayınca o özet açılır. Şarkı geçmişi bu sürümle tutulmaya başlar; ekran süresi ve odak artık 90 gün yerine 400 gün saklanır.

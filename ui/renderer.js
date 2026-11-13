@@ -895,12 +895,11 @@ const LOOK_GROUPS = [
   ['textStyle', 'Yazı efekti', 'sade', 'text', false],
   ['clockStyle', 'Kilit saati ve odak sayacı', 'ince', 'clock', false],
   ['musicStyle', 'Müzik kartı', 'plak', 'music', false],
-  ['musicViz', 'Müzik görselleştirici', 'cubuk', 'seg', false],
 ];
 const lookOf = (key) => state?.settings[key] || LOOK_GROUPS.find((g) => g[0] === key)[2];
 const roomLook = (over = {}) => ({ view: lookOf('roomView'), color: lookOf('roomColor'), cat: lookOf('catCoat'), scene: lookOf('pixelScene'), ...over });
 // Sahneye göre anlamı olmayan gruplar gizlenir: manzara ve oda rengi yalnız odada, kedi kedili sahnelerde.
-const CATLESS = ['akvaryum', 'teraryum', 'tugla', 'yilan', 'karinca', 'gokta', 'sayi'];
+const CATLESS = ['akvaryum', 'teraryum', 'tugla', 'yilan', 'karinca', 'gokta', 'sayi', 'dovus'];
 const lookGroupOn = (key, scene) => (key === 'roomView' || key === 'roomColor' ? scene === 'oda' : key === 'catCoat' ? !CATLESS.includes(scene) : true);
 const tag = (name, cls, text) => Object.assign(document.createElement(name), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
 
@@ -1274,7 +1273,6 @@ window.masa.onState((s) => {
   window.MasaPhoto.sync(s);
   render();
   renderPhoto();
-  renderAmbientBox();
   $('recaps').checked = s.settings.recaps !== false;
   $('version').textContent = s.update ? `${s.version} · ${s.update} indirildi, kurulmayı bekliyor` : s.version || '';
   $('sideVersion').textContent = s.version ? `Masa ${s.version}` : '';
@@ -1336,41 +1334,6 @@ for (const [id, k] of [['phDither', 'dither'], ['phLight', 'light'], ['phPoster'
 }
 // Fotoğraf yüklenince önizlemeler yeniden çizilir.
 window.MasaPhoto.onChange(() => { phDrawn = ''; lpWallKey = ''; renderPhoto(); renderLooks(); });
-
-// ── Ambiyans (Kartlar): her ses için kaydırıcı, genel ses, müzikte kısma, odakta çalma.
-const AMB = [['yagmur', 'Yağmur'], ['gok', 'Gök gürültüsü'], ['somine', 'Şömine'], ['ruzgar', 'Rüzgâr'], ['dalga', 'Dalgalar'], ['kus', 'Kuşlar'], ['dere', 'Dere'], ['gurultu', 'Kahverengi gürültü']];
-{
-  const box = $('amMix');
-  for (const [id, name] of AMB) {
-    const input = Object.assign(tag('input'), { type: 'range', min: '0', max: '100', step: '5', id: `am-${id}` });
-    input.setAttribute('aria-label', name);
-    const out = tag('b', '', '');
-    input.addEventListener('input', () => { out.textContent = input.value === '0' ? 'kapalı' : `%${input.value}`; });
-    input.addEventListener('change', () => window.masa.setSetting('ambient', { mix: { [id]: Number(input.value) }, ...(Number(input.value) ? { on: true } : {}) }));
-    box.append(Object.assign(tag('label', '', name), { htmlFor: input.id }), input, out);
-  }
-}
-$('amMaster').addEventListener('change', (e) => window.masa.setSetting('ambient', { master: Number(e.target.value) }));
-$('amDuck').addEventListener('change', (e) => window.masa.setSetting('ambient', { duck: e.target.checked }));
-$('amFocus').addEventListener('change', (e) => window.masa.setSetting('ambient', { focus: e.target.checked }));
-$('amToggle').addEventListener('click', () => {
-  const a = state?.settings.ambient || {};
-  const any = Object.values(a.mix || {}).some((v) => v > 0);
-  window.masa.setSetting('ambient', a.on ? { on: false } : any ? { on: true } : { on: true, mix: { yagmur: 50 } });
-});
-function renderAmbientBox() {
-  const a = state?.settings.ambient || {};
-  for (const [id] of AMB) {
-    const input = $(`am-${id}`);
-    if (document.activeElement === input) continue;
-    input.value = String(a.mix?.[id] || 0);
-    input.nextElementSibling.textContent = input.value === '0' ? 'kapalı' : `%${input.value}`;
-  }
-  if (document.activeElement !== $('amMaster')) $('amMaster').value = String(a.master ?? 70);
-  $('amDuck').checked = a.duck !== false;
-  $('amFocus').checked = !!a.focus;
-  $('amToggle').textContent = a.on ? 'Durdur' : 'Çal';
-}
 
 // ── Hata raporu (Genel): açıklama + isteğe bağlı kart görüntüsü → İndirilenler'de .zip.
 $('repBuild').addEventListener('click', async () => {

@@ -2,7 +2,6 @@
 // - Masa özeti: Özet bölümünde kart çizilir, kaydedilir (ozetler\ozet-<dönem>.png).
 // - Hata raporu: açıklama + kart görüntüsü İndirilenler yerine geçici klasörde (MASA_REPORT_DIR) .zip olur.
 // - Kendi fotoğrafın: dosya seçme penceresi taklit edilir; fotoğraf saklanır, duvar kağıdı "foto" tarzına geçer.
-// - Ambiyans: ayarı açınca kartlar sayfasında ses motoru çalar (genel ses 0: hoparlörden bir şey çıkmaz), kart düğmesi durdurur.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -14,7 +13,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const waitFor = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(200); } return false; };
 
-test('özet, hata raporu, fotoğraf, ambiyans', { timeout: 180000 }, async () => {
+test('özet, hata raporu, fotoğraf', { timeout: 180000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
   const reports = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-rapor-'));
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -23,7 +22,7 @@ test('özet, hata raporu, fotoğraf, ambiyans', { timeout: 180000 }, async () =>
     usage: { [day(0)]: { Code: 7200, Chrome: 3600 } },
     focusLog: { [day(0)]: { count: 1, mins: 25 } },
     songLog: { [day(0)]: { 'Gece Yarısı Treni|Kuzey Işıkları': 900 } },
-    settings: { ambient: { on: false, master: 0, duck: false, focus: false, mix: {} } },
+    settings: { ambient: { on: true, mix: { yagmur: 50 } }, musicViz: 'dalga', hidden: ['ambient', 'fx'] },
   }));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_REPORT_DIR: reports } });
   try {
@@ -73,13 +72,12 @@ test('özet, hata raporu, fotoğraf, ambiyans', { timeout: 180000 }, async () =>
     await page.click('#phRemove');
     await page.waitForFunction(() => document.getElementById('phRemove').hidden);
     assert.ok(!fs.existsSync(path.join(dir, 'foto.png')));
+    // 3.43.0'dan kalan ambiyans ve görselleştirici ayarları kaydedilen veride kalmaz.
+    const s2 = JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8')).settings;
+    assert.ok(!('ambient' in s2) && !('musicViz' in s2));
+    assert.deepEqual(s2.hidden, ['fx']);
+    assert.equal(await panels.evaluate(() => document.getElementById('ambient') === null && document.getElementById('viz') === null), true);
 
-    // Ambiyans: karttaki düğme çalar ve durdurur.
-    await page.evaluate(() => window.masa.setSetting('ambient', { mix: { yagmur: 40 }, on: true }));
-    assert.ok(await waitFor(() => panels.evaluate(() => window.MasaAmbient.playing())), 'ambiyans çalıyor');
-    assert.equal(await panels.evaluate(() => document.querySelectorAll('#amGrid .am-tile.on').length), 1);
-    await panels.evaluate(() => document.getElementById('amPlay').click());
-    assert.ok(await waitFor(() => panels.evaluate(() => !window.MasaAmbient.playing())), 'durdu');
   } finally {
     await app.close();
   }

@@ -45,7 +45,6 @@
       <p id="lyNow"></p>
       <p id="lyNext"></p>
     </div>
-    <canvas class="viz" id="viz" aria-hidden="true"></canvas>
   </section>
   <section data-slot="dates" class="glass wide" id="hero" data-card="dates" hidden>
     <div class="dial">
@@ -112,13 +111,6 @@
     <p class="label">Yapılacaklar <b id="taskCount"></b></p>
     <ul id="taskList"></ul>
   </section>
-  <section data-slot="ambient" class="glass ambient" id="ambient" data-card="ambient">
-    <div class="am-head">
-      <p class="label">Ambiyans <b id="amNote"></b></p>
-      <button type="button" class="am-play" id="amPlay" aria-label="Ambiyansı çal ya da durdur"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="amPlayIcon" class="f"/></svg></button>
-    </div>
-    <div class="am-grid" id="amGrid"></div>
-  </section>
 </div>
 <div class="aside" id="aside">
   <section data-slot="finder" class="glass finder" id="finder" data-card="finder">
@@ -160,11 +152,10 @@
 </div>
 <script src="photo.js"></script>
 <script src="flow.js"></script>
-<script src="ambient.js"></script>
-<script src="viz.js"></script>
 <script src="scenes.js"></script>
 <script src="scenes2.js"></script>
 <script src="games.js"></script>
+<script src="arena.js"></script>
 <script src="pixel.js"></script>
 <script src="scroll.js"></script>
 <script src="finder.js"></script>

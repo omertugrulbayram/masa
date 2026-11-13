@@ -559,14 +559,9 @@ function renderMusic() {
   const card = $('music');
   const show = !!(m && m.title);
   if (card.hidden === show) { card.hidden = !show; fit(); publishRects(); }
-  if (!show) { window.MasaViz.set(false); renderLyrics(); return; }
+  if (!show) { renderLyrics(); return; }
   const playing = m.status === 'Playing';
   card.classList.toggle('paused', !playing);
-  // Görselleştirici: çalarken, kart görünürken ve kartlar odakta çekilmemişken.
-  const viz = state.settings.musicViz || 'cubuk';
-  card.dataset.viz = viz;
-  const acc = getComputedStyle(card).getPropertyValue('--acc').trim();
-  window.MasaViz.set(playing && viz !== 'kapali' && !card.classList.contains('off') && !document.body.classList.contains('away'), viz, $('viz'), acc);
   if (!playing && level) { level = 0; card.style.setProperty('--lv', '0'); drawEq(); }
   $('mState').textContent = m.status === 'Changing' ? 'Sıradaki şarkı…' : playing ? 'Şimdi çalıyor' : 'Duraklatıldı';
   if ($('mTitle').textContent !== m.title) { if ($('mTitle').textContent) swap('mText'); drawEq(); }
@@ -942,71 +937,6 @@ function renderDeals() {
   publishRects();
 }
 
-// ── Ambiyans mikseri (ui/ambient.js). Ayar settings.ambient; düğmeler ayarı değiştirir, ses durumdan çalar.
-const AM_ICONS = {
-  yagmur: 'M7 15a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 9a3.5 3.5 0 0 1-.5 7H7M8.5 18.5l-1 2M12.5 18.5l-1 2M16.5 18.5l-1 2',
-  gok: 'M7 14a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 8a3.5 3.5 0 0 1-.5 7M13 13l-3 4h4l-3 4.5',
-  somine: 'M12 3c1.2 3.2 5 5.2 5 10a5 5 0 0 1-10 0c0-2.8 1.6-4.2 2-6.2.9 1 1.4 2.1 1.4 3.4C11.8 8.6 12.4 6 12 3zM10.5 17.5a1.6 1.6 0 0 0 3 0c0-1.2-.8-1.9-1.5-3-.7 1.1-1.5 1.8-1.5 3z',
-  ruzgar: 'M3 9h10.5a2.8 2.8 0 1 0-2.8-2.8M3 13h15a3 3 0 1 1-3 3M3 17h6.5',
-  dalga: 'M2 11c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.4 5-.8M2 16.5c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.4 5-.8',
-  kus: 'M2.5 10c2.3-2.8 4.6-2.8 6.8 0 2-2.8 4.3-2.8 6.8 0M9 16.5c1.8-2 3.5-2 5.2 0 1.5-2 3.3-2 5.3 0',
-  dere: 'M12 3c3 4 6 7.4 6 11a6 6 0 0 1-12 0c0-3.6 3-7 6-11zM9 15c1 .9 2 .9 3 0s2-.9 3 0',
-  gurultu: 'M2 12h2.2l1.5-4.5 2 9 2-11 2 13 2-10 2 7 1.6-3.5H22',
-};
-const AM_NAMES = { yagmur: 'Yağmur', gok: 'Gök', somine: 'Şömine', ruzgar: 'Rüzgâr', dalga: 'Dalga', kus: 'Kuşlar', dere: 'Dere', gurultu: 'Gürültü' };
-const AM_LONG = { ...AM_NAMES, gok: 'Gök gürültüsü', gurultu: 'Kahverengi gürültü' };
-let amLocal = null; // son gönderilen karışım: ana süreç yanıt verene kadar art arda tıklamalar birbirini ezmesin
-const ambient = () => amLocal || state?.settings.ambient || { mix: {} };
-function setAmbient(change) {
-  const cur = ambient();
-  amLocal = { ...cur, ...change, mix: { ...cur.mix, ...(change.mix || {}) } };
-  renderAmbient();
-  window.masa.setSetting('ambient', change).finally(() => { amLocal = null; });
-}
-{
-  const grid = $('amGrid');
-  for (const id of Object.keys(AM_ICONS)) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'am-tile', title: `${AM_LONG[id]} · tıkla aç/kapa, tekerlekle sesini ayarla` });
-    b.dataset.id = id;
-    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${AM_ICONS[id]}"/></svg><span>${AM_NAMES[id]}</span><i></i>`;
-    b.addEventListener('click', () => {
-      const v = ambient().mix?.[id] || 0;
-      setAmbient(v ? { mix: { [id]: 0 } } : { mix: { [id]: 50 }, on: true });
-    });
-    b.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      const v = ambient().mix?.[id] || 0;
-      const next = Math.max(0, Math.min(100, v + (e.deltaY < 0 ? 10 : -10)));
-      if (next !== v) setAmbient({ mix: { [id]: next }, ...(next > 0 ? { on: true } : {}) });
-    }, { passive: false });
-    grid.append(b);
-  }
-  $('amPlay').addEventListener('click', () => {
-    const a = ambient();
-    const any = Object.values(a.mix || {}).some((v) => v > 0);
-    if (a.on || window.MasaAmbient.playing()) setAmbient({ on: false });
-    else setAmbient(any ? { on: true } : { on: true, mix: { yagmur: 50 } });
-  });
-}
-function renderAmbient() {
-  const a = ambient();
-  const f = state?.focus;
-  const playing = state?.media?.status === 'Playing';
-  window.MasaAmbient.apply(a, { music: playing, focus: !!(f && f.phase === 'work' && f.running) });
-  const on = window.MasaAmbient.playing();
-  const card = $('ambient');
-  card.classList.toggle('playing', on);
-  const names = [];
-  card.querySelectorAll('.am-tile').forEach((t) => {
-    const v = a.mix?.[t.dataset.id] || 0;
-    t.classList.toggle('on', v > 0);
-    t.style.setProperty('--v', String(v));
-    if (v > 0) names.push(AM_NAMES[t.dataset.id]);
-  });
-  $('amNote').textContent = on ? (a.duck && playing ? 'müzik çalıyor, kısık' : names.join(', ')) : names.length ? 'durdu' : 'bir ses seç';
-  $('amPlayIcon').setAttribute('d', on ? PAUSE : PLAY);
-}
-
 function renderNote() {
   const text = (state.note || '').trim();
   $('noteCard').hidden = !text;
@@ -1248,7 +1178,6 @@ function renderWords() {
   renderDeals();
   renderPoem();
   renderPixel();
-  renderAmbient();
   fitClasses();
 }
 
