@@ -2,6 +2,21 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.48.0
+
+- **10 yeni pixel sahne, yüksek çözünürlükte.** Görünüm → Pixel sahne. Bu sahneler kartı iki kat sık pixel ızgarasıyla çizer, ayrıntılar daha net:
+  - **Gece pazarı:** cumbalı evler, uzakta cami, Arnavut kaldırımı; dükkânlar gerçek saatte açılıp kepenk indirir, sabah simitçi, akşam kestaneci; fenerler ve ampul zinciri, yağmurda ıslak taşlarda yansımalar, şemsiyeli insanlar; maç günü takım renklerinde bayraklar.
+  - **Şehir inşası:** her odak turu şehre bir bina ekler; sıradaki bina vinçli şantiyede, tur sürerken yükselir, bitince havai fişek.
+  - **Bahçe:** ahır, korkuluk ve kargalar; domates, mısır, ayçiçeği ve kabak odak turlarınla büyür, mevsimle değişir. Tıklayınca sularsın.
+  - **Dağ tırmanışı:** dağcı Claude limitinin yüzdesiyle (bağlı değilse ekran sürenle) tırmanır, zirvede bayrak diker.
+  - **Zindan keşfi:** kâşif yaratıklarla dövüşür, sandık açar, tuzaktan atlar; bugün her odak turu bir kat aşağı.
+  - **Kale savunması:** okçular ve top dalga dalga gelen yaratıkları durdurur; okçu sayısı odağınla artar, tıklayınca yıldırım.
+  - **Ejderha yuvası:** altın yığınında uyuyan ejderha, sinsi hırsızlar ve ateş püskürtme; yığın odağınla büyür.
+  - **Kütüphane:** mum, kendiliğinden dönen sayfalar, pencerede gerçek hava; ders saatinde açık kitapta dersin adı.
+  - **Gece balkonu:** karşı yakanın ışıkları, köprü, vapur, uçaklar, çamaşırlar ve ince belli çay.
+  - **Denizaltı:** balık sürüleri, denizanası, fener balığı, batık gemi, ara sıra balina; sonar ve derinlik göstergesi.
+- **Keskin kenarlar:** eski sahnelerde ve odada çapraz kenarlar Scale2x/Scale3x ile yumuşar (bulanıklaşmaz). Ayarlar → Kartlar → Pixel oda, varsayılan açık.
+
 ## 3.47.0
 
 - **Yeni pixel sahne: Boss savaşı.** Görünüm → Pixel sahne → Boss savaşı. Zindanda, meşaleler ve sancaklar arasında senin dövüşçün haftanın bossuyla dövüşür: alevler içinde süzülen Ateş Kafatası ya da dev bakan göz Gözcü (haftadan haftaya değişir). Boss'un can çubuğu son 7 günün odak turlarınla erir; 10 tura ulaşınca sıradaki darbende boss patlar, "BOSS YENILDI!". Boss da büyüleriyle (ateş topu, meteor, yıldırım, buz mızrağı) sana saldırır; dövüşçün yere düşmez.

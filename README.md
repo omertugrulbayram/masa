@@ -205,6 +205,36 @@ Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat
 - 🎣 **Göl iskelesi**: kedin olta tutar, şamandıra batınca çeker; bugün tuttukları kovada sayılır. Kayık, ördekler,
   gece ateş böcekleri.
 
+İkinci paket **yüksek çözünürlükte** çizilir (kart iki kat sık pixel ızgarasıyla dolar), çoğu senin verine bağlı:
+
+<p align="center">
+  <img src="docs/img/pixel-sahneler-3.png" alt="Yüksek çözünürlüklü pixel sahneler: gece pazarı, şehir inşası, bahçe, dağ tırmanışı, zindan keşfi, kale savunması, ejderha yuvası, kütüphane, gece balkonu, denizaltı" width="100%">
+</p>
+
+- 🏮 **Gece pazarı**: cumbalı ahşap evler, uzakta cami, Arnavut kaldırımı. Dükkânlar gerçek saatte açılıp kepenk
+  indirir; sabah simitçi, akşam kestaneci. Akşam fenerler ve ampul zinciri yanar, yağmurda ıslak taşlarda yansır,
+  insanlar şemsiyeyle geçer. Maç günü ampullerin arasında takım renklerinde bayraklar.
+- 🏗️ **Şehir inşası**: tamamladığın her odak turu şehre bir bina ekler (ev, apartman, kule, cami, park, fabrika,
+  saat kulesi…). Sıradaki bina vinçli şantiyede, odak turu sürerken yükselir; bitince havai fişek.
+- 🌻 **Bahçe**: ahır, korkuluk ve kargalar; domates, mısır, ayçiçeği, kabak son 7 günün odağıyla büyür, mevsimle
+  değişir (kışın karla örtülü). Tıklayınca sularsın.
+- 🏔️ **Dağ tırmanışı**: dağcının yüksekliği Claude'un 5 saatlik limitinin yüzdesi (bağlı değilse bugünkü ekran
+  süren). Zirvede bayrak, eteklerde kamp ve dua bayrakları, kartal.
+- 🗡️ **Zindan keşfi**: kâşif meşaleli koridorlarda yaratıklarla (pixelfx) dövüşür, sandık açar, tuzaktan atlar;
+  bugün her odak turu bir kat aşağı.
+- 🏰 **Kale savunması**: okçular ve top dalga dalga gelen yaratıkları durdurur; okçu sayısı odak turlarınla artar.
+  Tıklayınca yıldırım düşürürsün.
+- 🐉 **Ejderha yuvası**: altın yığınında uyuyan ejderha; hırsızlar sinsice gelir, ejderha uyanırsa ateş püskürtür.
+  Yığın odak turlarınla büyür, odaktayken ejderha nöbette.
+- 📚 **Kütüphane**: kitaplıklar, kemerli pencerede gerçek hava, mum, kendiliğinden dönen sayfalar; ders saatinde açık
+  kitabın başlığında dersin adı.
+- 🌃 **Gece balkonu**: karşı yakanın ışıkları, köprü, vapur, uçaklar; sardunyalar, çamaşırlar, ince belli çay.
+- 🌊 **Denizaltı**: lombozlardan balık sürüleri, denizanası, fener balığı, batık gemi, ara sıra balina; sonar ve
+  derinlik göstergesi.
+
+Ayarlar → Kartlar → Pixel oda'daki **Keskin kenarlar** (varsayılan açık) eski sahnelerde ve odada çapraz kenarları
+Scale2x/Scale3x ile yumuşatır; bulanıklık yok, yeni renk yok.
+
 Her sahnede saat var (tıklayınca tarih); koi ve teraryumda sıradaki tarihe kalan günü gösteren takvim yaprağı,
 teraryumda çalan şarkının kapağı. Akvaryumda yengeç ve dalgıç, koide shishi-odoshi ve kurbağa, kampta radyo, baykuş
 ve kayan yıldız, trende karşıdan geçen tren.
@@ -454,7 +484,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 8 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, göl iskelesi) ya da kendi kendine oynayan, fare ve klavyeyle oynanan 7 oyun, ya da kendi kendine dövüşen pixel savaşçılar (dövüş arenası: 6 dövüşçü, kervansaray, Kapadokya ve Galata; seviyesi odak turlarınla artan dövüşçün), ya da canı haftalık odağınla eriyen bir bossla zindanda savaş (boss savaşı). Bütün sahnelerde gerçek havaya göre pixelfx yağmuru, karı, kayan yıldızı, ateş böcekleri ve düşen yapraklar. |
+| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 8 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, göl iskelesi) ya da kendi kendine oynayan, fare ve klavyeyle oynanan 7 oyun, ya da kendi kendine dövüşen pixel savaşçılar (dövüş arenası: 6 dövüşçü, kervansaray, Kapadokya ve Galata; seviyesi odak turlarınla artan dövüşçün), ya da canı haftalık odağınla eriyen bir bossla zindanda savaş (boss savaşı), ya da yüksek çözünürlüklü 10 sahne (gece pazarı, şehir inşası, bahçe, dağ tırmanışı, zindan keşfi, kale savunması, ejderha yuvası, kütüphane, gece balkonu, denizaltı). Bütün sahnelerde gerçek havaya göre pixelfx yağmuru, karı, kayan yıldızı, ateş böcekleri ve düşen yapraklar. |
 | 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |

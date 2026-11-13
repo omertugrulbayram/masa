@@ -26,7 +26,9 @@ const PIXEL_SCENE_NAMES = { oda: 'Oda', akvaryum: 'Akvaryum', tren: 'Tren pencer
   kosu: 'Oyun: Kedi koşusu', tugla: 'Oyun: Tuğla kırma', yilan: 'Oyun: Yılan',
   uzay: 'Uzay istasyonu', karinca: 'Karınca yuvası', iskele: 'Göl iskelesi',
   ucan: 'Oyun: Uçan kedi', balik: 'Oyun: Balık avı', gokta: 'Oyun: Göktaşı', sayi: 'Oyun: 2048',
-  dovus: 'Dövüş arenası', boss: 'Boss savaşı', // yeni sahneler sona: görünüm kodu sıra numarasıyla tutar
+  dovus: 'Dövüş arenası', boss: 'Boss savaşı',
+  pazar: 'Gece pazarı', insa: 'Şehir inşası', bahce: 'Bahçe', dag: 'Dağ tırmanışı', zindan: 'Zindan keşfi', kale: 'Kale savunması',
+  ejderha: 'Ejderha yuvası', kutuphane: 'Kütüphane', balkon: 'Gece balkonu', denizalti: 'Denizaltı', // yeni sahneler sona: görünüm kodu sıra numarasıyla tutar
 };
 // Kart, yazı, saat ve müzik kartı görünümü (ui/scene.css, ui/faces.js).
 const CARD_STYLE_NAMES = {
@@ -136,7 +138,7 @@ const DEFAULTS = () => ({
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
-    photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
+    photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira', pixelSmooth: true,
   },
   bounds: null,
 });

@@ -7,6 +7,7 @@
 import { createAct, createFx, createFrame, clearFrame, composite, posed, READY, hex as phex, PAL, FONTS } from './pixelfx/src/core/index.js';
 import { DUMMY_PAL } from './pixelfx/src/core/actor.js';
 import './fxbridge.js';
+import './quest.js';
 import { PART } from './pixelfx/src/core/rig.js';
 import * as uppercut from './pixelfx/src/fx/melee/uppercut.js';
 import * as swordSlash from './pixelfx/src/fx/melee/sword-slash.js';

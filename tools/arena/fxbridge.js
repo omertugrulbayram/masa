@@ -21,8 +21,26 @@ import * as bubbles from './pixelfx/src/fx/water/bubbles.js';
 import * as candle from './pixelfx/src/fx/fire/candle.js';
 import * as flyingSkull from './pixelfx/src/fx/critters/flying-skull.js';
 import * as eyeball from './pixelfx/src/fx/critters/eyeball.js';
+import * as torch from './pixelfx/src/fx/fire/torch.js';
+import * as fireBreath from './pixelfx/src/fx/fire/fire-breath.js';
+import * as slime from './pixelfx/src/fx/critters/slime.js';
+import * as bat from './pixelfx/src/fx/critters/bat.js';
+import * as ghost from './pixelfx/src/fx/critters/ghost.js';
+import * as jellyfish from './pixelfx/src/fx/critters/jellyfish.js';
+import * as fishSchool from './pixelfx/src/fx/critters/fish-school.js';
+import * as butterfly from './pixelfx/src/fx/critters/butterfly.js';
+import * as bird from './pixelfx/src/fx/critters/bird.js';
+import * as chestOpen from './pixelfx/src/fx/pickups/chest-open.js';
+import * as coinSpin from './pixelfx/src/fx/pickups/coin-spin.js';
+import * as poof from './pixelfx/src/fx/spawn/poof.js';
+import * as smallExplosion from './pixelfx/src/fx/explosions/small-explosion.js';
+import * as fireworkBurst from './pixelfx/src/fx/explosions/firework-burst.js';
+import * as lightningStrike from './pixelfx/src/fx/lightning/lightning-strike.js';
+import * as coinDrop from './pixelfx/src/fx/spawn/coin-drop.js';
+import * as levelUp from './pixelfx/src/fx/ui/level-up.js';
 
-const FX = { campfire, rain, snow, shootingStars, fireflies, fallingLeaves, cherryBlossoms, hitSpark, collectBurst, splash, ripples, bubbles, candle, flyingSkull, eyeball };
+const FX = { campfire, rain, snow, shootingStars, fireflies, fallingLeaves, cherryBlossoms, hitSpark, collectBurst, splash, ripples, bubbles, candle, flyingSkull, eyeball,
+  torch, fireBreath, slime, bat, ghost, jellyfish, fishSchool, butterfly, bird, chestOpen, coinSpin, poof, smallExplosion, fireworkBurst, lightningStrike, coinDrop, levelUp };
 
 // Çizim: s = 1 (1:1), 2 ya da 4 (blok ortalaması, küçük sahneler için). x0, y0: efekt çerçevesinin sol üstü sahnede.
 // mask: 'sky' ise yalnız gök pikselleri (B.m).
@@ -114,7 +132,8 @@ function burst(name, x, y, opts = {}) {
 
 // ── Hava katmanı. Sahne türü: açık (her yer), gök (yalnız gök pikselleri), pencere (odanın penceresi, her yer),
 // yıldız (yalnız kayan yıldız, gökte). Listede olmayan sahnelere (akvaryum, teraryum, oyunlar) hava çizilmez.
-const MODE = { kamp: 'acik', koi: 'acik', iskele: 'acik', dovus: 'acik', karinca: 'gok', tren: 'yildiz', uzay: 'yildiz', oda: 'pencere' };
+const MODE = { kamp: 'acik', koi: 'acik', iskele: 'acik', dovus: 'acik', karinca: 'gok', tren: 'yildiz', uzay: 'yildiz', oda: 'pencere',
+  pazar: 'acik', insa: 'acik', bahce: 'acik', dag: 'acik', kale: 'acik', balkon: 'acik', kutuphane: 'gok' };
 const season = (m) => (m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter');
 let live = {}, liveId = '';
 function wanted(mode, s) {
@@ -151,7 +170,9 @@ function apply(B, s) {
   for (const name of want) {
     const f = live[name] || (live[name] = make(name, { seed: 7 }));
     f.update(dt);
-    f.cover(B, 0, OFFSET[name] || 0, k, mode === 'gok' || mode === 'yildiz' || name === 'shootingStars' ? 'sky' : null, COVER_SCALE[name] || 1);
+    // Yüksek çözünürlüklü sahnede (≈100 satır) ateş böcekleri yine ortada, yaprak/çiçek daha küçük ölçekte.
+    const hd = B.h > 80, off = name === 'fireflies' ? -Math.max(0, Math.round((180 - B.h) / 2) + 2) : OFFSET[name] || 0;
+    f.cover(B, 0, off, k, mode === 'gok' || mode === 'yildiz' || name === 'shootingStars' ? 'sky' : null, (COVER_SCALE[name] || 1) + (hd && COVER_SCALE[name] ? 1 : 0));
   }
   for (const b of bursts) { b.f.update(dt); b.f.paint(B, b.x, b.y, 1, b.s); }
   bursts = bursts.filter((b) => !b.f.done());

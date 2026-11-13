@@ -82,6 +82,7 @@ test('kısayollar, ayara götüren ipuçları, ayarlarda arama, Claude hatası',
     assert.deepEqual(data().shortcuts.slice(0, 3).map((s) => s.id), [ids[1], ids[2], ids[0]], 'yeni sıra kaydedilmedi');
     assert.deepEqual(await app.evaluate(() => global.__opened), [], 'sürükleme kısayolu açmamalı');
     // Tıklama açar: kısayolun kendisi (.url), hedefi değil.
+    await sleep(300); // bırakmanın ardından gelen tıklama yutulur (linkMoved): gerçek kullanıcı gibi biraz bekle
     await scene.evaluate(() => document.querySelector('#tiles .tile[data-id="k1"]').click());
     for (let i = 0; i < 20 && !(await app.evaluate(() => global.__opened.length)); i++) await sleep(100);
     assert.deepEqual(await app.evaluate(() => global.__opened), [game]);

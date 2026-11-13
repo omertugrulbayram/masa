@@ -171,7 +171,7 @@
     M: ['x...x', 'xx.xx', 'x.x.x', 'x...x', 'x...x'], N: ['x..x', 'xx.x', 'x.xx', 'x..x', 'x..x'], O: ['.xx.', 'x..x', 'x..x', 'x..x', '.xx.'],
     P: ['xx.', 'x.x', 'xx.', 'x..', 'x..'], R: ['xx.', 'x.x', 'xx.', 'x.x', 'x.x'], S: ['.xx', 'x..', '.x.', '..x', 'xx.'],
     T: ['xxx', '.x.', '.x.', '.x.', '.x.'], U: ['x.x', 'x.x', 'x.x', 'x.x', 'xxx'], V: ['x.x', 'x.x', 'x.x', 'x.x', '.x.'],
-    Y: ['x.x', 'x.x', '.x.', '.x.', '.x.'], X: ['x.x', 'x.x', '.x.', 'x.x', 'x.x'], W: ['x...x', 'x...x', 'x.x.x', 'xx.xx', 'x...x'], Q: ['.xx.', 'x..x', 'x..x', 'x.xx', '.xxx'], Z: ['xxx', '..x', '.x.', 'x..', 'xxx'], '!': ['x', 'x', 'x', '.', 'x'], '-': ['...', '...', 'xxx', '...', '...'],
+    Y: ['x.x', 'x.x', '.x.', '.x.', '.x.'], X: ['x.x', 'x.x', '.x.', 'x.x', 'x.x'], W: ['x...x', 'x...x', 'x.x.x', 'xx.xx', 'x...x'], Q: ['.xx.', 'x..x', 'x..x', 'x.xx', '.xxx'], Z: ['xxx', '..x', '.x.', 'x..', 'xxx'], '!': ['x', 'x', 'x', '.', 'x'], '-': ['...', '...', 'xxx', '...', '...'], '%': ['x.x', '..x', '.x.', 'x..', 'x.x'], '/': ['..x', '..x', '.x.', 'x..', 'x..'], '+': ['...', '.x.', 'xxx', '.x.', '...'],
   };
   const TR_UP = { 'İ': 'I', 'Ş': 'S', 'Ğ': 'G', 'Ü': 'U', 'Ö': 'O', 'Ç': 'C' };
   const norm = (s) => [...String(s).toLocaleUpperCase('tr')].map((c) => TR_UP[c] || c).join('');
@@ -1989,12 +1989,14 @@
   // games.js gibi eklentiler buradaki çizim araçlarını kullanıp kendi sahnelerini ekler (pixel.js'ten önce yüklenmeli).
   const lib = {
     hex, mix, clamp, pal, th, rng, hash, noise, TAU, Buf, spr, dgrad, skyCols, grade, pointLight, moon, sun, floaters,
-    catPaint, catSit, catSleep, line, rock, text, textW, ledClock, inRect, timeStr, dateStr, darkOf, warmOf, season,
+    catPaint, catSit, catSleep, line, rock, text, textW, ledClock, inRect, timeStr, dateStr, darkOf, warmOf, season, calLeaf, posterFrame,
   };
   const ids = Object.keys(SCENES);
+  // hd: sahne iki kat sık ızgarada çizilir (kart yüksekliği ≈120 piksel yerine ≈60); pixel.js ölçeği buna göre seçer.
+  const hd = new Set();
   window.PixelScenes = {
-    ids, lib, fx: fxState,
-    register: (id, make) => { SCENES[id] = make; if (!ids.includes(id)) ids.push(id); },
+    ids, lib, fx: fxState, hd,
+    register: (id, make, o = {}) => { SCENES[id] = make; if (!ids.includes(id)) ids.push(id); if (o.hd) hd.add(id); },
     create: (id, kit) => (SCENES[id] ? { id, ...SCENES[id](kit) } : null),
   };
 })();

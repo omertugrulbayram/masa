@@ -572,6 +572,7 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'flow.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes2.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes3.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'arena.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
@@ -793,6 +794,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
   const win = {};
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes2.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes3.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'arena.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
@@ -803,14 +805,16 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
     { c: 10, hour: 10, kind: 'snow', month: 0 }, { c: 4, hour: 4, kind: 'storm', month: 7 }, { c: 7, hour: 7, kind: 'fog', month: 5 },
   ];
   for (const id of win.PixelScenes.ids) {
-    for (const [W, H] of [[128, 60], [96, 54], [150, 66]]) {
+    // Yüksek çözünürlüklü sahneler kartı ≈100 satırla doldurur; küçük kartlarda da çalışmalı.
+    const sizes = win.PixelScenes.hd.has(id) ? [[244, 99], [192, 96], [300, 128], [128, 60]] : [[128, 60], [96, 54], [150, 66]];
+    for (const [W, H] of sizes) {
       for (const v of cases) {
         const sc = win.PixelScenes.create(id, kit);
         let B;
         for (let f = 0; f < 25; f++) {
           B = sc.draw({ W, H, now: 1e12 + f * 100, frame: f, sky: win.PixelRoom.skyAt(v.c), night: v.c < 6.3 || v.c > 19, moon: 0.4,
             beat: !!v.playing && f % 4 === 0, bob: 0, tilt: 0, tail: f % 2, acc: null, phase: 'idle', focusing: false, stage: f % 6,
-            fullness: f > 12 ? 0.1 : 1, coat: win.PixelRoom.coatOf('alaca'), calNum: 3, calExam: f % 2 === 0, poster: new Uint8ClampedArray(324).fill(200), ...v });
+            fullness: f > 12 ? 0.1 : 1, coat: win.PixelRoom.coatOf('alaca'), calNum: 3, calExam: f % 2 === 0, poster: new Uint8ClampedArray(324).fill(200), state: { focusTotal: { count: f * 3 }, focus: { today: { count: f > 15 ? 1 : 0 }, week: 4, phase: 'work', total: 1500, left: 600 }, claude: { limits: { five_hour: { used_percentage: f * 4 } } }, classes: { current: { short: 'WEB' } } }, matchDay: f % 2 ? { colors: ['#ffd200', '002f6c'] } : null, ...v });
           if (f === 10) sc.click(Math.floor(W / 2), Math.floor(H * 0.7), { now: 1e12 + f * 100 });
           if (f === 12) sc.click(W - 4, 3, { now: 1e12 + f * 100 }); // saat köşesi: tarih
           if (f === 14) sc.move?.(Math.floor(W / 3), Math.floor(H / 2), 1e12 + f * 100);

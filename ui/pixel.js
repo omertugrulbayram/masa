@@ -219,6 +219,41 @@
 
   // opt.once: tek kare çizen önizleme (ayar penceresindeki seçim kutucukları): döngü ve tıklama yok, küçük tuvalde ölçek 1 olabilir.
   // opt.look: ayarlardaki görünümün yerine bu görünüm ({view, color, cat} ya da onu döndüren fonksiyon).
+  // Keskin büyütme (Scale2x / Scale3x, AdvMAME): köşegen kenarları pikselleri bulanıklaştırmadan yumuşatır.
+  // Yalnız aynı renkli komşulara bakar; yeni renk üretmez, titretme desenleri korunur.
+  function scaleNx(src, w, h, n, dst) {
+    const at = (x, y) => src[(y < 0 ? 0 : y >= h ? h - 1 : y) * w + (x < 0 ? 0 : x >= w ? w - 1 : x)];
+    const ow = w * n;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const A = at(x - 1, y - 1), B = at(x, y - 1), C = at(x + 1, y - 1), D = at(x - 1, y), E = at(x, y), F = at(x + 1, y), G = at(x - 1, y + 1), H = at(x, y + 1), I = at(x + 1, y + 1);
+      const o = y * n * ow + x * n;
+      if (B === H || D === F) { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) dst[o + j * ow + i] = E; continue; }
+      if (n === 2) {
+        dst[o] = D === B ? D : E; dst[o + 1] = B === F ? F : E; dst[o + ow] = D === H ? D : E; dst[o + ow + 1] = H === F ? F : E;
+      } else {
+        dst[o] = D === B ? D : E;
+        dst[o + 1] = (D === B && E !== C) || (B === F && E !== A) ? B : E;
+        dst[o + 2] = B === F ? F : E;
+        dst[o + ow] = (D === B && E !== G) || (D === H && E !== A) ? D : E;
+        dst[o + ow + 1] = E;
+        dst[o + ow + 2] = (B === F && E !== I) || (H === F && E !== C) ? F : E;
+        dst[o + 2 * ow] = D === H ? D : E;
+        dst[o + 2 * ow + 1] = (D === H && E !== I) || (H === F && E !== G) ? H : E;
+        dst[o + 2 * ow + 2] = H === F ? F : E;
+      }
+    }
+  }
+  let smoothImg = null;
+  // native tuvali (W×H) kart tuvaline S kat büyütür; ayar açıksa ve S 2 ya da 3 ise keskin büyütmeyle.
+  function present(out, native, W, H, S, smooth) {
+    out.imageSmoothingEnabled = false;
+    if (!smooth || (S !== 2 && S !== 3)) { out.drawImage(native, 0, 0, W * S, H * S); return; }
+    const src = new Uint32Array(native.getContext('2d').getImageData(0, 0, W, H).data.buffer);
+    if (!smoothImg || smoothImg.width !== W * S || smoothImg.height !== H * S) smoothImg = new ImageData(W * S, H * S);
+    scaleNx(src, W, H, S, new Uint32Array(smoothImg.data.buffer));
+    out.putImageData(smoothImg, 0, 0);
+  }
+
   function start(canvas, read, actions = {}, opt = {}) {
     const C = { ...BASE };
     if (!opt.once && !canvas.dataset.title) canvas.dataset.title = canvas.title; // sahneler kendi ipucunu yazar, odaya dönünce geri gelir
@@ -939,9 +974,8 @@
       if (!B.img) B.img = new ImageData(B.d, B.w, B.h);
       native.getContext('2d').putImageData(B.img, 0, 0);
       const out = canvas.getContext('2d');
-      out.imageSmoothingEnabled = false;
       out.clearRect(0, 0, canvas.width, canvas.height);
-      out.drawImage(native, 0, 0, W * S, H * S);
+      present(out, native, W, H, S, state.settings?.pixelSmooth !== false && !opt.once);
       key = ''; // odaya dönülünce yeniden kurulsun
     }
 
@@ -955,7 +989,9 @@
       if (!state) return;
       frame++;
       const dpr = devicePixelRatio;
-      S = Math.max(opt.once ? 1 : 2, Math.round((rect.height * dpr) / 60));
+      // Yüksek çözünürlüklü sahneler (PixelScenes.hd) kartı iki kat sık ızgarayla doldurur.
+      const hd = look.scene !== 'oda' && !!window.PixelScenes?.hd?.has(look.scene);
+      S = Math.max(opt.once ? 1 : 2, Math.round((rect.height * dpr) / (hd ? 120 : 60)));
       const W = Math.ceil((rect.width * dpr) / S), H = Math.ceil((rect.height * dpr) / S);
       if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
         canvas.width = Math.round(rect.width * dpr);
@@ -1148,9 +1184,8 @@
       confetti = confetti.filter((p) => p.y < H);
 
       const out = canvas.getContext('2d');
-      out.imageSmoothingEnabled = false;
       out.clearRect(0, 0, canvas.width, canvas.height);
-      out.drawImage(native, 0, 0, W * S, H * S);
+      present(out, native, W, H, S, state.settings?.pixelSmooth !== false && !opt.once);
     }
 
     // Mama kabına tıklayınca kedi doyar; başka yere tıklayınca uyanıp kalp çıkarır.
