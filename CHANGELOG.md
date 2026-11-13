@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.40.0
+
+- **Oyunlar klavyeyle de oynanıyor:** ok tuşları ya da WASD yön, Boşluk / Enter eylem. Kedi koşusu ve Uçan kedi ↑ / Boşluk, Tuğla kırma ve Göktaşı ← →, Yılan ve 2048 oklar, Balık avı Boşluk (bas: oltaya tak, basılı tut: bölgeyi yükselt). Oyun bitince Boşluk yeniden başlatır. Bir tuşa basmak da kontrolü sana verir. Klasör aç ya da not kutusuna yazarken tuşlar oyuna gitmez.
+- Kartın üzerine gelince her oyunun ipucu tuşları da söylüyor.
+- README: 13 kart tarzının, oyunların ve yeni sahnelerin görselleri, oyun kontrolleri tablosu.
+
 ## 3.39.0
 
 - **4 yeni oyun** (Pixel sahne): **Uçan kedi** (tıkla, kanat çırp, sütunların arasından geç), **Balık avı** (şamandıra batınca tıkla, sonra fareyi basılı tutarak yeşil bölgeyi balıkta tut; hamsiden yayına altı tür), **Göktaşı** (gemi fareyi izler ve ateş eder, taşlar bölünür, yıldız üçlü atış verir), **2048** (ızgaranın tıkladığın yanına kaydırır). Hepsi kendi kendine oynar, tıklayınca kontrol sende.

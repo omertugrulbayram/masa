@@ -1176,6 +1176,16 @@
       sc.move(Math.floor((ev.offsetX * dpr) / S), Math.floor((ev.offsetY * dpr) / S), Date.now());
     });
     canvas.addEventListener('mouseleave', () => { if (look.scene !== 'oda') { sc?.move?.(null, null, Date.now()); sc?.press?.(false); } });
+    // Klavye: oklar / WASD yön, Boşluk ve Enter eylem. Bir yazı kutusundayken (klasör ara, not) oyuna gitmez.
+    const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right', ' ': 'act', Enter: 'act' };
+    const typing = () => { const el = document.activeElement; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
+    for (const [type, down] of [['keydown', true], ['keyup', false]]) {
+      document.addEventListener(type, (ev) => {
+        const k = KEYMAP[ev.key];
+        if (!k || look.scene === 'oda' || !sc?.key || typing() || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+        if (sc.key(k, down, Date.now(), ev.repeat)) ev.preventDefault();
+      });
+    }
     // Basılı tutma (balık avında bölgeyi yükseltir).
     canvas.addEventListener('mousedown', () => { if (look.scene !== 'oda') sc?.press?.(true); });
     canvas.addEventListener('mouseup', () => { if (look.scene !== 'oda') sc?.press?.(false); });

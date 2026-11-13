@@ -184,7 +184,7 @@ Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Odanı 
 Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat, hava, ay evresi ve müzikle yaşar:
 
 <p align="center">
-  <img src="docs/img/pixel-sahneler.png" alt="Pixel sahneler: akvaryum, tren penceresi, gece kamp ateşi, sonbaharda koi bahçesi, teraryum, karlı tren yolculuğu" width="100%">
+  <img src="docs/img/pixel-sahneler.png" alt="Pixel sahneler: akvaryum, tren penceresi, gece kamp ateşi, sonbaharda koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, gün batımında ve gece göl iskelesi" width="100%">
 </p>
 
 - 🐠 **Akvaryum**: japon balığı, oranda, melek, beta, palyaço, lepistes, neon tetra sürüsü, dipte koridoraslar,
@@ -198,27 +198,39 @@ Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat
   Yaprak ve yağmur halkaları, gece fenerin ve ayın suda titreyen ışığı. Suya tıklayınca yem.
 - 🌿 **Teraryum**: cam evde eğrelti, fittonia, sinek mantarları, kelebek, uğur böceği, camı tırmanan salyangoz.
   Bitkiler odak turlarıyla büyür, 5. evrede çiçek açar. Gece mum ve ateş böceği; tıklayınca su püskürtülür.
+- 🚀 **Uzay istasyonu**: lombozdan halkalı gezegen, mavi gezegen, uydu, kuyruklu yıldız; kasklı kedin süzülür,
+  gece istasyon kırmızı gece ışığına geçer.
+- 🐜 **Karınca yuvası**: toprak kesitinde tüneller, kraliçe, yumurtalar; karıncalar kırıntı taşır (tıklayınca sen de
+  atarsın), yuva odak turlarınla yeni odalar açar.
+- 🎣 **Göl iskelesi**: kedin olta tutar, şamandıra batınca çeker; bugün tuttukları kovada sayılır. Kayık, ördekler,
+  gece ateş böcekleri.
 
 Her sahnede saat var (tıklayınca tarih); koi ve teraryumda sıradaki tarihe kalan günü gösteren takvim yaprağı,
 teraryumda çalan şarkının kapağı. Akvaryumda yengeç ve dalgıç, koide shishi-odoshi ve kurbağa, kampta radyo, baykuş
 ve kayan yıldız, trende karşıdan geçen tren.
 
-Bir de kartta durmadan oynayan **3 küçük oyun** var. Kimse dokunmazken kendi kendine oynar (OTO); karta tıklayınca
-kontrol sende (SEN), oyun bitince yine kendine döner. Rekorun bu bilgisayarda saklanır, üst şeritte saat hep görünür.
+Bir de kartta durmadan oynayan **7 küçük oyun** var. Kimse dokunmazken kendi kendine oynar (OTO); karta tıklayınca
+ya da bir tuşa basınca kontrol sende (SEN), oyun bitince yine kendine döner. Rekorun bu bilgisayarda saklanır,
+üst şeritte saat hep görünür.
 
-- 🐈 **Kedi koşusu**: kedin şehir çatılarında koşar; tıkla, zıpla (havada bir kez daha). Bacalar, antenler, çatı aralıkları, balıklar.
-- 🧱 **Tuğla kırma**: raket fareyi izler, tıkla, topu at. Her seviye başka desen, üç can.
-- 🐍 **Yılan**: tıkladığın yöne döner; beşinci elma altın.
-- 🪽 **Uçan kedi**: tıkla, kanat çırp; taş sütunların arasından geç.
-- 🎣 **Balık avı**: şamandıra batınca tıkla, sonra basılı tutarak yeşil bölgeyi balığın üstünde tut. Altı tür balık.
-- ☄️ **Göktaşı**: gemi fareyi izler, kendiliğinden ateş eder; büyük taşlar ikiye bölünür, yıldız üçlü atış verir.
-- 🔢 **2048**: ızgaranın tıkladığın yanına kaydırır.
+<p align="center">
+  <img src="docs/img/pixel-oyunlar.png" alt="Pixel oyunlar: kedi koşusu, tuğla kırma, yılan, uçan kedi, balık avı, göktaşı, 2048" width="100%">
+</p>
+
+**Klavyeyle de oynanır:** ok tuşları ya da WASD yön, **Boşluk** / **Enter** eylem (zıpla, kanat çırp, topu at, oltaya tak;
+oyun bitince yeniden başlat). Bir yazı kutusundayken (Klasör aç, not) tuşlar oyuna gitmez.
+
+| Oyun | Fare | Klavye |
+|---|---|---|
+| 🐈 **Kedi koşusu**: kedin şehir çatılarında koşar, bacalardan, antenlerden, çatı aralıklarından atlar, balık toplar | tıkla: zıpla (havada bir kez daha) | ↑ / Boşluk |
+| 🧱 **Tuğla kırma**: her seviye başka desen, metal tuğlalar, üç can | raket fareyi izler, tıkla: topu at | ← → raket, Boşluk: at |
+| 🐍 **Yılan**: beşinci elma altın | tıkladığın yöne döner | oklar |
+| 🪽 **Uçan kedi**: taş sütunların arasından geç | tıkla: kanat çırp | ↑ / Boşluk |
+| 🎣 **Balık avı**: hamsiden yayına altı tür, üç balık kaçarsa biter | şamandıra batınca tıkla, basılı tutunca yeşil bölge yükselir | Boşluk (bas, basılı tut) |
+| ☄️ **Göktaşı**: taşlar ikiye bölünür, yıldız üçlü atış verir | gemi fareyi izler, kendiliğinden ateş eder | ← → |
+| 🔢 **2048** | ızgaranın tıkladığın yanına kaydırır | oklar |
 
 Ayarlar → Görünüm'de oyunların altında rekorların ve bu haftanın en iyileri durur.
-
-Üç sahne daha: 🚀 **Uzay istasyonu** (halkalı gezegen, uydu, kuyruklu yıldız, kasklı kedin süzülür),
-🐜 **Karınca yuvası** (tünellerde yürüyen karıncalar kırıntı taşır, yuva odak turlarınla genişler),
-🎣 **Göl iskelesi** (kedin olta tutar, tuttuğu balıklar kovada birikir).
 
 <p align="center">
   <img src="docs/img/oda-secenekleri.png" alt="Pixel oda seçenekleri: 7 pencere manzarası, 8 oda rengi, 7 kedi" width="100%">
@@ -353,12 +365,18 @@ bir önizleme var; gerçek kartlar da sağda açık kalır. Bir seçeneğin **ü
 ### Kartlar, yazı, saat, müzik kartı
 
 <p align="center">
-  <img src="docs/img/kart-tarzlari.png" alt="5 kart tarzı: Buzlu cam, Düz koyu, Renkli cam, Çerçeve, Pixel çerçeve" width="100%">
+  <img src="docs/img/kart-tarzlari.png" alt="13 kart tarzı: Buzlu cam, Düz koyu, Renkli cam, Çerçeve, Pixel çerçeve, Renk geçişi, Retro pencere, Gölgeli blok, Çift çizgi, Kesik çizgi, Terminal, Yumuşak, Renkli şerit" width="100%">
 </p>
 
-Kartların tarzını da sen seçersin: **Buzlu cam**, **Düz koyu**, **Renkli cam**, **Çerçeve** ya da **Pixel çerçeve**;
-köşeleri keskin ya da yuvarlak, saydamlığı %20 ile %100 arası. Yazı tipi: **Modern**, **Klasik**, **El yazısı**,
-**Pixel**, **Sistem**, **Daktilo**. Müzik kartı **plak**, **kapak**, **kaset** (çalarken makaralar döner) ya da **sade**.
+Kartların tarzını da sen seçersin; **13 tarz** var: **Buzlu cam**, **Düz koyu**, **Renkli cam**, **Çerçeve**,
+**Pixel çerçeve**, **Renk geçişi**, **Retro pencere** (mavi başlık şeritli, kabartma kenarlı), **Gölgeli blok**
+(kalın renkli gölge), **Çift çizgi**, **Kesik çizgi**, **Terminal** (yeşil ekran), **Yumuşak** ve **Renkli şerit**.
+Köşeleri keskin ya da yuvarlak, saydamlığı %20 ile %100 arası.
+
+**14 yazı tipi**: Modern, Klasik, El yazısı, Pixel, Sistem, Daktilo ve Windows'un kendi yazılarından Teknik, Gazete,
+Defter, Kalem, Yumuşak, Sade, Çizgi roman, Kitap (indirme gerekmez). **Yazı efekti**: Sade, Gölgeli, Konturlu, Kalın,
+Geniş aralık ya da **Renkli rakamlar** (saat, kalan gün ve sıcaklık renk geçişli). Müzik kartı **plak**, **kapak**,
+**kaset** (çalarken makaralar döner) ya da **sade**.
 
 <p align="center">
   <img src="docs/img/saat-yuzleri.png" alt="Kilit saati yüzleri: İnce, Kalın, Klasik, Flip, Analog, Pixel LED" width="100%">
@@ -412,7 +430,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 5 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum) ya da kendi kendine oynayan 3 oyun (kedi koşusu, tuğla kırma, yılan). |
+| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 8 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, göl iskelesi) ya da kendi kendine oynayan, fare ve klavyeyle oynanan 7 oyun. |
 | 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
@@ -444,7 +462,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 | Özellik | Ne yapar |
 | --- | --- |
 | 🎨 **16 tarz × 12 renk** | İpek, dalgalar, tepeler, topografik, pixel manzara, ebru, Boğaz silueti ve fazlası; önizlemeli seçim, renkler saate göre kayar. |
-| 🪟 **Kart, yazı, saat** | 5 kart tarzı, köşe ve saydamlık; 6 yazı tipi; 6 saat yüzü; 4 müzik kartı; paylaşılabilir görünüm kodu. |
+| 🪟 **Kart, yazı, saat** | 13 kart tarzı, köşe ve saydamlık; 14 yazı tipi ve 6 yazı efekti; 6 saat yüzü; 4 müzik kartı; paylaşılabilir görünüm kodu. |
 | 🌧️ **Havaya göre** | Yağmur, fırtına, kar, sis, bulut, açık gecede yıldızlar. İstersen kapatılır. |
 | 🌡️ **Sana göre** | Yaklaşan tarih dalgayı yükseltir, bilgisayar ısınınca sıcak renkler. |
 | 🔒 **Kilit saati** | Dokunmayınca tam ekran saat; dokununca kilitlenir. Çalan şarkının dizesi ya da günün cümlesi. Süresi ayarlanır, önizlenebilir. |

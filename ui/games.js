@@ -45,7 +45,7 @@
     else if (Math.floor(now / 700) % 2) text(B, kit, 'OTO', 14, 2, hex('#a8b4d8'), SHADOW);
     // Otomatik oynarken ara sıra ipucu.
     if (g.auto && !g.over && now % 9000 < 2600) {
-      const tip = 'TIKLA VE OYNA', w = textW(tip);
+      const tip = 'TIKLA YA DA OKLA OYNA', w = textW(tip);
       const bx = Math.round(W / 2 - w / 2);
       for (let j = 0; j < 9; j++) for (let i = -3; i < w + 3; i++) B.blend(bx + i, B.h - 11 + j, hex('#140f1e'), 0.6);
       text(B, kit, tip, bx, B.h - 9, hex('#ffffff'));
@@ -267,7 +267,13 @@
       g.auto = false;
       jump();
     }
-    return { draw, click, peek: () => ({ ...g }), fps: 30, title: 'Kedi koşusu: tıkla, zıpla (havada bir kez daha)' };
+    function key(k, down, now, repeat) {
+      if (!['up', 'act'].includes(k)) return false;
+      if (!down || repeat) return true;
+      if (g.over) reset(false); else { g.auto = false; jump(); }
+      return true;
+    }
+    return { draw, click, key, peek: () => ({ ...g }), fps: 30, title: 'Kedi koşusu: tıkla ya da ↑ / Boşluk: zıpla (havada bir kez daha)' };
   }
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -287,7 +293,7 @@
     let W = 0, H = 0, B = null;
     const g = { score: 0, hi: best('tugla'), auto: true, dateUntil: 0, clockRect: null, over: false };
     let bricks = [], paddle = { x: 0, w: 16 }, ball = null, lives = 3, level = 0, parts = [], trail = [];
-    let mouseX = null, lastMove = 0, stuckAt = 0, overAt = 0, aim = 0, flash = -1;
+    let mouseX = null, lastMove = 0, stuckAt = 0, overAt = 0, aim = 0, flash = -1, keyDir = 0;
     const TOP = 9;
     const sp = () => Math.min(2.5, 1.55 + level * 0.12);
 
@@ -327,7 +333,7 @@
       if (g.over) { if (now - overAt > 2600) newGame(true); return; }
       if (!g.auto && now - lastMove > 10000) g.auto = true;
       let target = paddle.x;
-      if (!g.auto) { if (mouseX != null) target = mouseX; } else if (!ball.stuck) target = landing() + aim;
+      if (!g.auto) { if (keyDir) { target = paddle.x + keyDir * 3; lastMove = now; } else if (mouseX != null) target = mouseX; } else if (!ball.stuck) target = landing() + aim;
       const max = g.auto ? 4 : 8;
       paddle.x = clamp(paddle.x + clamp(target - paddle.x, -max, max), paddle.w / 2 + 1, W - paddle.w / 2 - 1);
       if (ball.stuck) {
@@ -416,7 +422,19 @@
       mouseX = nx;
       if (nx != null && !g.auto) lastMove = now;
     }
-    return { draw, click, move, peek: () => ({ ...g }), fps: 30, title: 'Tuğla kırma: tıkla, oyna; raket fareyi izler' };
+    function key(k, down, now, repeat) {
+      if (k === 'left' || k === 'right') {
+        const d = k === 'left' ? -1 : 1;
+        if (down) { keyDir = d; mouseX = null; g.auto = false; lastMove = now; } else if (keyDir === d) keyDir = 0;
+        return true;
+      }
+      if (k === 'up' || k === 'act') {
+        if (down && !repeat) { if (g.over) newGame(false); else { g.auto = false; lastMove = now; launch(); } }
+        return true;
+      }
+      return false;
+    }
+    return { draw, click, move, key, peek: () => ({ ...g }), fps: 30, title: 'Tuğla kırma: fare ya da ← → ile raket, tıkla ya da Boşluk: topu at' };
   }
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -577,7 +595,18 @@
       const nd = cur.x ? (dy < 0 ? DIRS[3] : DIRS[1]) : (dx < 0 ? DIRS[2] : DIRS[0]);
       if (queue.length < 2) queue.push(nd);
     }
-    return { draw, click, peek: () => ({ ...g }), fps: 30, title: 'Yılan: tıkladığın yöne döner' };
+    function onKey(k, down, now, repeat) {
+      if (!down) return ['up', 'down', 'left', 'right', 'act'].includes(k);
+      if (k === 'act') { if (g.over && !repeat) reset(false); return true; }
+      const nd = { right: DIRS[0], down: DIRS[1], left: DIRS[2], up: DIRS[3] }[k];
+      if (!nd) return false;
+      if (g.over) return true;
+      g.auto = false;
+      const cur = queue.length ? queue[queue.length - 1] : dir;
+      if (!(nd.x === -cur.x && nd.y === -cur.y) && !(nd.x === cur.x && nd.y === cur.y) && queue.length < 2) queue.push(nd);
+      return true;
+    }
+    return { draw, click, key: onKey, peek: () => ({ ...g }), fps: 30, title: 'Yılan: ok tuşları ya da tıkladığın yöne döner' };
   }
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -671,7 +700,13 @@
       g.auto = false;
       flap(ctx.now);
     }
-    return { draw, click, peek: () => ({ ...g }), fps: 30, title: 'Uçan kedi: tıkla, kanat çırp' };
+    function key(k, down, now, repeat) {
+      if (!['up', 'act'].includes(k)) return false;
+      if (!down || repeat) return true;
+      if (g.over) reset(false); else { g.auto = false; flap(now); }
+      return true;
+    }
+    return { draw, click, key, peek: () => ({ ...g }), fps: 30, title: 'Uçan kedi: tıkla ya da ↑ / Boşluk: kanat çırp' };
   }
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -787,7 +822,14 @@
       if (phase === 'bite') hook(ctx.now);
     }
     function press(down) { pressed = down; if (down) g.auto = false; }
-    return { draw, click, press, peek: () => ({ ...g }), fps: 30, title: 'Balık avı: şamandıra batınca tıkla, sonra basılı tutarak yeşil bölgeyi balıkta tut' };
+    function key(k, down, now, repeat) {
+      if (!['up', 'act'].includes(k)) return false;
+      if (down && !repeat && g.over) { reset(false); return true; }
+      if (down && !repeat && phase === 'bite') { g.auto = false; hook(now); }
+      press(down);
+      return true;
+    }
+    return { draw, click, press, key, peek: () => ({ ...g }), fps: 30, title: 'Balık avı: şamandıra batınca tıkla ya da Boşluk; sonra basılı tutarak yeşil bölgeyi balıkta tut' };
   }
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -798,7 +840,7 @@
     let W = 0, H = 0, B = null;
     const r = rng(2077);
     const g = { score: 0, hi: best('gokta'), auto: true, dateUntil: 0, clockRect: null, over: false };
-    let ship = 0, mouseX = null, lastMove = 0, rocks = [], shots = [], stars = [], parts = [], lives = 3, hurtUntil = 0, triple = 0, power = null, lastShot = 0, spawnAt = 0, overAt = 0, t0 = 0;
+    let keyDir = 0, ship = 0, mouseX = null, lastMove = 0, rocks = [], shots = [], stars = [], parts = [], lives = 3, hurtUntil = 0, triple = 0, power = null, lastShot = 0, spawnAt = 0, overAt = 0, t0 = 0;
     function reset(auto) { ship = W / 2; rocks = []; shots = []; lives = 3; triple = 0; power = null; g.auto = auto; g.score = 0; g.over = false; t0 = 0; }
     function rockShape(size) { return Array.from({ length: 10 }, () => 0.75 + r() * 0.35).map((v) => v * size); }
     function spawn(now) {
@@ -811,7 +853,7 @@
       if (!g.auto && now - lastMove > 10000) g.auto = true;
       // Hedef: otomatikte en alçaktaki taşın altına geçer, yakındaki taştan kaçar.
       let target = ship;
-      if (!g.auto) { if (mouseX != null) target = mouseX; } else {
+      if (!g.auto) { if (keyDir) { target = ship + keyDir * 5; lastMove = now; } else if (mouseX != null) target = mouseX; } else {
         const low = rocks.filter((k) => k.y > 10).sort((a, b) => b.y - a.y)[0];
         if (low) target = low.x + low.vx * ((H - 6 - low.y) / Math.max(0.2, low.vy)) * 0.3;
         const threat = rocks.find((k) => k.y > H - 22 && Math.abs(k.x - ship) < k.size + 5);
@@ -892,7 +934,16 @@
       if (nx != null) mouseX = nx;
     }
     function move(nx, ny, now) { mouseX = nx; if (nx != null && !g.auto) lastMove = now; }
-    return { draw, click, move, peek: () => ({ ...g }), fps: 30, title: 'Göktaşı: tıkla, oyna; gemi fareyi izler, kendiliğinden ateş eder' };
+    function key(k, down, now, repeat) {
+      if (k === 'left' || k === 'right') {
+        const d = k === 'left' ? -1 : 1;
+        if (down) { keyDir = d; mouseX = null; g.auto = false; lastMove = now; } else if (keyDir === d) keyDir = 0;
+        return true;
+      }
+      if (k === 'act' || k === 'up') { if (down && !repeat && g.over) reset(false); else if (down) { g.auto = false; lastMove = now; } return true; }
+      return false;
+    }
+    return { draw, click, move, key, peek: () => ({ ...g }), fps: 30, title: 'Göktaşı: fare ya da ← → ile gemi, kendiliğinden ateş eder' };
   }
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -1013,7 +1064,17 @@
       const dx = nx - cx, dy = (ny - cy) * ((TW + 1) / (TH + 1));
       move(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 1) : (dy < 0 ? 2 : 3), ctx.now);
     }
-    return { draw, click, peek: () => ({ ...g }), fps: 30, title: '2048: ızgaranın sağına/soluna/üstüne/altına tıkla, kaydır' };
+    function key(k, down, now, repeat) {
+      if (!down) return ['up', 'down', 'left', 'right', 'act'].includes(k);
+      if (k === 'act') { if (g.over && !repeat) reset(false); return true; }
+      const d = { left: 0, right: 1, up: 2, down: 3 }[k];
+      if (d == null) return false;
+      if (g.over || repeat) return true;
+      g.auto = false;
+      move(d, now);
+      return true;
+    }
+    return { draw, click, key, peek: () => ({ ...g }), fps: 30, title: '2048: ok tuşları ya da ızgaranın tıkladığın yanına kaydırır' };
   }
 
   PS.register('kosu', kosu);

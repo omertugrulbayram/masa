@@ -702,6 +702,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
           if (f === 14) sc.move?.(Math.floor(W / 3), Math.floor(H / 2), 1e12 + f * 100);
           if (f === 16) sc.press?.(true);
           if (f === 20) sc.press?.(false);
+          for (const k of ['up', 'left', 'right', 'down', 'act']) if (f === 21) { sc.key?.(k, true, 1e12 + f * 100, false); sc.key?.(k, false, 1e12 + f * 100, false); }
         }
         assert.equal(B.w, W); assert.equal(B.h, H);
         let empty = 0;
