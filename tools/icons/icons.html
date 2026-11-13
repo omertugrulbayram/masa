@@ -1,0 +1,224 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Masa masaüstü simgeleri</title>
+<style>html, body { margin: 0; background: #1a1d2e; } svg, canvas { display: inline-block; margin: 6px; width: 128px; height: 128px; }</style>
+</head><body>
+<!-- Masaüstü klasörü ve Geri Dönüşüm Kutusu (boş/dolu) simgeleri. Her tarz bir SVG üretir; build.js her boyutta
+     tuvale çizip .ico yapar (assets/simgeler/<tarz>/). "cam" Ömer'in 2026-11-05'te seçtiği buzlu cam tarzıdır. -->
+<script>
+// ── Buzlu cam (orijinal) ──────────────────────────────────────────────────────────────────────
+const CAM_FOLDER = `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="fBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f6e" stop-opacity=".9"/><stop offset="1" stop-color="#14162a" stop-opacity=".92"/></linearGradient>
+<linearGradient id="fFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".34"/><stop offset=".55" stop-color="#c9d2ff" stop-opacity=".14"/><stop offset="1" stop-color="#ffffff" stop-opacity=".1"/></linearGradient>
+<linearGradient id="fTint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2146" stop-opacity=".38"/><stop offset="1" stop-color="#0c0e1c" stop-opacity=".55"/></linearGradient>
+<linearGradient id="warm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff9f7f"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+<ellipse cx="128" cy="226" rx="92" ry="10" fill="#000" opacity=".38" filter="url(#soft)"/>
+<path d="M30 62 Q30 46 46 46 H98 Q106 46 111 53 L120 64 H210 Q226 64 226 80 V206 Q226 218 214 218 H42 Q30 218 30 206 Z" fill="url(#fBack)" stroke="#fff" stroke-opacity=".22" stroke-width="2.5"/>
+<path d="M34 60 Q34 50 46 50 H97" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2" stroke-linecap="round"/>
+<rect x="58" y="74" width="140" height="96" rx="8" fill="#fdfbf7" opacity=".9" transform="rotate(-4 128 120)"/>
+<rect x="66" y="80" width="132" height="90" rx="8" fill="#e9ecff" opacity=".85" transform="rotate(3 128 120)"/>
+<g transform="rotate(3 128 120)" stroke="#8c93b8" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"><path d="M84 98 H150"/><path d="M84 112 H172"/></g>
+<path d="M24 104 Q24 92 36 92 H220 Q232 92 232 104 L226 204 Q225 218 212 218 H44 Q31 218 30 204 Z" fill="url(#fTint)"/>
+<path d="M24 104 Q24 92 36 92 H220 Q232 92 232 104 L226 204 Q225 218 212 218 H44 Q31 218 30 204 Z" fill="url(#fFront)" stroke="#fff" stroke-opacity=".42" stroke-width="2.5"/>
+<path d="M24 104 Q24 92 36 92 H220 Q232 92 232 104 L229 150 Q150 128 26 160 Z" fill="url(#sheen)"/>
+<path d="M38 95.5 H218" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="48" y="190" width="64" height="9" rx="4.5" fill="url(#warm)"/><rect x="120" y="190" width="22" height="9" rx="4.5" fill="#fff" opacity=".3"/></svg>`;
+
+const PAPERS = [[92, 190, 30, '#fdfbf7'], [150, 192, 28, '#e9ecff'], [120, 160, 32, '#ffd9a0'], [84, 140, 26, '#a9c1ff'], [166, 146, 27, '#fdfbf7'], [124, 112, 28, '#ffc7a6'], [92, 96, 22, '#fdfbf7'], [160, 98, 22, '#b6e6cf']];
+const crumpled = (list, ink = '#6d7396') => list.map(([x, y, r, c]) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
+  + `<path d="M${x - r * 0.55} ${y - r * 0.15} l${r * 0.35} ${r * 0.25} l${r * 0.3} ${-r * 0.35} l${r * 0.35} ${r * 0.3}" fill="none" stroke="${ink}" stroke-opacity=".45" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`
+  + `<path d="M${x - r * 0.3} ${y + r * 0.45} l${r * 0.3} ${-r * 0.2} l${r * 0.35} ${r * 0.15}" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>`).join('');
+
+function camBin(full) {
+  return `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".18" stop-color="#fff" stop-opacity=".12"/><stop offset=".7" stop-color="#c9d2ff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2146" stop-opacity="${full ? 0.1 : 0.32}"/><stop offset="1" stop-color="#0c0e1c" stop-opacity="${full ? 0.28 : 0.6}"/></linearGradient>
+<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5088" stop-opacity=".95"/><stop offset="1" stop-color="#1c2042" stop-opacity=".95"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff9f7f"/></linearGradient>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+<ellipse cx="128" cy="230" rx="74" ry="9" fill="#000" opacity=".4" filter="url(#s)"/>
+${full ? crumpled(PAPERS) : ''}
+<path d="M56 78 H200 L188 212 Q186 226 172 226 H84 Q70 226 68 212 Z" fill="url(#t)"/>
+<path d="M56 78 H200 L188 212 Q186 226 172 226 H84 Q70 226 68 212 Z" fill="url(#g)" stroke="#fff" stroke-opacity=".42" stroke-width="2.5"/>
+<g stroke="#fff" stroke-opacity=".2" stroke-width="5" stroke-linecap="round"><path d="M98 98 L101 206"/><path d="M128 98 V206"/><path d="M158 98 L155 206"/></g>
+<path d="M66 86 L76 210" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+<rect x="100" y="212" width="56" height="6" rx="3" fill="url(#w)" opacity=".95"/>
+<g ${full ? 'transform="rotate(-13 42 78) translate(6 -12)"' : ''}>
+<rect x="104" y="40" width="48" height="16" rx="8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="5"/>
+<rect x="42" y="54" width="172" height="24" rx="10" fill="url(#l)" stroke="#fff" stroke-opacity=".4" stroke-width="2.5"/>
+<path d="M52 59 H204" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/></g></svg>`;
+}
+
+// ── Pixel: 32×32 ızgara, her hücre 8 px; dolu hücrelerin boş komşusu koyu kontur alır. ─────────────────
+function pixelSvg(draw) {
+  const N = 32, g = Array.from({ length: N }, () => Array(N).fill(null));
+  const fill = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < N && y < N) g[y][x] = typeof c === 'function' ? c(x, y) : c; };
+  draw(fill, g);
+  const out = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let c = g[y][x];
+    if (!c) {
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[y + dy]?.[x + dx] && g[y + dy][x + dx] !== 'none');
+      if (near) c = '#2a1a14';
+    }
+    if (c && c !== 'none') out.push(`<rect x="${x * 8}" y="${y * 8}" width="8.4" height="8.4" fill="${c}"/>`);
+  }
+  // Kontur ikinci geçişte kendi komşusunu kontur yapmasın diye ızgara değişmeden çizildi.
+  return `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">${out.join('')}</svg>`;
+}
+const PX_FOLDER = pixelSvg((fill) => {
+  fill(3, 6, 12, 8, '#d9902e');
+  fill(3, 8, 28, 26, '#d9902e');
+  fill(4, 7, 11, 7, '#f0b450');
+  fill(6, 10, 25, 16, (x, y) => (y === 12 || y === 14) && x > 8 && x < 22 ? '#a8b0c8' : '#f4efe0');
+  fill(2, 14, 29, 27, (x, y) => (y === 14 ? '#ffe08a' : y >= 26 ? '#c47a1e' : x === 2 ? '#ffd070' : '#f5b83c'));
+  fill(5, 24, 12, 24, '#ff8a5c');
+});
+function pxBin(full) {
+  return pixelSvg((fill) => {
+    if (full) {
+      fill(9, 3, 13, 7, '#f4efe0'); fill(15, 2, 19, 6, '#ffd9a0'); fill(20, 4, 23, 8, '#a9c1ff'); fill(12, 6, 16, 9, '#b6e6cf');
+    }
+    const lid = full ? -2 : 0;
+    fill(13, 6 + lid, 18, 7 + lid, '#7a8296');
+    fill(7, 8 + lid, 24, 10 + lid, (x, y) => (y === 8 + lid ? '#dfe4ee' : '#aab2c4'));
+    for (let y = 11; y <= 27; y++) {
+      const inset = Math.floor((y - 11) / 6);
+      fill(8 + inset, y, 23 - inset, y, (x) => ((x - 8) % 4 === 1 ? '#7a8296' : x === 8 + inset ? '#c8cfdc' : '#9aa3b6'));
+    }
+    fill(12, 26, 19, 26, '#ff8a5c');
+  });
+}
+
+// ── Retro: düz renk, kalın siyah kontur, kabartma ışığı (90'ların masaüstü). ───────────────────────
+const RETRO_FOLDER = `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+<path d="M28 58 H104 L120 74 H226 V214 H28 Z" fill="#d8a628" stroke="#111" stroke-width="8" stroke-linejoin="round"/>
+<rect x="52" y="84" width="152" height="70" fill="#fff" stroke="#111" stroke-width="6"/>
+<path d="M68 104 H170 M68 124 H186" stroke="#7a7a7a" stroke-width="6"/>
+<path d="M18 110 H238 L224 216 H32 Z" fill="#ffd84a" stroke="#111" stroke-width="8" stroke-linejoin="round"/>
+<path d="M30 120 H226" stroke="#fff6b8" stroke-width="7"/><path d="M36 204 H220" stroke="#b8861c" stroke-width="7"/></svg>`;
+function retroBin(full) {
+  const mesh = [];
+  for (let i = 0; i <= 8; i++) { const x = 66 + i * 15.5; mesh.push(`<path d="M${x} 86 L${128 + (x - 128) * 0.82} 220" stroke="#111" stroke-width="4"/>`); }
+  for (let j = 1; j < 6; j++) { const y = 86 + j * 22, k = 1 - (j * 22) / 134 * 0.18; mesh.push(`<path d="M${128 - 66 * k} ${y} H${128 + 66 * k}" stroke="#111" stroke-width="4"/>`); }
+  return `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+${full ? `<g stroke="#111" stroke-width="5">${[[96, 82, 26, '#fff'], [146, 76, 28, '#e8e8e8'], [120, 58, 24, '#fff6b8'], [170, 92, 20, '#fff']].map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('')}</g>` : ''}
+<path d="M58 86 H198 L182 222 H74 Z" fill="#c8c8c8" stroke="#111" stroke-width="8" stroke-linejoin="round"/>
+${mesh.join('')}
+<rect x="50" y="74" width="156" height="18" fill="#e8e8e8" stroke="#111" stroke-width="8"/>
+<path d="M58 80 H198" stroke="#fff" stroke-width="5"/></svg>`;
+}
+
+// ── Kâğıt: kraft karton klasör, etiket ve dikiş; karton kutu çöp. ───────────────────────────────
+const KAGIT_FOLDER = `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><defs>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+<ellipse cx="128" cy="224" rx="96" ry="9" fill="#000" opacity=".3" filter="url(#s)"/>
+<path d="M30 60 Q30 48 42 48 H96 L112 64 H214 Q226 64 226 76 V208 Q226 218 216 218 H40 Q30 218 30 208 Z" fill="#a8784a"/>
+<rect x="56" y="74" width="142" height="90" rx="4" fill="#fbf6ea" transform="rotate(-3 128 118)"/>
+<path d="M74 96 H160 M74 112 H176" stroke="#c8b898" stroke-width="5" stroke-linecap="round" transform="rotate(-3 128 118)"/>
+<path d="M24 102 Q24 92 34 92 H222 Q232 92 232 102 L226 208 Q225 218 214 218 H42 Q31 218 30 208 Z" fill="#c9965e"/>
+<path d="M34 104 H222 L218 206 H40 Z" fill="none" stroke="#f0d8b0" stroke-width="3" stroke-dasharray="9 7" opacity=".85"/>
+<rect x="86" y="128" width="84" height="40" rx="4" fill="#fbf6ea" transform="rotate(-2 128 148)"/>
+<path d="M98 144 H156 M98 156 H140" stroke="#d07a5a" stroke-width="5" stroke-linecap="round" transform="rotate(-2 128 148)"/>
+<rect x="116" y="120" width="26" height="14" fill="#f0e2b0" opacity=".85" transform="rotate(8 129 127)"/></svg>`;
+function kagitBin(full) {
+  return `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><defs>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+<ellipse cx="128" cy="228" rx="80" ry="9" fill="#000" opacity=".3" filter="url(#s)"/>
+${full ? crumpled([[96, 96, 26, '#fbf6ea'], [150, 90, 28, '#f0e2c8'], [124, 72, 24, '#ffffff'], [172, 104, 20, '#fbf6ea']], '#9a8060') : ''}
+<path d="M58 100 L44 70 L94 92 Z" fill="#b88a58"/><path d="M198 100 L212 70 L162 92 Z" fill="#b88a58"/>
+<path d="M58 98 H198 L190 220 H66 Z" fill="#c9965e"/>
+<path d="M58 98 H198" stroke="#8a6238" stroke-width="5"/>
+<rect x="66" y="140" width="124" height="18" fill="#e8c890" opacity=".9"/>
+<path d="M112 186 l16 -22 l16 22 Z" fill="none" stroke="#5a7a3a" stroke-width="6" stroke-linejoin="round"/></svg>`;
+}
+
+// ── Gece: koyu arduvaz, ince mavi kenar ve tek vurgu çizgisi. ─────────────────────────────────
+const GECE_FOLDER = `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e3448"/><stop offset="1" stop-color="#151926"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4258"/><stop offset="1" stop-color="#1c2030"/></linearGradient>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+<ellipse cx="128" cy="226" rx="92" ry="10" fill="#000" opacity=".45" filter="url(#s)"/>
+<path d="M30 62 Q30 48 44 48 H98 L114 64 H212 Q226 64 226 78 V206 Q226 218 214 218 H42 Q30 218 30 206 Z" fill="url(#b)" stroke="#8ab4ff" stroke-opacity=".35" stroke-width="3"/>
+<rect x="60" y="78" width="136" height="80" rx="8" fill="#c8d4f0" opacity=".2"/>
+<path d="M24 104 Q24 92 36 92 H220 Q232 92 232 104 L226 204 Q225 218 212 218 H44 Q31 218 30 204 Z" fill="url(#f)" stroke="#8ab4ff" stroke-opacity=".55" stroke-width="3"/>
+<path d="M40 96 H216" stroke="#ffffff" stroke-opacity=".25" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="48" y="192" width="54" height="7" rx="3.5" fill="#8ab4ff"/></svg>`;
+function geceBin(full) {
+  return `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a4258"/><stop offset=".5" stop-color="#262c3e"/><stop offset="1" stop-color="#1a1e2c"/></linearGradient>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+<ellipse cx="128" cy="230" rx="74" ry="9" fill="#000" opacity=".45" filter="url(#s)"/>
+${full ? crumpled([[98, 86, 24, '#8ab4ff'], [148, 82, 26, '#c8d4f0'], [124, 64, 22, '#ffd9a0'], [170, 96, 18, '#8ab4ff']], '#2a3048') : ''}
+<path d="M60 86 H196 L186 216 Q185 226 174 226 H82 Q71 226 70 216 Z" fill="url(#b)" stroke="#8ab4ff" stroke-opacity=".5" stroke-width="3"/>
+<path d="M76 150 H180" stroke="#8ab4ff" stroke-width="6" stroke-linecap="round"/>
+<g ${full ? 'transform="rotate(-12 50 84) translate(4 -10)"' : ''}><rect x="48" y="66" width="160" height="20" rx="8" fill="#2e3448" stroke="#8ab4ff" stroke-opacity=".6" stroke-width="3"/>
+<rect x="108" y="54" width="40" height="12" rx="5" fill="none" stroke="#8ab4ff" stroke-opacity=".6" stroke-width="4"/></g></svg>`;
+}
+
+// ── Renkli: mor-pembe-turuncu geçiş, parlak cam yansıması. ───────────────────────────────────
+const RENKLI_FOLDER = `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a3ab8"/><stop offset="1" stop-color="#8a2a7a"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5aff"/><stop offset=".55" stop-color="#ff5aa8"/><stop offset="1" stop-color="#ffa04a"/></linearGradient>
+<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+<ellipse cx="128" cy="226" rx="92" ry="10" fill="#000" opacity=".35" filter="url(#s)"/>
+<path d="M30 62 Q30 48 44 48 H98 L114 64 H212 Q226 64 226 78 V206 Q226 218 214 218 H42 Q30 218 30 206 Z" fill="url(#b)"/>
+<rect x="60" y="76" width="136" height="84" rx="8" fill="#fff" opacity=".92" transform="rotate(-3 128 118)"/>
+<path d="M24 104 Q24 92 36 92 H220 Q232 92 232 104 L226 204 Q225 218 212 218 H44 Q31 218 30 204 Z" fill="url(#f)"/>
+<path d="M28 104 Q28 96 36 96 H220 Q228 96 228 104 L226 140 Q140 124 30 150 Z" fill="url(#h)"/></svg>`;
+function renkliBin(full) {
+  return `<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ad8c8"/><stop offset="1" stop-color="#3a6aff"/></linearGradient>
+<linearGradient id="l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5aff"/><stop offset="1" stop-color="#ff5aa8"/></linearGradient>
+<linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+<ellipse cx="128" cy="230" rx="74" ry="9" fill="#000" opacity=".35" filter="url(#s)"/>
+${full ? crumpled([[98, 88, 24, '#fff'], [150, 84, 26, '#ffe08a'], [124, 64, 22, '#ffc0d8'], [172, 98, 18, '#fff']], '#8a5a9a') : ''}
+<path d="M60 86 H196 L186 216 Q185 226 174 226 H82 Q71 226 70 216 Z" fill="url(#b)"/>
+<path d="M60 86 H196 L186 216 Q185 226 174 226 H82 Q71 226 70 216 Z" fill="url(#h)"/>
+<g ${full ? 'transform="rotate(-12 50 84) translate(4 -10)"' : ''}><rect x="48" y="66" width="160" height="22" rx="9" fill="url(#l)"/>
+<rect x="108" y="54" width="40" height="12" rx="5" fill="none" stroke="#ff5aa8" stroke-width="5"/></g></svg>`;
+}
+
+window.ICONS = {
+  cam: { folder: CAM_FOLDER, bin: camBin(false), binFull: camBin(true) },
+  pixel: { folder: PX_FOLDER, bin: pxBin(false), binFull: pxBin(true), pixel: true },
+  retro: { folder: RETRO_FOLDER, bin: retroBin(false), binFull: retroBin(true) },
+  kagit: { folder: KAGIT_FOLDER, bin: kagitBin(false), binFull: kagitBin(true) },
+  gece: { folder: GECE_FOLDER, bin: geceBin(false), binFull: geceBin(true) },
+  renkli: { folder: RENKLI_FOLDER, bin: renkliBin(false), binFull: renkliBin(true) },
+};
+
+// Bir SVG'yi verilen boyutta saydam PNG'ye çevirir (pixel tarzı keskin büyütülür).
+async function raster(svg, size, crisp) {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  if (crisp && size < 256) {
+    const big = document.createElement('canvas'); big.width = big.height = 256;
+    big.getContext('2d').drawImage(img, 0, 0, 256, 256);
+    g.imageSmoothingEnabled = size >= 64;
+    g.drawImage(big, 0, 0, size, size);
+  } else g.drawImage(img, 0, 0, size, size);
+  return c.toDataURL('image/png');
+}
+window.render = async (sizes) => {
+  const out = {};
+  for (const [style, set] of Object.entries(window.ICONS)) {
+    out[style] = {};
+    for (const part of ['folder', 'bin', 'binFull']) {
+      out[style][part] = {};
+      for (const s of sizes) out[style][part][s] = await raster(set[part], s, set.pixel);
+    }
+  }
+  return out;
+};
+// Göz atmak için: sayfayı tarayıcıda açınca hepsi görünür.
+if (!location.search.includes('build')) for (const set of Object.values(window.ICONS)) for (const p of ['folder', 'bin', 'binFull']) document.body.insertAdjacentHTML('beforeend', set[p]);
+</script>
+</body></html>

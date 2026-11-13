@@ -90,6 +90,8 @@ function decodeLook(code) {
 }
 // Ayar penceresinin seçim kutucukları için: { anahtar: [[kimlik, ad], ...] }
 const looksList = () => Object.fromEntries(Object.entries(LOOKS).map(([k, [, names]]) => [k, Object.entries(names)]));
+// Masaüstü klasörü ve Geri Dönüşüm Kutusu simgeleri (main/desktop.js, assets/simgeler/<tarz>). "windows": Windows'un kendi.
+const DESK_ICON_NAMES = { cam: 'Buzlu cam', pixel: 'Pixel', retro: 'Retro', kagit: 'Kâğıt', gece: 'Gece', renkli: 'Renkli', windows: "Windows'un kendi" };
 const MAX_TEAMS = 8;
 
 const DATA_VERSION = 3;
@@ -1164,7 +1166,7 @@ function parseClaudeUsage(j, at = Math.floor(Date.now() / 1000)) {
 
 module.exports = {
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
-  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
+  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, today, week, lastDays,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,

@@ -407,6 +407,23 @@ oyundayken hiç açılmaz.
 
 <br>
 
+### 🗃️ Masaüstün tek klasörde
+
+<p align="center">
+  <img src="docs/img/masaustu-simgeleri.png" alt="Masaüstü klasörü ve Geri Dönüşüm Kutusu simgeleri (boş ve dolu): Buzlu cam, Pixel, Retro, Kâğıt, Gece, Renkli" width="100%">
+</p>
+
+Masaüstün dosyalarla dolup kartların arkasında kaybolmasın: **Ayarlar → Genel → Masaüstü → Topla** (ya da ilk
+kurulumun son adımındaki seçenek) masaüstündeki her şeyi tek bir klasöre taşır, masaüstünde yalnız o klasör ve
+Geri Dönüşüm Kutusu kalır. Klasörün adını sen koyarsın (varsayılan `masaüstü`). Neyin nereye gittiği kaydedilir:
+**Geri al** her şeyi eski yerine koyar. Açık (kilitli) bir dosya atlanır, sonra tekrar Topla dersen o da taşınır.
+
+Klasörün ve Geri Dönüşüm Kutusu'nun simgesini de seçersin: **Buzlu cam** (duvar kağıdı camın arkasından görünür),
+**Pixel**, **Retro**, **Kâğıt**, **Gece**, **Renkli** ya da **Windows'un kendi**. Kutu boşken ve doluyken ayrı simge;
+doluyken buruşuk kâğıtlar taşar, kapak aralanır. Simgeler `npm run icons` ile SVG'den üretilir (`tools/icons/`).
+
+<br>
+
 ### ⚙️ Kurulum birkaç saniye, sonra her şey tek ayar ekranından
 
 <p align="center">
@@ -486,6 +503,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 | ⌨️ **Kısayol tuşları** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> ayarlar, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd> klasör aç. |
 | 🧷 **Tepsi menüsü** | Ayarlar, Görünüm, Klasör aç, Masaüstünü şimdi güncelle, Çıkış. Bütün ayarlar ayar ekranında; tepside alt menü yok. |
 | 🧩 **Kartları aç / kapa** | Her kart tek tıkla; kalanlar boşluğu kendiliğinden doldurur. |
+| 🗃️ **Masaüstünü topla** | Masaüstündeki her şey tek klasöre, istediğin an geri; klasör ve Geri Dönüşüm Kutusu için 6 simge tarzı. |
 | 👋 **İlk açılış** | Birkaç soruda hazır: şehir, okul takvimi, takımlar, görünüm, kartlar. |
 | 🔄 **Güncelleme** | Yeni sürümü kendisi indirir; Ayarlar → Genel'den ya da tepsiden hemen kurulur. |
 | 🛟 **Kendini toparlar** | Bir kart sayfası çökerse ya da donarsa kendiliğinden yeniden yüklenir; ekran çözünürlüğü değişince her şey yeniden kurulur. |

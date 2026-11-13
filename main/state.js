@@ -4,6 +4,7 @@ const { app } = require('electron');
 const store = require('../store');
 
 const LOOKS_LIST = store.looksList(); // görünüm seçeneklerinin adları (sabit)
+const DESK_ICONS = Object.entries(store.DESK_ICON_NAMES);
 
 function createState(ctx) {
   return function pushState() {
@@ -41,6 +42,8 @@ function createState(ctx) {
       layout: store.cleanLayout(data.settings.layout), // kartların yeri (Düzen modu); kayıt yoksa varsayılan
       poem: ctx.poem.today(),
       postcard: data.postcard || null,
+      desk: ctx.desk.status(), // masaüstünü toplama klasörü: var mı, içinde kaç öğe, geri alınabilir mi
+      deskIcons: DESK_ICONS,
     };
     // Sayfalar store.js'i kullanamaz: odanın bugünkü özel durumları ve kilit saatinin cümlesi burada hesaplanır.
     state.room = store.roomEvents(state);

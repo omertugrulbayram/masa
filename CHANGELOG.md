@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.41.0
+
+- **Masaüstünü tek klasöre topla.** Ayarlar → Genel → Masaüstü → **Topla** (ya da ilk kurulumun son adımında "Masaüstümü tek klasöre topla"): masaüstündeki her şey seçtiğin adla tek bir klasöre taşınır (varsayılan `masaüstü`). Neyin nereye gittiği kaydedilir; **Geri al** her şeyi eski yerine koyar, boşalan klasörü kaldırır. Açık (kilitli) dosyalar atlanır, adı çakışan dosya `ad (2)` olur. İki tıkla çalışır (ilki "Emin misin?" sorar).
+- **Klasör ve Geri Dönüşüm Kutusu simgeleri:** Buzlu cam, Pixel, Retro, Kâğıt, Gece, Renkli ya da Windows'un kendi. Kutu boşken ve doluyken ayrı simge. Tıklayınca hemen uygulanır.
+- Geliştirme kopyası ve testler gerçek masaüstüne dokunmaz.
+
 ## 3.40.0
 
 - **Oyunlar klavyeyle de oynanıyor:** ok tuşları ya da WASD yön, Boşluk / Enter eylem. Kedi koşusu ve Uçan kedi ↑ / Boşluk, Tuğla kırma ve Göktaşı ← →, Yılan ve 2048 oklar, Balık avı Boşluk (bas: oltaya tak, basılı tut: bölgeyi yükselt). Oyun bitince Boşluk yeniden başlatır. Bir tuşa basmak da kontrolü sana verir. Klasör aç ya da not kutusuna yazarken tuşlar oyuna gitmez.

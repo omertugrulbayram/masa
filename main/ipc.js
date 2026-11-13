@@ -34,6 +34,15 @@ function registerIpc(ctx) {
   // Ayar penceresinin Genel bölümü: yardım, güncelleme, çıkış (yalnız bilinen işler).
   ipcMain.on('app:do', (_e, what) => { if (['report', 'log', 'redraw', 'update', 'quit'].includes(what)) ctx.windows.appAction(what); });
 
+  // Masaüstünü tek klasöre topla / geri al / simge tarzı (yalnız bilinen tarzlar; ad desktop.js'te doğrulanır).
+  const desk = (fn) => (_e, ...args) => {
+    try { const res = fn(...args); ctx.persist(); ctx.pushState(); return { ok: true, ...res }; } catch (e) { return { ok: false, error: e.message }; }
+  };
+  const deskStyle = (s) => { if (s != null && !(s in store.DESK_ICON_NAMES)) throw new Error('Bilinmeyen simge tarzı.'); return s; };
+  ipcMain.handle('desk:gather', desk((name, style) => ctx.desk.gather(typeof name === 'string' ? name : undefined, deskStyle(style ?? null))));
+  ipcMain.handle('desk:undo', desk(() => ctx.desk.undo()));
+  ipcMain.handle('desk:icons', desk((style) => ctx.desk.setIcons(deskStyle(style) || 'cam')));
+
   // Kilit saati
   ipcMain.on('clock:wake', () => ctx.lockClock.wake());
   ipcMain.on('clock:preview', () => { ctx.windows.hideControl(); ctx.lockClock.open(true); });

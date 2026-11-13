@@ -118,6 +118,7 @@ function render() {
   $('notify').checked = state.settings.notify !== false;
   $('poemTheme').value = state.settings.poemTheme || 'parsomen';
   $('postcards').checked = state.settings.postcards !== false;
+  renderDesk();
   $('pcNote').textContent = state.postcard?.last ? `Son: ${new Date(`${state.postcard.last}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}` : 'Henüz yok';
   $('lockImage').checked = state.settings.lockImage !== false;
   if (document.activeElement !== $('lockClockMin')) $('lockClockMin').value = state.settings.lockClockMin || 10;
@@ -335,6 +336,74 @@ $('focusView').addEventListener('change', (e) => window.masa.setSetting('focusVi
 $('notify').addEventListener('change', (e) => window.masa.setSetting('notify', e.target.checked));
 $('poemTheme').addEventListener('change', (e) => window.masa.setSetting('poemTheme', e.target.value));
 $('postcards').addEventListener('change', (e) => window.masa.setSetting('postcards', e.target.checked));
+
+// ── Masaüstü: tek klasöre topla, geri al, klasör ve Geri Dönüşüm Kutusu simgesi.
+// Taşıma ve geri alma iki tıkla (ilk tıklama "emin misin" sorar, 5 sn içinde ikincisi uygular).
+function iconTiles(box, current, onPick) {
+  if (!box.childElementCount) {
+    for (const [id, name] of state.deskIcons || []) {
+      const b = Object.assign(tag('button', 'desk-icon'), { type: 'button', title: name });
+      b.dataset.id = id;
+      if (id === 'windows') b.append(tag('span', 'win', 'Windows'));
+      else b.append(Object.assign(document.createElement('img'), { src: `img/simge/${id}.png`, alt: '' }));
+      b.append(tag('span', '', name));
+      b.addEventListener('click', () => onPick(id));
+      box.append(b);
+    }
+  }
+  box.querySelectorAll('.desk-icon').forEach((b) => { b.classList.toggle('on', b.dataset.id === current); b.setAttribute('aria-pressed', String(b.dataset.id === current)); });
+}
+let deskMsg = '';
+function renderDesk() {
+  const d = state.desk || {};
+  if (document.activeElement !== $('deskName')) $('deskName').value = state.settings.deskFolder || 'masaüstü';
+  const off = !d.allowed;
+  for (const id of ['deskGather', 'deskUndo', 'deskName']) $(id).disabled = off;
+  $('deskUndoRow').hidden = !d.undo;
+  $('deskUndoNote').textContent = d.undo ? `Taşınan ${d.undo} öğe masaüstüne geri döner` : '';
+  let text;
+  if (off) text = 'Geliştirme kopyası gerçek masaüstüne dokunmaz.';
+  else if (d.exists) text = `Masaüstün "${d.folder}" klasöründe toplu: içinde ${d.inside} öğe${d.loose ? `; masaüstünde ${d.loose} öğe daha var, Topla onları da taşır` : ''}.`;
+  else text = `Masaüstünde ${d.loose || 0} öğe var.`;
+  $('deskStatus').textContent = deskMsg || text;
+  iconTiles($('deskIcons'), state.settings.deskIcons || null, async (id) => {
+    if (off) return;
+    const res = await window.masa.deskIcons(id);
+    deskShow(res, res.ok ? (res.folder ? 'Simgeler değişti.' : 'Geri Dönüşüm Kutusu simgesi değişti (toplama klasörü yok).') : '');
+  });
+  $('deskIcons').querySelectorAll('button').forEach((b) => { b.disabled = off; });
+}
+function deskShow(res, okText) {
+  $('deskErr').hidden = res.ok;
+  $('deskErr').textContent = res.error || '';
+  deskMsg = res.ok ? okText : '';
+  clearTimeout(deskShow.t);
+  deskShow.t = setTimeout(() => { deskMsg = ''; if (state) renderDesk(); }, 8000);
+  if (state) renderDesk();
+}
+function twoStep(btn, ask, run) {
+  btn.addEventListener('click', async () => {
+    if (!btn.dataset.armed) {
+      btn.dataset.armed = btn.textContent;
+      btn.textContent = ask;
+      btn.classList.add('go');
+      btn.t = setTimeout(() => { btn.textContent = btn.dataset.armed; delete btn.dataset.armed; btn.classList.remove('go'); }, 5000);
+      return;
+    }
+    clearTimeout(btn.t);
+    btn.textContent = btn.dataset.armed; delete btn.dataset.armed; btn.classList.remove('go');
+    btn.disabled = true;
+    try { await run(); } finally { btn.disabled = false; }
+  });
+}
+twoStep($('deskGather'), 'Emin misin? Taşı', async () => {
+  const res = await window.masa.deskGather($('deskName').value, state.settings.deskIcons || 'cam');
+  deskShow(res, res.ok ? `${res.moved} öğe "${res.folder}" klasörüne taşındı${res.failed?.length ? `; ${res.failed.length} öğe açık olduğu için taşınamadı (${res.failed.slice(0, 3).join(', ')})` : ''}.` : '');
+});
+twoStep($('deskUndo'), 'Emin misin? Geri koy', async () => {
+  const res = await window.masa.deskUndo();
+  deskShow(res, res.ok ? `${res.restored} öğe masaüstüne geri kondu${res.failed?.length ? `; ${res.failed.length} öğe konamadı` : ''}.` : '');
+});
 $('pcNow').addEventListener('click', async () => {
   const res = await window.masa.postcardNow();
   $('pcNote').textContent = res?.ok ? 'Hazırlanıyor…' : res?.error || 'Yapılamadı';
@@ -986,7 +1055,7 @@ function renderLooks() {
 }
 
 // İlk açılış: 5 adım. Seçimler son adımda birlikte uygulanır; şehir ilk adımda doğrulanır.
-const setup = { step: 1, school: 'none', teams: BASE_TEAMS.map((t) => t.id), started: false };
+const setup = { step: 1, school: 'none', teams: BASE_TEAMS.map((t) => t.id), started: false, deskStyle: 'cam' };
 const STEPS = 5;
 function showStep(n) {
   setup.step = n;
@@ -1048,6 +1117,7 @@ $('sNext').addEventListener('click', async () => {
   await window.masa.setSetting('startup', $('sStartup').checked);
   await window.masa.setupDone();
   await window.masa.setSetting('lockImage', $('sLockImage').checked); // kurulum bitmeden uygulanmaz
+  if ($('sDesk').checked) await window.masa.deskGather('masaüstü', setup.deskStyle);
   $('sNext').disabled = false;
   $('setup').hidden = true;
   previewOn(false);
@@ -1056,6 +1126,11 @@ $('sNext').addEventListener('click', async () => {
   if (student) { setCat('classes'); if (!$('sLayout').checked) $('clsName').focus(); } else setCat(cat);
 });
 $('setupAgain').addEventListener('click', openSetup);
+// Kurulum: "masaüstümü topla" seçilince simge tarzı da seçilir (varsayılan buzlu cam).
+$('sDesk').addEventListener('change', () => {
+  $('sDeskIcons').hidden = !$('sDesk').checked;
+  if ($('sDesk').checked) iconTiles($('sDeskIcons'), setup.deskStyle, function pick(id) { setup.deskStyle = id; iconTiles($('sDeskIcons'), id, pick); });
+});
 $('layoutEdit').addEventListener('click', () => window.masa.layoutEdit(true));
 
 window.masa.onState((s) => {

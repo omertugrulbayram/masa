@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'">
 <title>Masa</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="faces.css">
@@ -298,6 +298,15 @@
             <label class="set"><span>Windows ile başlasın</span><input id="startup" type="checkbox"></label>
             <p class="set"><span>İlk kurulum<small>Şehir, okul, takımlar, görünüm sorularını baştan sor</small></span><button id="setupAgain" type="button" class="try">Kurulumu tekrar aç</button></p>
           </div>
+          <div class="box rows desk-box" id="deskBox">
+            <h3>Masaüstü</h3>
+            <p class="empty" id="deskStatus"></p>
+            <label class="set"><span>Toplama klasörünün adı</span><input id="deskName" type="text" maxlength="60" spellcheck="false" aria-label="Klasör adı"></label>
+            <p class="set"><span>Masaüstünü tek klasöre topla<small>Masaüstündeki her şey bu klasöre taşınır; istediğin an geri alırsın</small></span><button id="deskGather" type="button" class="try">Topla</button></p>
+            <p class="set" id="deskUndoRow"><span>Geri al<small id="deskUndoNote">Taşınanlar masaüstüne geri döner</small></span><button id="deskUndo" type="button" class="try">Geri al</button></p>
+            <p class="err" id="deskErr" role="alert" hidden></p>
+            <div class="set-col"><span>Klasör ve Geri Dönüşüm Kutusu simgesi<small>Tıklayınca hemen uygulanır (boş ve dolu kutu ayrı)</small></span><div class="desk-icons" id="deskIcons"></div></div>
+          </div>
           <div class="box rows">
             <h3>Gün sonu kartpostalı</h3>
             <label class="set"><span>Her akşam kartpostal<small>21:30'da günün özeti; pazar haftanın kolajı</small></span><input id="postcards" type="checkbox"></label>
@@ -353,7 +362,9 @@
           <label><input type="checkbox" id="sLockImage"> Win+L ekranında Masa'nın duvar kağıdı<small>Kilit ekranı resmin değişir, Windows Spotlight kapanır; ayardan geri alınır</small></label>
           <label><input type="checkbox" id="sStartup" checked> Windows ile başlasın</label>
           <label><input type="checkbox" id="sLayout" checked> Bitince kartları kendim yerleştireyim<small>Masaüstünde Düzen modu açılır: sürükle bırak, hazır düzenler</small></label>
+          <label><input type="checkbox" id="sDesk"> Masaüstümü tek klasöre topla<small>Masaüstündeki her şey "masaüstü" klasörüne taşınır, klasör ve çöp kutusu aşağıdaki simgeyi alır; Ayarlar → Genel'den geri alınır</small></label>
         </div>
+        <div class="desk-icons small" id="sDeskIcons" hidden></div>
       </section>
       <div class="row steps">
         <button type="button" class="quiet" id="sBack">Geri</button>
