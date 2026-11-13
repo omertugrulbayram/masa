@@ -31,6 +31,7 @@ function createState(ctx) {
       media: ctx.media.state(),
       rates: ctx.feeds.state.rates,
       focus: ctx.focus.state(),
+      focusTotal: store.focusTotal(data), // bütün zamanların odak turu: dövüş arenasında dövüşçünün seviyesi
       cat: data.cat,
       weather: ctx.feeds.state.weather,
       sys: ctx.feeds.state.sys,

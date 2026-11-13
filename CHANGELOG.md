@@ -2,6 +2,16 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.45.0
+
+- **Dövüş arenası senin gününe bağlandı.**
+  - **Senin dövüşçün** hep solda: Ayarlar → Kartlar → Pixel oda → "Dövüş arenasında senin dövüşçün" (Alp, Kuzgun, Kor, Ayaz).
+  - **Seviye:** bütün odak turların dövüşçüne seviye kazandırır (SV1–SV9, adının yanında). Her seviye bir hamle açar ve vuruşu biraz güçlendirir; 4. seviyeden sonra ara sıra kendiliğinden süper hamle yapar, 6. seviyede altın kuşak takar. Seviye atlayınca "SEVIYE 3!" yazısıyla sevinir.
+  - **Odak turu bitince** sıradaki hamle "ODAK TAMAM!" diye gelir ve rakibini tek darbede yere serer.
+  - **Claude limiti dolunca** (5 saatlik kullanım %90'ı geçince) sıradaki turda boss gelir: KOTA, büyük kılıçlı, daha dayanıklı. Limit yenilenince gider.
+  - **Maç günü** dövüşçün takımının renklerini giyer, kemerlerdeki seyirciler takım bayrağı sallar.
+- **Kamp ateşi yenilendi:** ısı ızgarası yerine dilli alev, kopan alevcikler, uçuşan közler, yere ve çevreye vuran ışık.
+
 ## 3.44.0
 
 - **Yeni pixel sahne: Dövüş arenası.** Görünüm → Pixel sahne → Dövüş arenası. Kervansaray avlusunda, kilimin üstünde iki pixel dövüşçü kendi kendine dövüşür: Alp (yumruk), Kuzgun (kılıç), Kor (çekiç, ateş) ve Ayaz (mızrak, buz). Her hamlede hazırlanma, vuruş anında donma ve sarsıntı, kıvılcım, toz ve büyü efektleri; geri savrulma, blok, nakavt ve zafer pozu. Üstte can çubukları ve ortada gerçek saat; gök saate ve havaya göre değişir, kemerlerde fenerler yanar, seyirciler vuruşta zıplar. Karta tıklarsan sıradaki hamle süper hamle olur (meteor, yıldırım, nur). Dövüşçüler Masa'ya özgüdür. Karakter iskeleti ve efektler pixelfx (MIT) ile.

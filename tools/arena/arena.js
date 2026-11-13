@@ -6,6 +6,7 @@
 // Kaynak: tools/arena/arena.js → node tools/arena/build.mjs → ui/arena.js (tek dosya, klasik betik).
 import { createAct, createFx, createFrame, clearFrame, composite, posed, READY, hex as phex, PAL, FONTS } from './pixelfx/src/core/index.js';
 import { DUMMY_PAL } from './pixelfx/src/core/actor.js';
+import './fxbridge.js';
 import { PART } from './pixelfx/src/core/rig.js';
 import * as uppercut from './pixelfx/src/fx/melee/uppercut.js';
 import * as swordSlash from './pixelfx/src/fx/melee/sword-slash.js';
@@ -15,6 +16,8 @@ import * as thrust from './pixelfx/src/fx/melee/thrust.js';
 import * as hammerSmash from './pixelfx/src/fx/melee/hammer-smash.js';
 import * as spearSweep from './pixelfx/src/fx/melee/spear-sweep.js';
 import * as daggerFlurry from './pixelfx/src/fx/melee/dagger-flurry.js';
+import * as heavyCleave from './pixelfx/src/fx/melee/heavy-cleave.js';
+import * as scytheReap from './pixelfx/src/fx/melee/scythe-reap.js';
 import * as earthStomp from './pixelfx/src/fx/moves/earth-stomp.js';
 import * as groundPound from './pixelfx/src/fx/moves/ground-pound.js';
 import * as fireballThrow from './pixelfx/src/fx/moves/fireball-throw.js';
@@ -77,6 +80,15 @@ if (PS) {
       moves: [[spearSweep, 3, 17], [iceLance, 1, 17], [daggerFlurry, 0, 15]], super: holySmite,
     },
   ];
+  // Boss: Claude Code'un 5 saatlik limiti %90'ı geçince sıradaki turda gelir; limit yenilenince gider.
+  const BOSS = {
+    id: 'kota', name: 'KOTA', boss: true, hp: 170, weapon: 'greatsword', outline: '#0c0406', emblem: '#ff3a2a', eye: '#ff3a2a', fxPalette: PAL.blood,
+    mats: { helm: ramp('#5a2a2e', '#3e1a20', '#2a1014', '#16080a'), visor: ramp('#2a1416', '#1c0c0e', '#120708', '#080304'), plate: ramp('#7a3036', '#5a2026', '#3c1418', '#1e0a0c'), chain: ramp('#8a8e98', '#62666e', '#42454c', '#24262a'), dark: ramp('#3a2a2e', '#281c20', '#1a1214', '#0c0809') },
+    zones: ZONES({ head: 'helm', face: 'visor', neck: 'chain', chest: 'plate', belt: 'chain', pants: 'dark', upper: 'plate', fore: 'chain', hand: 'dark', feet: 'dark' }),
+    moves: [[heavyCleave, 3, 20], [scytheReap, 0, 18]], super: meteorCall,
+  };
+  FIGHTERS.push(BOSS);
+
   // Rig'in tonları: kabuk A..D, eklem E..G, dikiş J, mürekkep k, göğüs işareti m.
   const TONE = new Map();
   [['A', 0], ['B', 1], ['C', 2], ['D', 3]].forEach(([k, t]) => TONE.set(phex(DUMMY_PAL[k]) >>> 0, { t }));
@@ -97,7 +109,7 @@ if (PS) {
     if (part === P.weapon || part === P.offWeapon || !k) return c;
     if (k.ink) return f.ink;
     if (k.mark) return f.mark;
-    const r = f.mats[f.zones[part]] || f.mats[Object.keys(f.mats)[0]];
+    const mats = f.mats, r = mats[f.zones[part]] || mats[Object.keys(mats)[0]];
     return k.seam ? r[3] : r[k.t];
   };
 
@@ -113,47 +125,91 @@ if (PS) {
     return o;
   };
 
+  // Seviye: bütün odak turlarından. 0 → 1, 2 → 2, 8 → 3, 18 → 4, 32 → 5, 50 → 6 … en çok 9.
+  const levelOf = (n) => Math.min(9, 1 + Math.floor(Math.sqrt(Math.max(0, n) / 2)));
+  // Tek renkten açıktan koyuya 4 ton (takım rengi kostüm).
+  const shades = (h) => { const c = rgbOf(phex(h)); return [mix(c, [255, 255, 255], 0.28), c, mix(c, [0, 0, 0], 0.3), mix(c, [0, 0, 0], 0.58)].map(u32); };
+  const GOLD = ramp('#fff0a0', '#ffd050', '#c89020', '#7a5410');
+
   function arena(kit) {
     let W = 0, H = 0, B = null, bg = null, bgKey = '', F = null, U = null, last = 0, clock = 0;
     const R = rng(4242);
     let round = 0, phase = 'intro', phaseT = 0, banner = null, cur = null, lingering = [], sparks = [], cheer = 0, superNext = false, rest = 0.6;
-    let L = null, Rf = null;
+    let L = null, Rf = null, env = null, youLvl = 1, seenLvl = 0, seenFocus = -1, focusWin = false;
+    const youId = () => env?.state?.settings?.arenaFighter || 'alp';
+    const bossWanted = () => (env?.state?.claude?.limits?.five_hour?.used_percentage ?? 0) >= 90;
     const floorY = () => H - 6;
 
-    function fighter(def, side) {
-      return { def, side, x: 0, face: side ? -1 : 1, hp: 100, shown: 100, lag: 100, wins: 0, mode: 'idle', t: 0, vx: 0, flash: 0, skin: null, skinT: 0, walked: 0, pose: def.guard, tx: 0 };
+    function fighter(def, side, lvl) {
+      const max = def.hp ?? 100;
+      const f = { def, side, lvl, max, x: 0, face: side ? -1 : 1, hp: max, shown: max, lag: max, wins: 0, mode: 'idle', t: 0, vx: 0, flash: 0, skin: null, skinT: 0, walked: 0, pose: def.guard, tx: 0 };
+      dress(f);
+      return f;
+    }
+    // Kostüm: senin dövüşçün maç gününde takım renklerini, 6. seviyeden sonra altın kuşak takar.
+    function dress(f) {
+      const mats = { ...f.def.mats };
+      const zones = f.def.zones;
+      let mark = f.def.mark;
+      if (f.side === 0) {
+        const cols = env?.matchDay?.colors;
+        if (cols?.length) {
+          mats[zones[P.chest]] = shades(cols[0]);
+          mats[zones[P.waist]] = shades(cols[1] || cols[0]);
+          mark = phex(cols[1] || '#ffffff') >>> 0;
+        }
+        if (f.lvl >= 6 && !cols?.length) { mats[zones[P.waist]] = GOLD; mark = GOLD[1]; }
+      }
+      f.look = { mats, zones, ink: f.def.ink, mark };
+      f.dressed = env?.matchDay?.colors?.join() || '';
     }
     function newPair() {
-      const a = Math.floor(R() * FIGHTERS.length);
-      let b = Math.floor(R() * (FIGHTERS.length - 1));
-      if (b >= a) b++;
-      L = fighter(FIGHTERS[a], 0);
-      Rf = fighter(FIGHTERS[b], 1);
+      const you = FIGHTERS.find((d) => d.id === youId()) || FIGHTERS[0];
+      const others = FIGHTERS.filter((d) => d !== you && !d.boss);
+      const foe = bossWanted() ? BOSS : others[Math.floor(R() * others.length)];
+      L = fighter(you, 0, youLvl);
+      Rf = fighter(foe, 1, foe.boss ? youLvl + 2 : Math.max(1, youLvl + Math.floor(R() * 3) - 1));
     }
     function startRound() {
-      if (!L || (L.wins + Rf.wins >= 3)) { newPair(); round = 0; }
+      // Yeni eşleşme: üç turda bir, dövüşçün değişince, boss gelince ya da gidince.
+      const swap = !L || L.wins + Rf.wins >= 3 || L.def.id !== youId() || !!Rf.def.boss !== bossWanted();
+      if (swap) { newPair(); round = 0; }
       round++;
-      for (const f of [L, Rf]) Object.assign(f, { hp: 100, shown: 100, lag: 100, mode: 'idle', vx: 0, flash: 0, skin: null, pose: f.def.guard });
+      for (const f of [L, Rf]) Object.assign(f, { hp: f.max, shown: f.max, lag: f.max, mode: 'idle', vx: 0, flash: 0, skin: null, pose: f.def.guard });
       L.x = W * 0.3; Rf.x = W * 0.7; L.face = 1; Rf.face = -1;
       cur = null;
       phase = 'intro'; phaseT = 0;
-      banner = { text: `TUR ${round}`, t: 0, life: 1.3, gold: true };
+      banner = Rf.def.boss && round === 1 ? { text: 'BOSS: KOTA', t: 0, life: 1.6, gold: false } : { text: `TUR ${round}`, t: 0, life: 1.3, gold: true };
       rest = 1.8;
     }
     const say = (text, life = 1.1, gold = true) => { banner = { text, t: 0, life, gold }; };
 
     // ── Sıradaki karşılaşma: kim, hangi hamle, nerede durulacak.
     function plan() {
-      const att = R() < 0.5 ? L : Rf, def = att === L ? Rf : L;
+      const att = focusWin ? L : R() < 0.5 ? L : Rf, def = att === L ? Rf : L;
       const room = W - 34;
       let pick;
-      if (superNext) {
+      if (focusWin) {
+        focusWin = false;
+        const tx = L.def.super.act?.target?.x ?? 60;
+        if (tx <= room) pick = { mod: L.def.super, dmg: def.hp + 5, tx, super: true, focus: true, raw: true };
+        else {
+          // Süper hamle sahneye sığmıyorsa sığan en ağır hamleyle bitirir.
+          const m = L.def.list.filter((x) => x.tx <= room).sort((a, b) => b.dmg - a.dmg)[0];
+          if (m) pick = { ...m, dmg: def.hp + 5, super: true, focus: true, raw: true };
+        }
+      }
+      // 4. seviyeden sonra senin dövüşçün ara sıra kendiliğinden süper hamle yapar.
+      if (!pick && att === L && L.lvl >= 4 && R() < 0.07) superNext = true;
+      if (!pick && superNext) {
         const tx = att.def.super.act?.target?.x ?? 60;
         if (tx <= room) pick = { mod: att.def.super, dmg: 34, tx, super: true };
         superNext = false;
       }
       if (!pick) {
-        const ok = att.def.list.filter((m) => m.tx <= room);
+        // Senin dövüşçünde seviye hamle açar: 1. seviyede iki hamle, her seviyede bir fazla.
+        const open = att === L ? att.def.list.slice(0, 1 + att.lvl) : att.def.list;
+        const ok = open.filter((m) => m.tx <= room);
         if (!ok.length) return;
         let r = R() * ok.reduce((s, m) => s + m.w, 0);
         pick = ok.find((m) => (r -= m.w) < 0) || ok[0];
@@ -174,18 +230,20 @@ if (PS) {
       if (att.def.fxPalette && pick.mod.meta?.options?.palette && !pick.super && /melee/.test(pick.mod.meta.tags?.join(' ') || '')) o.palette = att.def.fxPalette;
       const act = createAct(pick.mod, o);
       const hits = (pick.mod.act?.hits || []).filter((h) => h.target !== false).length || 1;
-      act.onHit = (h) => hit(cur, h, pick.dmg / hits);
+      const lvlK = pick.raw ? 1 : 1 + (att.lvl - 1) * 0.06;
+      act.onHit = (h) => hit(cur, h, (pick.dmg * lvlK) / hits);
       cur.act = act;
       cur.ox = att.x;
       cur.end = Math.max(...(pick.mod.act?.poses || [[0]]).map((p) => p[0]));
       att.mode = 'act';
-      if (pick.super) say(pick.mod === meteorCall ? 'METEOR!' : pick.mod === lightningCall ? 'YILDIRIM!' : 'NUR!', 1.2);
+      if (pick.focus) say('ODAK TAMAM!', 1.3);
+      else if (pick.super) say(pick.mod === meteorCall ? 'METEOR!' : pick.mod === lightningCall ? 'YILDIRIM!' : 'NUR!', 1.2);
       phase = 'act';
     }
     function hit(c, h, dmg) {
       const def = c.def;
       if (def.hp <= 0) return;
-      const blocked = !c.pick.super && def.mode !== 'hurt' && R() < 0.22;
+      const blocked = !c.pick.super && def.mode !== 'hurt' && R() < (def.def.boss ? 0.3 : 0.22);
       const cx = def.x - def.face * 5, cy = floorY() + Math.round(h.y ?? -26);
       if (blocked) {
         def.mode = 'block'; def.t = 0;
@@ -232,7 +290,7 @@ if (PS) {
           f.vx *= Math.pow(0.0015, dt);
           if (Math.abs(f.vx) < 2) f.vx = 0;
         }
-        if ((f.mode === 'hurt' && f.t > 0.38) || (f.mode === 'block' && f.t > 0.42)) f.mode = 'idle';
+        if ((f.mode === 'hurt' && f.t > 0.38) || (f.mode === 'block' && f.t > 0.42) || (f.mode === 'win' && phase !== 'ko' && f.t > 1.4)) f.mode = 'idle';
       }
       phaseT += dt;
       if (phase === 'intro') {
@@ -289,7 +347,7 @@ if (PS) {
       for (let i = 0; i < r.n; i++) {
         const lx = r.xs[i], px = X + ox + (flip ? -lx - 1 : lx), py = Y + r.ys[i];
         if (px < 0 || py < 0 || px >= W || py >= H) continue;
-        let c = colorOf(def, r.part[i], r.color[i]);
+        let c = colorOf(f.look, r.part[i], r.color[i]);
         if (flash && !r.ink[i]) c = 0xffffffff;
         else if (sk && !r.ink[i]) c = u32(mix(rgbOf(c), sk[0], sk[1] * clamp(f.skinT)));
         F.color[py * W + px] = c;
@@ -415,6 +473,13 @@ if (PS) {
           const head = mix([120, 84, 64], [14, 10, 16], 0.45 + dark * 0.4);
           B.set(hx, by - 2, head); B.set(hx - 1, by - 1, head); B.set(hx, by - 1, head); B.set(hx + 1, by - 1, head);
           if (hash(i * 3 + k) < 0.3) B.set(hx, by - 3, mix([196, 40, 40], [20, 10, 14], dark * 0.4)); // fes
+          // Maç günü: seyirciler takımının bayrağını sallar.
+          const cols = env?.matchDay?.colors;
+          if (cols?.length && k === 1) {
+            const fc = cols.map((h) => rgbOf(phex(h))), wv = Math.floor(clock * 4 + i) & 1;
+            for (let y = 1; y < 6; y++) B.set(hx + 2, by - y, [90, 70, 50]);
+            for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) B.set(hx + 3 + x, by - 6 + y + (x > 1 ? wv : 0), y === 1 ? fc[1] || fc[0] : fc[0]);
+          }
         }
         // fener: zincir, pirinç gövde, titreyen alev ve ışık halesi
         const lx = ax, ly = G.top + 6;
@@ -473,8 +538,8 @@ if (PS) {
         const left = f.side === 0, x0 = left ? IN : W - IN - bw, y0 = 8;
         for (let x = -1; x <= bw; x++) { B.set(x0 + x, y0 - 1, [16, 10, 18]); B.set(x0 + x, y0 + 3, [16, 10, 18]); }
         for (let y = -1; y <= 3; y++) { B.set(x0 - 1, y0 + y, [16, 10, 18]); B.set(x0 + bw, y0 + y, [16, 10, 18]); }
-        const fill = Math.round((f.shown / 100) * bw), lag = Math.round((f.lag / 100) * bw);
-        const low = f.shown < 25 && Math.floor(clock * 4) & 1;
+        const fill = Math.round((f.shown / f.max) * bw), lag = Math.round((f.lag / f.max) * bw);
+        const low = f.shown < f.max * 0.25 && Math.floor(clock * 4) & 1;
         for (let x = 0; x < bw; x++) {
           const k = left ? bw - 1 - x : x; // dolgu ortadan dışarı doğru azalır
           for (let y = 0; y < 3; y++) {
@@ -485,8 +550,11 @@ if (PS) {
           }
         }
         // ad ve kazanılan turlar
-        const nw = widthOf(f.def.name, 'mini');
-        glyphs(f.def.name, 'mini', left ? x0 : x0 + bw - nw, 1, [244, 240, 255], true);
+        // Ad ve seviye (SV3); boss kırmızı.
+        const nw = widthOf(f.def.name, 'mini'), lv = `SV${f.lvl}`, lw = widthOf(lv, 'mini');
+        const nx = left ? x0 : x0 + bw - nw - lw - 3;
+        glyphs(f.def.name, 'mini', nx, 1, f.def.boss ? [255, 110, 90] : [244, 240, 255], true);
+        glyphs(lv, 'mini', nx + nw + 3, 1, f.side === 0 ? [255, 214, 90] : [170, 176, 200], true);
         for (let i = 0; i < f.wins; i++) { const wx = left ? x0 + bw - 3 - i * 4 : x0 + 1 + i * 4; B.set(wx, y0 + 5, [255, 210, 80]); B.set(wx + 1, y0 + 5, [255, 210, 80]); B.set(wx, y0 + 6, [200, 140, 40]); B.set(wx + 1, y0 + 6, [200, 140, 40]); }
       }
       // saat
@@ -538,7 +606,18 @@ if (PS) {
         B = Buf(W, H); F = createFrame(W, H); U = new Uint32Array(B.d.buffer);
         if (L) { L.x = clamp(L.x, 17, W - 17); Rf.x = clamp(Rf.x, 17, W - 17); }
       }
+      env = ctx;
+      const st = ctx.state;
+      youLvl = levelOf(st?.focusTotal?.count ?? 0);
       if (!L) startRound();
+      if (L.def.id !== youId() && phase !== 'act') startRound();
+      if (seenLvl && youLvl > seenLvl) { L.lvl = youLvl; dress(L); say(`SEVIYE ${youLvl}!`, 1.6); L.mode = L.mode === 'idle' ? 'win' : L.mode; L.t = 0; }
+      seenLvl = youLvl;
+      L.lvl = youLvl;
+      const done = st?.focus?.today?.count ?? -1;
+      if (seenFocus >= 0 && done > seenFocus && Rf.hp > 0) focusWin = true;
+      seenFocus = done;
+      if ((ctx.matchDay?.colors?.join() || '') !== L.dressed) dress(L);
       const dt = last ? clamp((ctx.now - last) / 1000, 0, 0.1) : 0;
       last = ctx.now;
       update(dt);

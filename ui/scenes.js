@@ -1098,6 +1098,8 @@
     const r = rng(77);
     let heat = null, FW = 15, FH = 20, sparks = [], smoke = [], flies = [], fx = [], birds = [], wx = { kind: '' };
     let wake = 0, boost = 0, clock = null, dateUntil = 0, star = null, nextStar = 0;
+    // pixelfx kamp ateşi (ui/arena.js içindeki window.MasaFx): varsa eski ısı ızgarası yerine o yanar.
+    let flame = null, flameKey = '', lastNow = 0;
     let G = null;
 
     function geo() {
@@ -1291,17 +1293,28 @@
         head = { x: cx + 2, y: G.logY - 14 };
       }
 
-      // Kütükler (çapraz), alev, közler.
+      // Kütükler (çapraz), alev, közler. pixelfx varsa: kütüklü, dilli alev, kopan alevcikler, közler ve ışık onun.
+      const MF = window.MasaFx;
+      if (MF) {
+        const fk = wet ? 'yas' : 'kuru';
+        if (!flame || flameKey !== fk) { flame = MF.make('campfire', { height: wet ? 16 : 24, seed: 3 }); flameKey = fk; }
+        const dts = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0;
+        lastNow = now;
+        flame.update(dts * (1 + boost * 0.6));
+        flame.paint(B, fx0, fy + 2, 0.35 + dark * 0.65, true);
+      }
       const lc = [hex('#2a1810'), hex('#4a2c1a'), hex('#6a4026')];
-      line(B, fx0 - 6, fy, fx0 + 5, fy - 3, lc[1]); line(B, fx0 - 6, fy + 1, fx0 + 5, fy - 2, lc[0]);
-      line(B, fx0 + 6, fy, fx0 - 5, fy - 3, lc[2]); line(B, fx0 + 6, fy + 1, fx0 - 5, fy - 2, lc[1]);
-      B.set(fx0 - 6, fy, hex('#c49a64')); B.set(fx0 + 6, fy, hex('#c49a64'));
-      for (let i = -4; i <= 4; i++) if ((frame + i * 3) % 7 < 4) B.set(fx0 + i, fy, i % 2 ? hex('#ff6a1a') : hex('#ffb347'));
-      const ox = fx0 - Math.floor(FW / 2), oy = fy - FH + 1;
-      for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
-        const v = heat[y * FW + x];
-        if (v < 0.8) continue;
-        B.set(ox + x, oy + y, FIRE_PAL[clamp(Math.floor(v), 0, 8)]);
+      if (!MF) {
+        line(B, fx0 - 6, fy, fx0 + 5, fy - 3, lc[1]); line(B, fx0 - 6, fy + 1, fx0 + 5, fy - 2, lc[0]);
+        line(B, fx0 + 6, fy, fx0 - 5, fy - 3, lc[2]); line(B, fx0 + 6, fy + 1, fx0 - 5, fy - 2, lc[1]);
+        B.set(fx0 - 6, fy, hex('#c49a64')); B.set(fx0 + 6, fy, hex('#c49a64'));
+        for (let i = -4; i <= 4; i++) if ((frame + i * 3) % 7 < 4) B.set(fx0 + i, fy, i % 2 ? hex('#ff6a1a') : hex('#ffb347'));
+        const ox = fx0 - Math.floor(FW / 2), oy = fy - FH + 1;
+        for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+          const v = heat[y * FW + x];
+          if (v < 0.8) continue;
+          B.set(ox + x, oy + y, FIRE_PAL[clamp(Math.floor(v), 0, 8)]);
+        }
       }
       // Kıvılcımlar ve duman.
       const sRate = (wet ? 0.15 : 0.45) + boost * 0.8;

@@ -136,7 +136,7 @@ const DEFAULTS = () => ({
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
-    photo: { ...PHOTO_DEFAULTS }, recaps: true,
+    photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp',
   },
   bounds: null,
 });
@@ -313,6 +313,15 @@ function addFocus(data, minutes, now = new Date()) {
 function focusToday(data, now = new Date()) {
   return data.focusLog[dayKey(now)] || { count: 0, mins: 0 };
 }
+
+// Kayıttaki bütün odak turları (400 gün): dövüş arenasında dövüşçünün seviyesi.
+function focusTotal(data) {
+  let count = 0, mins = 0;
+  for (const f of Object.values(data.focusLog || {})) { count += f.count || 0; mins += f.mins || 0; }
+  return { count, mins };
+}
+// Dövüş arenasında senin dövüşçün (ui/arena.js).
+const ARENA_FIGHTERS = { alp: 'Alp (yumruk)', kuzgun: 'Kuzgun (kılıç)', kor: 'Kor (çekiç)', ayaz: 'Ayaz (mızrak)' };
 
 // Son 7 günün (bugün dahil) tamamlanan odak turu: saksıdaki bitkinin boyu.
 function focusWeek(data, now = new Date()) {
@@ -1383,7 +1392,7 @@ module.exports = {
   RECAP_PERIODS, recapRange, recap, recapDue,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,
-  addFocus, focusToday, focusWeek, pruneFocus, breakWatcher, heatWatcher,
+  addFocus, focusToday, focusWeek, focusTotal, ARENA_FIGHTERS, pruneFocus, breakWatcher, heatWatcher,
   addShortcut, removeShortcut, orderShortcuts, MAX_SHORTCUTS,
   parsePing, parseRates, parseRatesText,
   parseLrc, lineAt, songQuery, pickLyrics,

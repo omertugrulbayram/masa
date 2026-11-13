@@ -186,6 +186,9 @@ test('odak günlüğü: gün, 7 gün, silme', () => {
   assert.deepEqual(store.focusToday(data, at(2026, 11, 6)), { count: 2, mins: 50 });
   assert.deepEqual(store.focusToday(data, at(2026, 11, 7)), { count: 0, mins: 0 });
   assert.equal(store.focusWeek(data, at(2026, 11, 6)), 3);
+  assert.deepEqual(store.focusTotal(data), { count: 4, mins: 125 }); // dövüş arenasında seviye
+  assert.deepEqual(store.focusTotal({}), { count: 0, mins: 0 });
+  assert.ok(store.DEFAULTS().settings.arenaFighter in store.ARENA_FIGHTERS);
   store.pruneFocus(data, at(2027, 11, 15)); // 400 gün
   assert.ok(data.focusLog['2026-11-01']);
   assert.equal(data.focusLog['2026-10-01'], undefined);

@@ -929,7 +929,7 @@
         W, H, now, frame, c, kind, sky: skyAt(c), night: c < 6.3 || c > 19, moon: moonPhase(d), hour, month: d.getMonth(),
         playing, beat, bob, tilt, tail, acc, phase, focusing: phase === 'work' && !!state.focus?.running,
         stage: plantStage(state.focus?.week ?? 0), fullness: clamp(1 - (now - fedAt) / FED_MS), coat,
-        calNum: next ? next.left : d.getDate(), calExam: !!next, poster: posterPix,
+        calNum: next ? next.left : d.getDate(), calExam: !!next, poster: posterPix, state, matchDay: read.matchDay || null,
       });
       if (native.width !== W || native.height !== H) { native.width = W; native.height = H; }
       if (!B.img) B.img = new ImageData(B.d, B.w, B.h);

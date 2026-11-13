@@ -34,6 +34,9 @@ function createSettings(ctx) {
       // Düzen modu: kartların yeri ve boyutu; hidden verilirse gizlenen kartlar da (yalnız bilinen kartlar).
       s.layout = store.cleanLayout(value);
       if (Array.isArray(value?.hidden)) s.hidden = [...new Set(value.hidden.map(String).filter((id) => CARD_IDS.includes(id)))];
+    } else if (key === 'arenaFighter') {
+      if (!(value in store.ARENA_FIGHTERS)) return { ok: false, error: 'Bilinmeyen dövüşçü.' };
+      s.arenaFighter = value;
     } else if (key === 'focusView') {
       if (!FOCUS_VIEWS.includes(value)) return { ok: false, error: 'Bilinmeyen görünüm.' };
       s.focusView = value;
