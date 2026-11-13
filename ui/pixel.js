@@ -911,7 +911,7 @@
     }
 
     // Odadan başka bir sahne seçiliyse (ui/scenes.js) kare onun tamponundan gelir.
-    let sc = null, posterKey = null, posterPix = null;
+    let sc = null, posterKey = null, posterPix = null, atmoLast = 0;
     function sceneFrame(W, H, S, d, now, c, kind, read) {
       const { state, level, acc, cover } = read;
       if (!sc || sc.id !== look.scene) sc = window.PixelScenes.create(look.scene, KIT);
@@ -925,12 +925,16 @@
       const playing = state.media?.status === 'Playing' || state.media?.status === 'Changing';
       const beat = rhythm(playing, level, now);
       const fedAt = state.cat?.fedAt || 0;
+      const AT = window.MasaAtmo, PSx = window.PixelScenes;
+      if (PSx?.fx) PSx.fx.weather = !!AT?.handles(look.scene, kind);
       const B = sc.draw({
         W, H, now, frame, c, kind, sky: skyAt(c), night: c < 6.3 || c > 19, moon: moonPhase(d), hour, month: d.getMonth(),
         playing, beat, bob, tilt, tail, acc, phase, focusing: phase === 'work' && !!state.focus?.running,
         stage: plantStage(state.focus?.week ?? 0), fullness: clamp(1 - (now - fedAt) / FED_MS), coat,
         calNum: next ? next.left : d.getDate(), calExam: !!next, poster: posterPix, state, matchDay: read.matchDay || null,
       });
+      // pixelfx hava katmanı (yağmur, kar, kayan yıldız, ateş böceği, yaprak) ve oyunların/sahnelerin efektleri.
+      if (AT) { AT.apply(B, { id: look.scene, kind, night: c < 6.3 || c > 19, month: d.getMonth(), dt: atmoLast ? (now - atmoLast) / 1000 : 0 }); atmoLast = now; }
       if (native.width !== W || native.height !== H) { native.width = W; native.height = H; }
       if (!B.img) B.img = new ImageData(B.d, B.w, B.h);
       native.getContext('2d').putImageData(B.img, 0, 0);
@@ -1029,13 +1033,21 @@
         const x = wx0 + ((cl.x0 + (now / 1000) * cl.sp) % (iw + cl.w)) - cl.w;
         g.drawImage(cl.c, Math.round(x), cl.y);
       }
-      for (const r of rain) {
+      const roomFx = window.MasaAtmo && iw > 4 && ih > 4;
+      if (roomFx) {
+        const img = g.getImageData(wx0, wy0, iw, ih);
+        window.MasaAtmo.apply({ d: img.data, w: iw, h: ih }, { id: 'oda', kind, night, month: d.getMonth(), dt: atmoLast ? (now - atmoLast) / 1000 : 0 });
+        atmoLast = now;
+        g.putImageData(img, wx0, wy0);
+      }
+      const ownWx = !roomFx || !window.MasaAtmo.handles('oda', kind);
+      if (ownWx) for (const r of rain) {
         r.y += r.sp; r.x += 0.3;
         if (r.y > wy1) { r.y = wy0 - 3; r.x = wx0 + Math.random() * iw; }
         if (r.x >= wx1) r.x -= iw;
         for (let j = 0; j < r.len; j++) P(g, Math.floor(r.x), Math.floor(r.y) + j, mix(C.rain, env.bot, j ? 0.62 : 0.45));
       }
-      for (const s of snow) {
+      if (ownWx) for (const s of snow) {
         s.y += s.sp;
         if (s.y > wy1) { s.y = wy0 - 1; s.x = wx0 + Math.random() * iw; }
         P(g, Math.floor(s.x + Math.sin(now / 700 + s.ph) * 1.2), Math.floor(s.y), C.snow);

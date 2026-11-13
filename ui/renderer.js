@@ -127,6 +127,7 @@ function render() {
   document.querySelectorAll('input[data-card]').forEach((box) => { box.checked = !off.has(box.dataset.card); });
   $('pixelSize').value = state.settings.pixelSize || 'm';
   $('arenaFighter').value = state.settings.arenaFighter || 'alp';
+  $('arenaStage').value = state.settings.arenaStage || 'sira';
   $('wxWall').checked = state.settings.wxWall !== false;
   $('claudeLink').checked = state.claudeLinked;
   // Claude: bağlanırken düşülen not (özel durum çubuğu vb.) ve limit alınamıyorsa sebebi + ne yapılacağı.
@@ -552,6 +553,7 @@ $('clockTry').addEventListener('click', () => window.masa.clockPreview());
 document.querySelectorAll('input[data-card]').forEach((box) => box.addEventListener('change', () => window.masa.setSetting('card', { id: box.dataset.card, on: box.checked })));
 $('pixelSize').addEventListener('change', (e) => window.masa.setSetting('pixelSize', e.target.value));
 $('arenaFighter').addEventListener('change', (e) => window.masa.setSetting('arenaFighter', e.target.value));
+$('arenaStage').addEventListener('change', (e) => window.masa.setSetting('arenaStage', e.target.value));
 $('wxWall').addEventListener('change', (e) => window.masa.setSetting('wxWall', e.target.checked));
 
 $('dateForm').addEventListener('submit', async (e) => {

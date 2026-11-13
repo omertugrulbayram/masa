@@ -415,7 +415,10 @@
           if (Math.sin(t * 2.4 + f.ph * 3) > 0.3) B.set(f.x, f.y, hex('#e8ff8a'));
         }
       }
-      if (ctx.kind === 'rain' || ctx.kind === 'storm') {
+      if (PS.fx?.weather) {
+        // yağış pixelfx katmanında; burada yalnız suda halkalar
+        if ((ctx.kind === 'rain' || ctx.kind === 'storm') && Math.random() < 0.7) ripples.push({ x: r() * W, y: hz + 3 + r() * (H - hz - 4), r: 0.3, life: 8 });
+      } else if (ctx.kind === 'rain' || ctx.kind === 'storm') {
         if (Math.random() < 0.7) ripples.push({ x: r() * W, y: hz + 3 + r() * (H - hz - 4), r: 0.3, life: 8 });
         for (let i = 0; i < 18; i++) { const x = (hash(i * 7 + Math.floor(t * 30)) * W), y = (hash(i * 3 + Math.floor(t * 30)) * H); B.blend(x, y, hex('#dbe4ff'), 0.5); B.blend(x - 0.3, y - 1, hex('#dbe4ff'), 0.3); }
       } else if (ctx.kind === 'snow') {
@@ -434,6 +437,7 @@
       phase = 'reel'; phaseAt = now;
       fishArc = { t0: now, c: ['#c8d8e8', '#e8a040', '#a8c060', '#d87a6a'][Math.floor(r() * 4)] };
       ripples.push({ x: G.bobX, y: G.bobY + 1, r: 0.5, life: 14 });
+      window.MasaFx?.burst('splash', G.bobX, G.bobY + 2);
     }
     function click(nx, ny, ctx) {
       if (inRect(clock, nx, ny)) { dateUntil = ctx.now + 4000; return; }

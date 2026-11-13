@@ -2,6 +2,13 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.46.0
+
+- **İki yeni arena:** Kapadokya (peri bacaları, tüf yayla, gökte süzülen balonlar) ve Galata (gece Boğaz: karşı kıyının ışıkları ve sudaki yansımaları, kule, kubbe ve minareler, karşıdan karşıya geçen vapur, gündüz martılar, tahta iskele). Arena her eşleşmede sırayla değişir; Ayarlar → Kartlar → Pixel oda → Arena'dan birini sabitleyebilirsin.
+- **İki yeni dövüşçü:** Boz (kurt postlu, pençeli; pençe, yer sarsıntısı, yıldırım) ve Seher (beyaz-turkuaz cüppeli, tırpanlı; tırpan, buz mızrağı, nur). Seçilebilir dövüşçü sayısı 6.
+- **Bütün pixel sahnelere pixelfx hava katmanı:** gerçek havaya göre yağmur, kar, açık gecede kayan yıldız, bahar ve yaz gecesi ateş böcekleri, sonbaharda düşen yapraklar, baharda sakura yaprakları. Açık sahnelerde (kamp, koi, iskele, arena) her yerde; tren ve uzay istasyonunda gökte kayan yıldız; karınca yuvasında gökte yağış; odada pencerenin içinde.
+- **Oyunlarda ve sahnelerde pixelfx efektleri:** tuğla ve göktaşı kırılınca kıvılcım, balık/altın toplayınca ışıltı, balık tutunca su sıçraması; koi göletine tıklayınca halka, iskelede olta çekilince su sıçraması.
+
 ## 3.45.0
 
 - **Dövüş arenası senin gününe bağlandı.**

@@ -37,6 +37,9 @@ function createSettings(ctx) {
     } else if (key === 'arenaFighter') {
       if (!(value in store.ARENA_FIGHTERS)) return { ok: false, error: 'Bilinmeyen dövüşçü.' };
       s.arenaFighter = value;
+    } else if (key === 'arenaStage') {
+      if (!(value in store.ARENA_STAGES)) return { ok: false, error: 'Bilinmeyen arena.' };
+      s.arenaStage = value;
     } else if (key === 'focusView') {
       if (!FOCUS_VIEWS.includes(value)) return { ok: false, error: 'Bilinmeyen görünüm.' };
       s.focusView = value;

@@ -286,8 +286,10 @@
   }
 
   // Yağmur ve kar: alan içinde dolaşan parçacıklar.
+  // pixelfx hava katmanı (ui/arena.js → MasaAtmo) bu sahnenin yağmurunu/karını çiziyorsa burası boş kalır.
+  const fxState = { weather: false };
   function precip(st, kind, x0, y0, x1, y1, r, slant = 0.3) {
-    const want = kind === 'rain' || kind === 'storm' ? 'rain' : kind === 'snow' ? 'snow' : '';
+    const want = fxState.weather ? '' : kind === 'rain' || kind === 'storm' ? 'rain' : kind === 'snow' ? 'snow' : '';
     const area = (x1 - x0) * (y1 - y0);
     if (st.kind !== want || st.area !== area) {
       st.kind = want; st.area = area;
@@ -1713,6 +1715,7 @@
       if (ny > G.py + 1) {
         for (let i = 0; i < 5; i++) food.push({ x: clamp(nx + (r() - 0.5) * 6, 2, W - 3), y: clamp(ny + (r() - 0.5) * 3, G.py + 3, H - 3), life: 300 });
         ripples.push({ x: nx, y: ny, r: 0.5, life: 16 });
+        window.MasaFx?.burst('ripples', nx, ny + 2);
       } else {
         wake = ctx.now + 4000;
         const h = draw.head || { x: G.catX + 3, y: G.py - 17 };
@@ -1975,7 +1978,7 @@
   };
   const ids = Object.keys(SCENES);
   window.PixelScenes = {
-    ids, lib,
+    ids, lib, fx: fxState,
     register: (id, make) => { SCENES[id] = make; if (!ids.includes(id)) ids.push(id); },
     create: (id, kit) => (SCENES[id] ? { id, ...SCENES[id](kit) } : null),
   };

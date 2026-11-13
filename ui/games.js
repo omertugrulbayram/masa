@@ -66,7 +66,11 @@
     }
     return list.filter((p) => p.life > 0);
   }
-  const burst = (list, x, y, c, n = 8) => { for (let i = 0; i < n; i++) list.push({ x, y, vx: (Math.random() - 0.5) * 1.6, vy: -Math.random() * 1.4, c, life: 10 + Math.random() * 10 }); };
+  // Patlama: eski parçacıklar + pixelfx efekti (ui/arena.js MasaFx): kıvılcım, toplama ışıltısı ya da su sıçraması.
+  const burst = (list, x, y, c, n = 8, kind = 'hitSpark') => {
+    for (let i = 0; i < n; i++) list.push({ x, y, vx: (Math.random() - 0.5) * 1.6, vy: -Math.random() * 1.4, c, life: 10 + Math.random() * 10 });
+    window.MasaFx?.burst(kind, Math.round(x), Math.round(y));
+  };
 
   // ════════════════════════════════════════════════════════════════════════════════════
   // KEDİ KOŞUSU: senin kedin gece/gündüz şehir çatılarında koşar; bacaların ve antenlerin üstünden, çatı
@@ -184,7 +188,7 @@
       for (const f of fishes) {
         if (!f.got && Math.abs(f.x - (dist + CX + 6)) < 5 && Math.abs(f.y - (cat.y - 3)) < 5) {
           f.got = true; fishN++;
-          burst(parts, f.x - dist, f.y, hex('#ffd23a'), 6);
+          burst(parts, f.x - dist, f.y, hex('#ffd23a'), 6, 'collectBurst');
         }
       }
       g.score = Math.floor(dist / 8) + fishN * 5;
@@ -530,7 +534,7 @@
         eaten++;
         g.score += golden ? 3 : 1;
         if (golden) grow += 2;
-        burst(parts, ox + nx * CELL + 2, oy + ny * CELL + 2, golden ? hex('#ffd23a') : hex('#ff5a4a'), 8);
+        burst(parts, ox + nx * CELL + 2, oy + ny * CELL + 2, golden ? hex('#ffd23a') : hex('#ff5a4a'), 8, 'collectBurst');
         placeFood();
       }
     }
@@ -634,7 +638,7 @@
       dist += SP;
       for (const c of cols) {
         c.x -= SP;
-        if (!c.passed && c.x + 8 < CX) { c.passed = true; g.score++; burst(parts, CX + 6, y - 3, hex('#ffd23a'), 5); }
+        if (!c.passed && c.x + 8 < CX) { c.passed = true; g.score++; burst(parts, CX + 6, y - 3, hex('#ffd23a'), 5, 'collectBurst'); }
       }
       if (cols[0].x < -10) { cols.shift(); const last = cols[cols.length - 1]; cols.push({ x: last.x + 52, gy: clamp(last.gy + (r() - 0.5) * H * 0.45, 25, H - 15), passed: false }); }
       if (g.auto && now > lazyUntil) {
@@ -752,7 +756,7 @@
         prog = clamp(prog + (inside ? 0.008 : -0.006 * fish.hard));
         if (prog >= 1) {
           g.score += fish.p; last = { n: fish.n, ok: true, at: now, c: fish.c };
-          burst(parts, W * 0.32, H * 0.55, hex(fish.c), 10);
+          burst(parts, W * 0.32, H * 0.55, hex(fish.c), 10, 'splash');
           if (!g.auto) weekly('balik', g.score); if (!g.auto && g.score > g.hi) g.hi = best('balik', g.score);
           startCast(now);
         } else if (prog <= 0) { last = { n: 'KACTI', ok: false, at: now }; miss(now); }

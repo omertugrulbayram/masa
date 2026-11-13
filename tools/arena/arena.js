@@ -18,6 +18,7 @@ import * as spearSweep from './pixelfx/src/fx/melee/spear-sweep.js';
 import * as daggerFlurry from './pixelfx/src/fx/melee/dagger-flurry.js';
 import * as heavyCleave from './pixelfx/src/fx/melee/heavy-cleave.js';
 import * as scytheReap from './pixelfx/src/fx/melee/scythe-reap.js';
+import * as clawSwipe from './pixelfx/src/fx/melee/claw-swipe.js';
 import * as earthStomp from './pixelfx/src/fx/moves/earth-stomp.js';
 import * as groundPound from './pixelfx/src/fx/moves/ground-pound.js';
 import * as fireballThrow from './pixelfx/src/fx/moves/fireball-throw.js';
@@ -80,6 +81,20 @@ if (PS) {
       moves: [[spearSweep, 3, 17], [iceLance, 1, 17], [daggerFlurry, 0, 15]], super: holySmite,
     },
   ];
+  // Boz: kurt postlu, pençeli. Seher: beyaz-turkuaz cüppeli, tırpanlı.
+  FIGHTERS.push({
+    id: 'boz', name: 'BOZ', weapon: 'claw', outline: '#0e0c0a', emblem: '#e8c060', eye: '#ffcf40', fxPalette: PAL.ember,
+    mats: { pelt: ramp('#a8a49c', '#827e76', '#5e5a54', '#3a3834'), skin: TAN, leather: ramp('#8a5a36', '#6a4226', '#4a2c18', '#2a180c'), bone: ramp('#f0e8d0', '#cfc4a8', '#a49a80', '#6e6652'), dark: ramp('#4a4038', '#342c26', '#221c18', '#120e0c') },
+    zones: ZONES({ head: 'pelt', face: 'skin', neck: 'pelt', chest: 'leather', belt: 'bone', pants: 'dark', upper: 'pelt', fore: 'skin', hand: 'dark', feet: 'pelt' }),
+    moves: [[clawSwipe, 3, 15], [groundPound, 1, 20], [earthStomp, 1, 20]], super: lightningCall,
+  });
+  FIGHTERS.push({
+    id: 'seher', name: 'SEHER', weapon: 'scythe', outline: '#0a1214', emblem: '#ffd060', eye: '#2a6a7a', fxPalette: PAL.holy,
+    mats: { hair: ramp('#3a2a3a', '#281c28', '#1a121a', '#0c080c'), skin: PALE, robe: ramp('#f4f6f2', '#d0dad6', '#a2b2ae', '#6a7a78'), sash: ramp('#3ac0b8', '#22908a', '#16645e', '#0c3c38'), gold: ramp('#fff0a0', '#ffd050', '#c89020', '#7a5410') },
+    zones: ZONES({ head: 'hair', face: 'skin', neck: 'skin', chest: 'robe', belt: 'sash', pants: 'robe', upper: 'robe', fore: 'robe', hand: 'skin', feet: 'gold' }),
+    moves: [[scytheReap, 3, 18], [iceLance, 1, 16], [fireballThrow, 1, 16]], super: holySmite,
+  });
+
   // Boss: Claude Code'un 5 saatlik limiti %90'ı geçince sıradaki turda gelir; limit yenilenince gider.
   const BOSS = {
     id: 'kota', name: 'KOTA', boss: true, hp: 170, weapon: 'greatsword', outline: '#0c0406', emblem: '#ff3a2a', eye: '#ff3a2a', fxPalette: PAL.blood,
@@ -167,6 +182,9 @@ if (PS) {
       const you = FIGHTERS.find((d) => d.id === youId()) || FIGHTERS[0];
       const others = FIGHTERS.filter((d) => d !== you && !d.boss);
       const foe = bossWanted() ? BOSS : others[Math.floor(R() * others.length)];
+      const pref = env?.state?.settings?.arenaStage;
+      stage = STAGES.includes(pref) ? pref : STAGES[pairs++ % STAGES.length];
+      bg = null;
       L = fighter(you, 0, youLvl);
       Rf = fighter(foe, 1, foe.boss ? youLvl + 2 : Math.max(1, youLvl + Math.floor(R() * 3) - 1));
     }
@@ -382,7 +400,144 @@ if (PS) {
       for (let i = 0; i < n; i++) out.push(Math.round(((i + 0.5) / n) * W));
       return out;
     }
+    // ── Kapadokya: peri bacaları, uzakta tüf yaylası, gökte balonlar; kayalık düzlükte dövüş.
+    let balloons = [];
+    function buildKapadokya(ctx) {
+      bg = Buf(W, H);
+      const hz = Math.round(H * 0.66), dark = darkOf(ctx.c), warm = warmOf(ctx.c);
+      dgrad(bg, 0, W - 1, 0, hz, [ctx.sky[0], ctx.sky[1]], true);
+      if (ctx.night && (ctx.kind === 'clear' || ctx.kind === 'part')) for (let i = 0; i < W / 3; i++) bg.sky(Math.floor(hash(i * 13) * W), Math.floor(hash(i * 7 + 3) * hz * 0.6), mix([255, 255, 255], ctx.sky[0], 0.3 + hash(i) * 0.4));
+      // Uzak yayla: iki kat sırt, gökle karışan tüf rengi.
+      const far = mix(ctx.sky[1], [196, 150, 120], 0.45), mid = mix(ctx.sky[1], [214, 160, 118], 0.7);
+      for (let x = 0; x < W; x++) {
+        const y1 = Math.round(hz - 10 - Math.sin(x * 0.05) * 2 - (hash(Math.floor(x / 9)) * 3));
+        for (let y = y1; y < hz; y++) bg.set(x, y, far);
+        const y2 = Math.round(hz - 5 - Math.abs(Math.sin(x * 0.11 + 1)) * 2);
+        for (let y = y2; y < hz; y++) bg.set(x, y, mid);
+      }
+      // Peri bacaları: koni gövde, koyu şapka, kapı ve pencere oyukları; ışık soldan.
+      const TUF = [hex('#f0c89a'), hex('#d8a878'), hex('#b8865c'), hex('#8a6244')], CAP = [hex('#6a5244'), hex('#4a382e')];
+      const n = Math.max(4, Math.round(W / 26));
+      for (let i = 0; i < n; i++) {
+        const cx = Math.round(((i + 0.5) / n) * W + (hash(i * 31) - 0.5) * 12), h = 14 + Math.round(hash(i * 17) * 12), base = hz + 1, bw = 4 + Math.round(hash(i * 5) * 3);
+        for (let y = 0; y < h; y++) {
+          const k = y / h, half = Math.max(1, Math.round(bw * (1 - k * 0.72)));
+          for (let x = -half; x <= half; x++) bg.set(cx + x, base - y, TUF[x < -half / 2 ? 0 : x > half / 2 ? 2 : 1]);
+          bg.set(cx + half + 1, base - y, TUF[3]);
+        }
+        const top = base - h;
+        for (let y = -3; y <= 0; y++) for (let x = -3 + Math.abs(y + 1); x <= 3 - Math.abs(y + 1); x++) bg.set(cx + x, top + y, CAP[x < 0 ? 0 : 1]);
+        if (h > 18) { bg.set(cx, base - 4, [40, 26, 22]); bg.set(cx, base - 3, [40, 26, 22]); bg.set(cx - 1, base - Math.round(h * 0.55), [52, 34, 28]); }
+      }
+      // Zemin: sıcak toprak, çatlaklar, çakıl.
+      for (let y = hz + 1; y < H; y++) for (let x = 0; x < W; x++) {
+        const v = (y - hz) / (H - hz), n2 = hash(x * 13 + y * 71);
+        let c = mix([200, 150, 108], [168, 120, 84], v);
+        if (n2 < 0.06) c = [140, 98, 70];
+        else if (n2 > 0.97) c = [226, 186, 140];
+        bg.set(x, y, c);
+      }
+      grade(bg, dark * 0.85, warm);
+      balloons = Array.from({ length: Math.max(3, Math.round(W / 45)) }, (_, i) => ({ x: hash(i * 3) * W, y: 16 + hash(i * 7) * Math.max(2, hz - 34), sp: 0.6 + hash(i) * 1.2, c: [[220, 60, 60], [240, 180, 50], [70, 140, 220], [110, 190, 120], [200, 90, 180]][i % 5] }));
+      return { top: Math.round(H * 0.2), hz };
+    }
+    function lifeKapadokya(ctx) {
+      const dark = darkOf(ctx.c);
+      for (const b of balloons) {
+        b.x += b.sp * 0.05; if (b.x > W + 6) b.x = -6;
+        const bx = Math.round(b.x), by = Math.round(b.y + Math.sin(clock * 0.4 + b.sp * 5) * 1.5);
+        const c = mix(b.c, [20, 16, 30], dark * 0.6), c2 = mix(c, [255, 255, 255], 0.35);
+        for (let y = -3; y <= 2; y++) for (let x = -3; x <= 3; x++) if (x * x * 1.1 + y * y * (y > 0 ? 1.8 : 1) <= 9.5) B.set(bx + x, by + y, Math.abs(x) === 1 ? c2 : c);
+        B.set(bx - 1, by + 3, [80, 60, 40]); B.set(bx + 1, by + 3, [80, 60, 40]);
+        B.set(bx, by + 4, [110, 76, 48]); B.set(bx - 1, by + 4, [110, 76, 48]); B.set(bx + 1, by + 4, [110, 76, 48]);
+        if (dark > 0.4 && Math.floor(clock * 3 + b.sp * 9) % 5 === 0) B.blend(bx, by + 2, [255, 190, 90], 0.9);
+      }
+    }
+
+    // ── Galata: gece Boğaz; karşıda kule, kubbeler ve minareler, suda ışık yansımaları, arada vapur; tahta iskelede dövüş.
+    let ferry = -40;
+    function buildGalata(ctx) {
+      bg = Buf(W, H);
+      const hz = Math.round(H * 0.5), shore = hz - 1, pier = Math.round(H * 0.72), dark = darkOf(ctx.c), warm = warmOf(ctx.c);
+      dgrad(bg, 0, W - 1, 0, hz, [ctx.sky[0], ctx.sky[1]], true);
+      if (ctx.night && (ctx.kind === 'clear' || ctx.kind === 'part')) for (let i = 0; i < W / 3; i++) bg.sky(Math.floor(hash(i * 13) * W), Math.floor(hash(i * 7 + 3) * hz * 0.6), mix([255, 255, 255], ctx.sky[0], 0.3 + hash(i) * 0.4));
+      // Karşı kıyı silüeti: tepeli yerleşim, kule, kubbeler, minareler.
+      const sil = mix(ctx.sky[0], [6, 6, 16], 0.55), silHi = mix(sil, ctx.sky[1], 0.3);
+      for (let x = 0; x < W; x++) {
+        const y0 = Math.round(shore - 5 - Math.sin(x * 0.04 + 0.6) * 3 - Math.floor(hash(Math.floor(x / 4)) * 3));
+        for (let y = y0; y <= shore; y++) bg.set(x, y, sil);
+      }
+      const tx = Math.round(W * 0.3);
+      for (let y = shore - 22; y <= shore; y++) for (let x = -2; x <= 2; x++) bg.set(tx + x, y, x < 0 ? silHi : sil);
+      for (let y = 0; y < 6; y++) for (let x = -(3 - Math.floor(y / 2)); x <= 3 - Math.floor(y / 2); x++) bg.set(tx + x, shore - 22 - y + 5 - 5, sil);
+      for (let k = 0; k < 2; k++) {
+        const dx = Math.round(W * (0.62 + k * 0.2)), r0 = 5 - k;
+        for (let y = -r0; y <= 0; y++) for (let x = -r0; x <= r0; x++) if (x * x + y * y <= r0 * r0) bg.set(dx + x, shore - 7 + y, sil);
+        for (const m of [-r0 - 3, r0 + 3]) for (let y = shore - 18; y <= shore - 6; y++) bg.set(dx + m, y, sil);
+      }
+      // Kıyıda pencere ışıkları: gece sıcak, gündüz yok.
+      if (dark > 0.3) for (let i = 0; i < W / 3; i++) {
+        const x = Math.floor(hash(i * 41) * W), y = shore - 1 - Math.floor(hash(i * 43) * 4);
+        if (hash(i * 7) < 0.8) bg.set(x, y, hash(i * 5) < 0.75 ? [255, 206, 120] : [210, 225, 255]);
+      }
+      for (let y = shore - 21; y <= shore - 12; y += 3) if (dark > 0.3) bg.set(tx + 1, y, [255, 220, 150]);
+      // Su: koyu, yatay dalgacıklar.
+      for (let y = shore + 1; y < pier; y++) for (let x = 0; x < W; x++) {
+        const v = (y - shore) / (pier - shore);
+        let c = mix(mix(ctx.sky[1], [40, 64, 110], 0.5), [18, 28, 58], v);
+        if (hash(x * 7 + y * 131) < 0.08) c = mix(c, ctx.sky[1], 0.35);
+        bg.set(x, y, c);
+      }
+      // İskele: tahta, derzler, ön kenar.
+      const WOOD = [hex('#8a6440'), hex('#76552f'), hex('#5e4226'), hex('#3a2816')];
+      for (let y = pier; y < H; y++) for (let x = 0; x < W; x++) {
+        let c = WOOD[(Math.floor(x / 11) + (y > pier + 6 ? 1 : 0)) % 2];
+        if (x % 11 === 0) c = WOOD[2];
+        if (y === pier) c = WOOD[3];
+        if (hash(x * 3 + y * 17) < 0.05) c = WOOD[2];
+        bg.set(x, y, c);
+      }
+      for (let x = 0; x < W; x += 24) for (let y = pier - 5; y < pier; y++) { bg.set(x, y, WOOD[2]); bg.set(x + 1, y, WOOD[3]); }
+      grade(bg, dark * 0.4, warm);
+      return { top: Math.round(H * 0.2), hz: pier, shore };
+    }
+    function lifeGalata(ctx, G) {
+      const dark = darkOf(ctx.c);
+      // Karşı kıyının ışıkları ve sudaki uzun yansımaları.
+      if (dark > 0.25) for (let i = 0; i < W / 5; i++) {
+        const x = Math.floor(hash(i * 19) * W), y = G.shore - 1 - Math.floor(hash(i * 23) * 5);
+        const on = Math.sin(clock * (0.5 + hash(i) * 2) + i) > -0.6;
+        if (!on) continue;
+        const c = hash(i * 3) < 0.7 ? [255, 210, 130] : [200, 220, 255];
+        B.blend(x, y, c, 0.9 * dark);
+        for (let k = 2; k < (G.hz - G.shore) - 1; k += 2) if (Math.sin(clock * 3 + k + i) > 0.1) B.blend(x + Math.round(Math.sin(clock * 2 + k) * 1), G.shore + k, c, 0.35 * dark * (1 - k / 14));
+      }
+      // Vapur: karşıdan karşıya geçer.
+      ferry += 0.12;
+      if (ferry > W + 40) ferry = -40 - hash(Math.floor(clock)) * 60;
+      const fx = Math.round(ferry), fy = G.shore + 4;
+      const hull = mix([30, 30, 40], [12, 12, 20], dark * 0.4), cab = mix([236, 232, 220], [60, 58, 70], dark * 0.6);
+      for (let x = 0; x < 22; x++) { B.set(fx + x, fy, hull); if (x > 1 && x < 20) B.set(fx + x, fy - 1, hull); }
+      for (let x = 4; x < 17; x++) for (let y = 2; y < 4; y++) B.set(fx + x, fy - y, cab);
+      for (let x = 5; x < 16; x += 2) B.set(fx + x, fy - 3, dark > 0.3 ? [255, 214, 140] : [90, 110, 140]);
+      for (let y = 4; y < 7; y++) B.set(fx + 10, fy - y, [40, 40, 50]);
+      B.set(fx + 10, fy - 7, [210, 50, 50]);
+      // Gündüz martılar.
+      if (dark < 0.5) for (let i = 0; i < 3; i++) {
+        const gx = Math.round((hash(i * 9) * W + clock * (6 + i * 2)) % (W + 10)) - 5, gy = 5 + Math.round(hash(i * 4) * 10 + Math.sin(clock * 2 + i) * 2), up = Math.floor(clock * 6 + i) & 1;
+        B.set(gx, gy, [240, 240, 240]); B.set(gx - 1, gy - up, [240, 240, 240]); B.set(gx + 1, gy - up, [240, 240, 240]);
+      }
+    }
+
+    // Arena: eşleşmeyle birlikte değişir (kervansaray, Kapadokya, Galata).
+    const STAGES = ['kervansaray', 'kapadokya', 'galata'];
+    let stage = 'kervansaray', pairs = 0;
     function buildBg(ctx) {
+      if (stage === 'kapadokya') return buildKapadokya(ctx);
+      if (stage === 'galata') return buildGalata(ctx);
+      return buildKervansaray(ctx);
+    }
+    function buildKervansaray(ctx) {
       bg = Buf(W, H);
       const top = Math.round(H * 0.24), hz = Math.round(H * 0.62), dark = darkOf(ctx.c), warm = warmOf(ctx.c);
       // Gök
@@ -461,6 +616,11 @@ if (PS) {
 
     // Kemerlerdeki seyirciler ve fenerler: her karede.
     function life(ctx, G) {
+      if (stage === 'kapadokya') return lifeKapadokya(ctx, G);
+      if (stage === 'galata') return lifeGalata(ctx, G);
+      return lifeKervansaray(ctx, G);
+    }
+    function lifeKervansaray(ctx, G) {
       const dark = darkOf(ctx.c);
       const AW = 6;
       for (const [i, ax] of arches().entries()) {
@@ -497,7 +657,7 @@ if (PS) {
         void AW;
       }
       // Hava
-      if (ctx.kind === 'rain' || ctx.kind === 'storm') {
+      if (PS.fx?.weather) { /* yağış pixelfx katmanında */ } else if (ctx.kind === 'rain' || ctx.kind === 'storm') {
         for (let i = 0; i < W / 3; i++) {
           const x = (hash(i * 7) * W + clock * 18) % W, y = (hash(i * 3) * H + clock * 140 * (0.7 + hash(i * 11) * 0.5)) % H;
           B.blend(x, y, [200, 214, 255], 0.45); B.blend(x - 0.5, y - 1, [200, 214, 255], 0.3);
@@ -611,6 +771,8 @@ if (PS) {
       youLvl = levelOf(st?.focusTotal?.count ?? 0);
       if (!L) startRound();
       if (L.def.id !== youId() && phase !== 'act') startRound();
+      const pref = st?.settings?.arenaStage;
+      if (STAGES.includes(pref) && pref !== stage) { stage = pref; bg = null; }
       if (seenLvl && youLvl > seenLvl) { L.lvl = youLvl; dress(L); say(`SEVIYE ${youLvl}!`, 1.6); L.mode = L.mode === 'idle' ? 'win' : L.mode; L.t = 0; }
       seenLvl = youLvl;
       L.lvl = youLvl;

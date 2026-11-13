@@ -1,11 +1,55 @@
-// pixelfx efektlerini diğer pixel sahnelere açar: window.MasaFx.make(ad, seçenekler) → { update(dt), paint(B, x, y) }.
-// (x, y) sahnedeki efektin dayanma noktası (çoğu efektte ayak / zemin). Renk sahnenin tamponuna saydamlığıyla karışır,
-// ışık üstüne eklenir. Sahneler (ui/scenes.js) bunu varsa kullanır, yoksa eski çizimlerine döner.
+// pixelfx'i bütün pixel sahnelere açar.
+// - window.MasaFx.make(ad, seç) → { update(dt), paint(B, x, y, ışık, yarım), done() }: tek bir efekt (kamp ateşi gibi).
+// - window.MasaFx.burst(ad, x, y, seç): tek seferlik efekt (kıvılcım, su sıçraması, halka); sahne çizildikten sonra
+//   MasaAtmo.apply onları da boyar. Oyunlar ve sahneler çağırır.
+// - window.MasaAtmo.apply(B, durum): gerçek havaya göre yağmur, kar, kayan yıldız, ateş böceği, düşen yaprak/çiçek.
+//   Açık sahnelerde her yerde, iç mekân sahnelerinde yalnız gök piksellerinde (B.m), odada pencerede.
+// B: { d (RGBA), w, h, m? (gök işareti) }. Renk saydamlığıyla karışır, ışık eklenir.
 import { createFx, createFrame, clearFrame } from './pixelfx/src/core/index.js';
 import * as campfire from './pixelfx/src/fx/fire/campfire.js';
+import * as rain from './pixelfx/src/fx/weather/rain.js';
+import * as snow from './pixelfx/src/fx/weather/snow.js';
+import * as shootingStars from './pixelfx/src/fx/weather/shooting-stars.js';
+import * as fireflies from './pixelfx/src/fx/weather/fireflies.js';
+import * as fallingLeaves from './pixelfx/src/fx/weather/falling-leaves.js';
+import * as cherryBlossoms from './pixelfx/src/fx/weather/cherry-blossoms.js';
+import * as hitSpark from './pixelfx/src/fx/impacts/hit-spark.js';
+import * as collectBurst from './pixelfx/src/fx/pickups/collect-burst.js';
+import * as splash from './pixelfx/src/fx/water/splash.js';
+import * as ripples from './pixelfx/src/fx/water/ripples.js';
 
-// Yeni sahne efekti eklemek: içe aktar, buraya ekle, build.mjs ile derle.
-const FX = { campfire };
+const FX = { campfire, rain, snow, shootingStars, fireflies, fallingLeaves, cherryBlossoms, hitSpark, collectBurst, splash, ripples };
+
+// Çizim: s = 1 (1:1), 2 ya da 4 (blok ortalaması, küçük sahneler için). x0, y0: efekt çerçevesinin sol üstü sahnede.
+// mask: 'sky' ise yalnız gök pikselleri (B.m).
+function blit(frame, B, x0, y0, k, s, mask) {
+  const { w, h } = frame, C = frame.color, Lt = frame.light, d = B.d, W = B.w, H = B.h, m = mask === 'sky' ? B.m : null;
+  const jw = Math.ceil(w / s), jh = Math.ceil(h / s);
+  const ja = Math.max(0, -y0), jb = Math.min(jh, H - y0), ia = Math.max(0, -x0), ib = Math.min(jw, W - x0);
+  for (let j = ja; j < jb; j++) {
+    const py = y0 + j;
+    for (let i = ia; i < ib; i++) {
+      const px = x0 + i;
+      if (m && !m[py * W + px]) continue;
+      let r = 0, g = 0, b = 0, a = 0, lr = 0, lg = 0, lb = 0, n = 0;
+      for (let v = 0; v < s; v++) for (let u = 0; u < s; u++) {
+        const sx = i * s + u, sy = j * s + v;
+        if (sx >= w || sy >= h) continue;
+        n++;
+        const c = C[sy * w + sx], l = Lt[sy * w + sx];
+        if (c) { const ca = (c >>> 24) / 255; r += (c & 255) * ca; g += ((c >>> 8) & 255) * ca; b += ((c >>> 16) & 255) * ca; a += ca; }
+        if (l & 0xffffff) { lr += l & 255; lg += (l >>> 8) & 255; lb += (l >>> 16) & 255; }
+      }
+      if (!n || (!a && !lr && !lg && !lb)) continue;
+      const q = (py * W + px) * 4;
+      if (a > 0) {
+        const al = Math.min(1, (a / n) * (s > 1 ? 1.35 : 1));
+        d[q] += (r / a - d[q]) * al; d[q + 1] += (g / a - d[q + 1]) * al; d[q + 2] += (b / a - d[q + 2]) * al;
+      }
+      if (lr || lg || lb) { d[q] += (lr / n) * k; d[q + 1] += (lg / n) * k; d[q + 2] += (lb / n) * k; }
+    }
+  }
+}
 
 function make(name, opts = {}) {
   const mod = FX[name];
@@ -13,42 +57,79 @@ function make(name, opts = {}) {
   const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin;
   const frame = createFrame(w, h);
   const fx = createFx(mod, { x: ox, y: oy, ...opts });
+  const render = () => { clearFrame(frame); fx.draw(frame, 'back'); fx.draw(frame, 'front'); };
   return {
+    meta: mod.meta,
     update: (dt) => fx.update(dt),
-    // k: ışığın gücü (gündüz az, gece çok). half: efekt yarım ölçekte (2×2 ortalama), küçük sahneler için.
+    done: () => fx.done(),
+    // (x, y): efektin dayanma noktası (origin) sahnede. half: true = yarım ölçek, ya da 2/3/4.
     paint(B, x, y, k = 1, half = false) {
-      clearFrame(frame);
-      fx.draw(frame, 'back');
-      fx.draw(frame, 'front');
-      const C = frame.color, Lt = frame.light, d = B.d, W = B.w, H = B.h, s = half ? 2 : 1;
-      const x0 = Math.round(x) - Math.round(ox / s), y0 = Math.round(y) - Math.round(oy / s);
-      for (let j = 0; j < Math.ceil(h / s); j++) {
-        const py = y0 + j;
-        if (py < 0 || py >= H) continue;
-        for (let i = 0; i < Math.ceil(w / s); i++) {
-          const px = x0 + i;
-          if (px < 0 || px >= W) continue;
-          // Bloğun rengi saydamlıkla ağırlıklı ortalama, ışığı ortalama.
-          let r = 0, g = 0, b2 = 0, a = 0, lr = 0, lg = 0, lb = 0, n = 0;
-          for (let v = 0; v < s; v++) for (let u = 0; u < s; u++) {
-            const sx = i * s + u, sy = j * s + v;
-            if (sx >= w || sy >= h) continue;
-            n++;
-            const c = C[sy * w + sx], l = Lt[sy * w + sx];
-            if (c) { const ca = (c >>> 24) / 255; r += (c & 255) * ca; g += ((c >>> 8) & 255) * ca; b2 += ((c >>> 16) & 255) * ca; a += ca; }
-            if (l & 0xffffff) { lr += l & 255; lg += (l >>> 8) & 255; lb += (l >>> 16) & 255; }
-          }
-          if (!n) continue;
-          const q = (py * W + px) * 4;
-          if (a > 0) {
-            const al = Math.min(1, a / n * (half ? 1.35 : 1));
-            d[q] += (r / a - d[q]) * al; d[q + 1] += (g / a - d[q + 1]) * al; d[q + 2] += (b2 / a - d[q + 2]) * al;
-          }
-          if (lr || lg || lb) { d[q] += (lr / n) * k; d[q + 1] += (lg / n) * k; d[q + 2] += (lb / n) * k; }
-        }
-      }
+      render();
+      const s = half === true ? 2 : half || 1;
+      blit(frame, B, Math.round(x) - Math.round(ox / s), Math.round(y) - Math.round(oy / s), k, s, null);
+    },
+    // Sol üst köşesi (x, y)'de, s ölçekte (1 = 1:1); genişlik yetmezse yan yana tekrarlanır.
+    cover(B, x, y, k = 1, mask = null, s = 1) {
+      render();
+      for (let tx = x; tx < B.w; tx += Math.ceil(w / s)) blit(frame, B, tx, y, k, s, mask);
     },
   };
 }
 
-window.MasaFx = { make, names: Object.keys(FX) };
+// ── Tek seferlik efektler: sahne çizildikten sonra boyanır, bitince silinir.
+let bursts = [];
+const SCALE = { hitSpark: 3, collectBurst: 3, splash: 3, ripples: 3 };
+function burst(name, x, y, opts = {}) {
+  if (bursts.length > 24) return;
+  const { scale, ...o } = opts;
+  const f = make(name, { seed: 1 + Math.floor(Math.random() * 999), ...o });
+  if (f) bursts.push({ f, x, y, s: scale ?? SCALE[name] ?? 2 });
+}
+
+// ── Hava katmanı. Sahne türü: açık (her yer), gök (yalnız gök pikselleri), pencere (odanın penceresi, her yer),
+// yıldız (yalnız kayan yıldız, gökte). Listede olmayan sahnelere (akvaryum, teraryum, oyunlar) hava çizilmez.
+const MODE = { kamp: 'acik', koi: 'acik', iskele: 'acik', dovus: 'acik', karinca: 'gok', tren: 'yildiz', uzay: 'yildiz', oda: 'pencere' };
+const season = (m) => (m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter');
+let live = {}, liveId = '';
+function wanted(mode, s) {
+  if (!mode) return [];
+  const out = [], wet = s.kind === 'rain' || s.kind === 'storm', clear = s.kind === 'clear' || s.kind === 'part', seas = season(s.month ?? 0);
+  if (mode !== 'yildiz') {
+    if (wet) out.push('rain');
+    else if (s.kind === 'snow') out.push('snow');
+  }
+  if (s.night && clear) out.push('shootingStars');
+  if (mode === 'acik' || mode === 'pencere') {
+    const dry = !wet && s.kind !== 'snow';
+    if (dry && s.night && (seas === 'summer' || seas === 'spring')) out.push('fireflies');
+    if (dry && !s.night && seas === 'autumn') out.push('fallingLeaves');
+    if (dry && !s.night && seas === 'spring') out.push('cherryBlossoms');
+  }
+  return out;
+}
+// Sahne kendi yağmurunu/karını çizmesin mi (bu katman çiziyor).
+const handles = (id, kind) => { const m = MODE[id]; return !!m && m !== 'yildiz' && (kind === 'rain' || kind === 'storm' || kind === 'snow'); };
+// Efekt çerçevesinin hangi şeridi görünsün: ateş böcekleri ortada uçar (altta çimen var), gerisi üstten.
+const OFFSET = { fireflies: -62 };
+// Yapraklar ve çiçekler büyük çizilmiş: küçük kartta yarım ölçek.
+const COVER_SCALE = { fallingLeaves: 2, cherryBlossoms: 2 };
+
+function apply(B, s) {
+  const id = s.id || '';
+  if (id !== liveId) { live = {}; liveId = id; bursts = []; }
+  const dt = Math.min(0.1, Math.max(0, s.dt || 0));
+  const mode = MODE[id];
+  const want = new Set(wanted(mode, s));
+  for (const name of Object.keys(live)) if (!want.has(name)) delete live[name];
+  const k = s.night ? 1 : 0.55;
+  for (const name of want) {
+    const f = live[name] || (live[name] = make(name, { seed: 7 }));
+    f.update(dt);
+    f.cover(B, 0, OFFSET[name] || 0, k, mode === 'gok' || mode === 'yildiz' || name === 'shootingStars' ? 'sky' : null, COVER_SCALE[name] || 1);
+  }
+  for (const b of bursts) { b.f.update(dt); b.f.paint(B, b.x, b.y, 1, b.s); }
+  bursts = bursts.filter((b) => !b.f.done());
+}
+
+window.MasaFx = { make, burst, names: Object.keys(FX) };
+window.MasaAtmo = { apply, handles, modes: MODE };
