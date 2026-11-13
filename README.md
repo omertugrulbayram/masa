@@ -232,9 +232,6 @@ Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat
 - 🌊 **Denizaltı**: lombozlardan balık sürüleri, denizanası, fener balığı, batık gemi, ara sıra balina; sonar ve
   derinlik göstergesi.
 
-Ayarlar → Kartlar → Pixel oda'daki **Keskin kenarlar** (varsayılan açık) eski sahnelerde ve odada çapraz kenarları
-Scale2x/Scale3x ile yumuşatır; bulanıklık yok, yeni renk yok.
-
 Her sahnede saat var (tıklayınca tarih); koi ve teraryumda sıradaki tarihe kalan günü gösteren takvim yaprağı,
 teraryumda çalan şarkının kapağı. Akvaryumda yengeç ve dalgıç, koide shishi-odoshi ve kurbağa, kampta radyo, baykuş
 ve kayan yıldız, trende karşıdan geçen tren.

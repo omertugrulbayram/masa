@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.48.1
+
+- **Keskin kenarlar kaldırıldı:** oda ve eski pixel sahneler yine eskisi gibi, saf pixel görünümde.
+
 ## 3.48.0
 
 - **10 yeni pixel sahne, yüksek çözünürlükte.** Görünüm → Pixel sahne. Bu sahneler kartı iki kat sık pixel ızgarasıyla çizer, ayrıntılar daha net:
