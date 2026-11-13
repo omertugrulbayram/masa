@@ -727,6 +727,8 @@ function renderPixel() {
   const h = ROOM_H[state.settings.pixelSize] || ROOM_H.m;
   let moved = false;
   if ($('pix').style.getPropertyValue('--room-h') !== h) { $('pix').style.setProperty('--room-h', h); moved = true; }
+  const wide = state.settings.pixelWide === false ? '0' : '1';
+  if ($('pix').dataset.wide !== wide) { $('pix').dataset.wide = wide; moved = true; }
   if ($('pix').hidden === on) {
     $('pix').hidden = !on;
     document.querySelector('.glass.date').hidden = on;
@@ -1196,7 +1198,28 @@ function fit() {
     u = Math.max(U * 0.78, u * (room / used) - 0.05);
     root.setProperty('--u', `${u.toFixed(2)}px`);
   }
+  widePix();
   fitAside();
+}
+
+// 3.50: Geniş pixel kart. Ayarı açıksa ve pixel kart ana sütunun en üstünde tam boy duruyorsa sola, yan sütunun
+// (klasör aç, maçlar, oyun fırsatları, dersler) üstüne uzanır; yan sütun kartın altından başlar. Piksel boyu aynı
+// kalır, sahne yana doğru genişler. Düzen modunda kart normal boyuna döner.
+const shownCard = (c) => !c.hidden && !c.classList.contains('off') && c.getClientRects().length > 0;
+function widePix() {
+  const pix = $('pix'), aside = $('aside');
+  if (!pix || !aside) return;
+  pix.style.marginLeft = '';
+  aside.style.top = '';
+  aside.style.setProperty('--as', '1');
+  if (!state || state.settings.pixelWide === false || document.body.classList.contains('editing') || !shownCard(pix)) return;
+  const first = [...document.querySelectorAll('.stack > .glass')].find(shownCard);
+  if (first !== pix || pix.dataset.size === 'half') return;
+  if (![...aside.children].some((c) => c.classList.contains('glass') && shownCard(c))) return;
+  const ar = aside.getBoundingClientRect(), pr = pix.getBoundingClientRect();
+  if (ar.left >= pr.left) return;
+  pix.style.marginLeft = `${Math.round(ar.left - pr.left)}px`;
+  aside.style.top = `${Math.round(pix.getBoundingClientRect().bottom + 14)}px`;
 }
 
 // Sol sütun (şiir, klasör aç, maçlar, oyun fırsatları, dersler) ekrana sığmazsa en alttaki kart ekranın dışına

@@ -5,7 +5,7 @@ const store = require('../store');
 const ROOM_SIZES = ['s', 'm', 'l'];
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'pixelWide'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
 // Sayı ayarları: [en az, en çok].

@@ -1278,6 +1278,7 @@ window.masa.onState((s) => {
   render();
   renderPhoto();
   $('recaps').checked = s.settings.recaps !== false;
+  $('pixelWide').checked = s.settings.pixelWide !== false;
   $('version').textContent = s.update ? `${s.version} · ${s.update} indirildi, kurulmayı bekliyor` : s.version || '';
   $('sideVersion').textContent = s.version ? `Masa ${s.version}` : '';
   $('updateNow').hidden = !s.update;
@@ -1379,6 +1380,7 @@ $('rcpSave').addEventListener('click', async () => {
   $('rcpMsg').textContent = res.ok ? `Kaydedildi: ${res.name}` : res.error;
 });
 $('recaps').addEventListener('change', (e) => window.masa.setSetting('recaps', e.target.checked));
+$('pixelWide').addEventListener('change', (e) => window.masa.setSetting('pixelWide', e.target.checked));
 
 // Klasör aç · ek arama yerleri: ad + yol, × ile çıkar (ana sürece yalnız sıra numarası gider).
 let fdRootsKey = '';

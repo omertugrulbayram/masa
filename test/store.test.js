@@ -806,7 +806,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
   ];
   for (const id of win.PixelScenes.ids) {
     // Yüksek çözünürlüklü sahneler kartı ≈100 satırla doldurur; küçük kartlarda da çalışmalı.
-    const sizes = win.PixelScenes.hd.has(id) ? [[244, 99], [192, 96], [300, 128], [128, 60]] : [[128, 60], [96, 54], [150, 66]];
+    const sizes = win.PixelScenes.hd.has(id) ? [[244, 99], [192, 96], [300, 128], [128, 60]] : [[128, 60], [96, 54], [150, 66], [250, 66]]; // 250×66: yan sütuna uzanan geniş kart
     for (const [W, H] of sizes) {
       for (const v of cases) {
         const sc = win.PixelScenes.create(id, kit);

@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.50.0
+
+- **Geniş pixel kart:** pixel kart sola, yan sütunun (klasör aç, maçlar, oyun fırsatları, dersler) üstüne uzanır; yan sütun kartın altından başlar. Piksel boyu aynı kalır, sahneler yana doğru genişler. Ayarlar → Kartlar → Pixel oda → Geniş pixel kart (varsayılan açık). Pixel kart ana sütunun en üstünde tam boy değilse ya da Düzen modundayken eski yerleşim kullanılır.
+
 ## 3.49.0
 
 - **Yeni sahneler iri pikselde:** 10 yeni sahne de oda ve eski sahneler gibi iri, belirgin piksellerle çiziliyor.

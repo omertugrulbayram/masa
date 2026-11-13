@@ -181,7 +181,7 @@ Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Odanı 
 (şehir çatıları, deniz feneri, karlı dağlar, çam ormanı, İstanbul, kır, çöl), **8 oda rengi** ve **7 kedi**
 (kara, sarman, tekir, duman, beyaz, siyam, alaca). Gece İstanbul'da minarelerde kandiller, denizde fener yanar.
 
-Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat, hava, ay evresi ve müzikle yaşar:
+Pixel kart varsayılan olarak geniştir: sola, yan sütunun üstüne uzanır (yan sütun altına iner; Ayarlar → Kartlar → Pixel oda → Geniş pixel kart). Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat, hava, ay evresi ve müzikle yaşar:
 
 <p align="center">
   <img src="docs/img/pixel-sahneler.png" alt="Pixel sahneler: akvaryum, tren penceresi, gece kamp ateşi, sonbaharda koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, gün batımında ve gece göl iskelesi" width="100%">
