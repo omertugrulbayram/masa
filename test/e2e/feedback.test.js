@@ -33,7 +33,13 @@ test('kısayollar, ayara götüren ipuçları, ayarlarda arama, Claude hatası',
   const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: files, CLAUDE_CONFIG_DIR: claudeDir } });
   try {
-    await app.evaluate(({ shell }) => { global.__opened = []; shell.openPath = async (p) => { global.__opened.push(p); return ''; }; });
+    await app.evaluate(({ shell, BrowserWindow }) => {
+      global.__opened = [];
+      shell.openPath = async (p) => { global.__opened.push(p); return ''; };
+      // Paralel koşan testlerin penceresinden odak çalınmasın (klasör bulucu testi yazı kutusu odakta kalmalı).
+      BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive;
+      BrowserWindow.prototype.focus = () => {};
+    });
     const pageOf = async (file) => {
       for (let i = 0; i < 80; i++) {
         const p = app.windows().find((w) => w.url().includes(file));
