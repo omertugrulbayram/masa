@@ -84,6 +84,37 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .meter i { display: block; height: 100%; border-radius: .2em; background: linear-gradient(90deg, #a9c1ff, #d3e1ff); }
 .meter i.hot { background: linear-gradient(90deg, #ffc7a6, #ff8a6b); }
 .tasks { grid-column: 1 / -1; display: grid; gap: .55em; }
+
+/* Ambiyans mikseri: her ses bir düğme (tıkla aç/kapa, tekerlekle ses), altında seviye çizgisi. */
+.ambient { grid-column: 1 / -1; display: grid; gap: .55em; }
+.am-head { display: flex; align-items: center; gap: .6em; }
+.am-head .label { flex: 1; min-width: 0; }
+.am-head .label b { font-weight: 400; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+.ambient.playing .am-head .label b { color: var(--ink); }
+.am-play { flex: none; width: 1.9em; height: 1.9em; padding: .48em; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); cursor: pointer; }
+.am-play:hover { background: rgba(255,255,255,.24); }
+.ambient.playing .am-play { background: rgba(255,255,255,.92); }
+.am-play svg { display: block; width: 100%; height: 100%; }
+.am-play .f { fill: var(--ink); }
+.ambient.playing .am-play .f { fill: #12141c; }
+.am-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35em; }
+.stack > .ambient[data-size="full"] .am-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.am-tile { position: relative; display: grid; justify-items: center; gap: .2em; padding: .45em .2em .55em; border: 0; border-radius: .6em; background: rgba(255,255,255,.06); color: var(--dim); cursor: pointer; font: inherit; font-size: .78em; overflow: hidden; transition: background .2s, color .2s; }
+.am-tile:hover { background: rgba(255,255,255,.13); }
+.am-tile svg { width: 1.75em; height: 1.75em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.am-tile span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-tile.on { color: var(--ink); background: rgba(255,255,255,.16); }
+.am-tile i { position: absolute; left: .5em; right: .5em; bottom: .25em; height: .2em; border-radius: .1em; background: rgba(255,255,255,.12); }
+.am-tile i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--v, 0) * 1%); border-radius: inherit; background: #d6e2ff; transition: width .2s; }
+.ambient:not(.playing) .am-tile.on i::after { background: rgba(214,226,255,.45); }
+@media (prefers-reduced-motion: no-preference) {
+  .ambient.playing .am-tile.on svg { animation: amBreathe 3.2s ease-in-out infinite; }
+  @keyframes amBreathe { 50% { transform: translateY(-.08em) scale(1.06); } }
+}
+
+/* Müzik görselleştirici: kartın en altında bir şerit (ui/viz.js). */
+.viz { grid-column: 1 / -1; display: block; width: 100%; height: 2.2em; margin-top: -.2em; }
+.music[data-viz="kapali"] .viz { display: none; }
 #taskList { display: grid; gap: .42em; }
 #taskList li { cursor: pointer; min-width: 0; display: grid; grid-template-columns: 1em minmax(0, 1fr); gap: .6em; align-items: center; }
 #taskList i { width: 1em; height: 1em; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.65); }

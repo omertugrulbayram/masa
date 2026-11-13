@@ -15,6 +15,8 @@ const HEAT_EVERY_MS = 5 * 60000;
 function refresh(force) {
   if (!state || state.settings.mode !== 'scene') return;
   const view = window.Flow.viewFrom(state);
+  // Fotoğraf tarzı: fotoğraf yüklenmeden çizilmez (önce ipek, sonra fotoğraf diye iki kez yazılmasın).
+  if (view.style === 'foto' && state.settings.photo?.id && window.MasaPhoto.id() !== state.settings.photo.id) return;
   const next = window.Flow.keyOf(view);
   if (!force && next === key) return;
   const nextBase = window.Flow.keyOf({ ...view, heat: 0 });
@@ -33,6 +35,7 @@ function refresh(force) {
 }
 
 window.masa.onRedraw(() => refresh(true));
-window.masa.onState((s) => { state = s; refresh(false); });
+window.masa.onState((s) => { state = s; window.MasaPhoto.sync(s); refresh(false); });
+window.MasaPhoto.onChange(() => refresh(false));
 setInterval(() => refresh(false), 60000);
 window.masa.ready();

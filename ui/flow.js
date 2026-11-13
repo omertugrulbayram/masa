@@ -893,6 +893,23 @@
     },
   };
 
+  // Kendi fotoğrafın (ui/photo.js): bloklara bölünmüş, renkleri azaltılmış fotoğraf; istenirse saate göre ışık.
+  // Fotoğraf yoksa ya da henüz yüklenmediyse ipek çizilir.
+  STYLES.foto = (ctx, W, H, p) => {
+    const opts = p.photo || {};
+    const pic = window.MasaPhoto?.forScreen(W, H, opts, [p.deep, p.soft, p.inkA, p.inkB, p.shine]);
+    if (!pic) return STYLES.ipek(ctx, W, H, p);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pic, 0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    if (opts.light === false) return;
+    const h = p.hour;
+    const veil = h < 5.5 || h >= 21.5 ? 'rgba(8,10,34,.46)' : h < 7.5 ? 'rgba(255,186,140,.12)' : h >= 19.5 ? 'rgba(60,40,120,.28)' : h >= 17 ? 'rgba(255,150,90,.13)' : '';
+    if (!veil) return;
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, 0, W, H);
+  };
+
   function render(ctx, W, H, view) {
     const dark = view.theme !== 'flow';
     let [deep, soft, inkA, inkB, shine] = palette(view.hour, view.theme);
@@ -903,7 +920,7 @@
       shine = mix(shine, [255, 214, 170], view.heat * 0.6);
       soft = mix(soft, [190, 60, 50], view.heat * 0.5);
     }
-    const p = { deep, soft, inkA, inkB, shine, dark, near: view.near || 0, hour: view.hour };
+    const p = { deep, soft, inkA, inkB, shine, dark, near: view.near || 0, hour: view.hour, photo: view.photo };
     (STYLES[view.style] || STYLES.ipek)(ctx, W, H, p);
 
     weatherFx(ctx, W, H, view);
@@ -1038,10 +1055,13 @@
     const style = STYLES[state?.settings.wallStyle] ? state.settings.wallStyle : 'ipek';
     const wx = state?.settings.wxWall === false ? 'none' : wxKind(state?.weather);
     const night = state?.weather ? !state.weather.isDay : hour < 6.5 || hour >= 19;
-    return { hour, near, heat: clamp((temp - (limit - 15)) / 15), theme, style, wx, night, ...debug };
+    const photo = state?.settings.photo || null;
+    return { hour, near, heat: clamp((temp - (limit - 15)) / 15), theme, style, wx, night, photo, ...debug };
   }
 
-  const keyOf = (v) => [v.style, v.theme, v.wx, v.night, Math.floor(v.hour * 4), Math.round(v.near * 20), Math.round(v.heat * 4)].join('|');
+  // Fotoğraf tarzında fotoğraf, seçenekleri ve yüklenip yüklenmediği de çizimi değiştirir.
+  const photoKey = (v) => (v.style === 'foto' && v.photo ? [v.photo.id, v.photo.block, v.photo.palette, v.photo.colors, v.photo.dither, v.photo.light, window.MasaPhoto?.id() || ''].join(',') : '');
+  const keyOf = (v) => [v.style, v.theme, v.wx, v.night, Math.floor(v.hour * 4), Math.round(v.near * 20), Math.round(v.heat * 4), photoKey(v)].join('|');
 
   window.Flow = { render, viewFrom, keyOf, themes: Object.keys(PALETTES), styles: Object.keys(STYLES) };
 })();

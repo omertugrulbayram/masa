@@ -4,8 +4,8 @@ const store = require('../store');
 
 const ROOM_SIZES = ['s', 'm', 'l'];
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
-const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard'];
+const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'ambient'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
 // Sayı ayarları: [en az, en çok].
@@ -69,6 +69,14 @@ function createSettings(ctx) {
     } else if (key === 'lockImage') {
       s.lockImage = !!value;
       if (value) ctx.lockClock.syncImage(true); else ctx.lockClock.undoImage();
+    } else if (key === 'photo') {
+      // Fotoğraf seçenekleri (fotoğrafın kendisi photo.js'te seçilir; kimliği buradan değişmez).
+      if (!value || typeof value !== 'object') return { ok: false, error: 'Geçersiz seçenek.' };
+      const { id: _id, ...opts } = value;
+      s.photo = store.cleanPhoto(opts, s.photo);
+    } else if (key === 'ambient') {
+      if (!value || typeof value !== 'object') return { ok: false, error: 'Geçersiz seçenek.' };
+      s.ambient = store.cleanAmbient(value, s.ambient);
     } else if (key === 'lookCode') {
       // Görünüm kodu: bütün görünüm ayarları birden.
       try { Object.assign(s, store.decodeLook(value)); } catch (e) { return { ok: false, error: e.message }; }

@@ -118,7 +118,8 @@ function createWindows(ctx) {
       ...b, frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
       // focusable: false olursa Windows panele gelen tıklamayı yutar, ayar düğmesi çalışmaz.
       fullscreenable: false, focusable: true, skipTaskbar: true, show: false, hasShadow: false, title: 'Masa',
-      webPreferences: webPreferences({ backgroundThrottling: false }),
+      // Ambiyans sesleri ayar penceresinden başlatılır: kartlar sayfasında tıklama olmadan da ses çalabilsin.
+      webPreferences: webPreferences({ backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' }),
     });
     ctx.win.panels = win;
     win.setMenu(null);
@@ -412,6 +413,7 @@ function createWindows(ctx) {
   // Ayar penceresinin Genel bölümündeki düğmeler: yardım, güncelleme, çıkış.
   function appAction(what) {
     if (what === 'report') shell.openExternal(issueUrl(app.getVersion(), os.release()));
+    else if (what === 'recaps') { fs.mkdirSync(ctx.userFile('ozetler'), { recursive: true }); shell.openPath(ctx.userFile('ozetler')); }
     else if (what === 'log') shell.showItemInFolder(ctx.userFile('yardimci.log'));
     else if (what === 'redraw') redrawWall();
     else if (what === 'update') ctx.updater.installNow();

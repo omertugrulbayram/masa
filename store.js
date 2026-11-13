@@ -16,7 +16,7 @@ const WALL_STYLE_NAMES = {
   ipek: 'İpek', dalga: 'Dalgalar', tepe: 'Kâğıt tepeler', kumul: 'Kum tepeleri', topo: 'Topografik',
   halka: 'Halkalar', cokgen: 'Çokgen', isik: 'Işık lekeleri', yildiz: 'Yıldızlı gök', pixel: 'Pixel manzara',
   sehir: 'Pixel şehir', nokta: 'Yarım ton', sade: 'Yumuşak geçiş', retro: 'Retro yaylar', ebru: 'Ebru',
-  bogaz: 'Boğaz', // yeni tarzlar sona eklenir: görünüm kodu sıra numarasıyla tutar
+  bogaz: 'Boğaz', foto: 'Kendi fotoğrafın', // yeni tarzlar sona eklenir: görünüm kodu sıra numarasıyla tutar
 };
 const ROOM_VIEW_NAMES = { sehir: 'Şehir çatıları', deniz: 'Deniz feneri', dag: 'Karlı dağlar', orman: 'Çam ormanı', istanbul: 'İstanbul', kir: 'Kır', col: 'Çöl' };
 const ROOM_COLOR_NAMES = { mor: 'Mor akşam', gece: 'Gece mavisi', nane: 'Nane', seftali: 'Şeftali', kulube: 'Dağ evi', krem: 'Krem', beton: 'Beton', pembe: 'Pembe' };
@@ -41,6 +41,8 @@ const FONT_NAMES = {
 const TEXT_STYLE_NAMES = { sade: 'Sade', golge: 'Gölgeli', kontur: 'Konturlu', kalin: 'Kalın', genis: 'Geniş aralık', renkli: 'Renkli rakamlar' };
 const CLOCK_STYLE_NAMES = { ince: 'İnce', kalin: 'Kalın', klasik: 'Klasik', flip: 'Flip', analog: 'Analog', pixel: 'Pixel LED' };
 const MUSIC_STYLE_NAMES = { plak: 'Plak', kapak: 'Kapak', kaset: 'Kaset', sade: 'Sade' };
+// Müzik görselleştirici (ui/viz.js): bilgisayarın çıkan sesi dinlenip müzik kartının altında çizilir.
+const MUSIC_VIZ_NAMES = { kapali: 'Kapalı', cubuk: 'Çubuklar', ayna: 'Ayna', dalga: 'Dalga', pixel: 'Pixel' };
 // Ayar anahtarı → [varsayılan, adlar]. Sıra görünüm kodunun sırasıdır: yeni anahtar ve seçenek hep SONA eklenir.
 const LOOKS = {
   wallStyle: ['ipek', WALL_STYLE_NAMES], theme: ['dark', THEME_NAMES],
@@ -48,6 +50,7 @@ const LOOKS = {
   cardStyle: ['cam', CARD_STYLE_NAMES], cardRadius: ['orta', CARD_RADIUS_NAMES], font: ['outfit', FONT_NAMES],
   clockStyle: ['ince', CLOCK_STYLE_NAMES], musicStyle: ['plak', MUSIC_STYLE_NAMES],
   pixelScene: ['oda', PIXEL_SCENE_NAMES], textStyle: ['sade', TEXT_STYLE_NAMES],
+  musicViz: ['cubuk', MUSIC_VIZ_NAMES],
 };
 // Görünüm kodu ilk sürümde bu kadar anahtar taşıyordu; sonra eklenenler eski kodlarda yoksa varsayılan alır.
 const LOOKS_V1 = 10;
@@ -94,6 +97,37 @@ const looksList = () => Object.fromEntries(Object.entries(LOOKS).map(([k, [, nam
 const DESK_ICON_NAMES = { cam: 'Buzlu cam', pixel: 'Pixel', retro: 'Retro', kagit: 'Kâğıt', gece: 'Gece', renkli: 'Renkli', windows: "Windows'un kendi" };
 const MAX_TEAMS = 8;
 
+// Kendi fotoğrafın: duvar kağıdı tarzı "foto" ve odadaki poster (ui/photo.js). id fotoğraf değişince yenilenir.
+const PHOTO_BLOCKS = { ince: 'İnce', orta: 'Orta', kaba: 'İri' };
+const PHOTO_PALETTES = { kendi: 'Fotoğrafın renkleri', tema: 'Seçili renk teması', gameboy: 'Game Boy', sepya: 'Sepya', pastel: 'Pastel', gece: 'Gece' };
+const PHOTO_COLORS = [6, 12, 24];
+const PHOTO_DEFAULTS = { id: '', block: 'orta', palette: 'kendi', colors: 12, dither: true, light: true, poster: false };
+function cleanPhoto(value = {}, old = PHOTO_DEFAULTS) {
+  const v = { ...PHOTO_DEFAULTS, ...old, ...value };
+  return {
+    id: /^[a-z0-9]{0,16}$/.test(String(v.id)) ? String(v.id) : '',
+    block: v.block in PHOTO_BLOCKS ? v.block : PHOTO_DEFAULTS.block,
+    palette: v.palette in PHOTO_PALETTES ? v.palette : PHOTO_DEFAULTS.palette,
+    colors: PHOTO_COLORS.includes(Number(v.colors)) ? Number(v.colors) : PHOTO_DEFAULTS.colors,
+    dither: !!v.dither, light: !!v.light, poster: !!v.poster,
+  };
+}
+
+// Ambiyans mikseri (ui/ambient.js): sesler kodla üretilir, ses dosyası yok. mix = ses → 0..100 (0 = kapalı).
+const AMBIENT_NAMES = { yagmur: 'Yağmur', gok: 'Gök gürültüsü', somine: 'Şömine', ruzgar: 'Rüzgâr', dalga: 'Dalgalar', kus: 'Kuşlar', dere: 'Dere', gurultu: 'Kahverengi gürültü' };
+const AMBIENT_DEFAULTS = { on: false, master: 70, duck: true, focus: false };
+function cleanAmbient(value = {}, old = {}) {
+  const v = { ...AMBIENT_DEFAULTS, ...old, ...value };
+  const pct = (n, d) => (n != null && n !== '' && Number.isFinite(Number(n)) ? Math.max(0, Math.min(100, Math.round(Number(n)))) : d);
+  const both = { ...(old.mix || {}), ...(value.mix || {}) };
+  const mix = {};
+  for (const id of Object.keys(AMBIENT_NAMES)) {
+    const n = pct(both[id], 0);
+    if (n > 0) mix[id] = n;
+  }
+  return { on: !!v.on, master: pct(v.master, AMBIENT_DEFAULTS.master), duck: !!v.duck, focus: !!v.focus, mix };
+}
+
 const DATA_VERSION = 3;
 const DEFAULTS = () => ({
   v: DATA_VERSION,
@@ -110,14 +144,16 @@ const DEFAULTS = () => ({
   grades: {},
   cat: { fedAt: 0 },
   focusLog: {},
+  songLog: {}, // gün → { "şarkı|sanatçı": saniye } (Masa özeti)
   notified: {},
   settings: {
     tempLimit: 90, mode: 'scene', startup: true, city: { name: 'İstanbul', lat: 41.01, lon: 28.98 },
     finderRoots: [], theme: 'dark', wallStyle: 'ipek', roomView: 'sehir', roomColor: 'mor', catCoat: 'kara', pixelScene: 'oda', textStyle: 'sade',
-    cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
+    cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', musicViz: 'cubuk', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
+    photo: { ...PHOTO_DEFAULTS }, ambient: { ...AMBIENT_DEFAULTS, mix: {} }, recaps: true,
   },
   bounds: null,
 });
@@ -168,11 +204,24 @@ function addUsage(data, name, secs, now = new Date()) {
   bucket[name] = (bucket[name] || 0) + secs;
 }
 
-function pruneUsage(data, now = new Date(), keepDays = 90) {
-  const cutoff = new Date(now);
-  cutoff.setDate(cutoff.getDate() - keepDays);
-  const limit = dayKey(cutoff);
-  for (const day of Object.keys(data.usage)) if (day < limit) delete data.usage[day];
+// Ekran süresi, odak ve şarkılar bir yıldan biraz fazla tutulur (Masa özetinin "bu yıl"ı için). İki haftadan eski
+// günlerde yalnız en çok kullanılan uygulamalar kalır, veri dosyası büyümesin.
+const KEEP_DAYS = 400;
+const COMPACT_AFTER = 14, COMPACT_TOP = 15;
+function daysAgoKey(now, n) {
+  const d = new Date(now);
+  d.setDate(d.getDate() - n);
+  return dayKey(d);
+}
+function topOf(bucket, n) {
+  return Object.fromEntries(Object.entries(bucket).sort((a, b) => b[1] - a[1]).slice(0, n));
+}
+function pruneUsage(data, now = new Date(), keepDays = KEEP_DAYS) {
+  const limit = daysAgoKey(now, keepDays), compact = daysAgoKey(now, COMPACT_AFTER);
+  for (const day of Object.keys(data.usage)) {
+    if (day < limit) delete data.usage[day];
+    else if (day < compact && Object.keys(data.usage[day]).length > COMPACT_TOP) data.usage[day] = topOf(data.usage[day], COMPACT_TOP);
+  }
 }
 
 function rank(bucket) {
@@ -289,11 +338,22 @@ function focusWeek(data, now = new Date()) {
   return n;
 }
 
-function pruneFocus(data, now = new Date(), keepDays = 90) {
-  const cutoff = new Date(now);
-  cutoff.setDate(cutoff.getDate() - keepDays);
-  const limit = dayKey(cutoff);
+function pruneFocus(data, now = new Date(), keepDays = KEEP_DAYS) {
+  const limit = daysAgoKey(now, keepDays);
   for (const day of Object.keys(data.focusLog)) if (day < limit) delete data.focusLog[day];
+}
+
+// Şarkı geçmişi: bugün dışındaki günlerde 1 dakikadan az dinlenenler düşer, en çok dinlenen 25 şarkı kalır.
+const SONG_DAY_TOP = 25;
+function pruneSongs(data, now = new Date(), keepDays = KEEP_DAYS) {
+  const log = (data.songLog ||= {});
+  const limit = daysAgoKey(now, keepDays), today = dayKey(now);
+  for (const day of Object.keys(log)) {
+    if (day < limit) { delete log[day]; continue; }
+    if (day === today) continue;
+    log[day] = topOf(Object.fromEntries(Object.entries(log[day]).filter(([, s]) => s >= 60)), SONG_DAY_TOP);
+    if (!Object.keys(log[day]).length) delete log[day];
+  }
 }
 
 const MAX_SHORTCUTS = 24;
@@ -454,10 +514,10 @@ function pickLyrics(list, dur) {
 // Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
 // Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
 // data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
-const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes'];
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'ambient'];
 const DEFAULT_LAYOUT = {
   main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
-    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half']].map(([id, size]) => ({ id, size })),
+    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half'], ['ambient', 'full']].map(([id, size]) => ({ id, size })),
   side: ['finder', 'poem', 'matches', 'deals', 'classes'],
 };
 function cleanLayout(value) {
@@ -1080,6 +1140,9 @@ function addSongTime(data, media, secs, now = new Date()) {
   const sd = data.songDay;
   sd.secs[key] = (sd.secs[key] || 0) + secs;
   sd.names[key] = media.artist ? `${media.title} – ${media.artist}` : media.title;
+  const log = ((data.songLog ||= {})[day] ||= {});
+  log[key] = (log[key] || 0) + secs;
+  if (Object.keys(log).length > 300) data.songLog[day] = topOf(log, 200);
   const keys = Object.keys(sd.secs);
   if (keys.length > 200) keys.sort((a, b) => sd.secs[a] - sd.secs[b]).slice(0, keys.length - 200).forEach((k) => { delete sd.secs[k]; delete sd.names[k]; });
 }
@@ -1089,6 +1152,121 @@ function topSong(data, now = new Date()) {
   if (!sd || sd.day !== dayKey(now)) return null;
   const best = Object.entries(sd.secs).sort((a, b) => b[1] - a[1])[0];
   return best && best[1] >= 60 ? { name: sd.names[best[0]], secs: best[1] } : null;
+}
+
+// ── Masa özeti: hafta, ay ya da yıl ──
+// Ekran süresi (usage), odak (focusLog) ve şarkı geçmişinden (songLog) çıkarılır; ayar ekranında kart olarak çizilir.
+const RECAP_PERIODS = { week: 'Bu hafta', lastweek: 'Geçen hafta', month: 'Bu ay', lastmonth: 'Geçen ay', year: 'Bu yıl' };
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+const dayFromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+function recapRange(period, now = new Date()) {
+  if (!(period in RECAP_PERIODS)) period = 'week';
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  let from, to;
+  if (period === 'week' || period === 'lastweek') {
+    from = new Date(day);
+    from.setDate(from.getDate() - ((from.getDay() + 6) % 7) - (period === 'lastweek' ? 7 : 0));
+    to = period === 'week' ? day : new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6, 12);
+  } else if (period === 'month') {
+    from = new Date(day.getFullYear(), day.getMonth(), 1, 12);
+    to = day;
+  } else if (period === 'lastmonth') {
+    from = new Date(day.getFullYear(), day.getMonth() - 1, 1, 12);
+    to = new Date(day.getFullYear(), day.getMonth(), 0, 12);
+  } else {
+    from = new Date(day.getFullYear(), 0, 1, 12);
+    to = day;
+  }
+  const days = [];
+  for (const d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) days.push(dayKey(d));
+  let label;
+  if (period === 'year') label = String(from.getFullYear());
+  else if (period === 'month' || period === 'lastmonth') label = `${MONTHS[from.getMonth()]} ${from.getFullYear()}`;
+  else {
+    const end = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6, 12);
+    label = from.getMonth() === end.getMonth()
+      ? `${from.getDate()}–${end.getDate()} ${MONTHS[end.getMonth()]}`
+      : `${from.getDate()} ${MONTHS[from.getMonth()]} – ${end.getDate()} ${MONTHS[end.getMonth()]}`;
+  }
+  const key = period === 'year' ? label : period.endsWith('month') ? dayKey(from).slice(0, 7) : isoWeek(from);
+  return { period, from: dayKey(from), to: dayKey(to), days, label, key };
+}
+
+function songParts(key) {
+  const i = key.lastIndexOf('|');
+  return i < 0 ? { title: key, artist: '' } : { title: key.slice(0, i), artist: key.slice(i + 1) };
+}
+
+// Kartın başlığı: dönemin en belirgin özelliği.
+function recapPersona(r) {
+  const perDay = (x) => x / Math.max(1, r.activeDays);
+  const top = r.apps[0];
+  if (r.focus.mins && perDay(r.focus.mins) >= 50) return ['Odak ustası', `Günde ortalama ${Math.round(perDay(r.focus.mins))} dakika odak`];
+  if (r.music.secs && r.music.secs >= r.screen * 0.4) return ['Müzik kurdu', 'Ekran başındayken çoğu zaman müzik çaldı'];
+  if (r.focus.streak >= 5) return ['İstikrar abidesi', `${r.focus.streak} gün üst üste odak turu`];
+  if (top && top.secs >= r.screen * 0.45) return [`${top.name} tutkunu`, `Ekran süresinin yüzde ${Math.round((top.secs / r.screen) * 100)}'i tek uygulamada`];
+  if (r.appCount >= 25) return ['Gezgin', `${r.appCount} farklı uygulama açıldı`];
+  if (perDay(r.screen) < 2 * 3600) return ['Ekrandan uzak', 'Günde iki saatten az ekran başında'];
+  return ['Masa başında', `${r.activeDays} gün Masa açıktı`];
+}
+
+function recap(data, period = 'week', now = new Date()) {
+  const range = recapRange(period, now);
+  const apps = {}, songs = {}, artists = {};
+  let screen = 0, activeDays = 0, best = null, focusCount = 0, focusMins = 0, focusDays = 0, streak = 0, run = 0, musicSecs = 0;
+  const weekday = Array(7).fill(0);
+  for (const day of range.days) {
+    const u = data.usage?.[day] || {};
+    const secs = Object.values(u).reduce((a, b) => a + b, 0);
+    if (secs > 0) activeDays++;
+    screen += secs;
+    weekday[dayFromKey(day).getDay()] += secs;
+    if (secs > 0 && (!best || secs > best.secs)) best = { day, secs };
+    for (const [name, s] of Object.entries(u)) apps[name] = (apps[name] || 0) + s;
+    const f = data.focusLog?.[day];
+    if (f?.count) { focusCount += f.count; focusMins += f.mins; focusDays++; run++; streak = Math.max(streak, run); } else run = 0;
+    for (const [key, s] of Object.entries(data.songLog?.[day] || {})) {
+      musicSecs += s;
+      songs[key] = (songs[key] || 0) + s;
+      const { artist } = songParts(key);
+      if (artist) artists[artist] = (artists[artist] || 0) + s;
+    }
+  }
+  const ranked = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const busiest = weekday.some(Boolean) ? weekday.indexOf(Math.max(...weekday)) : -1;
+  const bestDay = best && dayFromKey(best.day);
+  const out = {
+    period: range.period, title: RECAP_PERIODS[range.period], label: range.label, key: range.key, from: range.from, to: range.to,
+    dayCount: range.days.length, activeDays, screen,
+    best: best ? { day: best.day, secs: best.secs, label: `${bestDay.getDate()} ${MONTHS[bestDay.getMonth()]} ${WEEKDAYS[bestDay.getDay()]}` } : null,
+    busiest: busiest >= 0 && activeDays >= 7 ? WEEKDAYS[busiest] : '',
+    apps: ranked(apps, 5).map(([name, secs]) => ({ name, secs })), appCount: Object.keys(apps).length,
+    focus: { count: focusCount, mins: focusMins, days: focusDays, streak },
+    music: {
+      secs: musicSecs, songCount: Object.values(songs).filter((s) => s >= 60).length,
+      songs: ranked(songs, 5).filter(([, s]) => s >= 60).map(([key, secs]) => ({ ...songParts(key), secs })),
+      artists: ranked(artists, 3).filter(([, s]) => s >= 60).map(([name, secs]) => ({ name, secs })),
+    },
+  };
+  out.empty = !screen && !focusCount && !musicSecs;
+  [out.persona, out.line] = out.empty ? ['Henüz veri yok', 'Masa açık kaldıkça burası dolar'] : recapPersona(out);
+  return out;
+}
+
+// Geçen hafta / geçen ay bittiyse bir kez bildirilir: yeni haftada ya da ayın ilk haftasında Masa ilk açıldığında.
+function recapDue(data, now = new Date()) {
+  if (data.settings?.recaps === false || now.getHours() < 9) return [];
+  const out = [];
+  for (const [period, inTime] of [['lastweek', true], ['lastmonth', now.getDate() <= 7]]) {
+    if (!inTime) continue;
+    const r = recapRange(period, now);
+    const mark = `recap:${r.key}`;
+    if (data.notified?.[mark]) continue;
+    (data.notified ||= {})[mark] = true;
+    if (r.days.some((d) => Object.keys(data.usage?.[d] || {}).length)) out.push({ period, label: r.label });
+  }
+  return out;
 }
 
 // ── Gün sonu kartpostalı ──
@@ -1213,7 +1391,9 @@ module.exports = {
   claudeProblem,
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
   DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
-  addUsage, pruneUsage, today, week, lastDays,
+  addUsage, pruneUsage, pruneSongs, KEEP_DAYS, today, week, lastDays,
+  MUSIC_VIZ_NAMES, PHOTO_BLOCKS, PHOTO_PALETTES, PHOTO_COLORS, PHOTO_DEFAULTS, cleanPhoto, AMBIENT_NAMES, AMBIENT_DEFAULTS, cleanAmbient,
+  RECAP_PERIODS, recapRange, recap, recapDue,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote,
   addFocus, focusToday, focusWeek, pruneFocus, breakWatcher, heatWatcher,

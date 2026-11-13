@@ -2,6 +2,14 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.43.0
+
+- **Masa özeti:** yeni **Özet** bölümü haftanı, ayını ya da yılını tek bir kartta gösterir: ekran süresi ve günlük ortalaman, odak turların ve en uzun serin, en çok kullandığın 5 uygulama, en çok dinlediğin 5 şarkı ve sanatçın, en yoğun günün, bir de dönemin unvanı ("Odak ustası", "Müzik kurdu"…). Arka planı seçtiğin duvar kağıdı. **Kopyala** ile WhatsApp'a ya da hikâyene yapıştır, **Kaydet** ile PNG olarak sakla. Yeni hafta ve yeni ay başlayınca bildirim gelir, tıklayınca o özet açılır. Şarkı geçmişi bu sürümle tutulmaya başlar; ekran süresi ve odak artık 90 gün yerine 400 gün saklanır.
+- **Kendi fotoğrafından pixel duvar kağıdı:** Görünüm → Kendi fotoğrafın → Fotoğraf seç. Fotoğraf bloklara bölünüp pixel resme çevrilir: pixel boyu (ince / orta / iri), renkler (fotoğrafın renkleri, seçili renk teması, pastel, Game Boy, sepya, gece), renk sayısı, desenli geçiş, saate göre ışık (akşam ılık, gece karanlık). Yağmur, kar ve yıldızlar fotoğrafın üstüne de düşer. İstersen fotoğrafın pixel odanın duvarında **poster** olarak asılır.
+- **Müzik görselleştirici:** müzik kartının altında bilgisayardan çıkan sesin gerçek frekansları: Çubuklar, Ayna, Dalga ya da Pixel (Görünüm → Müzik görselleştirici; kapatılabilir). Yalnız müzik çalarken açık.
+- **Ambiyans mikseri:** yeni kart. Yağmur, gök gürültüsü, şömine, rüzgâr, dalgalar, kuşlar, dere, kahverengi gürültü; istediğini karıştır. Kartta tıkla aç/kapa, tekerlekle sesini ayarla; Ayarlar → Kartlar'da her ses için kaydırıcı, genel ses, **müzik çalarken kıs**, **odak turunda kendiliğinden çal**. Sesler kodla üretilir: dosya indirmez, internet gerekmez.
+- **Hata raporu:** Ayarlar → Genel → "Bir sorun mu var?": ne olduğunu yaz, **Raporu hazırla**. Sürüm, Windows, ekranlar, ayarlar, Masa'nın durumu ve günlüğün son satırları (istersen kartların ekran görüntüsüyle) İndirilenler'de tek bir .zip olur; dosyayı sen gönderirsin. Yollardaki kullanıcı adı silinir, hiçbir şey kendiliğinden gönderilmez.
+
 ## 3.42.0
 
 Kullanıcı geri bildirimleriyle gelen düzeltmeler.

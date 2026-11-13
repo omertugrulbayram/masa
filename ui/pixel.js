@@ -628,13 +628,16 @@
       P(g, mx + 3, wy1 - 2, C.mugLo);
     }
 
-    // Poster: kapak 9x9'a küçültülür; kapak yoksa küçük bir dağ manzarası.
-    function updatePoster(cover) {
-      const src = cover ? cover.src : '';
+    // Poster: kapak 9x9'a küçültülür; kapak yoksa küçük bir dağ manzarası. Ayarlarda "fotoğrafım poster olsun"
+    // açıksa (ui/photo.js) kapak yerine kendi fotoğrafın.
+    function updatePoster(cover, state) {
+      const mine = window.MasaPhoto?.poster(state);
+      const src = mine ? `foto:${window.MasaPhoto.id()}:${state.settings.photo.palette}:${state.settings.photo.colors}` : cover ? cover.src : '';
       if (src === posterSrc) return;
       posterSrc = src;
       const g = poster.getContext('2d');
       g.clearRect(0, 0, 9, 9);
+      if (mine) { g.drawImage(mine, 0, 0); return; }
       if (cover) {
         g.imageSmoothingEnabled = true;
         g.imageSmoothingQuality = 'high';
@@ -914,7 +917,7 @@
       if (!sc || sc.id !== look.scene) sc = window.PixelScenes.create(look.scene, KIT);
       if (!opt.once) { const t = sc.title || canvas.dataset.title || ''; if (canvas.title !== t) canvas.title = t; }
       // Sahnelerdeki takvim yaprağı ve poster odadakiyle aynı veriden: sıradaki tarihe kalan gün, çalan şarkının kapağı.
-      updatePoster(cover);
+      updatePoster(cover, state);
       if (posterKey !== posterSrc) { posterKey = posterSrc; posterPix = poster.getContext('2d').getImageData(0, 0, 9, 9).data; }
       const next = (state.dates || []).find((x) => x.left >= 0);
       const hour = d.getHours() + d.getMinutes() / 60;
@@ -1011,7 +1014,7 @@
         key = nextKey;
       }
       Object.assign(env, { playing, phase, hour });
-      updatePoster(cover);
+      updatePoster(cover, state);
       const { wx0, wx1, wy0, wy1, iw, ih } = G;
       const g = native.getContext('2d');
       g.clearRect(0, 0, W, H);

@@ -16,6 +16,10 @@ const { createShortcuts } = require('./main/shortcuts');
 const { createFinder } = require('./main/finder');
 const { createPoem } = require('./main/poem');
 const { createPostcard } = require('./main/postcard');
+const { createRecap } = require('./main/recap');
+const { createPhoto } = require('./main/photo');
+const { createReport } = require('./main/report');
+const { installViz } = require('./main/viz');
 const { createClaude } = require('./main/claude');
 const { createFocus } = require('./main/focus');
 const { createHang } = require('./main/hang');
@@ -65,6 +69,9 @@ ctx.shortcuts = createShortcuts(ctx);
 ctx.finder = createFinder(ctx);
 ctx.poem = createPoem(ctx);
 ctx.postcard = createPostcard(ctx);
+ctx.recap = createRecap(ctx);
+ctx.photo = createPhoto(ctx);
+ctx.report = createReport(ctx);
 ctx.claude = createClaude(ctx);
 ctx.focus = createFocus(ctx);
 ctx.hang = createHang(ctx);
@@ -97,8 +104,13 @@ function loadData() {
     try { fs.mkdirSync(path.dirname(ctx.dataFile), { recursive: true }); fs.copyFileSync(path.join(PROD_DATA, 'veri.json'), ctx.dataFile); } catch {}
   }
   ctx.data = store.load(ctx.dataFile);
+  prune();
+}
+// Eski günler: ekran süresi, odak ve şarkı geçmişi (Masa özeti) bir yıldan biraz fazla tutulur.
+function prune() {
   store.pruneUsage(ctx.data);
   store.pruneFocus(ctx.data);
+  store.pruneSongs(ctx.data);
 }
 
 app.whenReady().then(() => {
@@ -112,6 +124,7 @@ app.whenReady().then(() => {
     if (/^masa-duvar-\d\.jpg$/.test(f)) fs.rmSync(ctx.userFile(f), { force: true });
   }
   const { windows, sampler, feeds, matches, deals, focus, reminders, lockClock, claude } = ctx;
+  installViz(ctx);
   windows.createWall();
   // İlk açılış: ayar penceresi kurulum sihirbazıyla kendiliğinden açılır.
   // Geliştirme/test kopyasında odak alınmaz: o sırada başka yerde yazılan tuşları yakalamasın.
@@ -153,6 +166,9 @@ app.whenReady().then(() => {
   setInterval(reminders.run, 3600000);
   setInterval(ctx.persist, 30000);
   setInterval(ctx.guard.rotateLog, 6 * 3600000);
+  setInterval(prune, 6 * 3600000);
+  setTimeout(ctx.recap.check, 20000);
+  setInterval(ctx.recap.check, 30 * 60000);
 
   globalShortcut.register(DEV ? 'Control+Alt+Shift+M' : 'Control+Alt+M', windows.toggleControl);
   const finderKey = DEV ? 'Control+Alt+Shift+Space' : 'Control+Alt+Space';

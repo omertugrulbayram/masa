@@ -1,0 +1,57 @@
+// Masa özeti: hafta, ay ya da yıl. Hesap store.recap'te; kart ayar penceresinde çizilir (ui/recap.js),
+// PNG olarak %APPDATA%\Masa\ozetler\ içine kaydedilir ya da panoya kopyalanır.
+// Yeni hafta / yeni ay başlayınca bir kez bildirim gelir; tıklayınca ayar penceresinde o özet açılır.
+const { clipboard, nativeImage, shell } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const store = require('../store');
+
+const PERIOD_IDS = { week: 'rcpWeek', lastweek: 'rcpLastweek', month: 'rcpMonth', lastmonth: 'rcpLastmonth', year: 'rcpYear' };
+
+function createRecap(ctx) {
+  const dir = () => ctx.userFile('ozetler');
+
+  const get = (period) => store.recap(ctx.data, period in store.RECAP_PERIODS ? period : 'week');
+
+  const image = (bytes) => {
+    if (!(bytes instanceof Uint8Array) && !Buffer.isBuffer(bytes)) return null;
+    const img = nativeImage.createFromBuffer(Buffer.from(bytes));
+    return img.isEmpty() ? null : img;
+  };
+
+  function save(key, bytes) {
+    if (!/^\d{4}(-\d\d|-H\d\d)?$/.test(String(key))) return { ok: false, error: 'Geçersiz dönem.' };
+    if (!image(bytes)) return { ok: false, error: 'Resim boş.' };
+    try {
+      fs.mkdirSync(dir(), { recursive: true });
+      const file = path.join(dir(), `ozet-${key}.png`);
+      fs.writeFileSync(file, Buffer.from(bytes));
+      ctx.log(`özet yazıldı: ${path.basename(file)}`);
+      shell.showItemInFolder(file);
+      return { ok: true, name: path.basename(file) };
+    } catch (e) {
+      ctx.log(`özet yazılamadı: ${e.message}`);
+      return { ok: false, error: 'Kaydedilemedi.' };
+    }
+  }
+
+  function copy(bytes) {
+    const img = image(bytes);
+    if (!img) return { ok: false, error: 'Resim boş.' };
+    clipboard.writeImage(img);
+    return { ok: true };
+  }
+
+  function check() {
+    for (const due of store.recapDue(ctx.data)) {
+      ctx.persist();
+      const what = due.period === 'lastweek' ? 'Geçen haftanın' : 'Geçen ayın';
+      ctx.notify(`${what} Masa özeti hazır`, `${due.label}: ekran süren, odak turların ve en çok dinlediğin şarkılar. Görmek için tıkla.`,
+        () => ctx.windows.openControl(`recap#${PERIOD_IDS[due.period]}`));
+    }
+  }
+
+  return { get, save, copy, check };
+}
+
+module.exports = { createRecap, PERIOD_IDS };

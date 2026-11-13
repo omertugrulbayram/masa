@@ -10,6 +10,7 @@ const ROOT = path.join(__dirname, '..');
 function createContext({ dev }) {
   const userFile = (name) => path.join(app.getPath('userData'), name);
   const seen = new Map();
+  const shown = new Set(); // tıklanabilir bildirimler kapanana kadar tutulur (yoksa tıklama olayı kaybolur)
   const ctx = {
     ROOT,
     dev,
@@ -36,10 +37,18 @@ function createContext({ dev }) {
       ctx.log(text);
     },
     // Bildirim: geliştirme/test kopyasında (MASA_NOTIFY=1 değilse) ve Ayarlar'da kapalıysa gösterilmez, günlüğe yazılır.
-    notify(title, body) {
+    notify(title, body, onClick) {
       const quiet = (dev && process.env.MASA_NOTIFY !== '1') || ctx.data?.settings?.notify === false;
       if (quiet) return ctx.log(`bildirim gösterilmedi: ${title} · ${body}`);
-      if (Notification.isSupported()) new Notification({ title, body, icon: ctx.iconPath() }).show();
+      if (!Notification.isSupported()) return;
+      const n = new Notification({ title, body, icon: ctx.iconPath() });
+      if (onClick) {
+        shown.add(n);
+        n.on('click', () => { shown.delete(n); onClick(); });
+        n.on('close', () => shown.delete(n));
+        setTimeout(() => shown.delete(n), 6 * 3600000);
+      }
+      n.show();
     },
     persist() {
       try { store.save(ctx.dataFile, ctx.data); } catch (e) { ctx.log(`kayıt hatası: ${e.message}`); }

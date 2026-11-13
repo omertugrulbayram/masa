@@ -23,6 +23,7 @@
     <button type="button" class="nav" data-cat="focus"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg></i><span>Odak</span><b class="badge" id="bdg-focus" hidden></b></button>
     <button type="button" class="nav" data-cat="note"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></i><span>Not</span></button>
     <button type="button" class="nav" data-cat="usage"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M10 20V5M15 20v-6M20 20V9"/></svg></i><span>Ekran süresi</span></button>
+    <button type="button" class="nav" data-cat="recap"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 15.5v2M12 12.5v5M15.5 9.5v8M9 7h6"/></svg></i><span>Özet</span></button>
     <small class="nav-h">Ayarlar</small>
     <button type="button" class="nav" data-cat="looks"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M3 13.5l5-4 4 3 3-2 6 4"/></svg></i><span>Görünüm</span></button>
     <button type="button" class="nav" data-cat="cards"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span>Kartlar</span></button>
@@ -211,6 +212,29 @@
         </div>
       </section>
 
+      <!-- ── Özet: hafta, ay, yıl (ui/recap.js çizer) ── -->
+      <section class="cat" data-cat="recap" hidden>
+        <div class="recap">
+          <div class="rcp-bar">
+            <div class="seg rcp-seg" role="group" aria-label="Dönem">
+              <button type="button" data-period="week" id="rcpWeek" class="on">Bu hafta</button>
+              <button type="button" data-period="lastweek" id="rcpLastweek">Geçen hafta</button>
+              <button type="button" data-period="month" id="rcpMonth">Bu ay</button>
+              <button type="button" data-period="lastmonth" id="rcpLastmonth">Geçen ay</button>
+              <button type="button" data-period="year" id="rcpYear">Bu yıl</button>
+            </div>
+            <span class="pair"><button id="rcpCopy" type="button" class="try">Kopyala</button><button id="rcpSave" type="button" class="try">Kaydet</button></span>
+          </div>
+          <small class="rcp-msg" id="rcpMsg" role="status">Kopyalayıp WhatsApp'a ya da hikâyene yapıştırabilirsin.</small>
+          <canvas id="rcpCanvas" width="1080" height="1350" aria-label="Masa özeti"></canvas>
+          <div class="box rows rcp-box">
+            <p class="set"><span>Kaydedilen özetler<small>Kaydet'e bastıkların burada</small></span><button type="button" class="try" data-app="recaps">Klasör</button></p>
+            <label class="set"><span>Hafta ve ay bitince haber ver<small>Yeni haftanın ve ayın ilk açılışında bildirim</small></span><input id="recaps" type="checkbox"></label>
+            <p class="empty rcp-how">Ekran süresi, odak turları ve çalan şarkılar Masa açıkken sayılır. Şarkı geçmişi 3.43 sürümüyle tutulmaya başladı. Veriler yalnız bu bilgisayarda.</p>
+          </div>
+        </div>
+      </section>
+
       <!-- ── Görünüm: seçenekler + yanında canlı önizleme ── -->
       <section class="cat" data-cat="looks" hidden>
         <div class="look-split">
@@ -219,6 +243,25 @@
               <label class="set"><span>Masaüstü arka planı<small>Kapalıysa eski duvar kağıdın döner</small></span><input id="scene" type="checkbox"></label>
               <label class="set"><span>Duvar kağıdında hava<small>Yağmur, kar, sis, yıldızlar</small></span><input id="wxWall" type="checkbox"></label>
               <p class="set"><span>Masaüstünü şimdi güncelle<small>Duvar kağıdını hemen yeniden çizer</small></span><button type="button" class="try" data-app="redraw">Güncelle</button></p>
+            </div>
+            <div class="box rows photo-box" id="photoBox">
+              <h3>Kendi fotoğrafın</h3>
+              <div class="ph-top">
+                <canvas id="phPreview" aria-label="Pixel önizleme"></canvas>
+                <div class="ph-side">
+                  <p class="empty" id="phNote">Bir fotoğraf seç: pixel resme çevrilip duvar kağıdın olur, istersen odanın duvarına poster olarak asılır.</p>
+                  <span class="pair"><button id="phPick" type="button" class="go">Fotoğraf seç</button><button id="phUse" type="button" class="try" hidden>Duvar kağıdı yap</button><button id="phRemove" type="button" class="try" hidden>Kaldır</button></span>
+                  <p class="err" id="phErr" role="alert" hidden></p>
+                </div>
+              </div>
+              <div class="ph-opts" id="phOpts">
+                <label class="set"><span>Pixel boyu</span><select id="phBlock"><option value="ince">İnce</option><option value="orta">Orta</option><option value="kaba">İri</option></select></label>
+                <label class="set"><span>Renkler</span><select id="phPalette"><option value="kendi">Fotoğrafın renkleri</option><option value="tema">Seçili renk teması</option><option value="pastel">Pastel</option><option value="gameboy">Game Boy</option><option value="sepya">Sepya</option><option value="gece">Gece</option></select></label>
+                <label class="set"><span>Renk sayısı</span><select id="phColors"><option value="6">6</option><option value="12">12</option><option value="24">24</option></select></label>
+                <label class="set"><span>Desenli geçiş<small>Renkler eski oyunlardaki gibi noktalarla karışır</small></span><input id="phDither" type="checkbox"></label>
+                <label class="set"><span>Saate göre ışık<small>Akşam ılık, gece karanlık</small></span><input id="phLight" type="checkbox"></label>
+                <label class="set"><span>Odadaki poster<small>Pixel odanın duvarında fotoğrafın asılı (çalan şarkının kapağı yerine)</small></span><input id="phPoster" type="checkbox"></label>
+              </div>
             </div>
             <div id="looksBody"></div>
           </div>
@@ -239,6 +282,15 @@
           <div class="box rows">
             <label class="set head"><span>Çalan müzik<small>YouTube Music, Spotify, tarayıcı</small></span><input id="music" type="checkbox"></label>
             <label class="set"><span>Şarkı sözleri<small>Müzik kartında, senkron</small></span><input id="lyrics" type="checkbox"></label>
+            <p class="empty">Görselleştiricinin tarzı Görünüm → Müzik görselleştirici'de.</p>
+          </div>
+          <div class="box rows" id="ambBox">
+            <label class="set head"><span>Ambiyans<small>Yağmur, şömine, dalgalar… Sesler kodla üretilir, internet gerekmez</small></span><input data-card="ambient" type="checkbox"></label>
+            <div class="am-mix" id="amMix"></div>
+            <label class="set"><span>Genel ses</span><input id="amMaster" type="range" min="0" max="100" step="5"></label>
+            <label class="set"><span>Müzik çalarken kıs</span><input id="amDuck" type="checkbox"></label>
+            <label class="set"><span>Odak turunda kendiliğinden çal<small>Tur başlayınca açılır, bitince susar</small></span><input id="amFocus" type="checkbox"></label>
+            <p class="set"><span>Şimdi</span><button id="amToggle" type="button" class="try">Çal</button></p>
           </div>
           <div class="box rows">
             <label class="set head"><span>Hava durumu</span><input data-card="weather" type="checkbox"></label>
@@ -324,8 +376,13 @@
           <div class="box rows">
             <h3>Sürüm ve yardım</h3>
             <p class="set"><span>Sürüm<small id="version"></small></span><button id="updateNow" type="button" class="go" data-app="update" hidden>Şimdi güncelle</button></p>
-            <p class="set"><span>Bir sorun mu var?<small>GitHub'da hata bildirimi açılır</small></span><button type="button" class="try" data-app="report">Hata bildir</button></p>
-            <p class="set"><span>Günlük dosyası<small>Hata bildirirken eklemek için</small></span><button type="button" class="try" data-app="log">Göster</button></p>
+            <div class="set-col report" id="reportBox">
+              <span>Bir sorun mu var?<small>Ne olduğunu yaz. Sürüm, ekran ve günlük bilgisiyle birlikte İndirilenler'e tek dosya olarak hazırlanır; dosyayı Masa'yı yapan kişiye gönder. Hiçbir şey kendiliğinden gönderilmez.</small></span>
+              <textarea id="repNote" maxlength="2000" rows="3" spellcheck="false" placeholder="Ör. şarkı değişince müzik kartı kayboluyor"></textarea>
+              <span class="rep-row"><label class="chk"><input id="repShot" type="checkbox" checked> Kartların ekran görüntüsünü ekle</label><button id="repBuild" type="button" class="go">Raporu hazırla</button></span>
+              <p class="empty" id="repMsg" role="status" hidden></p>
+            </div>
+            <p class="set"><span>Günlük dosyası<small>Masa'nın kendi kayıtları</small></span><button type="button" class="try" data-app="log">Göster</button></p>
             <p class="set"><span>Masa'dan çık<small>Kartlar kalkar, eski duvar kağıdın geri gelir</small></span><button type="button" class="try" data-app="quit">Çıkış</button></p>
           </div>
         </div>
@@ -410,12 +467,14 @@
     <span class="lp-tag">Kilit saati</span>
   </div>
 </aside>
+<script src="photo.js"></script>
 <script src="flow.js"></script>
 <script src="scenes.js"></script>
 <script src="scenes2.js"></script>
 <script src="games.js"></script>
 <script src="pixel.js"></script>
 <script src="faces.js"></script>
+<script src="recap.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>

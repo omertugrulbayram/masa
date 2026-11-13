@@ -284,6 +284,20 @@ Her akşam 21:30'da Masa o günden küçük bir kartpostal hazırlar: odanın o 
 şarkı, odak turları, ekran süresi ve günün şiiri. Pazar akşamı haftanın kartları tek bir kolajda birleşir. Hepsi
 `%APPDATA%\Masa\kartpostallar\` içinde PNG olarak durur; Ayarlar'dan "Şimdi yap" ya da klasörü aç.
 
+### 📊 Masa özeti
+
+Ayarlar → **Özet**: bu hafta, geçen hafta, bu ay, geçen ay ya da bu yıl tek bir kartta. Ekran süren ve günlük
+ortalaman, odak turların ve en uzun serin, en çok kullandığın uygulamalar, en çok dinlediğin şarkılar ve sanatçın,
+en yoğun günün ve dönemin unvanı ("Odak ustası", "Müzik kurdu"…). Arka planı senin duvar kağıdın. Kopyala ile
+hikâyene yapıştır, Kaydet ile PNG olarak sakla. Yeni hafta ve yeni ay başlayınca Masa haber verir.
+
+### 🌧️ Ambiyans ve görselleştirici
+
+Ambiyans kartında yağmur, gök gürültüsü, şömine, rüzgâr, dalgalar, kuşlar, dere ve kahverengi gürültü: tıkla
+aç, tekerlekle sesini ayarla, istediğin kadarını karıştır. Müzik başlayınca kısılır, istersen odak turuyla birlikte
+kendiliğinden çalar. Sesler dosya değil, kodla anında üretilir. Müzik kartının altındaki görselleştirici ise
+bilgisayardan çıkan sesin gerçek frekanslarını çizer.
+
 ### 🧩 Düzeni sen kur
 
 Kartların yeri senin: Ayarlar → **Düzeni değiştir** (ya da kurulumun sonunda "kartları kendim yerleştireyim") masaüstünde
@@ -448,13 +462,15 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 | Özellik | Ne yapar |
 | --- | --- |
 | 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 8 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, göl iskelesi) ya da kendi kendine oynayan, fare ve klavyeyle oynanan 7 oyun. |
-| 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
+| 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. Altında gerçek frekanslarla görselleştirici (çubuk, ayna, dalga, pixel). |
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |
 | 🖥️ **Bugün ekranda** | Bugün ve bu hafta hangi uygulamada ne kadar kaldın; halka grafik. |
 | 🍅 **Odak** | Pomodoro sayacı; tur sürerken ekranın üstünden saat sarkar, tıklayınca durur. Süre dolunca bitir / devam / mola diye sorar. |
 | 📜 **Günün şiiri** | Her gün dört dizelik bir şiir, ↻ ile başkası; mühürlü bir rulo olarak durur, tıklayınca açılır; 14 tema; kamu malı şiirler, internetsiz. |
 | 🖼️ **Gün sonu kartpostalı** | Her akşam günün özeti PNG olarak; pazar haftanın kolajı. |
+| 📊 **Masa özeti** | Haftan, ayın, yılın tek kartta: ekran süresi, odak, en çok kullandığın uygulamalar ve dinlediğin şarkılar, dönemin unvanı. Kopyala ya da PNG kaydet; hafta ve ay bitince bildirim. |
+| 🌧️ **Ambiyans** | Yağmur, gök gürültüsü, şömine, rüzgâr, dalgalar, kuşlar, dere, kahverengi gürültü; karıştır, müzikte kısılsın, odak turunda kendiliğinden çalsın. Sesler kodla üretilir. |
 | 🌤️ **Hava durumu** | Şimdi, bugünün en yüksek / düşüğü ve 3 günlük tahmin. |
 | 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, en çok güç yiyen uygulama, internet gecikmesi, açık kalma süresi. |
 | 💱 **Piyasa** | Dolar, euro, gram altın ve günlük değişim. |
@@ -478,7 +494,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🎨 **16 tarz × 12 renk** | İpek, dalgalar, tepeler, topografik, pixel manzara, ebru, Boğaz silueti ve fazlası; önizlemeli seçim, renkler saate göre kayar. |
+| 🎨 **16 tarz × 12 renk** | İpek, dalgalar, tepeler, topografik, pixel manzara, ebru, Boğaz silueti ve fazlası; önizlemeli seçim, renkler saate göre kayar. Ya da kendi fotoğrafın, pixel resme çevrilmiş. |
 | 🪟 **Kart, yazı, saat** | 13 kart tarzı, köşe ve saydamlık; 14 yazı tipi ve 6 yazı efekti; 6 saat yüzü; 4 müzik kartı; paylaşılabilir görünüm kodu. |
 | 🌧️ **Havaya göre** | Yağmur, fırtına, kar, sis, bulut, açık gecede yıldızlar. İstersen kapatılır. |
 | 🌡️ **Sana göre** | Yaklaşan tarih dalgayı yükseltir, bilgisayar ısınınca sıcak renkler. |
@@ -559,7 +575,9 @@ gönderilir (anahtar gerekmez):
 Claude limiti için Claude Code'un kendi oturum anahtarı (`~/.claude/.credentials.json`) yalnızca okunur ve yalnızca
 Anthropic'e gönderilir; Masa onu saklamaz, yenilemez. Kart bağlı değilse bu dosyaya hiç bakılmaz.
 
-Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Klasör aç yalnızca klasör
+Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Görselleştirici bilgisayardan
+çıkan sesi yalnızca o an frekanslarına ayırmak için dinler; ses kaydedilmez, hiçbir yere gönderilmez. Hata raporu
+yalnızca sen "Raporu hazırla" deyince İndirilenler'e yazılır ve sen göndermedikçe bilgisayarından çıkmaz. Klasör aç yalnızca klasör
 ve dosya adlarını okur, dosyaların içine bakmaz. Kapattığın kartın servisine istek gitmez (maçlar, oyunlar, müzik, şarkı sözleri).
 
 <br>
@@ -733,7 +751,9 @@ Modüller birbirini `require` etmez; `ctx.media`, `ctx.matches` gibi `ctx` üzer
 ### Veri
 
 `%APPDATA%\Masa\`: `veri.json` (atomik yazılır; bozuksa `veri.json.bozuk` olarak saklanıp varsayılanla açılır),
-`yardimci.log` (1 MB'ta `yardimci.log.1`'e döner), `sozler.json`, `logolar\`, duvar kağıdı ve kilit resimleri.
+`yardimci.log` (1 MB'ta `yardimci.log.1`'e döner), `sozler.json`, `logolar\`, duvar kağıdı ve kilit resimleri,
+`foto.png` (kendi fotoğrafın), `ozetler\` (kaydedilen özetler), `kartpostallar\`. Ekran süresi, odak ve şarkı geçmişi
+400 gün tutulur.
 
 </details>
 

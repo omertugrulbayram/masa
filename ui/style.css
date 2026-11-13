@@ -521,6 +521,38 @@ textarea { width: 100%; min-height: 56vh; resize: none; padding: 12px; border: 0
 .nav[data-cat=cards] { --c: 150, 226, 232; }
 .nav[data-cat=lock] { --c: 214, 200, 176; }
 .nav[data-cat=general] { --c: 196, 202, 226; }
+.nav[data-cat=recap] { --c: 255, 214, 120; }
+
+/* Özet: üstte dönem ve paylaşma, altında 4:5 kart, en altta ayarlar. */
+.recap { display: grid; gap: 10px; justify-items: center; }
+.rcp-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rcp-bar .try { background: var(--light); }
+.rcp-msg { width: 100%; color: var(--muted); font-size: 12px; }
+#rcpCanvas { display: block; width: min(100%, (100vh - 250px) * .8, 760px); height: auto; aspect-ratio: 4 / 5; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.rcp-box { width: 100%; margin-top: 8px; }
+.rcp-how { font-size: 12px; line-height: 1.45; }
+
+/* Kendi fotoğrafın */
+.ph-top { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 14px; align-items: center; }
+#phPreview { width: 168px; height: 105px; border-radius: 10px; background: var(--sink); image-rendering: pixelated; }
+.ph-side { display: grid; gap: 8px; justify-items: start; }
+.ph-side .empty { font-size: 12px; line-height: 1.4; }
+.ph-opts { display: grid; gap: 10px; }
+.ph-opts .set ~ .set { padding-top: 10px; border-top: 1px solid var(--sink); }
+.photo-box.none .ph-opts { opacity: .45; pointer-events: none; }
+
+/* Ambiyans karışımı: her ses bir kaydırıcı */
+.am-mix { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; gap: 6px 10px; align-items: center; font-size: 13px; padding-top: 10px; border-top: 1px solid var(--sink); }
+.am-mix b { font-weight: 500; font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.am-mix input, #amMaster { width: 100%; accent-color: var(--bar); }
+#amMaster { width: 150px; }
+
+/* Hata raporu */
+.report textarea { min-height: 0; height: 74px; font-size: 13px; padding: 9px 11px; }
+.rep-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.chk { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.chk input { width: 16px; height: 16px; accent-color: var(--bar); }
+#repMsg { font-size: 12px; }
 .badge { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 9px; background: rgba(255,255,255,.09); color: var(--text); font-size: 11px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .badge.hot { background: rgba(var(--c), .9); color: #10142a; }
 .nav.on .badge { background: rgba(255,255,255,.16); }

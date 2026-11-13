@@ -35,7 +35,19 @@ function registerIpc(ctx) {
   ipcMain.on('layout:edit', (_e, on) => ctx.windows.setEditing(on !== false));
   ipcMain.on('control:hide', () => ctx.windows.hideControl());
   // Ayar penceresinin Genel bölümü: yardım, güncelleme, çıkış (yalnız bilinen işler).
-  ipcMain.on('app:do', (_e, what) => { if (['report', 'log', 'redraw', 'update', 'quit'].includes(what)) ctx.windows.appAction(what); });
+  ipcMain.on('app:do', (_e, what) => { if (['report', 'log', 'recaps', 'redraw', 'update', 'quit'].includes(what)) ctx.windows.appAction(what); });
+  // Hata raporu: açıklama metni sayfadan gelir, dosya İndirilenler'e yazılır (yol sayfadan alınmaz).
+  ipcMain.handle('report:build', (_e, note, shot) => ctx.report.build({ note: typeof note === 'string' ? note : '', shot: shot !== false }));
+
+  // Masa özeti: dönem adı doğrulanır; PNG baytları sayfada çizilir.
+  ipcMain.handle('recap:get', (_e, period) => ctx.recap.get(String(period)));
+  ipcMain.handle('recap:save', (_e, key, bytes) => ctx.recap.save(key, bytes));
+  ipcMain.handle('recap:copy', (_e, bytes) => ctx.recap.copy(bytes));
+
+  // Kendi fotoğrafın: seçme penceresi ana süreçte; sayfalara yalnız küçültülmüş baytlar gider.
+  ipcMain.handle('photo:pick', () => ctx.photo.pick());
+  ipcMain.handle('photo:get', () => ctx.photo.get());
+  ipcMain.handle('photo:remove', () => ctx.photo.remove());
 
   // Masaüstünü tek klasöre topla / geri al / simge tarzı (yalnız bilinen tarzlar; ad desktop.js'te doğrulanır).
   const desk = (fn) => (_e, ...args) => {

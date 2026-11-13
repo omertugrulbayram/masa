@@ -202,6 +202,7 @@ const CATS = {
   focus: ['Odak', 'Sayaç ve odak ayarları.'],
   note: ['Not', 'Masaüstündeki not kartında da görünür.'],
   usage: ['Ekran süresi', 'Hangi uygulamada ne kadar kaldın, bilgisayar şu an ne yapıyor.'],
+  recap: ['Özet', 'Haftan, ayın, yılın: ekran süresi, odak ve en çok dinlediğin şarkılar. Paylaşmak için resim olarak al.'],
   looks: ['Görünüm', 'Seçtiğin anda masaüstüne uygulanır; kartların sağda, değişikliği hemen görürsün.'],
   cards: ['Kartlar', 'Hangi kartlar masaüstünde olsun, her kartın kendi ayarı yanında.'],
   lock: ['Kilit ekranı', 'Dokunmayınca açılan sade saat ve Win+L ekranı.'],
@@ -229,6 +230,7 @@ function setCat(name) {
   }
   if ($('setup').hidden) previewOn(name === 'looks', $('lpSlotLooks'));
   if (name === 'cards') openTeams();
+  if (name === 'recap') loadRecap();
   moveInd();
 }
 document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => setCat(b.dataset.cat)));
@@ -384,6 +386,7 @@ function goTarget(spec) {
   const el = id ? document.getElementById(id) : null;
   if (!el) return setCat(cat);
   goTo(el.closest('.cat')?.dataset.cat || cat, el, el);
+  if (el.closest('.rcp-seg')) el.click(); // bildirimden: o dönemin özeti açılır
 }
 
 {
@@ -892,6 +895,7 @@ const LOOK_GROUPS = [
   ['textStyle', 'Yazı efekti', 'sade', 'text', false],
   ['clockStyle', 'Kilit saati ve odak sayacı', 'ince', 'clock', false],
   ['musicStyle', 'Müzik kartı', 'plak', 'music', false],
+  ['musicViz', 'Müzik görselleştirici', 'cubuk', 'seg', false],
 ];
 const lookOf = (key) => state?.settings[key] || LOOK_GROUPS.find((g) => g[0] === key)[2];
 const roomLook = (over = {}) => ({ view: lookOf('roomView'), color: lookOf('roomColor'), cat: lookOf('catCoat'), scene: lookOf('pixelScene'), ...over });
@@ -944,7 +948,8 @@ function buildLooks(root, setup) {
         else if (kind === 'music') pic.append(miniMusic(id));
         tile.append(pic, tag('span', 'name', name));
       }
-      tile.addEventListener('click', () => window.masa.setSetting(key, id));
+      // Fotoğraf tarzı fotoğraf seçilmeden uygulanmaz: önce fotoğraf seçme penceresi.
+      tile.addEventListener('click', () => (key === 'wallStyle' && id === 'foto' && !state?.settings.photo?.id ? pickPhoto() : window.masa.setSetting(key, id)));
       for (const ev of ['mouseenter', 'focus']) tile.addEventListener(ev, () => previewWith({ [key]: id }));
       for (const ev of ['mouseleave', 'blur']) tile.addEventListener(ev, () => previewWith({}));
       grid.append(tile);
@@ -1046,7 +1051,7 @@ function drawLooks(root, force) {
     const w = pic.clientWidth, h = pic.clientHeight;
     if (!w || !h) return;
     const dep = {
-      wall: [lookOf('wallStyle'), lookOf('theme')], room: [lookOf('roomView'), lookOf('roomColor'), lookOf('catCoat'), lookOf('pixelScene')],
+      wall: [lookOf('wallStyle'), lookOf('theme'), photoKey()], room: [lookOf('roomView'), lookOf('roomColor'), lookOf('catCoat'), lookOf('pixelScene')],
       card: [lookOf('wallStyle'), lookOf('theme'), lookOf('cardRadius'), state.settings.cardAlpha], clock: [], music: [],
     }[kind];
     const k = [sky, ...dep].join('|');
@@ -1141,7 +1146,7 @@ function drawPreview() {
   const view = window.Flow.viewFrom(state);
   // Duvar kağıdı (ve kilit saatinin bulanık zemini).
   const style = lpLook('wallStyle'), theme = lpLook('theme');
-  const wallKey = [style, theme, Math.floor(view.hour * 4), view.wx, view.night].join('|');
+  const wallKey = [style, theme, Math.floor(view.hour * 4), view.wx, view.night, photoKey()].join('|');
   if (wallKey !== lpWallKey) {
     lpWallKey = wallKey;
     const c = $('lpWall');
@@ -1266,7 +1271,11 @@ $('layoutEdit').addEventListener('click', () => window.masa.layoutEdit(true));
 window.masa.onState((s) => {
   const first = !state;
   state = s;
+  window.MasaPhoto.sync(s);
   render();
+  renderPhoto();
+  renderAmbientBox();
+  $('recaps').checked = s.settings.recaps !== false;
   $('version').textContent = s.update ? `${s.version} · ${s.update} indirildi, kurulmayı bekliyor` : s.version || '';
   $('sideVersion').textContent = s.version ? `Masa ${s.version}` : '';
   $('updateNow').hidden = !s.update;
@@ -1279,6 +1288,130 @@ window.masa.onState((s) => {
   if (!s.onboarded && !setup.started) openSetup();
 });
 window.masa.ready();
+
+// ── Kendi fotoğrafın (Görünüm): seç, kaldır, pixel seçenekleri, küçük önizleme.
+function photoKey() {
+  const p = state?.settings.photo || {};
+  return [window.MasaPhoto.id(), p.block, p.palette, p.colors, p.dither, p.light].join(',');
+}
+async function pickPhoto() {
+  $('phErr').hidden = true;
+  const res = await window.masa.photoPick();
+  if (!res.ok && res.error) { $('phErr').hidden = false; $('phErr').textContent = res.error; }
+}
+let phDrawn = '';
+function renderPhoto() {
+  if (!state) return;
+  const p = state.settings.photo || {};
+  const has = !!p.id;
+  $('photoBox').classList.toggle('none', !has);
+  $('phPick').textContent = has ? 'Başka fotoğraf' : 'Fotoğraf seç';
+  $('phRemove').hidden = !has;
+  $('phUse').hidden = !has || state.settings.wallStyle === 'foto';
+  $('phNote').textContent = has
+    ? (state.settings.wallStyle === 'foto' ? 'Duvar kağıdın bu fotoğraf. Seçenekleri değiştirince hemen uygulanır.' : 'Fotoğrafın hazır; duvar kağıdı başka bir tarzda.')
+    : 'Bir fotoğraf seç: pixel resme çevrilip duvar kağıdın olur, istersen odanın duvarına poster olarak asılır.';
+  for (const [id, k] of [['phBlock', 'block'], ['phPalette', 'palette'], ['phColors', 'colors']]) if (document.activeElement !== $(id)) $(id).value = String(p[k] ?? '');
+  $('phDither').checked = !!p.dither;
+  $('phLight').checked = p.light !== false;
+  $('phPoster').checked = !!p.poster;
+  const c = $('phPreview');
+  const key = [photoKey(), state.settings.theme, c.clientWidth].join('|');
+  if (key === phDrawn || !c.clientWidth) return;
+  phDrawn = key;
+  const dpr = devicePixelRatio || 1;
+  c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+  const g = c.getContext('2d');
+  if (!has || !window.MasaPhoto.ready()) { g.clearRect(0, 0, c.width, c.height); return; }
+  window.Flow.render(g, c.width, c.height, { ...window.Flow.viewFrom(state), style: 'foto', wx: 'none', photo: { ...p, light: false } });
+}
+$('phPick').addEventListener('click', pickPhoto);
+$('phUse').addEventListener('click', () => window.masa.setSetting('wallStyle', 'foto'));
+$('phRemove').addEventListener('click', () => window.masa.photoRemove());
+for (const [id, k, num] of [['phBlock', 'block'], ['phPalette', 'palette'], ['phColors', 'colors', true]]) {
+  $(id).addEventListener('change', (e) => window.masa.setSetting('photo', { [k]: num ? Number(e.target.value) : e.target.value }));
+}
+for (const [id, k] of [['phDither', 'dither'], ['phLight', 'light'], ['phPoster', 'poster']]) {
+  $(id).addEventListener('change', (e) => window.masa.setSetting('photo', { [k]: e.target.checked }));
+}
+// Fotoğraf yüklenince önizlemeler yeniden çizilir.
+window.MasaPhoto.onChange(() => { phDrawn = ''; lpWallKey = ''; renderPhoto(); renderLooks(); });
+
+// ── Ambiyans (Kartlar): her ses için kaydırıcı, genel ses, müzikte kısma, odakta çalma.
+const AMB = [['yagmur', 'Yağmur'], ['gok', 'Gök gürültüsü'], ['somine', 'Şömine'], ['ruzgar', 'Rüzgâr'], ['dalga', 'Dalgalar'], ['kus', 'Kuşlar'], ['dere', 'Dere'], ['gurultu', 'Kahverengi gürültü']];
+{
+  const box = $('amMix');
+  for (const [id, name] of AMB) {
+    const input = Object.assign(tag('input'), { type: 'range', min: '0', max: '100', step: '5', id: `am-${id}` });
+    input.setAttribute('aria-label', name);
+    const out = tag('b', '', '');
+    input.addEventListener('input', () => { out.textContent = input.value === '0' ? 'kapalı' : `%${input.value}`; });
+    input.addEventListener('change', () => window.masa.setSetting('ambient', { mix: { [id]: Number(input.value) }, ...(Number(input.value) ? { on: true } : {}) }));
+    box.append(Object.assign(tag('label', '', name), { htmlFor: input.id }), input, out);
+  }
+}
+$('amMaster').addEventListener('change', (e) => window.masa.setSetting('ambient', { master: Number(e.target.value) }));
+$('amDuck').addEventListener('change', (e) => window.masa.setSetting('ambient', { duck: e.target.checked }));
+$('amFocus').addEventListener('change', (e) => window.masa.setSetting('ambient', { focus: e.target.checked }));
+$('amToggle').addEventListener('click', () => {
+  const a = state?.settings.ambient || {};
+  const any = Object.values(a.mix || {}).some((v) => v > 0);
+  window.masa.setSetting('ambient', a.on ? { on: false } : any ? { on: true } : { on: true, mix: { yagmur: 50 } });
+});
+function renderAmbientBox() {
+  const a = state?.settings.ambient || {};
+  for (const [id] of AMB) {
+    const input = $(`am-${id}`);
+    if (document.activeElement === input) continue;
+    input.value = String(a.mix?.[id] || 0);
+    input.nextElementSibling.textContent = input.value === '0' ? 'kapalı' : `%${input.value}`;
+  }
+  if (document.activeElement !== $('amMaster')) $('amMaster').value = String(a.master ?? 70);
+  $('amDuck').checked = a.duck !== false;
+  $('amFocus').checked = !!a.focus;
+  $('amToggle').textContent = a.on ? 'Durdur' : 'Çal';
+}
+
+// ── Hata raporu (Genel): açıklama + isteğe bağlı kart görüntüsü → İndirilenler'de .zip.
+$('repBuild').addEventListener('click', async () => {
+  const btn = $('repBuild');
+  btn.disabled = true;
+  btn.textContent = 'Hazırlanıyor…';
+  const res = await window.masa.buildReport($('repNote').value, $('repShot').checked);
+  btn.disabled = false;
+  btn.textContent = 'Raporu hazırla';
+  $('repMsg').hidden = false;
+  $('repMsg').textContent = res.ok ? `Hazır: İndirilenler'de ${res.name}. Dosya Gezgin'de seçili; WhatsApp ya da e-postayla gönderebilirsin.` : res.error || 'Rapor hazırlanamadı.';
+  if (res.ok) $('repNote').value = '';
+});
+
+// ── Özet: dönem seç, kart çizilir; kopyala ya da kaydet.
+let recapPeriod = 'week', recapData = null, recapSeq = 0;
+async function loadRecap() {
+  if (!state) return;
+  const seq = ++recapSeq;
+  const data = await window.masa.recapGet(recapPeriod);
+  if (seq !== recapSeq) return;
+  recapData = data;
+  await window.MasaRecap.draw($('rcpCanvas'), data, state);
+}
+document.querySelectorAll('.rcp-seg button').forEach((b) => b.addEventListener('click', () => {
+  recapPeriod = b.dataset.period;
+  document.querySelectorAll('.rcp-seg button').forEach((x) => x.classList.toggle('on', x === b));
+  $('rcpMsg').textContent = "Kopyalayıp WhatsApp'a ya da hikâyene yapıştırabilirsin.";
+  loadRecap();
+}));
+const recapBytes = () => new Promise((resolve) => $('rcpCanvas').toBlob(async (b) => resolve(new Uint8Array(await b.arrayBuffer())), 'image/png'));
+$('rcpCopy').addEventListener('click', async () => {
+  const res = await window.masa.recapCopy(await recapBytes());
+  $('rcpMsg').textContent = res.ok ? 'Panoya kopyalandı. Ctrl+V ile yapıştır.' : res.error;
+});
+$('rcpSave').addEventListener('click', async () => {
+  if (!recapData) return;
+  const res = await window.masa.recapSave(recapData.key, await recapBytes());
+  $('rcpMsg').textContent = res.ok ? `Kaydedildi: ${res.name}` : res.error;
+});
+$('recaps').addEventListener('change', (e) => window.masa.setSetting('recaps', e.target.checked));
 
 // Klasör aç · ek arama yerleri: ad + yol, × ile çıkar (ana sürece yalnız sıra numarası gider).
 let fdRootsKey = '';

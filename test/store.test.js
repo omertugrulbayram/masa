@@ -58,8 +58,85 @@ test('ekran süresi: gün, hafta, eski günleri silme', () => {
   assert.equal(days[6].today, true);
   assert.equal(days[6].secs, 210);
 
-  store.pruneUsage(data, at(2027, 2, 1));
+  store.pruneUsage(data, at(2027, 12, 8)); // 400 gün tutulur
   assert.deepEqual(Object.keys(data.usage), ['2026-11-06']);
+});
+
+test('eski günler: iki haftadan eskide yalnız en çok kullanılan 15 uygulama kalır', () => {
+  const data = store.DEFAULTS();
+  for (let i = 0; i < 20; i++) store.addUsage(data, `app${i}`, 100 + i, at(2026, 11, 1));
+  for (let i = 0; i < 20; i++) store.addUsage(data, `app${i}`, 100 + i, at(2026, 11, 10));
+  store.pruneUsage(data, at(2026, 11, 20));
+  assert.equal(Object.keys(data.usage['2026-11-01']).length, 15);
+  assert.ok(data.usage['2026-11-01'].app19 && !data.usage['2026-11-01'].app0);
+  assert.equal(Object.keys(data.usage['2026-11-10']).length, 20);
+});
+
+test('şarkı geçmişi: günlük kayıt, eski günde 1 dakikadan azı düşer', () => {
+  const data = store.DEFAULTS();
+  const song = { title: 'Yol Gözümü Dağlıyor', artist: 'Hayko Cepkin' };
+  store.addSongTime(data, song, 30, at(2026, 11, 10));
+  store.addSongTime(data, song, 60, at(2026, 11, 10));
+  store.addSongTime(data, { title: 'Kısa', artist: '' }, 30, at(2026, 11, 10));
+  store.addSongTime(data, song, 30, at(2026, 11, 12));
+  assert.equal(data.songLog['2026-11-10']['Yol Gözümü Dağlıyor|Hayko Cepkin'], 90);
+  store.pruneSongs(data, at(2026, 11, 12));
+  assert.deepEqual(Object.keys(data.songLog['2026-11-10']), ['Yol Gözümü Dağlıyor|Hayko Cepkin']);
+  assert.ok(data.songLog['2026-11-12'], 'bugün dokunulmaz');
+  store.pruneSongs(data, at(2028, 1, 1));
+  assert.deepEqual(data.songLog, {});
+});
+
+test('Masa özeti: dönem aralığı, toplamlar, şarkılar, unvan, bildirim bir kez', () => {
+  const r = (p, d) => store.recapRange(p, d);
+  assert.equal(r('week', at(2026, 11, 13)).label, '9–15 Kasım');
+  assert.deepEqual([r('week', at(2026, 11, 13)).from, r('week', at(2026, 11, 13)).to], ['2026-11-09', '2026-11-13']);
+  assert.equal(r('lastweek', at(2026, 12, 2)).label, '23–29 Kasım');
+  assert.equal(r('week', at(2026, 11, 30)).label, '30 Kasım – 6 Aralık');
+  assert.equal(r('lastmonth', at(2026, 1, 3)).label, 'Aralık 2025');
+  assert.equal(r('lastmonth', at(2026, 3, 3)).days.length, 28);
+  assert.equal(r('year', at(2026, 2, 1)).days.length, 32);
+  assert.equal(r('yok', at(2026, 11, 13)).period, 'week');
+
+  const data = store.DEFAULTS();
+  store.addUsage(data, 'Code', 5 * 3600, at(2026, 11, 10));
+  store.addUsage(data, 'Chrome', 3600, at(2026, 11, 10));
+  store.addUsage(data, 'Code', 2 * 3600, at(2026, 11, 11));
+  store.addUsage(data, 'Code', 9999, at(2026, 11, 2)); // geçen hafta
+  store.addFocus(data, 25, at(2026, 11, 10));
+  store.addFocus(data, 50, at(2026, 11, 11));
+  store.addSongTime(data, { title: 'A', artist: 'X' }, 600, at(2026, 11, 10));
+  store.addSongTime(data, { title: 'B', artist: 'X' }, 120, at(2026, 11, 11));
+  store.addSongTime(data, { title: 'C', artist: '' }, 30, at(2026, 11, 11));
+  const w = store.recap(data, 'week', at(2026, 11, 13));
+  assert.equal(w.screen, 8 * 3600);
+  assert.equal(w.activeDays, 2);
+  assert.deepEqual(w.apps.map((a) => a.name), ['Code', 'Chrome']);
+  assert.equal(w.best.day, '2026-11-10');
+  assert.deepEqual(w.focus, { count: 2, mins: 75, days: 2, streak: 2 });
+  assert.deepEqual(w.music.songs.map((s) => s.title), ['A', 'B']);
+  assert.deepEqual(w.music.artists, [{ name: 'X', secs: 720 }]);
+  assert.equal(w.persona, 'Code tutkunu');
+  assert.equal(store.recap(store.DEFAULTS(), 'month', at(2026, 11, 13)).empty, true);
+
+  // Bildirim: yeni haftada bir kez, saat 9'dan sonra; veri yoksa sessiz.
+  assert.deepEqual(store.recapDue(data, at(2026, 11, 16, 8)), []);
+  assert.deepEqual(store.recapDue(data, at(2026, 11, 16, 10)), [{ period: 'lastweek', label: '9–15 Kasım' }]);
+  assert.deepEqual(store.recapDue(data, at(2026, 11, 17, 10)), []);
+  assert.deepEqual(store.recapDue(data, at(2026, 12, 1, 10)).map((x) => x.period), ['lastmonth']);
+  data.settings.recaps = false;
+  assert.deepEqual(store.recapDue(data, at(2026, 12, 8, 10)), []);
+});
+
+test('ambiyans ve fotoğraf ayarları temizlenir', () => {
+  const a = store.cleanAmbient({ mix: { yagmur: 140, somine: '30', yok: 50, dalga: 0 }, master: -5, on: 1 });
+  assert.deepEqual(a, { on: true, master: 0, duck: true, focus: false, mix: { yagmur: 100, somine: 30 } });
+  const b = store.cleanAmbient({ mix: { yagmur: 0 } }, a);
+  assert.deepEqual(b.mix, { somine: 30 });
+  assert.equal(b.on, true);
+  const p = store.cleanPhoto({ block: 'kaba', palette: 'yok', colors: 99, dither: 0, id: '../x' }, store.PHOTO_DEFAULTS);
+  assert.deepEqual(p, { ...store.PHOTO_DEFAULTS, block: 'kaba', dither: false, id: '' });
+  assert.equal(store.cleanPhoto({ id: 'mh7k2x' }).id, 'mh7k2x');
 });
 
 test('tarihler: doğrulama, sıralama, hatırlatma bir kez', () => {
@@ -109,7 +186,7 @@ test('odak günlüğü: gün, 7 gün, silme', () => {
   assert.deepEqual(store.focusToday(data, at(2026, 11, 6)), { count: 2, mins: 50 });
   assert.deepEqual(store.focusToday(data, at(2026, 11, 7)), { count: 0, mins: 0 });
   assert.equal(store.focusWeek(data, at(2026, 11, 6)), 3);
-  store.pruneFocus(data, at(2027, 1, 15));
+  store.pruneFocus(data, at(2027, 11, 15)); // 400 gün
   assert.ok(data.focusLog['2026-11-01']);
   assert.equal(data.focusLog['2026-10-01'], undefined);
 });
@@ -530,13 +607,14 @@ test('görünüm kodu: üretilen kod aynı ayarlara döner, bozuk kod anlaşıl�
   for (const [key, [d]] of Object.entries(store.LOOKS)) assert.equal(def[key], d, key);
   // Pixel sahneden önceki (10 anahtarlı) kodlar hâlâ geçerli; sahne varsayılan (oda) kalır.
   const raw = code.replace(/-/g, '').slice(4);
+  const LOOKS_V1_LEN = 10; // sürüm + 9 anahtar + saydamlık: ilk biçimden (10 anahtar) kısa
   const old = store.decodeLook('MASA' + raw.slice(0, 11) + raw.slice(-1));
   assert.equal(old.pixelScene, 'oda');
   assert.equal(old.musicStyle, 'kaset');
   assert.equal(old.cardAlpha, 65);
   assert.throws(() => store.decodeLook('merhaba'), /Masa görünüm kodu değil/);
   assert.throws(() => store.decodeLook('MASA-2000'), /başka bir sürüm/);
-  assert.throws(() => store.decodeLook('MASA' + raw.slice(0, -3)), /eksik/);
+  assert.throws(() => store.decodeLook('MASA' + raw.slice(0, LOOKS_V1_LEN)), /eksik/);
   assert.throws(() => store.decodeLook(`MASA-1${'Z'.repeat(Object.keys(store.LOOKS).length + 1)}`), /olmayan bir seçenek/);
 });
 
