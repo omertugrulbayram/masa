@@ -173,12 +173,12 @@
     let walkers = [], smoke = [], gulls = [], fx = [], clock = null, dateUntil = 0, nextWalker = 0;
 
     function geo() {
-      const u = H / 100, y0 = Math.round(H * 0.73), shopTop = Math.round(H * 0.53);
+      const u = H / 100, y0 = Math.round(H * 0.76), shopTop = Math.round(H * 0.47);
       const houses = [], rr = rng(77);
       let x = -6, i = 0, G0gap = null;
       while (x < W + 4) {
         if (!G0gap && x > W * 0.42) { G0gap = { x0: x, x1: x + Math.round(30 * u) }; x = G0gap.x1; continue; }
-        const w = Math.round((34 + rr() * 16) * u * 1.05), top = Math.round(H * (0.27 + rr() * 0.08));
+        const w = Math.round((42 + rr() * 18) * u * 1.08), top = Math.round(H * (0.2 + rr() * 0.08));
         houses.push({ x, w, top, c: FACADES[(i * 3 + Math.floor(rr() * 3)) % FACADES.length], cumba: rr() < 0.55, shop: SHOPS[(i + 2) % SHOPS.length], seed: Math.floor(rr() * 9999) });
         x += w + (rr() < 0.3 ? Math.round(3 * u) : 0); i++;
       }
@@ -231,9 +231,11 @@
       const sy0 = shopTop, sy1 = y0 - 1, aw = Math.round(5 * u);
       for (let y = sy0; y <= sy1; y++) for (let x = x0; x <= x1; x++) bg.set(x, y, x === x0 || x === x1 ? edge : hex('#4a3a30'));
       // tabela
-      const tw = textW(s.sign), sx = x0 + Math.round((h.w - tw) / 2);
-      for (let y = sy0 - 1; y < sy0 + 7; y++) for (let x = sx - 3; x < sx + tw + 3; x++) bg.set(x, y, y === sy0 - 1 || y === sy0 + 6 ? hex('#c8a050') : hex('#2a2a3a'));
-      text(bg, kit, s.sign, sx, sy0 + 1, hex('#f0e0b0'));
+      const tw = textW(s.sign), sx = x0 + Math.round((h.w - tw) / 2), fits = tw + 6 <= h.w - 2;
+      if (fits) {
+        for (let y = sy0 - 1; y < sy0 + 7; y++) for (let x = sx - 3; x < sx + tw + 3; x++) bg.set(x, y, y === sy0 - 1 || y === sy0 + 6 ? hex('#c8a050') : x === sx - 3 || x === sx + tw + 2 ? hex('#1a1a26') : hex('#2a2a3a'));
+        text(bg, kit, s.sign, sx, sy0 + 1, hex('#f0e0b0'));
+      }
       const iy0 = sy0 + 8 + aw, ix0 = x0 + 3, ix1 = x1 - 3;
       if (open) {
         // tente (çizgili), vitrin: raflar ve mallar, kapı
@@ -271,10 +273,10 @@
       const { u, y0 } = G, hour = ctx.hour, night = darkOf(ctx.c);
       dgrad(bg, 0, W - 1, 0, Math.round(H * 0.55), skyCols(ctx.sky), true, true);
       // Uzakta cami (kubbe, yarım kubbeler, dört minare) ve sırt.
-      const far = mix(ctx.sky[1], hex('#141a2e'), 0.62), far2 = mix(ctx.sky[1], hex('#262c48'), 0.32);
+      const far = mix(ctx.sky[1], hex('#141a2e'), 0.5), far2 = mix(ctx.sky[1], hex('#262c48'), 0.32);
       const ridgeY = (x) => Math.round(H * 0.42 + (noise(x * 0.03, 4) - 0.5) * 6 * u);
       for (let x = 0; x < W; x++) for (let y = ridgeY(x); y < y0; y++) bg.set(x, y, far2);
-      const mx = G.gap ? Math.round((G.gap.x0 + G.gap.x1) / 2) : Math.round(W * 0.5), my = Math.round(H * 0.3), R = Math.round(12 * u);
+      const mx = G.gap ? Math.round((G.gap.x0 + G.gap.x1) / 2) : Math.round(W * 0.5), my = Math.round(H * 0.19), R = Math.round(11 * u);
       const dome = (cx, cy, rr) => { for (let y = -rr; y <= 0; y++) for (let x = -rr; x <= rr; x++) if (x * x + y * y <= rr * rr) bg.set(cx + x, cy + y, far); };
       for (let y = my; y < H * 0.6; y++) for (let x = mx - R * 2; x <= mx + R * 2; x++) bg.set(x, y, far);
       dome(mx, my, R); dome(mx - R - 2, my + 3, Math.round(R * 0.6)); dome(mx + R + 2, my + 3, Math.round(R * 0.6));
@@ -328,12 +330,12 @@
       // Ampul zinciri: iki ip, sarkarak; maç günü aralarında bayraklar.
       const cols = (ctx.matchDay?.colors || []).map(colorOf).filter(Boolean);
       G.bulbs = [];
-      for (const [yA, sag, seed] of [[Math.round(H * 0.2), 6 * u, 1], [Math.round(H * 0.3), 5 * u, 2]]) {
+      for (const [yA, sag, seed] of [[Math.max(...G.houses.map((h) => h.top)) - 1, 4 * u, 2]]) {
         const span = Math.round(W / 3);
         for (let x = 0; x < W; x++) {
           const f = (x % span) / span, y = Math.round(yA + Math.sin(f * Math.PI) * sag + (seed === 2 ? 2 : 0));
           bg.set(x, y, hex('#2a2420'));
-          if (x % Math.round(7 * u) === seed * 2) G.bulbs.push({ x, y: y + 1, c: [hex('#ffd27a'), hex('#ff9a5a'), hex('#fff0c0'), hex('#ffb0d0')][Math.floor(hash(x * 3 + seed) * 4)] });
+          if (x % Math.max(4, Math.round(7 * u)) === 2) G.bulbs.push({ x, y: y + 1, c: [hex('#ffd27a'), hex('#ff9a5a'), hex('#fff0c0'), hex('#ffb0d0')][Math.floor(hash(x * 3 + seed) * 4)] });
           if (cols.length && seed === 2 && x % 8 === 4) {
             const c = cols[Math.floor(x / 8) % cols.length];
             for (let j = 1; j <= 4; j++) for (let i = -2 + Math.floor(j / 2); i <= 2 - Math.floor(j / 2); i++) bg.set(x + i, y + j, j === 1 ? tint(c, 0.15) : c);
@@ -386,7 +388,7 @@
       G.winter = season(ctx.month) === 'winter' || season(ctx.month) === 'autumn';
       const openSig = SHOPS.map((s) => (hourIn(hour, s.open[0], s.open[1] % 24 || 24) ? 1 : 0)).join('');
       const k = [W, H, Math.floor(ctx.c * 4), ctx.kind, openSig, (ctx.matchDay?.colors || []).join(), Math.floor(hour)].join('|');
-      if (k !== key) { key = k; build(ctx); raw = Buf(W, H); raw.copy(bg); grade(bg, dark, warm); }
+      if (k !== key) { key = k; build(ctx); raw = Buf(W, H); raw.copy(bg); grade(bg, dark * 0.82, warm); }
       B.copy(bg);
       const t = now / 1000, { u, y0 } = G;
       if (ctx.night) moon(B, Math.round(W * 0.86), Math.round(H * 0.1), Math.round(3 * u), ctx.moon, ctx.sky[0]);
@@ -472,7 +474,7 @@
     return { draw, click, title: 'Gece pazarı: dükkânlar gerçek saatte açılır · tıkla: sokak canlansın · saate tıkla: tarih' };
   }
 
-  PS.register('pazar', pazar, { hd: true });
+  PS.register('pazar', pazar);
   // ════════════════════════════════════════════════════════════════════════════════════
   // ŞEHİR İNŞASI: her tamamlanan odak turu (bütün zamanlar) şehre bir bina ekler. İlk binalar ön sırada ortadan
   // dışarı dizilir, sıra dolunca arkadaki sıraya geçilir; üç sıra dolunca binalar kat çıkar. Sıradaki bina şantiyede:
@@ -754,30 +756,33 @@
       for (let y = 0; y < H; y++) for (let x = 0; x < Math.round(10 * u); x++) T2.set(x, y, x === Math.round(10 * u) - 1 ? wall2 : (y % 6 === 0 && x % 8 < 7) ? wall2 : wall);
       for (let y = floor; y < H; y++) for (let x = 0; x < W; x++) T2.set(x, y, ((x >> 3) + (y >> 2)) % 2 ? hex('#b86a4a') : hex('#a85a3a'));
       for (let x = 0; x < W; x++) T2.set(x, floor, hex('#e8d8c0'));
-      // ferforje korkuluk: üst tırabzan, dikmeler, kıvrımlar
-      const iron = hex('#22222a'), iron2 = hex('#3a3a46');
-      for (let x = Math.round(10 * u); x < W; x++) { T2.set(x, rail, iron2); T2.set(x, rail + 1, iron); T2.set(x, floor - 2, iron); }
-      for (let x = Math.round(10 * u) + 2; x < W; x += 6) {
-        for (let y = rail + 2; y < floor - 2; y++) T2.set(x, y, iron);
-        const cy = Math.round((rail + floor) / 2);
-        for (let a = 0; a < TAU; a += 0.5) T2.set(Math.round(x + 3 + Math.cos(a) * 2), Math.round(cy + Math.sin(a) * 2), iron);
+      // ferforje korkuluk: parlak üst tırabzan, seyrek ince dikmeler, ortada baklava süs bandı (arkası görünür)
+      const iron = hex('#2a2a34'), ironHi = hex('#6a6a7a'), x0 = Math.round(10 * u);
+      for (let x = x0; x < W; x++) { T2.set(x, rail, ironHi); T2.set(x, rail + 1, iron); T2.set(x, floor - 1, iron); }
+      const mid = Math.round((rail + floor) / 2);
+      for (let x = x0 + 2; x < W; x += 4) {
+        for (let y = rail + 2; y < floor - 1; y++) T2.set(x, y, iron);
+        if (((x - x0) >> 2) % 2 === 0) for (const [dx, dy] of [[1, -1], [2, 0], [1, 1], [3, -1], [3, 1]]) T2.set(x + dx, mid + dy, iron);
       }
       // saksılar ve sardunyalar (solda, korkuluğun üstünde)
-      for (const px of [Math.round(14 * u), Math.round(30 * u)]) {
-        for (let y = 0; y < 5; y++) for (let x = -3 + Math.floor(y / 3); x <= 3 - Math.floor(y / 3); x++) T2.set(px + x, rail - 1 - (4 - y), y === 0 ? hex('#d07a4a') : hex('#b8603a'));
-        for (let i = 0; i < 9; i++) { const lx = px - 4 + Math.round(hash(px + i) * 8), ly = rail - 6 - Math.round(hash(px * 3 + i) * 4); T2.set(lx, ly, hex('#3a7a3a')); T2.set(lx + 1, ly, hex('#4a8a3a')); }
-        for (let i = 0; i < 5; i++) { const fx0 = px - 3 + Math.round(hash(px * 7 + i) * 6), fy0 = rail - 8 - Math.round(hash(px + i * 5) * 4) + Math.round(Math.sin(t * 1.5 + i) * 0.6); T2.set(fx0, fy0, hex('#e8304a')); T2.set(fx0 + 1, fy0, hex('#ff5a6a')); T2.set(fx0, fy0 - 1, hex('#ff7a8a')); }
+      for (const px of [Math.round(16 * u), Math.round(30 * u)]) {
+        const pot = ['tttttttt', '.oooooo.', '.oooooo.', '..oooo..'];
+        pot.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') T2.set(px - 4 + i, rail - 4 + j, ch === 't' ? hex('#e08a5a') : i < 3 ? hex('#c86a3e') : hex('#a8542e')); }));
+        const leaf = [[-4, -1], [-3, -2], [-2, -1], [-1, -3], [0, -2], [1, -1], [2, -3], [3, -2], [4, -1], [-1, -1], [2, -1]];
+        for (const [dx, dy] of leaf) { T2.set(px + dx, rail - 4 + dy, hex('#3a7a32')); if (dy < -1) T2.set(px + dx, rail - 4 + dy + 1, hex('#2a5a26')); }
+        for (const [dx, dy] of [[-3, -4], [-1, -6], [1, -5], [3, -4]]) {
+          const fy = rail - 4 + dy + Math.round(Math.sin(t * 1.5 + dx) * 0.5);
+          T2.set(px + dx, fy, hex('#e8304a')); T2.set(px + dx + 1, fy, hex('#ff5a6a')); T2.set(px + dx, fy - 1, hex('#ff8a9a')); T2.set(px + dx + 1, fy - 1, hex('#e8304a'));
+        }
       }
-      // çamaşır ipi: soldan sağa, rüzgârda sallanan çamaşırlar
-      const ly0 = Math.round(H * 0.16), wind = Math.sin(t * 0.9) * 1.5;
-      const ropeY = (x) => Math.round(ly0 + Math.sin((x / W) * Math.PI) * 6 * u);
-      for (let x = Math.round(10 * u); x < W; x++) T2.set(x, ropeY(x), hex('#e8e0d0'));
-      const items = [[0.22, 'gomlek', '#5a8ad0'], [0.34, 'havlu', '#e8a0b0'], [0.44, 'corap', '#f0f0e8'], [0.5, 'corap', '#d04a4a'], [0.62, 'gomlek', '#f0e0a0'], [0.76, 'havlu', '#7ac0a0']];
-      for (const [fx0, kind, col] of items) {
-        const x = Math.round(W * fx0), y = ropeY(x) + 1, c = hex(col), sw = Math.round(wind * (kind === 'corap' ? 1.5 : 1));
-        const rows = kind === 'gomlek' ? ['cccccccc', 'cccccccc', '.cccccc.', '.cccccc.', '.cccccc.', '.cccccc.', '.cccccc.'] : kind === 'havlu' ? ['cccccc', 'cccccc', 'cccccc', 'cccccc', 'dddddd', 'cccccc', 'cccccc', 'cccccc'] : ['cc', 'cc', 'cc', 'cc', 'ccc'];
-        rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '.') return; const dx = Math.round((sw * j) / rows.length); T2.set(x + i + dx, y + j, ch === 'd' ? shade(c, 0.25) : i === 0 ? tint(c, 0.15) : j === rows.length - 1 ? shade(c, 0.15) : c); }));
-        T2.set(x + 1, y - 1, hex('#c8a060')); T2.set(x + rows[0].length - 2, y - 1, hex('#c8a060'));
+      // üstte ahşap saçak ve altında sarkan ampul dizisi
+      for (let x = 0; x < W; x++) { T2.set(x, 0, hex('#2a1c14')); T2.set(x, 1, hex('#4a3020')); T2.set(x, 2, (x % 6) ? hex('#5a3a26') : hex('#3a2418')); T2.set(x, 3, hex('#2a1c14')); }
+      G.bulbs = [];
+      const span = Math.round(W / 4);
+      for (let x = 0; x < W; x++) {
+        const y = 4 + Math.round(Math.sin(((x % span) / span) * Math.PI) * 3);
+        T2.set(x, y, hex('#1a1410'));
+        if (x % 6 === 3) { G.bulbs.push([x, y + 1]); T2.set(x, y + 1, hex('#8a8070')); }
       }
       // sehpa, çay bardağı (ince belli), tabak
       const tx = W - Math.round(40 * u), ty = floor - Math.round(9 * u);
@@ -797,10 +802,12 @@
       if (k !== key) { key = k; build(ctx); grade(bg, dark, warm); }
       B.copy(bg);
       const { u, hz, sea1 } = G;
+      G.moonX = 0;
       if (ctx.night) {
         const mx = Math.round(W * 0.7), my = Math.round(H * 0.16), mr = Math.round(5 * u);
         for (let y = -mr * 3; y <= mr * 3; y++) for (let x = -mr * 3; x <= mr * 3; x++) { const d = Math.hypot(x, y); if (d > mr && d < mr * 3 && B.m[(my + y) * W + mx + x]) B.blend(mx + x, my + y, hex('#c8d0f0'), 0.12 * (1 - (d - mr) / (mr * 2)) * (th(mx + x, my + y) + 0.5)); }
         moon(B, mx, my, mr, ctx.moon, ctx.sky[0]);
+        G.moonX = mx;
       } else if (ctx.kind === 'clear' || ctx.kind === 'part') sun(B, Math.round(W * 0.3), Math.round(H * 0.18), Math.round(4 * u), hex('#fff4c8'), hex('#ffd98a'));
       stars(B, 0, 0, W, hz, dark, now, 9);
       clouds(B, 0, Math.round(H * 0.06), W, Math.round(H * 0.38), ctx, now, 6, 33, 0.7);
@@ -813,6 +820,8 @@
         }
         for (const [x, y, kind] of G.bridge) glow(B, x, y, kind ? hex('#ffe0a0') : hex('#ff3a3a'), kind ? 0.8 * dark : (Math.floor(now / 800) % 2 ? dark : 0.2), kind ? 1 : 1);
       }
+      // Ay yolu: ayın altında suda kırık kırık parlayan çizgiler.
+      if (ctx.night && G.moonX) for (let y = hz + 1; y < H; y++) { const w = 1 + Math.floor((y - hz) / 4); for (let i = -w; i <= w; i++) if (hash(i * 7 + y * 13 + Math.floor(t * 3)) < 0.45) B.blend(G.moonX + i + Math.round(Math.sin(t * 2 + y) * 1), y, hex('#f4ecc8'), 0.55 * (1 - Math.abs(i) / (w + 1))); }
       // Su parıltısı, vapur.
       for (let x = 0; x < W; x++) { const v = Math.sin(x * 0.4 + t * 1.3) + Math.sin(x * 0.11 - t * 0.7); if (v > 1.45) B.blend(x, hz + 2 + ((x * 7) % (sea1 - hz - 2)), dark > 0.5 ? hex('#ffd890') : WHITE, 0.3); }
       if (!ferry && r() < 0.003) ferry = { x: -26 };
@@ -837,7 +846,8 @@
       const asleep = !ctx.playing && dark > 0.85 && !ctx.focusing;
       if (asleep) catSleep(T, kit, catX, catY + 6, ctx.coat, { breathe: Math.floor(now / 1600) % 2, rim: hex('#c8d0f0') });
       else catSit(T, kit, catX, catY, ctx.coat, { bob: ctx.bob, tilt: ctx.tilt, tail: ctx.tail, rim: hex('#c8d0f0') });
-      T.over(B, dark * 0.85, warm);
+      T.over(B, dark * 0.6, warm);
+      if (dark > 0.2) for (const [bx, by] of G.bulbs) glow(B, bx, by, hex('#ffd27a'), Math.min(1, dark * 1.4), 2);
       // Kapıdan sızan sıcak ışık ve çayın buharı.
       if (dark > 0.2) pointLight(B, 2, G.floor - 6, 30, hex('#ffc070'), 0.7 * dark, 0.8);
       if (frame % 3 === 0 && now - teaAt < 60000 * 3) steam.push({ x: G.tea[0] + r() * 2, y: G.tea[1], life: 22 });
@@ -860,8 +870,8 @@
     return { draw, click, title: 'Gece balkonu: tıkla, çay tazelensin · saate tıkla: tarih' };
   }
 
-  PS.register('insa', insa, { hd: true });
-  PS.register('balkon', balkon, { hd: true });
+  PS.register('insa', insa);
+  PS.register('balkon', balkon);
   // pixelfx efektini sahnede sürdürmek için küçük sarmalayıcı (MasaFx yoksa hiçbir şey çizmez).
   function live(name, seed) {
     let f = null, last = 0;
@@ -1077,25 +1087,55 @@
       bg = Buf(W, H);
       const { u, px, py, base, pts } = G;
       dgrad(bg, 0, W - 1, 0, base, skyCols(ctx.sky), true, true);
-      // Arka sıradağlar.
-      for (const [k, yy, col, s, hz2] of [[0.012, 0.42, '#6a7a98', 3, 0.5], [0.02, 0.55, '#3e4c66', 6, 0.25]]) {
-        const c0 = mix(hex(col), ctx.sky[1], hz2), c = c0;
-        for (let x = 0; x < W; x++) { const top = Math.round(H * yy - Math.abs(Math.sin(x * k * 3 + s)) * 14 * u - noise(x * 0.06, s) * 4 * u); for (let y = top; y < base; y++) bg.set(x, y, y < top + 3 * u && top < H * 0.45 ? mix(WHITE, c, 0.3) : ((x + Math.round(y * 0.6)) % 9 === 0 || (y - top) / (base - top) > 0.5 + th(x, y) * 0.5) ? shade(c, 0.12) : c); }
+      // Arka sıradağlar: dolu silüet, tepede tek sıra açık kenar ve karlı sivri doruklar; uzaktaki daha soluk.
+      for (const [yy, col, s, hz2, amp] of [[0.36, '#7a8aaa', 3, 0.55, 16], [0.5, '#4a5a78', 6, 0.3, 12]]) {
+        const c = mix(hex(col), ctx.sky[1], hz2), edge = tint(c, 0.25), snow = mix(WHITE, c, 0.25);
+        // tepe noktaları: üçgen dağlar
+        const peaks = [];
+        for (let x = -20, i = 0; x < W + 20; i++) { const w = (14 + hash(s * 31 + i) * 22) * u * 1.4; peaks.push([x + w / 2, H * yy - (0.4 + hash(s * 7 + i) * 0.6) * amp * u, w]); x += w * 0.7; }
+        const top = (x) => { let m = H; for (const [cx, cy, w] of peaks) { const d = Math.abs(x - cx) / (w / 2); if (d < 1) m = Math.min(m, cy + d * (H * yy - cy) + noise(x * 0.3, s) * 1.5); } return Math.round(Math.min(m, H * yy)); };
+        for (let x = 0; x < W; x++) {
+          const t0 = top(x);
+          for (let y = t0; y < base; y++) {
+            const peakish = t0 < H * yy - amp * u * 0.45;
+            let col2 = y === t0 ? edge : y < t0 + 3 && peakish ? snow : c;
+            if (y > t0 && (x + y) % 2 === 0 && (y - t0) > (base - t0) * 0.6) col2 = shade(c, 0.1);
+            bg.set(x, y, col2);
+          }
+        }
       }
-      // Ana dağ: sol yamaç ışıkta, sağ yamaç gölgede; kaya katmanları, kar çizgisi.
-      const snowLine = H * (seas === 'winter' ? 0.55 : seas === 'summer' ? 0.3 : 0.4);
-      const rockL = hex('#8a7a6a'), rockD = hex('#5a4e48'), snowL = hex('#f4f6fa'), snowD = hex('#b8c4d8');
+      // Ana dağ: sırt çizgisi ortada; sol yamaç güneşte, sağ yamaç gölgede; kar başlığının alt kenarı tırtıklı.
+      const snowLine = H * (seas === 'winter' ? 0.62 : seas === 'summer' ? 0.32 : 0.44);
+      const rock = [hex('#a8927a'), hex('#8a7662'), hex('#6a5a4e'), hex('#4a3e38'), hex('#352c2a')];
+      const snowC = [hex('#ffffff'), hex('#e4ecf6'), hex('#b8c6dc'), hex('#90a0bc')];
       for (let y = py; y < base; y++) {
-        const half = (y - py) * 1.25 + noise(y * 0.15, 2) * 4 * u;
+        const half = (y - py) * 1.25 + noise(y * 0.15, 2) * 3 * u;
+        const spine = px + Math.round(Math.sin((y - py) * 0.18) * 2.5 * u + (y - py) * 0.38 + noise(y * 0.4, 3) * 2);
         for (let x = Math.round(px - half); x <= Math.round(px + half); x++) {
           if (x < 0 || x >= W) continue;
-          const left = x < px - (y - py) * 0.1 + Math.sin(y * 0.2) * 2;
-          const sn = y < snowLine + noise(x * 0.2, 9) * 8 * u - 4 * u;
-          let c = sn ? (left ? snowL : snowD) : left ? rockL : rockD;
-          if (!sn && ((y + Math.round(x * 0.3)) % 7 === 0)) c = shade(c, 0.12);
-          if (!sn && hash(x * 7 + y * 3) < 0.04) c = tint(c, 0.15);
+          const sx = x - spine, lit = sx < 0;
+          const jag = noise(x * 0.35, 9) * 7 * u + (hash(Math.floor(x / 3)) < 0.4 ? 2 : 0);
+          const sn = y < snowLine + jag - 4 * u;
+          const rel = Math.abs(sx) / Math.max(1, half);
+          let c;
+          if (sn) c = lit ? snowC[rel > 0.8 ? 1 : 0] : snowC[rel < 0.25 ? 2 : 3];
+          else {
+            // kaya: ışıkta açık, gölgede koyu; sırta yakın en açık / en koyu; dik çatlaklar
+            const k = lit ? (rel < 0.3 ? 0 : rel < 0.7 ? 1 : 2) : (rel < 0.3 ? 4 : 3);
+            c = rock[k];
+            const gully = Math.abs(((x * 0.7 + y * 0.35) % 11) - 5.5) < 0.6 && hash(Math.floor(x / 6) + y) < 0.5;
+            if (gully) c = rock[Math.min(4, k + 1)];
+            if (y > snowLine + jag && y < snowLine + jag + 2 && hash(x * 3) < 0.6) c = lit ? snowC[1] : snowC[3]; // eriyen kar lekeleri
+          }
+          if (Math.abs(sx) === 0 && !sn) c = rock[lit ? 0 : 3];
           bg.set(x, y, c);
         }
+      }
+      // dağın kenar çizgisi (koyu dış hat)
+      for (let y = py; y < base; y++) {
+        const half = (y - py) * 1.25 + noise(y * 0.15, 2) * 3 * u;
+        bg.set(Math.round(px - half) - 1, y, shade(mix(hex('#4a5a78'), ctx.sky[1], 0.3), 0.3));
+        bg.set(Math.round(px + half) + 1, y, shade(mix(hex('#4a5a78'), ctx.sky[1], 0.3), 0.3));
       }
       // Patika (kesik çizgi) ve çam ağaçları, kamp.
       for (let i = 1; i < pts.length; i++) line(bg, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], (f) => (Math.floor(f * 40) % 2 ? hex('#d8c8a8') : hex('#b8a888')));
@@ -1181,8 +1221,8 @@
     return { draw, click, title: 'Dağ tırmanışı: dağcı Claude limitinle (yoksa ekran sürenle) tırmanır · tıkla: el salla · saate tıkla: tarih' };
   }
 
-  PS.register('bahce', bahce, { hd: true });
-  PS.register('dag', dag, { hd: true });
+  PS.register('bahce', bahce);
+  PS.register('dag', dag);
   // ════════════════════════════════════════════════════════════════════════════════════
   // KÜTÜPHANE: iki yanda tavana kadar kitaplık, ortada kemerli pencere (dışarıda gerçek gök ve hava; yağmurda
   // camdan damlalar süzülür). Önde masa: mum (pixelfx), sayfaları kendiliğinden dönen açık kitap, hokka ve tüy
@@ -1247,7 +1287,7 @@
             for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
               const xx = x + i + (lean ? Math.floor(j / 4) : 0);
               let col = i === 0 ? tint(c, 0.12) : i === bw - 1 ? shade(c, 0.25) : c;
-              if (j === 2 || j === bh - 3) col = hex('#d8b860');
+              if ((j === 2 || j === bh - 3) && k % 3 === 0) col = hex('#d8b860');
               bg.set(xx, sy - 1 - j, col);
             }
             x += bw + (hash(k * 9) < 0.15 ? 1 : 0);
@@ -1330,7 +1370,7 @@
       for (let i = -2; i < 5; i++) B.set(cx0 + i, cy0 - 1, hex('#b8903a'));
       const flame = Math.min(1, 0.35 + dark);
       pointLight(B, cx0 + 1, cy0 - 10, 50, hex('#ffb860'), flame, 0.9);
-      if (dark > 0.3) pointLight(B, cx0 + 1, cy0 - 6, 24, hex('#ffc070'), dark, 1);
+      if (dark > 0.3) { pointLight(B, cx0 + 1, cy0 - 6, 30, hex('#ffc070'), dark, 1); pointLight(B, cx0 + 1, cy0 - 4, 14, hex('#ffd890'), dark, 1); }
       if (!candle(B, cx0 + 1, cy0 - Math.round(7 * u), 1, 3, now)) { B.set(cx0 + 1, cy0 - 8 - Math.round(7 * u) + 7, hex('#ffd27a')); }
       // çay buharı
       if (frame % 3 === 0) steam.push({ x: tx + 3 + r() * 3, y: ty - 6, life: 22 });
@@ -1495,6 +1535,6 @@
     return { draw, click, title: 'Denizaltı: tıkla, sonar çalsın (balina gelir) · saate tıkla: tarih' };
   }
 
-  PS.register('kutuphane', kutuphane, { hd: true });
-  PS.register('denizalti', denizalti, { hd: true });
+  PS.register('kutuphane', kutuphane);
+  PS.register('denizalti', denizalti);
 })();

@@ -592,7 +592,7 @@ if (PS) {
     return { draw, click, fps: 20, title: 'Ejderha yuvası: altın yığını odak turlarınla büyür, odaktayken ejderha nöbette · tıkla: ejderhayı uyandır' };
   }
 
-  PS.register('zindan', zindan, { hd: true });
-  PS.register('kale', kale, { hd: true });
-  PS.register('ejderha', ejderha, { hd: true });
+  PS.register('zindan', zindan);
+  PS.register('kale', kale);
+  PS.register('ejderha', ejderha);
 }

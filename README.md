@@ -205,10 +205,10 @@ Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat
 - 🎣 **Göl iskelesi**: kedin olta tutar, şamandıra batınca çeker; bugün tuttukları kovada sayılır. Kayık, ördekler,
   gece ateş böcekleri.
 
-İkinci paket **yüksek çözünürlükte** çizilir (kart iki kat sık pixel ızgarasıyla dolar), çoğu senin verine bağlı:
+İkinci paket, çoğu senin verine bağlı:
 
 <p align="center">
-  <img src="docs/img/pixel-sahneler-3.png" alt="Yüksek çözünürlüklü pixel sahneler: gece pazarı, şehir inşası, bahçe, dağ tırmanışı, zindan keşfi, kale savunması, ejderha yuvası, kütüphane, gece balkonu, denizaltı" width="100%">
+  <img src="docs/img/pixel-sahneler-3.png" alt="Yeni pixel sahneler: gece pazarı, şehir inşası, bahçe, dağ tırmanışı, zindan keşfi, kale savunması, ejderha yuvası, kütüphane, gece balkonu, denizaltı" width="100%">
 </p>
 
 - 🏮 **Gece pazarı**: cumbalı ahşap evler, uzakta cami, Arnavut kaldırımı. Dükkânlar gerçek saatte açılıp kepenk
@@ -481,7 +481,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 8 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, göl iskelesi) ya da kendi kendine oynayan, fare ve klavyeyle oynanan 7 oyun, ya da kendi kendine dövüşen pixel savaşçılar (dövüş arenası: 6 dövüşçü, kervansaray, Kapadokya ve Galata; seviyesi odak turlarınla artan dövüşçün), ya da canı haftalık odağınla eriyen bir bossla zindanda savaş (boss savaşı), ya da yüksek çözünürlüklü 10 sahne (gece pazarı, şehir inşası, bahçe, dağ tırmanışı, zindan keşfi, kale savunması, ejderha yuvası, kütüphane, gece balkonu, denizaltı). Bütün sahnelerde gerçek havaya göre pixelfx yağmuru, karı, kayan yıldızı, ateş böcekleri ve düşen yapraklar. |
+| 🐈 **Pixel oda** | Gerçek saat ve havayla değişen pencere, kedi, bitki, poster, takvim yaprağı, LED saat. Üç boy; 7 manzara, 8 oda rengi, 7 kedi. Ya da 8 başka sahne (akvaryum, tren, kamp ateşi, koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, göl iskelesi) ya da kendi kendine oynayan, fare ve klavyeyle oynanan 7 oyun, ya da kendi kendine dövüşen pixel savaşçılar (dövüş arenası: 6 dövüşçü, kervansaray, Kapadokya ve Galata; seviyesi odak turlarınla artan dövüşçün), ya da canı haftalık odağınla eriyen bir bossla zindanda savaş (boss savaşı), ya da 10 yeni sahne (gece pazarı, şehir inşası, bahçe, dağ tırmanışı, zindan keşfi, kale savunması, ejderha yuvası, kütüphane, gece balkonu, denizaltı). Bütün sahnelerde gerçek havaya göre pixelfx yağmuru, karı, kayan yıldızı, ateş böcekleri ve düşen yapraklar. |
 | 🎵 **Çalan müzik** | YouTube Music, Spotify, tarayıcı. Kapak, kapak renginde cam, gerçek ses seviyesiyle ekolayzır, oynat / duraklat / ileri / geri. |
 | 🎤 **Şarkı sözleri** | Senkron, saniyesi saniyesine; bir kez bulunan söz bilgisayarda saklanır. |
 | ⏳ **Sayaçlı tarihler** | Sınav, doğum günü, teslim; en yakını büyük halkada, diğerleri altta. |

@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.49.0
+
+- **Yeni sahneler iri pikselde:** 10 yeni sahne de oda ve eski sahneler gibi iri, belirgin piksellerle çiziliyor.
+- **Daha özenli çizimler:** Dağ tırmanışında sırtı, ışık ve gölge yanı, tırtıklı kar başlığı olan yeni dağ ve karlı doruklu arka sıradağlar; Gece balkonunda ampullü saçak, ince ferforje korkuluk, iri sardunyalar ve ayın denizdeki yansıması; Gece pazarında daha geniş evler, sığan tabelalar ve çatıların üstünde görünen cami; Şehir inşasında gece pencereleri; Kütüphanede sade kitap sırtları ve daha güçlü mum ışığı.
+
 ## 3.48.1
 
 - **Keskin kenarlar kaldırıldı:** oda ve eski pixel sahneler yine eskisi gibi, saf pixel görünümde.
