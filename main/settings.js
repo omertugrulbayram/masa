@@ -2,14 +2,13 @@
 const { app } = require('electron');
 const store = require('../store');
 
-const ROOM_SIZES = ['s', 'm', 'l'];
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'pixelWide'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
 // Sayı ayarları: [en az, en çok].
-const RANGES = { cardAlpha: store.CARD_ALPHA, tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };
+const RANGES = { cardAlpha: store.CARD_ALPHA, pixelH: store.PIXEL_H, tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };
 
 function createSettings(ctx) {
   function applyStartup() {
@@ -26,6 +25,7 @@ function createSettings(ctx) {
     } else if (FLAGS.includes(key)) {
       s[key] = !!value;
       if (key === 'iconGuard') ctx.windows.refreshCards();
+      if (key === 'pixel') ctx.windows.rebuild(); // geniş pixel kart kartlar penceresini genişletir
     } else if (key === 'scene') {
       s.mode = value ? 'scene' : 'text';
       if (value) ctx.windows.redrawWall();
@@ -46,9 +46,16 @@ function createSettings(ctx) {
     } else if (key === 'poemTheme') {
       if (!POEM_THEMES.includes(value)) return { ok: false, error: 'Bilinmeyen tema.' };
       s.poemTheme = value;
-    } else if (key === 'pixelSize') {
-      if (!ROOM_SIZES.includes(value)) return { ok: false, error: 'Bilinmeyen boyut.' };
-      s.pixelSize = value;
+    } else if (key === 'pixelWidth') {
+      if (!(value in store.PIXEL_WIDTHS)) return { ok: false, error: 'Bilinmeyen genişlik.' };
+      s.pixelWidth = value;
+      ctx.windows.rebuild(); // ekranın yarısı / tam genişlik için kartlar penceresi genişler
+    } else if (key === 'pixelFrame') {
+      if (!(value in store.PIXEL_FRAMES)) return { ok: false, error: 'Bilinmeyen çerçeve.' };
+      s.pixelFrame = value;
+    } else if (key === 'pixelWalker') {
+      if (!(value in store.PIXEL_WALKERS)) return { ok: false, error: 'Bilinmeyen gezgin.' };
+      s.pixelWalker = value;
     } else if (key === 'card') {
       // Masaüstü kartını gizle / göster: gizlenenler listesi tutulur, yerleşimi panel kendisi yeniden kurar.
       const id = String(value?.id || '');
@@ -101,4 +108,4 @@ function createSettings(ctx) {
   return { set, applyStartup };
 }
 
-module.exports = { createSettings, CARD_IDS, ROOM_SIZES };
+module.exports = { createSettings, CARD_IDS };

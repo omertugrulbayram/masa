@@ -133,7 +133,7 @@ function burst(name, x, y, opts = {}) {
 // ── Hava katmanı. Sahne türü: açık (her yer), gök (yalnız gök pikselleri), pencere (odanın penceresi, her yer),
 // yıldız (yalnız kayan yıldız, gökte). Listede olmayan sahnelere (akvaryum, teraryum, oyunlar) hava çizilmez.
 const MODE = { kamp: 'acik', koi: 'acik', iskele: 'acik', dovus: 'acik', karinca: 'gok', tren: 'yildiz', uzay: 'yildiz', oda: 'pencere',
-  pazar: 'acik', insa: 'acik', bahce: 'acik', dag: 'acik', kale: 'acik', balkon: 'acik', kutuphane: 'gok' };
+  pazar: 'acik', insa: 'acik', bahce: 'acik', dag: 'acik', kale: 'acik', balkon: 'acik', kutuphane: 'gok', panorama: 'acik', kervan: 'gok' }; // çölde yaprak ve ateş böceği yok
 const season = (m) => (m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter');
 let live = {}, liveId = '';
 function wanted(mode, s) {

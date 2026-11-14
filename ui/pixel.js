@@ -203,7 +203,8 @@
   const KIT = { CAT_SIT, CAT_SLEEP, TAILS, HEAD, GLYPH, DIGITS };
 
   function geo(W, H) {
-    const wx0 = Math.round(W * 0.1), wx1 = Math.round(W * 0.6);
+    // Geniş kartta (ekranın yarısı / tam genişlik) pencere uzar; sağdaki eşya bölümü normal kartta olduğu kadar kalır.
+    const wx0 = Math.round(Math.min(W * 0.1, H * 0.4)), wx1 = W - Math.round(Math.min(W * 0.4, H * 1.9));
     const wy0 = Math.round(H * 0.15), wy1 = Math.round(H * 0.7);
     const dy = Math.round(H * 0.8);
     const dx0 = wx1 + 3, px = dx0 + 3, bx = px + 8;
@@ -215,6 +216,51 @@
       shelfY, ttX: W - 17, ttY: shelfY - 3, bowlX: wx1 - 25, deskCatX: Math.min(bx + 9, W - 19),
       clockX: wx0 + 7, clockY: wy1 - 9,
     };
+  }
+
+  // ── Pixel çerçeveler (Kartlar → Pixel oda → Çerçeve). Kalınlık tampon pikseli; ışık sol üstten.
+  const FRAME_PIX = { ahsap: 3, tas: 3, altin: 3 };
+  const FRAME_EDGE = { ahsap: '#2a180c', tas: '#34343a', altin: '#4a300a' };
+  const fhash = (n) => { let t = (n | 0) + 0x6d2b79f5; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  function frameColor(style, t, p, side, corner, cx, cy) {
+    const lit = side === 0 || side === 1 ? 0.13 : -0.14; // üst/sol aydınlık, alt/sağ gölgede
+    const tone = (c) => (lit > 0 ? mix(c, [255, 255, 255], lit) : mix(c, [0, 0, 0], -lit));
+    if (style === 'ahsap') {
+      if (t === 0) return hex('#2a180c');
+      if (t === 2) return hex('#3e2614');
+      if (corner) return cx === 1 && cy === 1 ? hex('#d8c08a') : hex('#4a2e18'); // köşede pirinç çivi
+      if (fhash(p * 13 + side * 7) < 0.05) return hex('#5a3a1c'); // budak
+      const v = fhash(Math.floor(p / 4) * 7 + side * 101);
+      return tone(v < 0.33 ? hex('#8a5a30') : v < 0.66 ? hex('#7c502a') : hex('#966438'));
+    }
+    if (style === 'tas') {
+      if (t === 0) return hex('#34343a');
+      if (corner) return tone(hex('#9a9aa2'));
+      const q = p + (t % 2) * 2;
+      if (q % 5 === 0) return hex('#4c4c54');
+      const v = fhash(Math.floor(q / 5) * 7 + t * 13 + side * 31);
+      const c = v < 0.3 ? hex('#8e8e96') : v < 0.6 ? hex('#9e9ea6') : v < 0.85 ? hex('#80808a') : hex('#a4a098');
+      return tone(t === 2 ? mix(c, [0, 0, 0], 0.22) : c);
+    }
+    // altın: boncuk dizili yaldız, köşelerde yakut
+    if (t === 0) return hex('#4a300a');
+    if (t === 2) return hex('#7a5410');
+    if (corner) return cx === 1 && cy === 1 ? hex('#e8303a') : hex('#ffe690');
+    return tone(p % 3 === 0 ? hex('#ffe690') : p % 3 === 1 ? hex('#d8a830') : hex('#b88a20'));
+  }
+  function paintFrame(cv, fw, fh, style, F) {
+    cv.width = fw; cv.height = fh;
+    const g = cv.getContext('2d'), img = g.createImageData(fw, fh), d = img.data;
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+      const t = Math.min(x, y, fw - 1 - x, fh - 1 - y);
+      if (t >= F) continue;
+      const side = t === y ? 0 : t === x ? 1 : t === fw - 1 - x ? 2 : 3; // üst, sol, sağ, alt
+      const corner = (x < F || x >= fw - F) && (y < F || y >= fh - F);
+      const cx = x < F ? x : fw - 1 - x, cy = y < F ? y : fh - 1 - y;
+      const c = frameColor(style, t, side === 0 || side === 3 ? x : y, side, corner, cx, cy), i = (y * fw + x) * 4;
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
   }
 
   // opt.once: tek kare çizen önizleme (ayar penceresindeki seçim kutucukları): döngü ve tıklama yok, küçük tuvalde ölçek 1 olabilir.
@@ -240,7 +286,9 @@
     let G = null;
     let env = null;
     let S = 2;
+    let F = 0, OX = 0, OY = 0, frameStyle = 'cam'; // çerçeve kalınlığı (tampon pikseli) ve tamponun tuvaldeki yeri
     let frame = 0;
+    const WK = !opt.once && window.PixelScenes?.walker ? window.PixelScenes.walker() : null;
     let rain = [], snow = [], clouds = [], stars = [], glass = [];
     let notes = [], hearts = [], sparks = [];
     let avg = 0, lastBeat = 0, bob = 0, tilt = 0, tailAt = 0, tail = 0, nextFlash = 0, flash = 0, bolt = null;
@@ -935,13 +983,12 @@
       });
       // pixelfx hava katmanı (yağmur, kar, kayan yıldız, ateş böceği, yaprak) ve oyunların/sahnelerin efektleri.
       if (AT) { AT.apply(B, { id: look.scene, kind, night: c < 6.3 || c > 19, month: d.getMonth(), dt: atmoLast ? (now - atmoLast) / 1000 : 0 }); atmoLast = now; }
+      // Gezgin: kedi ya da deveyle yolcu kartın dibinden geçer (sahnedeki kediden farklı tüyde).
+      if (WK) WK.draw(B, { now, kind: state.settings?.pixelWalker ?? 'kedi', scene: look.scene, coat: CAT_COATS[look.cat === 'sarman' ? 'kara' : 'sarman'], c, kit: KIT });
       if (native.width !== W || native.height !== H) { native.width = W; native.height = H; }
       if (!B.img) B.img = new ImageData(B.d, B.w, B.h);
       native.getContext('2d').putImageData(B.img, 0, 0);
-      const out = canvas.getContext('2d');
-      out.clearRect(0, 0, canvas.width, canvas.height);
-      out.imageSmoothingEnabled = false;
-      out.drawImage(native, 0, 0, W * S, H * S);
+      present(W, H);
       key = ''; // odaya dönülünce yeniden kurulsun
     }
 
@@ -957,8 +1004,17 @@
       const dpr = devicePixelRatio;
       // Yüksek çözünürlüklü sahneler (PixelScenes.hd) kartı iki kat sık ızgarayla doldurur.
       const hd = look.scene !== 'oda' && !!window.PixelScenes?.hd?.has(look.scene);
-      S = Math.max(opt.once ? 1 : 2, Math.round((rect.height * dpr) / (hd ? 120 : 60)));
-      const W = Math.ceil((rect.width * dpr) / S), H = Math.ceil((rect.height * dpr) / S);
+      // Piksel boyu: kart 13em'den uzunsa sabit kalır, sahne yukarı doğru büyür (Yükseklik ayarı).
+      const em = parseFloat(getComputedStyle(canvas).fontSize) || 16;
+      S = Math.max(opt.once ? 1 : 2, Math.round((Math.min(rect.height, em * 13) * dpr) / (hd ? 120 : 60)));
+      const sty = state.settings?.pixelFrame;
+      frameStyle = FRAME_PIX[sty] ? sty : 'cam';
+      F = FRAME_PIX[frameStyle] || 0;
+      // Çerçevede tampon tuvale tam oturur (kenar kesilmesin), artan birkaç piksel ortalanır.
+      const cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+      const W = (F ? Math.floor(cw / S) : Math.ceil(cw / S)) - 2 * F, H = (F ? Math.floor(ch / S) : Math.ceil(ch / S)) - 2 * F;
+      OX = F ? Math.floor((cw - (W + 2 * F) * S) / 2) : 0;
+      OY = F ? Math.floor((ch - (H + 2 * F) * S) / 2) : 0;
       if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
         canvas.width = Math.round(rect.width * dpr);
         canvas.height = Math.round(rect.height * dpr);
@@ -1148,19 +1204,32 @@
         if (frame % 2) P(g, Math.round(p.x) + 1, Math.round(p.y), mix(p.c, env.bot, 0.35));
       }
       confetti = confetti.filter((p) => p.y < H);
+      present(W, H);
+    }
 
+    // Tamponu tuvale büyüt; çerçeve seçiliyse sahnenin çevresine pixel çerçeve.
+    const frameCv = document.createElement('canvas');
+    let frameKey = '';
+    function present(W, H) {
       const out = canvas.getContext('2d');
       out.clearRect(0, 0, canvas.width, canvas.height);
       out.imageSmoothingEnabled = false;
-      out.drawImage(native, 0, 0, W * S, H * S);
+      out.drawImage(native, OX + F * S, OY + F * S, W * S, H * S);
+      const bgc = F ? FRAME_EDGE[frameStyle] : '';
+      if (canvas.dataset.edge !== bgc) { canvas.dataset.edge = bgc; canvas.style.backgroundColor = bgc; }
+      if (!F) return;
+      const fw = W + 2 * F, fh = H + 2 * F, k = [fw, fh, frameStyle].join('|');
+      if (k !== frameKey) { frameKey = k; paintFrame(frameCv, fw, fh, frameStyle, F); }
+      out.drawImage(frameCv, OX, OY, fw * S, fh * S);
     }
 
     // Mama kabına tıklayınca kedi doyar; başka yere tıklayınca uyanıp kalp çıkarır.
     if (opt.once) { frameDraw(); return { redraw: () => { key = ''; frameDraw(); } }; }
     canvas.addEventListener('click', (ev) => {
       const dpr = devicePixelRatio;
-      const nx = Math.floor((ev.offsetX * dpr) / S), ny = Math.floor((ev.offsetY * dpr) / S);
+      const nx = Math.floor((ev.offsetX * dpr - OX) / S) - F, ny = Math.floor((ev.offsetY * dpr - OY) / S) - F;
       if (look.scene !== 'oda') {
+        if (WK && WK.click(nx, ny, Date.now())) return;
         if (sc && sc.click(nx, ny, { now: Date.now() }) === 'feed') actions.feed?.();
         return;
       }
@@ -1190,7 +1259,7 @@
     canvas.addEventListener('mousemove', (ev) => {
       if (look.scene === 'oda' || !sc?.move) return;
       const dpr = devicePixelRatio;
-      sc.move(Math.floor((ev.offsetX * dpr) / S), Math.floor((ev.offsetY * dpr) / S), Date.now());
+      sc.move(Math.floor((ev.offsetX * dpr - OX) / S) - F, Math.floor((ev.offsetY * dpr - OY) / S) - F, Date.now());
     });
     canvas.addEventListener('mouseleave', () => { if (look.scene !== 'oda') { sc?.move?.(null, null, Date.now()); sc?.press?.(false); } });
     // Klavye: oklar / WASD yön, Boşluk ve Enter eylem. Bir yazı kutusundayken (klasör ara, not) oyuna gitmez.

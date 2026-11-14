@@ -17,7 +17,7 @@ const DISPLAY_SETTLE_MS = Number(process.env.MASA_DISPLAY_MS) || 700;
 
 // Duvar kağıdı ekranın piksel boyutuna, kartlar ayrıca çalışma alanına (görev çubuğu hariç) bağlıdır.
 const wallKey = (d) => JSON.stringify([d.bounds.width, d.bounds.height, d.scaleFactor]);
-const panelKey = (d) => JSON.stringify([d.id, d.bounds, d.workArea, d.scaleFactor]);
+const panelKey = (d, wide) => JSON.stringify([d.id, d.bounds, d.workArea, d.scaleFactor, wide]);
 
 function createWindows(ctx) {
   let wallNo = 0;
@@ -107,13 +107,20 @@ function createWindows(ctx) {
     const u = Math.max(10.5, Math.min(24, Math.min(d.bounds.width * 0.0086, a.height * 0.0136)));
     // Pencere sütunun soluna maç kartı kadar geniştir; boş kısımlar tıklamayı masaüstüne geçirir.
     const stackW = Math.ceil(u * 34) + 48;
-    const width = stackW + Math.ceil(u * MATCH_EM);
+    // Pixel kart ekranın yarısına ya da tamamına uzanacaksa pencere de o kadar geniştir (sayfa kartı sola 14 px'e açar).
+    const wide = panelWide();
+    const width = Math.max(stackW + Math.ceil(u * MATCH_EM), wide === 'tam' ? a.width : wide === 'yari' ? Math.ceil(a.width / 2) : 0);
     return { display: d, u, stackX: a.x + a.width - stackW, x: a.x + a.width - width, y: a.y, width, height: a.height };
+  }
+
+  function panelWide() {
+    const s = ctx.data.settings;
+    return s.pixel !== false && (s.pixelWidth === 'yari' || s.pixelWidth === 'tam') ? s.pixelWidth : '';
   }
 
   function createPanels() {
     const { display, u, stackX: _stackX, ...b } = panelBounds();
-    builtPanels = panelKey(display);
+    builtPanels = panelKey(display, panelWide());
     const win = new BrowserWindow({
       ...b, frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
       // focusable: false olursa Windows panele gelen tıklamayı yutar, ayar düğmesi çalışmaz.
@@ -224,7 +231,7 @@ function createWindows(ctx) {
   function rebuild() {
     const d = screen.getPrimaryDisplay();
     const wall = wallKey(d) !== builtWall || !ctx.win.wall || ctx.win.wall.isDestroyed();
-    const panels = panelKey(d) !== builtPanels || !ctx.win.panels || ctx.win.panels.isDestroyed();
+    const panels = panelKey(d, panelWide()) !== builtPanels || !ctx.win.panels || ctx.win.panels.isDestroyed();
     if (!wall && !panels) return false;
     ctx.log(`ekran değişti (${d.bounds.width}x${d.bounds.height} @${d.scaleFactor}), yeniden kuruluyor: ${[wall && 'duvar kağıdı', panels && 'kartlar'].filter(Boolean).join(', ')}`);
     const old = [wall && ctx.win.wall, panels && ctx.win.panels].filter((w) => w && !w.isDestroyed());

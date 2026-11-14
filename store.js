@@ -28,7 +28,7 @@ const PIXEL_SCENE_NAMES = { oda: 'Oda', akvaryum: 'Akvaryum', tren: 'Tren pencer
   ucan: 'Oyun: Uçan kedi', balik: 'Oyun: Balık avı', gokta: 'Oyun: Göktaşı', sayi: 'Oyun: 2048',
   dovus: 'Dövüş arenası', boss: 'Boss savaşı',
   pazar: 'Gece pazarı', insa: 'Şehir inşası', bahce: 'Bahçe', dag: 'Dağ tırmanışı', zindan: 'Zindan keşfi', kale: 'Kale savunması',
-  ejderha: 'Ejderha yuvası', kutuphane: 'Kütüphane', balkon: 'Gece balkonu', denizalti: 'Denizaltı', // yeni sahneler sona: görünüm kodu sıra numarasıyla tutar
+  ejderha: 'Ejderha yuvası', kutuphane: 'Kütüphane', balkon: 'Gece balkonu', denizalti: 'Denizaltı', panorama: 'İstanbul panoraması', kervan: 'Kervan yolu', // yeni sahneler sona: görünüm kodu sıra numarasıyla tutar
 };
 // Kart, yazı, saat ve müzik kartı görünümü (ui/scene.css, ui/faces.js).
 const CARD_STYLE_NAMES = {
@@ -52,6 +52,12 @@ const LOOKS = {
   clockStyle: ['ince', CLOCK_STYLE_NAMES], musicStyle: ['plak', MUSIC_STYLE_NAMES],
   pixelScene: ['oda', PIXEL_SCENE_NAMES], textStyle: ['sade', TEXT_STYLE_NAMES],
 };
+// Pixel kart: genişlik (kart sütunu, yan sütun kadar, ekranın yarısı, tam genişlik), yükseklik (em), çerçeve, gezgin.
+const PIXEL_WIDTHS = { kart: 'Kart sütunu', yan: 'Yan sütun kadar', yari: 'Ekranın yarısı', tam: 'Tam genişlik' };
+const PIXEL_H = [10, 26];
+const PIXEL_H_OF = { s: 11, m: 13, l: 17 }; // eski Oda boyutu
+const PIXEL_FRAMES = { cam: 'Cam kart', yok: 'Çerçevesiz', ahsap: 'Ahşap', tas: 'Taş', altin: 'Altın' };
+const PIXEL_WALKERS = { kedi: 'Kedi', kervan: 'Deveyle yolcu', yok: 'Yok' };
 // Görünüm kodu ilk sürümde bu kadar anahtar taşıyordu; sonra eklenenler eski kodlarda yoksa varsayılan alır.
 const LOOKS_V1 = 10;
 const CARD_ALPHA = [20, 100]; // kart saydamlığı: 100 = eskisi gibi, 20 = neredeyse yalnız yazı
@@ -134,11 +140,12 @@ const DEFAULTS = () => ({
   settings: {
     tempLimit: 90, mode: 'scene', startup: true, city: { name: 'İstanbul', lat: 41.01, lon: 28.98 },
     finderRoots: [], theme: 'dark', wallStyle: 'ipek', roomView: 'sehir', roomColor: 'mor', catCoat: 'kara', pixelScene: 'oda', textStyle: 'sade',
-    cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, pixelSize: 'm', wxWall: true, lyrics: true, matches: true, deals: true,
+    cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, wxWall: true, lyrics: true, matches: true, deals: true,
     hidden: ['limits'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
-    photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira', pixelWide: true,
+    photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
+    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi',
   },
   bounds: null,
 });
@@ -171,6 +178,12 @@ function load(file) {
     const settings = { ...base.settings, ...raw.settings };
     delete settings.ambient; // 3.43.0'daki ambiyans ve görselleştirici kaldırıldı
     delete settings.musicViz;
+    // 3.51.0: "Geniş pixel kart" aç/kapa → genişlik seçimi; Küçük/Orta/Büyük → serbest yükseklik (em).
+    const old = raw.settings || {};
+    if (!('pixelWidth' in old)) settings.pixelWidth = old.pixelWide === false ? 'kart' : 'yan';
+    if (!('pixelH' in old)) settings.pixelH = PIXEL_H_OF[old.pixelSize] || 13;
+    delete settings.pixelWide;
+    delete settings.pixelSize;
     if (Array.isArray(settings.hidden)) settings.hidden = settings.hidden.filter((id) => id !== 'ambient');
     return { ...base, ...raw, settings };
   } catch (e) {
@@ -1387,6 +1400,7 @@ function claudeProblem({ code, status, retryAfter, detail } = {}, now = Date.now
 }
 
 module.exports = {
+  PIXEL_WIDTHS, PIXEL_H, PIXEL_FRAMES, PIXEL_WALKERS,
   claudeProblem,
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
   DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,

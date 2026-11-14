@@ -573,6 +573,7 @@ test('görünüm: store, flow.js ve pixel.js aynı seçenekleri taşır', () => 
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes2.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes3.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes4.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'arena.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
@@ -795,6 +796,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes2.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes3.js'), 'utf8'))(win);
+  new Function('window', fs.readFileSync(path.join(root, 'ui', 'scenes4.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'games.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'arena.js'), 'utf8'))(win);
   new Function('window', fs.readFileSync(path.join(root, 'ui', 'pixel.js'), 'utf8'))(win);
@@ -806,7 +808,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
   ];
   for (const id of win.PixelScenes.ids) {
     // Yüksek çözünürlüklü sahneler kartı ≈100 satırla doldurur; küçük kartlarda da çalışmalı.
-    const sizes = win.PixelScenes.hd.has(id) ? [[244, 99], [192, 96], [300, 128], [128, 60]] : [[128, 60], [96, 54], [150, 66], [250, 66]]; // 250×66: yan sütuna uzanan geniş kart
+    const sizes = win.PixelScenes.hd.has(id) ? [[244, 99], [192, 96], [300, 128], [128, 60]] : [[128, 60], [96, 54], [150, 66], [250, 66], [250, 110], [512, 62]]; // 250×66 yan sütuna uzanan kart, 250×110 yüksek kart, 512×62 tam genişlik
     for (const [W, H] of sizes) {
       for (const v of cases) {
         const sc = win.PixelScenes.create(id, kit);
@@ -829,4 +831,44 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
       }
     }
   }
+});
+
+test('pixel kart: gezgin yalnız zemini dipte olan sahnelerde yürür, tıklanınca durur', () => {
+  const root = path.join(__dirname, '..');
+  const win = {};
+  for (const f of ['scenes.js', 'scenes2.js', 'scenes3.js', 'scenes4.js', 'pixel.js']) new Function('window', fs.readFileSync(path.join(root, 'ui', f), 'utf8'))(win);
+  const kit = win.PixelRoom.kit, coat = win.PixelRoom.coatOf('kara');
+  for (const kind of ['kedi', 'kervan']) {
+    const wk = win.PixelScenes.walker();
+    wk.now();
+    const B = win.PixelScenes.lib.Buf(160, 60);
+    let box = null;
+    for (let f = 0; f < 200; f++) {
+      wk.draw(B, { now: 1e12 + f * 100, kind, scene: 'kamp', coat, c: 12, kit });
+      const changed = B.d.some((v, i) => i % 4 === 3 && v === 255);
+      if (changed && !box) box = true;
+    }
+    assert.ok(box, `${kind}: çizilmedi`);
+    // Akvaryumda çıkmaz.
+    const A = win.PixelScenes.lib.Buf(160, 60), wa = win.PixelScenes.walker();
+    wa.now();
+    for (let f = 0; f < 50; f++) wa.draw(A, { now: 1e12 + f * 100, kind, scene: 'akvaryum', coat, c: 12, kit });
+    assert.ok(A.d.every((v) => v === 0), `${kind}: akvaryumda yürümemeli`);
+    assert.equal(wa.click(10, 58, 1e12), false);
+  }
+});
+
+test('pixel kart ayarları: eski Geniş kart ve Oda boyutu yeni seçeneklere taşınır', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-pix-'));
+  const file = path.join(dir, 'veri.json');
+  fs.writeFileSync(file, JSON.stringify({ v: 3, onboarded: true, settings: { pixelWide: false, pixelSize: 'l' } }));
+  let s = store.load(file).settings;
+  assert.equal(s.pixelWidth, 'kart'); assert.equal(s.pixelH, 17);
+  assert.ok(!('pixelWide' in s) && !('pixelSize' in s));
+  fs.writeFileSync(file, JSON.stringify({ v: 3, onboarded: true, settings: { pixelSize: 's' } }));
+  s = store.load(file).settings;
+  assert.equal(s.pixelWidth, 'yan'); assert.equal(s.pixelH, 11); assert.equal(s.pixelFrame, 'cam'); assert.equal(s.pixelWalker, 'kedi');
+  fs.writeFileSync(file, JSON.stringify({ v: 3, onboarded: true, settings: { pixelWidth: 'tam', pixelH: 20 } }));
+  s = store.load(file).settings;
+  assert.equal(s.pixelWidth, 'tam'); assert.equal(s.pixelH, 20);
 });

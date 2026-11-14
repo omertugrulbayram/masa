@@ -721,14 +721,16 @@ $('mPrev').addEventListener('click', () => mediaDo('prev'));
 $('mNext').addEventListener('click', () => mediaDo('next'));
 
 // Oda kapalıysa yerine eski saat ve "Bu hafta" kartları döner; ayar düğmesi saate geri taşınır.
-const ROOM_H = { s: '11em', m: '13em', l: '17em' };
+// Yükseklik em cinsinden (Kartlar → Pixel oda → Yükseklik); 13em'den uzun kartta pikseller büyümez, sahne uzar.
 function renderPixel() {
   const on = state.settings.pixel !== false;
-  const h = ROOM_H[state.settings.pixelSize] || ROOM_H.m;
+  const h = `${Math.min(26, Math.max(10, Number(state.settings.pixelH) || 13))}em`;
   let moved = false;
   if ($('pix').style.getPropertyValue('--room-h') !== h) { $('pix').style.setProperty('--room-h', h); moved = true; }
-  const wide = state.settings.pixelWide === false ? '0' : '1';
+  const wide = state.settings.pixelWidth || 'yan';
   if ($('pix').dataset.wide !== wide) { $('pix').dataset.wide = wide; moved = true; }
+  const frame = state.settings.pixelFrame || 'cam';
+  if ($('pix').dataset.frame !== frame) { $('pix').dataset.frame = frame; moved = true; }
   if ($('pix').hidden === on) {
     $('pix').hidden = !on;
     document.querySelector('.glass.date').hidden = on;
@@ -1206,20 +1208,29 @@ function fit() {
 // (klasör aç, maçlar, oyun fırsatları, dersler) üstüne uzanır; yan sütun kartın altından başlar. Piksel boyu aynı
 // kalır, sahne yana doğru genişler. Düzen modunda kart normal boyuna döner.
 const shownCard = (c) => !c.hidden && !c.classList.contains('off') && c.getClientRects().length > 0;
+// Genişlik: kart (sütunda kalır), yan (yan sütunun soluna kadar), yari / tam (kartlar penceresi ana süreçte o kadar
+// genişler, kart pencerenin solundan 14 px içeride başlar). Yan sütun kartın altından başlar.
+const PIX_EDGE = 14;
 function widePix() {
   const pix = $('pix'), aside = $('aside');
   if (!pix || !aside) return;
   pix.style.marginLeft = '';
   aside.style.top = '';
   aside.style.setProperty('--as', '1');
-  if (!state || state.settings.pixelWide === false || document.body.classList.contains('editing') || !shownCard(pix)) return;
+  const mode = state?.settings.pixelWidth || 'yan';
+  if (!state || mode === 'kart' || document.body.classList.contains('editing') || !shownCard(pix)) return;
   const first = [...document.querySelectorAll('.stack > .glass')].find(shownCard);
   if (first !== pix || pix.dataset.size === 'half') return;
-  if (![...aside.children].some((c) => c.classList.contains('glass') && shownCard(c))) return;
-  const ar = aside.getBoundingClientRect(), pr = pix.getBoundingClientRect();
-  if (ar.left >= pr.left) return;
-  pix.style.marginLeft = `${Math.round(ar.left - pr.left)}px`;
-  aside.style.top = `${Math.round(pix.getBoundingClientRect().bottom + 14)}px`;
+  const asideOn = [...aside.children].some((c) => c.classList.contains('glass') && shownCard(c));
+  const pr = pix.getBoundingClientRect();
+  let left;
+  if (mode === 'yan') {
+    if (!asideOn) return;
+    left = aside.getBoundingClientRect().left;
+  } else left = Math.min(PIX_EDGE, asideOn ? aside.getBoundingClientRect().left : PIX_EDGE);
+  if (left >= pr.left) return;
+  pix.style.marginLeft = `${Math.round(left - pr.left)}px`;
+  if (asideOn) aside.style.top = `${Math.round(pix.getBoundingClientRect().bottom + 14)}px`;
 }
 
 // Sol sütun (şiir, klasör aç, maçlar, oyun fırsatları, dersler) ekrana sığmazsa en alttaki kart ekranın dışına

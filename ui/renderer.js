@@ -125,7 +125,11 @@ function render() {
   if (document.activeElement !== $('lockClockMin')) $('lockClockMin').value = state.settings.lockClockMin || 10;
   const off = new Set(state.settings.hidden || []);
   document.querySelectorAll('input[data-card]').forEach((box) => { box.checked = !off.has(box.dataset.card); });
-  $('pixelSize').value = state.settings.pixelSize || 'm';
+  $('pixelWidth').value = state.settings.pixelWidth || 'yan';
+  if (document.activeElement !== $('pixelH')) $('pixelH').value = state.settings.pixelH || 13;
+  $('pixelHOut').textContent = pixelHText($('pixelH').value);
+  $('pixelFrame').value = state.settings.pixelFrame || 'cam';
+  $('pixelWalker').value = state.settings.pixelWalker || 'kedi';
   $('arenaFighter').value = state.settings.arenaFighter || 'alp';
   $('arenaStage').value = state.settings.arenaStage || 'sira';
   $('wxWall').checked = state.settings.wxWall !== false;
@@ -551,7 +555,17 @@ $('lockClockMin').addEventListener('change', async (e) => {
 });
 $('clockTry').addEventListener('click', () => window.masa.clockPreview());
 document.querySelectorAll('input[data-card]').forEach((box) => box.addEventListener('change', () => window.masa.setSetting('card', { id: box.dataset.card, on: box.checked })));
-$('pixelSize').addEventListener('change', (e) => window.masa.setSetting('pixelSize', e.target.value));
+$('pixelWidth').addEventListener('change', (e) => window.masa.setSetting('pixelWidth', e.target.value));
+$('pixelFrame').addEventListener('change', (e) => window.masa.setSetting('pixelFrame', e.target.value));
+$('pixelWalker').addEventListener('change', (e) => window.masa.setSetting('pixelWalker', e.target.value));
+// Yükseklik kaydırıcısı: sürüklerken masaüstündeki kart da canlı uzar (kısa aralıklarla gönderilir).
+function pixelHText(v) { v = Number(v); return v <= 11 ? 'Alçak' : v <= 14 ? 'Orta' : v <= 19 ? 'Yüksek' : 'Çok yüksek'; }
+let pixelHTimer = null;
+$('pixelH').addEventListener('input', (e) => {
+  $('pixelHOut').textContent = pixelHText(e.target.value);
+  clearTimeout(pixelHTimer);
+  pixelHTimer = setTimeout(() => window.masa.setSetting('pixelH', Number(e.target.value)), 120);
+});
 $('arenaFighter').addEventListener('change', (e) => window.masa.setSetting('arenaFighter', e.target.value));
 $('arenaStage').addEventListener('change', (e) => window.masa.setSetting('arenaStage', e.target.value));
 $('wxWall').addEventListener('change', (e) => window.masa.setSetting('wxWall', e.target.checked));
@@ -1278,7 +1292,6 @@ window.masa.onState((s) => {
   render();
   renderPhoto();
   $('recaps').checked = s.settings.recaps !== false;
-  $('pixelWide').checked = s.settings.pixelWide !== false;
   $('version').textContent = s.update ? `${s.version} · ${s.update} indirildi, kurulmayı bekliyor` : s.version || '';
   $('sideVersion').textContent = s.version ? `Masa ${s.version}` : '';
   $('updateNow').hidden = !s.update;
@@ -1380,7 +1393,6 @@ $('rcpSave').addEventListener('click', async () => {
   $('rcpMsg').textContent = res.ok ? `Kaydedildi: ${res.name}` : res.error;
 });
 $('recaps').addEventListener('change', (e) => window.masa.setSetting('recaps', e.target.checked));
-$('pixelWide').addEventListener('change', (e) => window.masa.setSetting('pixelWide', e.target.checked));
 
 // Klasör aç · ek arama yerleri: ad + yol, × ile çıkar (ana sürece yalnız sıra numarası gider).
 let fdRootsKey = '';

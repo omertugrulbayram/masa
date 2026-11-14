@@ -181,7 +181,7 @@ Oda tamamen kodla, piksel piksel çiziliyor; hiçbir hazır görsel yok. Odanı 
 (şehir çatıları, deniz feneri, karlı dağlar, çam ormanı, İstanbul, kır, çöl), **8 oda rengi** ve **7 kedi**
 (kara, sarman, tekir, duman, beyaz, siyam, alaca). Gece İstanbul'da minarelerde kandiller, denizde fener yanar.
 
-Pixel kart varsayılan olarak geniştir: sola, yan sütunun üstüne uzanır (yan sütun altına iner; Ayarlar → Kartlar → Pixel oda → Geniş pixel kart). Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat, hava, ay evresi ve müzikle yaşar:
+Pixel kart varsayılan olarak geniştir: sola, yan sütunun üstüne uzanır, yan sütun altına iner. Ayarlar → Kartlar → Pixel oda'dan genişliği (kart sütunu, yan sütun kadar, ekranın yarısı, tam genişlik), yüksekliği, çerçeveyi (cam, çerçevesiz, ahşap, taş, altın) ve kartın dibinden geçen gezgini (kedi, deveyle yolcu) seçersin. Oda yerine başka bir **pixel sahne** de seçebilirsin; hepsi aynı gerçek saat, hava, ay evresi ve müzikle yaşar:
 
 <p align="center">
   <img src="docs/img/pixel-sahneler.png" alt="Pixel sahneler: akvaryum, tren penceresi, gece kamp ateşi, sonbaharda koi bahçesi, teraryum, uzay istasyonu, karınca yuvası, gün batımında ve gece göl iskelesi" width="100%">
@@ -231,6 +231,11 @@ Pixel kart varsayılan olarak geniştir: sola, yan sütunun üstüne uzanır (ya
 - 🌃 **Gece balkonu**: karşı yakanın ışıkları, köprü, vapur, uçaklar; sardunyalar, çamaşırlar, ince belli çay.
 - 🌊 **Denizaltı**: lombozlardan balık sürüleri, denizanası, fener balığı, batık gemi, ara sıra balina; sonar ve
   derinlik göstergesi.
+- 🕌 **İstanbul panoraması**: geniş kart için; cami, Galata, Yeni Cami, Beyazıt kulesi ve köprü kart genişledikçe
+  siluete katılır. Vapurlar, martılar, Kız Kulesi, rıhtımda balıkçılar; gece ışıklandırılan camiler, renk değiştiren
+  köprü, havaya göre yanan Beyazıt kulesi. Tıklayınca vapur düdüğü.
+- 🐪 **Kervan yolu**: kum tepeleri, Selçuklu kervansarayı, vaha; gündüz kervan geçer, gece develer kervansarayın
+  önünde çöker, ateş yanar. Tıklayınca deve çanı.
 
 Her sahnede saat var (tıklayınca tarih); koi ve teraryumda sıradaki tarihe kalan günü gösteren takvim yaprağı,
 teraryumda çalan şarkının kapağı. Akvaryumda yengeç ve dalgıç, koide shishi-odoshi ve kurbağa, kampta radyo, baykuş

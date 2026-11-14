@@ -2,6 +2,17 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.51.0
+
+- **Pixel kartı kendine göre ayarla** (Ayarlar → Kartlar → Pixel oda):
+  - **Genişlik:** Kart sütunu, Yan sütun kadar (önceki geniş kart), Ekranın yarısı ya da Tam genişlik. Klasör aç, maçlar ve yan sütunun diğer kartları pixel kartın altına iner. Oda geniş kartta panoramik pencereyle açılır.
+  - **Yükseklik:** Küçük/Orta/Büyük yerine kaydırıcı. Pikseller aynı irilikte kalır, sahne yukarı doğru büyür; sürüklerken kart masaüstünde canlı uzar.
+  - **Çerçeve:** Cam kart, Çerçevesiz, ya da sahnenin çevresine çizilen pixel çerçeve: Ahşap (köşelerde pirinç çivi), Taş, Altın (köşelerde yakut).
+  - **Gezgin:** ara sıra kartın bir ucundan öbürüne bir kedi ya da deveyle yolcu yürür, yolda durup oturabilir; tıklayınca durur, kalp çıkarır. Zemini kartın dibinde olan sahnelerde çıkar; kapatılabilir.
+- **İki panorama sahnesi** (geniş kart için tasarlandı, Görünüm → Pixel sahne):
+  - **İstanbul panoraması:** cami, Galata, Yeni Cami, Beyazıt kulesi ve köprü kart genişledikçe siluete katılır; Boğaz'da vapurlar, martılar, Kız Kulesi, rıhtımda balıkçılar ve kedi. Gece camiler ve Galata ışıklanır, köprünün ışıkları renk değiştirir, Beyazıt kulesinin tepesi havaya göre yanar. Tıklayınca vapur düdük çalar.
+  - **Kervan yolu:** kum tepeleri, Selçuklu kervansarayı, hurmalı vaha. Gündüz develerin kervanı geçer; gece kervansarayın önünde develer çöker, ateş ve meşaleler yanar, gök yıldızla dolar. Tıklayınca deve çanı çalar.
+
 ## 3.50.0
 
 - **Geniş pixel kart:** pixel kart sola, yan sütunun (klasör aç, maçlar, oyun fırsatları, dersler) üstüne uzanır; yan sütun kartın altından başlar. Piksel boyu aynı kalır, sahneler yana doğru genişler. Ayarlar → Kartlar → Pixel oda → Geniş pixel kart (varsayılan açık). Pixel kart ana sütunun en üstünde tam boy değilse ya da Düzen modundayken eski yerleşim kullanılır.

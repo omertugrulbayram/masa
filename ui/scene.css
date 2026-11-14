@@ -214,6 +214,8 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .pix { grid-column: 1 / -1; height: var(--room-h, 13em); }
 .pix .tool { z-index: 2; left: .6em; right: auto; background: rgba(12,10,20,.45); }
 .pix .tool:hover { background: rgba(12,10,20,.7); }
+/* 3.51: pixel çerçeve ya da çerçevesiz: cam kenarı, yuvarlak köşe ve gölge kalkar (çerçeve tuvale çizilir). */
+.glass#pix:not([data-frame="cam"]) { border: 0; border-radius: 0; box-shadow: none; }
 
 /* 3.10: senkron şarkı sözleri. Söylenen kısım soldan sağa dolar (karaoke), sıradaki satır altta soluk. */
 @property --p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }

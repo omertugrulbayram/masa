@@ -1537,4 +1537,6 @@
 
   PS.register('kutuphane', kutuphane);
   PS.register('denizalti', denizalti);
+  // scenes4.js (panoramalar, gezgin) aynı parçaları kullanır.
+  PS.lib3 = { stars, clouds, glow, Layer, person, newPerson, ownPrecip, wetReflect, live };
 })();
