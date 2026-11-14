@@ -11,7 +11,6 @@ import * as rain from './pixelfx/src/fx/weather/rain.js';
 import * as snow from './pixelfx/src/fx/weather/snow.js';
 import * as shootingStars from './pixelfx/src/fx/weather/shooting-stars.js';
 import * as fireflies from './pixelfx/src/fx/weather/fireflies.js';
-import * as fallingLeaves from './pixelfx/src/fx/weather/falling-leaves.js';
 import * as cherryBlossoms from './pixelfx/src/fx/weather/cherry-blossoms.js';
 import * as hitSpark from './pixelfx/src/fx/impacts/hit-spark.js';
 import * as collectBurst from './pixelfx/src/fx/pickups/collect-burst.js';
@@ -39,7 +38,7 @@ import * as lightningStrike from './pixelfx/src/fx/lightning/lightning-strike.js
 import * as coinDrop from './pixelfx/src/fx/spawn/coin-drop.js';
 import * as levelUp from './pixelfx/src/fx/ui/level-up.js';
 
-const FX = { campfire, rain, snow, shootingStars, fireflies, fallingLeaves, cherryBlossoms, hitSpark, collectBurst, splash, ripples, bubbles, candle, flyingSkull, eyeball,
+const FX = { campfire, rain, snow, shootingStars, fireflies, cherryBlossoms, hitSpark, collectBurst, splash, ripples, bubbles, candle, flyingSkull, eyeball,
   torch, fireBreath, slime, bat, ghost, jellyfish, fishSchool, butterfly, bird, chestOpen, coinSpin, poof, smallExplosion, fireworkBurst, lightningStrike, coinDrop, levelUp };
 
 // Çizim: s = 1 (1:1), 2 ya da 4 (blok ortalaması, küçük sahneler için). x0, y0: efekt çerçevesinin sol üstü sahnede.
@@ -147,7 +146,7 @@ function wanted(mode, s) {
   if (mode === 'acik' || mode === 'pencere') {
     const dry = !wet && s.kind !== 'snow';
     if (dry && s.night && (seas === 'summer' || seas === 'spring')) out.push('fireflies');
-    if (dry && !s.night && seas === 'autumn') out.push('fallingLeaves');
+    // Düşen yapraklar kaldırıldı (2026-11-14, Ömer: "bütün animasyonlarda yaprak düşüyor, kaldır").
     if (dry && !s.night && seas === 'spring') out.push('cherryBlossoms');
   }
   return out;
@@ -156,8 +155,8 @@ function wanted(mode, s) {
 const handles = (id, kind) => { const m = MODE[id]; return !!m && m !== 'yildiz' && (kind === 'rain' || kind === 'storm' || kind === 'snow'); };
 // Efekt çerçevesinin hangi şeridi görünsün: ateş böcekleri ortada uçar (altta çimen var), gerisi üstten.
 const OFFSET = { fireflies: -62 };
-// Yapraklar ve çiçekler büyük çizilmiş: küçük kartta yarım ölçek.
-const COVER_SCALE = { fallingLeaves: 2, cherryBlossoms: 2 };
+// Çiçekler büyük çizilmiş: küçük kartta yarım ölçek.
+const COVER_SCALE = { cherryBlossoms: 2 };
 
 function apply(B, s) {
   const id = s.id || '';

@@ -1627,8 +1627,8 @@
         }
       }
       ripples = ripples.filter((rp) => rp.life > 0);
-      // Düşen yapraklar / taç yaprakları / kar.
-      if (seas !== 'winter' && Math.random() < (seas === 'spring' ? 0.22 : seas === 'autumn' ? 0.12 : 0.03)) petals.push({ x: r() * W * 0.42, y: r() * H * 0.22, vx: 0.12 + r() * 0.1, ph: r() * TAU, fl: false, life: 400 });
+      // İlkbaharda süzülen taç yaprakları (yaz ve sonbaharda düşen yaprak yok).
+      if (seas === 'spring' && Math.random() < 0.22) petals.push({ x: r() * W * 0.42, y: r() * H * 0.22, vx: 0.12 + r() * 0.1, ph: r() * TAU, fl: false, life: 400 });
       const petalC = { spring: [hex('#ffc0d6'), hex('#ff9ec0')], summer: [hex('#4f8a42'), hex('#7aae58')], autumn: [hex('#ec6a2a'), hex('#c8381e')], winter: [hex('#ffffff'), hex('#ffffff')] }[seas];
       for (const p of petals) {
         if (!p.fl) {

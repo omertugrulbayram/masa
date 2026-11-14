@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.51.1
+
+- **Düşen yapraklar kaldırıldı:** sonbaharda bütün pixel sahnelere yağan yapraklar ve koi bahçesinin yaz/sonbahar yaprakları artık yok.
+
 ## 3.51.0
 
 - **Pixel kartı kendine göre ayarla** (Ayarlar → Kartlar → Pixel oda):
