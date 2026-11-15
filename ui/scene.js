@@ -809,18 +809,20 @@ function matchState(m) {
   return ['', ''];
 }
 
-// Sıradaki maçın günü: "Yarın", hafta içindeyse gün adı, daha uzaksa "21 Kasım".
-function nextDayText(ms) {
+// Maçın günü: "Bugün", "Yarın", hafta içindeyse gün adı, daha uzaksa "21 Kasım".
+function matchDayText(ms) {
   const d = new Date(ms), now = new Date();
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(d) - day(now)) / 86400000);
+  if (diff === 0) return 'Bugün';
   if (diff === 1) return 'Yarın';
+  if (diff === -1) return 'Dün';
   return d.toLocaleDateString('tr-TR', diff > 1 && diff < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
 }
 
-function matchRow(m, dayText) {
+function matchRow(m) {
   const li = el('li');
-  const [cls, text] = dayText ? ['', dayText] : matchState(m);
+  const [cls, text] = matchState(m);
   const head = el('p', 'mx-head');
   head.append(el('span', '', m.comp || 'Maç'));
   if (text) head.append(el('span', cls, text));
@@ -842,7 +844,12 @@ function matchRow(m, dayText) {
       li.append(s);
     }
   });
-  if (!scored) li.append(el('b', 'mx-time', new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })));
+  if (!scored) {
+    // Saatin altında maçın günü: kartta bugünün maçları da sıradaki maç da hangi gün oynandığını söyler.
+    const t = el('b', 'mx-time', new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
+    t.append(el('small', 'mx-day', matchDayText(m.at)));
+    li.append(t);
+  }
   li.title = `${m.home.name} - ${m.away.name}${m.comp ? ` · ${m.comp}` : ''}`;
   return li;
 }
@@ -856,16 +863,15 @@ function renderMatches() {
   const empty = !list.length && !next;
   const toggled = card.hidden !== empty;
   if (toggled) card.hidden = empty;
-  const nextDay = next ? nextDayText(next.at) : '';
-  const key = JSON.stringify([list.map((m) => [m.id, m.state, m.home.score, m.away.score, m.clock, m.status, !!m.home.logo, !!m.away.logo, m.goal?.at]),
-    next && [next.id, nextDay, !!next.home.logo, !!next.away.logo]]);
+  const key = JSON.stringify([list.map((m) => [m.id, m.state, m.home.score, m.away.score, m.clock, m.status, !!m.home.logo, !!m.away.logo, m.goal?.at, matchDayText(m.at)]),
+    next && [next.id, matchDayText(next.at), !!next.home.logo, !!next.away.logo]]);
   if (key === matchKey && !toggled) return;
   matchKey = key;
   $('mxTitle').textContent = list.length ? 'Bugünün maçları' : 'Sıradaki maç';
   $('mxCount').textContent = list.length > 1 ? `${list.length} maç` : '';
   const rows = list.map((m) => matchRow(m));
   if (next) {
-    const row = matchRow(next, nextDay);
+    const row = matchRow(next);
     if (list.length) row.classList.add('mx-next');
     rows.push(row);
   }

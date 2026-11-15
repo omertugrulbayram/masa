@@ -246,7 +246,8 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .crest span { color: #12141c; font-size: .72em; font-weight: 600; }
 .mx-name { grid-column: 2; min-width: 0; font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
 .mx-name.big { color: var(--ink); font-weight: 500; }
-.mx-time { grid-column: 3; grid-row: 2 / 4; font-weight: 300; font-size: 1.55em; line-height: 1; font-variant-numeric: tabular-nums; }
+.mx-time { grid-column: 3; grid-row: 2 / 4; font-weight: 300; font-size: 1.55em; line-height: 1; font-variant-numeric: tabular-nums; text-align: right; }
+.mx-day { display: block; margin-top: .4em; font-size: .46em; font-weight: 500; letter-spacing: .02em; color: var(--dim); white-space: nowrap; }
 .mx-score { grid-column: 3; min-width: 1em; text-align: right; font-size: 1.15em; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--dim); }
 .mx-score.win, .mx-live-row .mx-score { color: var(--ink); font-weight: 600; }
 .mx-next { opacity: .72; }
