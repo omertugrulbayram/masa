@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.51.2
+
+- **Maçların günü yazıyor:** maç kartında her maçın saatinin altında günü var (Bugün, Yarın, gün adı ya da 21 Kasım).
+
 ## 3.51.1
 
 - **Düşen yapraklar kaldırıldı:** sonbaharda bütün pixel sahnelere yağan yapraklar ve koi bahçesinin yaz/sonbahar yaprakları artık yok.
