@@ -1437,11 +1437,12 @@ const STAR = (() => {
       const btn = $('star'), S = pixSize() * 11;
       btn.style.width = `${S}px`; btn.style.height = `${S}px`;
       btn.style.marginLeft = `${-S / 2}px`; btn.style.marginTop = `${-S / 2}px`;
+      for (const a of btn.getAnimations()) a.cancel(); // önceki çıkışın scale 0'da kalan izi (fill: forwards) silinsin
       place(btn, p); btn.hidden = false;
       paint(0); clearInterval(timer);
       timer = setInterval(() => paint(SEQ[++n % SEQ.length]), 170);
     },
-    hide() { clearInterval(timer); $('star').hidden = true; },
+    hide() { clearInterval(timer); const btn = $('star'); btn.hidden = true; for (const a of btn.getAnimations()) a.cancel(); },
   };
 })();
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

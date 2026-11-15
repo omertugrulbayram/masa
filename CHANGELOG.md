@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.54.3
+
+- **İkinci seferde yıldız çıkmıyordu, düzeldi:** kara delik ikinci kez kullanılınca kartlar içeri giriyor ama yıldız görünmüyordu (önceki çıkışta küçülüp sıfır boyutta kalıyordu). Artık her seferinde yıldız çıkar.
+
 ## 3.54.2
 
 - **Kara delik görünmüyordu, düzeldi:** masaüstündeki pencerede kara delik hiç çizilmiyor, kartlar boşluğa dönerek gidiyordu. Artık kartlar görünen kara deliğe girer, yerinde yıldız kalır.

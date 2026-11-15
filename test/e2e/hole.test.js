@@ -51,9 +51,13 @@ test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout:
     const after = await app.evaluate(() => global.__rects);
     assert.equal(after.length, before.length, 'kartlar geri gelince alanlar da gelmeli');
 
+    // İkinci tur: yıldız yine görünür boyutta çıkar (önceki çıkışın scale 0 izi kalıyordu).
     // Güvenlik ağı: yıldızken ayarlar açılırsa kartlar kendiliğinden geri gelir.
+    const starSize = () => scene.evaluate(() => document.getElementById('star').getBoundingClientRect().width);
     await scene.evaluate(() => document.getElementById('hole').click());
     await scene.waitForFunction(() => document.body.classList.contains('swallowed') && !document.getElementById('star').hidden, null, opts);
+    await sleep(1000);
+    assert.ok((await starSize()) > 10, `ikinci turda yıldız görünmüyor (genişlik ${await starSize()})`);
     await scene.evaluate(() => window.masa.toggleControl());
     await scene.waitForFunction(() => !document.body.classList.contains('swallowed') && document.getElementById('star').hidden, null, opts);
   } finally {
