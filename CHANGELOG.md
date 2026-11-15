@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.55.1
+
+- **Etkinlik takvimi okunur oldu:** 14 gün tek satırda dar sütunda birbirine giriyordu; artık iki haftalık 7 sütunlu takvim, son başvuru günleri kırmızı.
+
 ## 3.55.0
 
 - **Etkinlikler kartı:** etkinliktürkiye.com'dan etkinlikler (yarım saatte bir yenilenir). Üstte iki haftalık takvim: etkinlik başlayan günlerde kategori renginde nokta, son başvuru günleri kırmızı; bir güne tıklayınca liste o güne süzülür. Altta yaklaşanlar: tarih, şehir ya da online, kategori, ücretli mi, son başvuruya 7 günden az kaldıysa uyarı. Satıra tıklayınca etkinliğin sitedeki sayfası açılır. Yan sütunda, oyun fırsatlarının altında; Ayarlar → Kartlar'dan kapatılır, Düzen modunda taşınır.
