@@ -2,6 +2,23 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.54.0
+
+- **Kara delik:** pixel kartta ayar düğmesinin yanında yeni düğme. Basınca kartlar sarmal çizerek dönen bir kara deliğe çekilir, masaüstünde küçük, parıldayan bir yıldız kalır (masaüstünün geri kalanı tıklanabilir). Yıldıza basınca içinden saçılan bloklar kartların yerine uçar, kartlar sırayla geri kurulur.
+
+## 3.53.0
+
+- **Kediler azaldı:** kedi yalnız oda, tren ve kütüphanede. Diğer sahnelerde yerine sahneye uygun bir şey var: kampta gitar ve kupa, koi bahçesinde taş fener, uzayda bakım robotu, iskelede balıkçı, bahçede horoz, panoramada babada martı, kervanda küpler, denizaltıda kupa. Gezgin kedi de yalnız tren ve kütüphanede yürür.
+- **Tıklamalar sahneye özel:** kalp yalnız kediye tıklayınca çıkar. Trende pencereye tıkla: karşıdan tren geçer; koide karaya tıkla: rüzgâr eser; uzayda robot takla atar; kampta ateş kıvılcım ve duman çıkarır; panoramada martı havalanır; odada pikaba tıkla: nota.
+
+## 3.52.0
+
+- **Kamp ateşi daha detaylı:** piksel boyu aynı; dal katlı ve gölgeli çamlar, iki sıra orman, dağlarda ışık ve gölge, çimen tutamları, patika, yan yüzü görünen çadır, iri taşlı ateş halkası, odun yığını, baltalı kütük, sırt çantası, gece yanan fener.
+
+## 3.51.3
+
+- **Üç haneli gün sayısı:** tarih halkasında 100 ve üstü sayılar halkaya sığacak kadar küçülür; pixel odadaki takvim 99'da takılmaz, 999'a kadar yazar.
+
 ## 3.51.2
 
 - **Maçların günü yazıyor:** maç kartında her maçın saatinin altında günü var (Bugün, Yarın, gün adı ya da 21 Kasım).

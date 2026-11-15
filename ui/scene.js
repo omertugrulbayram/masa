@@ -12,7 +12,7 @@ document.documentElement.style.setProperty('--u0', `${U}px`);
 let state = null;
 let debug = null;
 // Çekilmiş kartlar: ayarlar açıkken hepsi.
-let away = false;
+let away = false, swallowed = false; // swallowed: kartlar kara delikte, masaüstünde yalnız yıldız var
 const gone = () => away;
 // Odak turu sürerken oda akşama döner, kedi masada uyur (sayaç ekranın üstünden sarkan ayrı pencerede).
 const focusMood = () => state?.focus?.phase === 'work';
@@ -736,7 +736,7 @@ function renderPixel() {
     $('pix').hidden = !on;
     document.querySelector('.glass.date').hidden = on;
     document.querySelector('.glass.week').hidden = on;
-    (on ? $('pix') : document.querySelector('.glass.date')).append($('open'));
+    (on ? $('pix') : document.querySelector('.glass.date')).append($('open'), $('hole'));
     moved = true;
   }
   if (moved) { fit(); paintGlass(); publishRects(); }
@@ -1258,10 +1258,13 @@ function fitAside() {
 
 let lastRects = '';
 function publishRects() {
-  const rects = [...document.querySelectorAll('.glass')].filter((c) => !gone(c)).map((c) => {
+  const rects = swallowed ? [] : [...document.querySelectorAll('.glass')].filter((c) => !gone(c)).map((c) => {
     const r = c.getBoundingClientRect();
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   });
+  // Yıldız belirirken ölçeği 0'dan başlar; tıklama alanı ölçeksiz boyuttan (left/top yıldızın merkezi).
+  const st = $('star');
+  if (!st.hidden) { const x = parseFloat(st.style.left), y = parseFloat(st.style.top), w = st.offsetWidth / 2 + 4; rects.push({ left: x - w, top: y - w, right: x + w, bottom: y + w }); }
   const text = JSON.stringify(rects);
   if (text !== lastRects) { lastRects = text; window.masa.sendRects(rects); }
 }
@@ -1342,6 +1345,86 @@ function setAway(on) {
   settle();
 }
 if (window.masa.onAway) window.masa.onAway(setAway);
+
+// ── Kara delik: düğmeye basınca kartlar sarmalla düğmenin yerindeki kara deliğe çekilir, geriye küçük bir yıldız kalır.
+// Yıldıza basınca yıldızdan saçılan bloklar kartların yerine uçar, kartlar onlarla kurulur. Yıldızken tıklama alanı yalnız yıldız.
+let holeBusy = false, bhAnim = null;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const holeCards = () => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => !c.hidden && !c.classList.contains('off') && c.getClientRects().length);
+const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
+const place = (el, p) => { el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; };
+function swallow() {
+  if (swallowed || holeBusy || away) return;
+  holeBusy = true;
+  const h = mid($('hole')), bh = $('bh'), star = $('star');
+  place(bh, h); place(star, h);
+  const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => Math.hypot(a.m.x - h.x, a.m.y - h.y) - Math.hypot(b.m.x - h.x, b.m.y - h.y));
+  const done = () => {
+    swallowed = true;
+    document.body.classList.add('swallowed');
+    for (const { c } of cards) for (const a of c.getAnimations()) a.cancel();
+    bhAnim?.cancel();
+    bh.hidden = true;
+    star.hidden = false;
+    if (!calm()) star.animate([{ scale: 0, opacity: 0 }, { scale: 1.8, opacity: 1, offset: 0.35 }, { scale: 1, opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    holeBusy = false;
+    publishRects();
+  };
+  if (calm()) { done(); return; }
+  const STEP = 55, DUR = 820, OPEN = 260;
+  const total = OPEN + (cards.length - 1) * STEP + DUR;
+  bh.hidden = false;
+  bhAnim = bh.animate([{ scale: 0 },{ scale: 1, offset: OPEN / total }, { scale: 1.15, offset: 0.85 }, { scale: 0 }], { duration: total + 380, easing: 'ease-in-out', fill: 'forwards' });
+  cards.forEach(({ c, m }, i) => {
+    const vx = m.x - h.x, vy = m.y - h.y, spin = vx < 0 ? -1 : 1, frames = [];
+    for (let k = 0; k <= 10; k++) {
+      const t = k / 10, a = t * 1.7 * Math.PI * spin, rr = (1 - t) ** 1.5;
+      const px = (vx * Math.cos(a) - vy * Math.sin(a)) * rr, py = (vx * Math.sin(a) + vy * Math.cos(a)) * rr;
+      frames.push({ transform: `translate(${(px - vx).toFixed(1)}px, ${(py - vy).toFixed(1)}px) rotate(${(a * 40).toFixed(1)}deg) scale(${Math.max(0.02, (1 - t) ** 1.2).toFixed(3)})`, opacity: t > 0.8 ? (1 - t) / 0.2 : 1 });
+    }
+    c.animate(frames, { duration: DUR, delay: OPEN + i * STEP, easing: 'cubic-bezier(.45,0,.8,.3)', fill: 'forwards' });
+  });
+  setTimeout(done, total + 380);
+}
+function emerge() {
+  if (!swallowed || holeBusy || away) return;
+  holeBusy = true;
+  const star = $('star'), s = mid(star), bits = $('bhBits');
+  swallowed = false;
+  document.body.classList.remove('swallowed');
+  const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => Math.hypot(a.m.x - s.x, a.m.y - s.y) - Math.hypot(b.m.x - s.x, b.m.y - s.y));
+  const done = () => { star.hidden = true; holeBusy = false; paintGlass(); publishRects(); };
+  if (calm()) { done(); return; }
+  const STEP = 95, FLY = 620;
+  star.animate([{ scale: 1, opacity: 1 }, { scale: 2.2, opacity: 1, offset: 0.3 }, { scale: 1.4, opacity: 1, offset: 0.8 }, { scale: 0, opacity: 0 }], { duration: 300 + cards.length * STEP + FLY, easing: 'ease-in-out', fill: 'forwards' });
+  cards.forEach(({ c, m }, i) => {
+    const at = 220 + i * STEP;
+    const n = Math.max(6, Math.min(16, Math.round((m.r.width * m.r.height) / 5200)));
+    for (let b = 0; b < n; b++) {
+      const el = document.createElement('i');
+      el.className = `bh-bit${b % 5 === 1 ? ' w' : b % 7 === 3 ? ' b' : ''}`;
+      place(el, s);
+      const tx = m.r.left + m.r.width * (0.1 + Math.random() * 0.8) - s.x, ty = m.r.top + m.r.height * (0.1 + Math.random() * 0.8) - s.y;
+      const rot = (Math.random() - 0.5) * 540;
+      el.animate([
+        { transform: 'translate(0, 0) scale(.2) rotate(0deg)', opacity: 0 },
+        { opacity: 1, offset: 0.12 },
+        { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1) rotate(${rot.toFixed(0)}deg)`, opacity: 1, offset: 0.78 },
+        { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1.6) rotate(${rot.toFixed(0)}deg)`, opacity: 0 },
+      ], { duration: FLY, delay: at + b * 16, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'both' }).onfinish = () => el.remove();
+      bits.append(el);
+    }
+    c.animate([
+      { opacity: 0, transform: 'scale(.82)', filter: 'brightness(1.8)' },
+      { opacity: 0, transform: 'scale(.82)', filter: 'brightness(1.8)', offset: 0.42 },
+      { opacity: 1, transform: 'scale(1.03)', filter: 'brightness(1.25)', offset: 0.8 },
+      { opacity: 1, transform: 'none', filter: 'none' },
+    ], { duration: FLY + 160, delay: at, easing: 'ease-out', fill: 'backwards' });
+  });
+  setTimeout(done, 220 + cards.length * STEP + FLY + 200);
+}
+$('hole').addEventListener('click', swallow);
+$('star').addEventListener('click', emerge);
 
 // ── Günün şiiri: Masa camı (varsayılan), pixel parşömen, ebru, defter, gece ──
 let poemKey = '';

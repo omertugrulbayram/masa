@@ -1,0 +1,46 @@
+// Kara delik, uçtan uca: düğmeye basınca kartlar kara deliğe çekilir, masaüstünde yalnız yıldız kalır
+// (tıklama alanı yalnız yıldız); yıldıza basınca kartlar geri gelir ve tıklama alanları yeniden kartlar olur.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { _electron: electron } = require('playwright');
+
+const ROOT = path.join(__dirname, '..', '..');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout: 90000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
+  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: {} }));
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: dir } });
+  try {
+    await app.evaluate(({ ipcMain }) => { global.__rects = null; ipcMain.on('panel:rects', (_e, r) => { global.__rects = r; }); });
+    let scene = null;
+    for (let i = 0; i < 80 && !scene; i++) { scene = app.windows().find((w) => w.url().includes('scene.html')); if (!scene) await sleep(250); }
+    assert.ok(scene, 'kartlar sayfası açılmadı');
+    const opts = { polling: 100, timeout: 15000 };
+    await scene.waitForFunction(() => document.getElementById('hole')?.getClientRects().length > 0, null, opts);
+    await sleep(1500);
+    const before = await app.evaluate(() => global.__rects);
+    assert.ok(before && before.length > 3, 'başta kart alanları gönderilmeli');
+
+    await scene.evaluate(() => document.getElementById('hole').click());
+    await scene.waitForFunction(() => document.body.classList.contains('swallowed') && !document.getElementById('star').hidden, null, opts);
+    const visible = await scene.evaluate(() => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => window.getComputedStyle(c).visibility === 'visible' && c.getClientRects().length).length);
+    assert.equal(visible, 0, 'kartlar görünmemeli');
+    await sleep(300);
+    const starOnly = await app.evaluate(() => global.__rects);
+    assert.equal(starOnly.length, 1, 'yıldızken tek tıklama alanı olmalı');
+    const s = starOnly[0];
+    assert.ok(s.right - s.left > 10 && s.bottom - s.top > 10, `yıldız alanı boş: ${JSON.stringify(s)}`);
+
+    await scene.evaluate(() => document.getElementById('star').click());
+    await scene.waitForFunction(() => !document.body.classList.contains('swallowed') && document.getElementById('star').hidden, null, opts);
+    await sleep(300);
+    const after = await app.evaluate(() => global.__rects);
+    assert.equal(after.length, before.length, 'kartlar geri gelince alanlar da gelmeli');
+  } finally {
+    await app.close().catch(() => {});
+  }
+});

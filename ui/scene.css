@@ -362,6 +362,30 @@ body.away .stack > .glass, body.away .aside > * { translate: 100vw 0; opacity: 0
   }
 }
 
+/* Kara delik: kartlar sarmalla düğmenin yerindeki kara deliğe çekilir, geriye küçük bir yıldız kalır;
+   yıldıza basınca kartlar yıldızdan saçılan bloklarla geri kurulur. */
+.tool#hole { right: 3.1em; }
+.pix .tool#hole { left: 3.1em; right: auto; }
+.tool#hole svg .fill { fill: #fff; stroke: none; }
+body.swallowed .stack > .glass, body.swallowed .aside > * { visibility: hidden; pointer-events: none; }
+.bh { position: fixed; z-index: 40; width: 13em; height: 13em; margin: -6.5em 0 0 -6.5em; font-size: var(--u, 16px); pointer-events: none; }
+.bh-tilt { position: absolute; inset: 0; scale: 1 .42; rotate: -14deg; }
+.bh-disk { position: absolute; inset: 0; border-radius: 50%; animation: bh-spin .9s linear infinite;
+  background: conic-gradient(from 0deg, #fff1d6, #ffb35a, #ff6a3d 22%, #7a3dff 45%, #3d6aff 60%, #ffd9a0 78%, #fff1d6);
+  -webkit-mask: radial-gradient(circle, transparent 30%, #000 33%, #000 48%, transparent 71%); mask: radial-gradient(circle, transparent 30%, #000 33%, #000 48%, transparent 71%); }
+.bh-core { position: absolute; inset: 35%; border-radius: 50%; background: #000;
+  box-shadow: 0 0 0 .1em rgba(255, 228, 190, .95), 0 0 .9em .25em rgba(255, 150, 70, .5), inset 0 0 .6em #000; }
+@keyframes bh-spin { to { rotate: 360deg; } }
+.bh-star { position: fixed; z-index: 41; width: 2.3em; height: 2.3em; margin: -1.15em 0 0 -1.15em; padding: .25em; border: 0; border-radius: 50%; cursor: pointer;
+  font-size: var(--u, 16px); background: radial-gradient(circle, rgba(255, 236, 200, .45), rgba(255, 236, 200, 0) 68%); animation: bh-tw 2.6s ease-in-out infinite; }
+.bh-star svg { display: block; width: 100%; height: 100%; fill: #fff8ea; filter: drop-shadow(0 0 .22em #ffd59a); }
+.bh-star:hover { animation-play-state: paused; scale: 1.25; }
+@keyframes bh-tw { 50% { scale: .8; rotate: 22deg; opacity: .78; } }
+.bh-bit { position: fixed; z-index: 39; width: .6em; height: .6em; margin: -.3em 0 0 -.3em; border-radius: .12em; pointer-events: none; font-size: var(--u, 16px);
+  background: rgba(255, 255, 255, .78); box-shadow: 0 0 .35em rgba(255, 220, 170, .55); }
+.bh-bit.w { background: rgba(255, 214, 160, .85); }
+.bh-bit.b { width: .9em; height: .9em; margin: -.45em 0 0 -.45em; background: rgba(200, 214, 255, .7); }
+
 /* Cam dokunuşu: imleç kartın üstündeyken yüzeyde çok hafif bir ışık gezer, kart imlece doğru 1-2 piksel kayar. */
 .glass::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .6s ease;
   background: radial-gradient(16em circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.07), rgba(255,255,255,0) 62%); }

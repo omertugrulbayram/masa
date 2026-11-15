@@ -14,6 +14,9 @@
     <button class="tool" id="open" type="button" aria-label="Tarihler ve ayarlar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
     </button>
+    <button class="tool" id="hole" type="button" aria-label="Masaüstünü kara deliğe al" title="Masaüstünü kara deliğe al">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="3.2"/><path d="M12 5.6a6.4 6.4 0 0 1 6.4 6.4M12 18.4A6.4 6.4 0 0 1 5.6 12M18.6 6.2a9 9 0 0 1 1.9 7.6M5.4 17.8a9 9 0 0 1-1.9-7.6"/></svg>
+    </button>
   </section>
   <section data-slot="pix" class="glass date" hidden>
     <b id="dayNo"></b>
@@ -150,6 +153,11 @@
     <p class="cls-acad" id="clsAcad" hidden></p>
   </section>
 </div>
+<div class="bh" id="bh" hidden><div class="bh-tilt"><div class="bh-disk"></div></div><div class="bh-core"></div></div>
+<button class="bh-star" id="star" type="button" hidden aria-label="Masaüstünü geri getir" title="Masaüstünü geri getir">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 13.5 10.5 22.5 12 13.5 13.5 12 22.5 10.5 13.5 1.5 12 10.5 10.5Z"/></svg>
+</button>
+<div id="bhBits"></div>
 <script src="photo.js"></script>
 <script src="flow.js"></script>
 <script src="scenes.js"></script>
