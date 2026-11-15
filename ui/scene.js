@@ -1348,7 +1348,101 @@ if (window.masa.onAway) window.masa.onAway(setAway);
 
 // ── Kara delik: düğmeye basınca kartlar sarmalla düğmenin yerindeki kara deliğe çekilir, geriye küçük bir yıldız kalır.
 // Yıldıza basınca yıldızdan saçılan bloklar kartların yerine uçar, kartlar onlarla kurulur. Yıldızken tıklama alanı yalnız yıldız.
-let holeBusy = false, bhAnim = null;
+let holeBusy = false;
+// Pixel boyu: düğmenin dokuzda biri kadar, cihaz pikseline tam oturur (bulanık kenar olmasın).
+const pixSize = () => { const d = devicePixelRatio || 1; return Math.max(2, Math.round(($('hole').offsetWidth || 28) / 9 * d)) / d; };
+const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+// Kara delik (64×44 pixel): siyah çekirdek, foton halkası, çekirdeğin üstüne ve altına bükülen ışık (arka disk),
+// eğik dönen sıcak disk (sol yarısı bize yaklaştığı için parlak), içine düşen kıvılcımlar. k: 0..1 büyüklük.
+const BH = (() => {
+  const W = 64, H = 44, cv = $('bh'), g = cv.getContext('2d'), img = g.createImageData(W, H);
+  const DISK = ['#ffffff', '#fff1d6', '#ffd27a', '#ff9a3a', '#e8603a', '#b8406a', '#6a3dc8'].map(hexRGB);
+  const HALO = ['#ffe8c0', '#ffc070', '#ff8a4a', '#c8507a'].map(hexRGB);
+  const RING = ['#fffaf0', '#ffe2b0'].map(hexRGB);
+  let raf = 0, kOf = null;
+  cv.width = W; cv.height = H;
+  function draw(k, now) {
+    const d = img.data, t = now / 1000, cx = W / 2, cy = H / 2;
+    d.fill(0);
+    if (k <= 0.02) { g.putImageData(img, 0, 0); return; }
+    const R0 = 6.4 * k, din = 9 * k, dout = 27 * k, flick = Math.floor(now / 140) % 2;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.hypot(dx, dy), e = Math.hypot(dx, dy / 0.3);
+      const th = BAYER[y & 3][x & 3] / 16;
+      let c = null;
+      // Arka diskin bükülen ışığı: çekirdeğin üstünde kalın, altında ince yay.
+      const hw = dy < 0 ? 4.2 * k : 1.8 * k;
+      if (r >= R0 + 1 && r < R0 + 1 + hw) {
+        const u = (r - R0 - 1) / hw, a = Math.atan2(dy, dx) + t * 1.6;
+        const i = Math.floor(u * 3 + (Math.sin(a * 4) * 0.5 + 0.5) * 0.9 + (dx < 0 ? -0.6 : 0.3));
+        if (u < 0.8 || th > (u - 0.8) * 5) c = HALO[Math.max(0, Math.min(3, i))];
+      }
+      // Arka disk (çekirdeğin arkasından geçer).
+      const inDisk = e >= din && e <= dout;
+      const diskC = () => {
+        const heat = (e - din) / (dout - din), a = Math.atan2(dy / 0.3, dx) - t * 2.4;
+        if (heat > 0.7 && th < (heat - 0.7) * 3.3) return null; // dış kenar seyrek
+        const i = Math.floor(heat * 5.2 + (Math.sin(a * 3 + e * 0.45) * 0.5 + 0.5) * 1.5 + (dx < 0 ? -0.9 : 0.4) + (th - 0.5) * 0.6);
+        return DISK[Math.max(0, Math.min(6, i))];
+      };
+      if (inDisk && dy < 0 && r >= R0 + 1) c = diskC() || c;
+      if (r < R0) c = [0, 0, 0];
+      else if (r < R0 + 1) c = RING[flick ^ ((x + y) & 1)];
+      if (inDisk && dy >= 0) c = diskC() || c; // ön disk çekirdeğin önünden geçer
+      if (!c) continue;
+      const o = (y * W + x) * 4;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    }
+    // İçine düşen kıvılcımlar: sarmalla çekirdeğe iner.
+    for (let i = 0; i < 7; i++) {
+      const p = ((t * 0.45 + i / 7) % 1), a = i * 0.9 + p * 7, rr = (1 - p) * dout * 1.15 + R0;
+      const x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr * 0.3);
+      if (x < 0 || y < 0 || x >= W || y >= H || Math.hypot(x - cx, y - cy) < R0 + 1) continue;
+      const o = (y * W + x) * 4; d[o] = 255; d[o + 1] = 246; d[o + 2] = 220; d[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }
+  function loop(now) { const k = kOf(now); draw(Math.max(0, k), now); if (k >= 0) raf = requestAnimationFrame(loop); }
+  return {
+    start(p, at, kFn) {
+      const P = pixSize();
+      cv.style.width = `${W * P}px`; cv.style.height = `${H * P}px`;
+      cv.style.left = `${p.x - (W * P) / 2}px`; cv.style.top = `${p.y - (H * P) / 2}px`;
+      cv.hidden = false; kOf = kFn; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+      void at;
+    },
+    stop() { cancelAnimationFrame(raf); cv.hidden = true; },
+  };
+})();
+// Yıldız (11×11 pixel): büyük, orta, küçük ve çapraz pırıltılı kareler sırayla.
+const STAR = (() => {
+  const cv = $('starCv'), g = cv.getContext('2d');
+  const P = { o: '#ff9a3a', y: '#ffd27a', W: '#fffaf0', w: '#fff1d6', d: '#8a7ac8' };
+  const F = [
+    ['.....o.....', '.....y.....', '.....y.....', '....yWy....', '...yWWWy...', 'oyyWWWWWyyo', '...yWWWy...', '....yWy....', '.....y.....', '.....y.....', '.....o.....'],
+    ['...........', '.....o.....', '.....y.....', '....yWy....', '...ywWwy...', '.oyWWWWWyo.', '...ywWwy...', '....yWy....', '.....y.....', '.....o.....', '...........'],
+    ['...........', '...........', '.....o.....', '.....y.....', '....yWy....', '..oyWWWyo..', '....yWy....', '.....y.....', '.....o.....', '...........', '...........'],
+    ['...........', '..d.....d..', '.....o.....', '.....y.....', '....yWy....', '..oyWWWyo..', '....yWy....', '.....y.....', '.....o.....', '..d.....d..', '...........'],
+  ];
+  const SEQ = [0, 0, 0, 1, 2, 3, 2, 1];
+  let timer = 0, n = 0;
+  function paint(f) {
+    g.clearRect(0, 0, 11, 11);
+    F[f].forEach((row, y) => [...row].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } }));
+  }
+  return {
+    show(p) {
+      const btn = $('star'), S = pixSize() * 11;
+      btn.style.width = `${S}px`; btn.style.height = `${S}px`;
+      btn.style.marginLeft = `${-S / 2}px`; btn.style.marginTop = `${-S / 2}px`;
+      place(btn, p); btn.hidden = false;
+      paint(0); clearInterval(timer);
+      timer = setInterval(() => paint(SEQ[++n % SEQ.length]), 170);
+    },
+    hide() { clearInterval(timer); $('star').hidden = true; },
+  };
+})();
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const holeCards = () => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => !c.hidden && !c.classList.contains('off') && c.getClientRects().length);
 const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
@@ -1356,25 +1450,30 @@ const place = (el, p) => { el.style.left = `${p.x}px`; el.style.top = `${p.y}px`
 function swallow() {
   if (swallowed || holeBusy || away) return;
   holeBusy = true;
-  const h = mid($('hole')), bh = $('bh'), star = $('star');
-  place(bh, h); place(star, h);
+  const h = mid($('hole')), star = $('star');
+  { const P = pixSize(); h.x = Math.max(h.x, 31 * P); h.y = Math.max(h.y, 15 * P); } // delik pencerenin kenarından taşmasın
   const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => Math.hypot(a.m.x - h.x, a.m.y - h.y) - Math.hypot(b.m.x - h.x, b.m.y - h.y));
   const done = () => {
     swallowed = true;
     document.body.classList.add('swallowed');
     for (const { c } of cards) for (const a of c.getAnimations()) a.cancel();
-    bhAnim?.cancel();
-    bh.hidden = true;
-    star.hidden = false;
-    if (!calm()) star.animate([{ scale: 0, opacity: 0 }, { scale: 1.8, opacity: 1, offset: 0.35 }, { scale: 1, opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    BH.stop();
+    STAR.show(h);
+    if (!calm()) star.animate([{ scale: 0 }, { scale: 2, offset: 0.4 }, { scale: 1 }], { duration: 700, easing: 'steps(7, end)' });
     holeBusy = false;
     publishRects();
   };
   if (calm()) { done(); return; }
   const STEP = 55, DUR = 820, OPEN = 260;
   const total = OPEN + (cards.length - 1) * STEP + DUR;
-  bh.hidden = false;
-  bhAnim = bh.animate([{ scale: 0 },{ scale: 1, offset: OPEN / total }, { scale: 1.15, offset: 0.85 }, { scale: 0 }], { duration: total + 380, easing: 'ease-in-out', fill: 'forwards' });
+  const t0 = performance.now(), end = total + 380;
+  BH.start(h, t0, (now) => {
+    const e = now - t0;
+    if (e >= end) return -1;
+    if (e < OPEN) return (e / OPEN) ** 0.7;
+    if (e > total) return 1.1 * (1 - (e - total) / 380);
+    return 1 + 0.1 * Math.min(1, (e - OPEN) / (total - OPEN));
+  });
   cards.forEach(({ c, m }, i) => {
     const vx = m.x - h.x, vy = m.y - h.y, spin = vx < 0 ? -1 : 1, frames = [];
     for (let k = 0; k <= 10; k++) {
@@ -1393,25 +1492,28 @@ function emerge() {
   swallowed = false;
   document.body.classList.remove('swallowed');
   const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => Math.hypot(a.m.x - s.x, a.m.y - s.y) - Math.hypot(b.m.x - s.x, b.m.y - s.y));
-  const done = () => { star.hidden = true; holeBusy = false; paintGlass(); publishRects(); };
+  const done = () => { STAR.hide(); holeBusy = false; paintGlass(); publishRects(); };
+  const P = pixSize(), BITS = ['#fffaf0', '#fff1d6', '#ffd27a', '#ff9a3a', '#9ab0ff', '#c8b8ff'];
   if (calm()) { done(); return; }
   const STEP = 95, FLY = 620;
-  star.animate([{ scale: 1, opacity: 1 }, { scale: 2.2, opacity: 1, offset: 0.3 }, { scale: 1.4, opacity: 1, offset: 0.8 }, { scale: 0, opacity: 0 }], { duration: 300 + cards.length * STEP + FLY, easing: 'ease-in-out', fill: 'forwards' });
+  star.animate([{ scale: 1 }, { scale: 2, offset: 0.25 }, { scale: 1.5, offset: 0.8 }, { scale: 0 }], { duration: 300 + cards.length * STEP + FLY, easing: 'steps(12, end)', fill: 'forwards' });
   cards.forEach(({ c, m }, i) => {
     const at = 220 + i * STEP;
     const n = Math.max(6, Math.min(16, Math.round((m.r.width * m.r.height) / 5200)));
     for (let b = 0; b < n; b++) {
       const el = document.createElement('i');
-      el.className = `bh-bit${b % 5 === 1 ? ' w' : b % 7 === 3 ? ' b' : ''}`;
+      el.className = 'bh-bit';
+      const sz = P * (b % 4 === 0 ? 3 : 2);
+      el.style.width = el.style.height = `${sz}px`; el.style.marginLeft = el.style.marginTop = `${-sz / 2}px`;
+      el.style.background = BITS[(b + i) % BITS.length];
       place(el, s);
       const tx = m.r.left + m.r.width * (0.1 + Math.random() * 0.8) - s.x, ty = m.r.top + m.r.height * (0.1 + Math.random() * 0.8) - s.y;
-      const rot = (Math.random() - 0.5) * 540;
       el.animate([
-        { transform: 'translate(0, 0) scale(.2) rotate(0deg)', opacity: 0 },
+        { transform: 'translate(0, 0) scale(.34)', opacity: 0 },
         { opacity: 1, offset: 0.12 },
-        { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1) rotate(${rot.toFixed(0)}deg)`, opacity: 1, offset: 0.78 },
-        { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1.6) rotate(${rot.toFixed(0)}deg)`, opacity: 0 },
-      ], { duration: FLY, delay: at + b * 16, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'both' }).onfinish = () => el.remove();
+        { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1)`, opacity: 1, offset: 0.78 },
+        { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1.5)`, opacity: 0 },
+      ], { duration: FLY, delay: at + b * 16, easing: 'steps(14, end)', fill: 'both' }).onfinish = () => el.remove();
       bits.append(el);
     }
     c.animate([

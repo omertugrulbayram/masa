@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.54.1
+
+- **Kara delik pixel oldu:** kara delik pixel tuvalde çizilir (siyah çekirdek, foton halkası, üstüne bükülen ışık, dönen sıcak disk, içine düşen kıvılcımlar); yıldız 11×11 pixel sprite, kare kare parıldar; geri çıkarken saçılan bloklar keskin pixel kareler. Pikseller ekran ölçeğinde tam piksele oturur.
+
 ## 3.54.0
 
 - **Kara delik:** pixel kartta ayar düğmesinin yanında yeni düğme. Basınca kartlar sarmal çizerek dönen bir kara deliğe çekilir, masaüstünde küçük, parıldayan bir yıldız kalır (masaüstünün geri kalanı tıklanabilir). Yıldıza basınca içinden saçılan bloklar kartların yerine uçar, kartlar sırayla geri kurulur.
