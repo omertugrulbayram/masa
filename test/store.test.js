@@ -833,7 +833,7 @@ test('pixel sahneler: her sahne her boyutta, havada ve saatte kartı eksiksiz do
   }
 });
 
-test('pixel kart: gezgin yalnız zemini dipte olan sahnelerde yürür, tıklanınca durur', () => {
+test('pixel kart: gezgin yalnız zemini dipte olan sahnelerde yürür, kedi yalnız kedili sahnelerde', () => {
   const root = path.join(__dirname, '..');
   const win = {};
   for (const f of ['scenes.js', 'scenes2.js', 'scenes3.js', 'scenes4.js', 'pixel.js']) new Function('window', fs.readFileSync(path.join(root, 'ui', f), 'utf8'))(win);
@@ -844,7 +844,7 @@ test('pixel kart: gezgin yalnız zemini dipte olan sahnelerde yürür, tıklanı
     const B = win.PixelScenes.lib.Buf(160, 60);
     let box = null;
     for (let f = 0; f < 200; f++) {
-      wk.draw(B, { now: 1e12 + f * 100, kind, scene: 'kamp', coat, c: 12, kit });
+      wk.draw(B, { now: 1e12 + f * 100, kind, scene: kind === 'kedi' ? 'tren' : 'kamp', coat, c: 12, kit });
       const changed = B.d.some((v, i) => i % 4 === 3 && v === 255);
       if (changed && !box) box = true;
     }
@@ -856,6 +856,11 @@ test('pixel kart: gezgin yalnız zemini dipte olan sahnelerde yürür, tıklanı
     assert.ok(A.d.every((v) => v === 0), `${kind}: akvaryumda yürümemeli`);
     assert.equal(wa.click(10, 58, 1e12), false);
   }
+  // Kedi, kedisi olmayan sahnede (kamp) yürümez.
+  const K = win.PixelScenes.lib.Buf(160, 60), wkK = win.PixelScenes.walker();
+  wkK.now();
+  for (let f = 0; f < 50; f++) wkK.draw(K, { now: 1e12 + f * 100, kind: 'kedi', scene: 'kamp', coat, c: 12, kit });
+  assert.ok(K.d.every((v) => v === 0), 'kedi: kampta yürümemeli');
 });
 
 test('pixel kart ayarları: eski Geniş kart ve Oda boyutu yeni seçeneklere taşınır', () => {

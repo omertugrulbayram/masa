@@ -1240,10 +1240,16 @@
         return;
       }
       const onBowl = nx >= G.bowlX - 2 && nx <= G.bowlX + 8 && ny >= G.wy1 - 8 && ny <= G.wy1 + 2;
+      const onDeck = nx >= G.ttX - 1 && nx <= G.ttX + 12 && ny >= G.ttY - 4 && ny <= G.ttY + 3;
       wakeUntil = Date.now() + (onBowl ? 5000 : 3500);
       const hx = env?.focusing ? G.deskCatX + 1 : G.wx1 - 13;
       const hy = env?.focusing ? G.dy - 10 : G.wy1 - 18;
-      hearts.push({ g: 'heart', x: hx, y: hy, life: 24, c: C.heart, vx: 0 });
+      if (onDeck) {
+        for (let i = 0; i < 3; i++) hearts.push({ g: 'note', x: G.ttX + 3 + i * 3, y: G.ttY - 6 - i * 2, life: 22 + i * 4, c: C.heart, vx: (i - 1) * 0.12 });
+        return;
+      }
+      const onCat = nx >= hx - 7 && nx <= hx + 10 && ny >= hy - 3 && ny <= hy + 13;
+      if (onCat || onBowl) hearts.push({ g: 'heart', x: hx, y: hy, life: 24, c: C.heart, vx: 0 });
       if (onBowl) {
         hearts.push({ g: 'heart', x: hx + 5, y: hy + 3, life: 20, c: C.heart, vx: 0.1 });
         actions.feed?.();

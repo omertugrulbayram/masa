@@ -9,7 +9,7 @@
 (() => {
   const PS = window.PixelScenes;
   if (!PS || !PS.lib3) return;
-  const { hex, mix, clamp, pal, th, rng, hash, noise, Buf, spr, dgrad, skyCols, grade, pointLight, moon, sun, floaters, catSit, catSleep, line, ledClock, inRect, darkOf, warmOf } = PS.lib;
+  const { hex, mix, clamp, pal, th, rng, hash, noise, Buf, spr, dgrad, skyCols, grade, pointLight, moon, sun, floaters, line, ledClock, inRect, darkOf, warmOf } = PS.lib;
   const { stars, clouds, glow, Layer, person, newPerson, ownPrecip, live } = PS.lib3;
   const HEART = hex('#ff7a9a');
   const BLACK = hex('#000000'), WHITE = hex('#ffffff');
@@ -48,7 +48,7 @@
   function panorama(kit) {
     let W = 0, H = 0, B = null, bg = null, raw = null, T = null, key = '', G = null;
     const r = rng(1923);
-    let ferries = [], gulls = [], fx = [], clock = null, dateUntil = 0, nextFerry = 0, nextGull = 0, hornAt = 0;
+    let ferries = [], gulls = [], gullAway = 0, fx = [], clock = null, dateUntil = 0, nextFerry = 0, nextGull = 0, hornAt = 0;
     let lit = null, wins = [], lamps = [], deck = [], tops = [];
 
     function geo() {
@@ -319,17 +319,20 @@
         for (let y = ty + 1; y < fy; y++) if ((y + frame) % 9) T.set(tx + Math.round(((y - ty) / (fy - ty)) * 2), y, hex('#d0d4d8'));
         T.set(tx + 2, fy, hex('#e83a2a'));
       }
+      // Rıhtımda baba (bağlama direği) ve üstünde martı.
       const cx = G.catX, cy = quay - 12;
-      const asleep = !ctx.playing && dark > 0.85 && !ctx.focusing;
-      if (asleep) catSleep(T, kit, cx, cy + 6, ctx.coat, { breathe: Math.floor(now / 1600) % 2, rim: hex('#c8d0f0') });
-      else catSit(T, kit, cx, cy, ctx.coat, { bob: ctx.bob, tilt: ctx.tilt, tail: ctx.tail, rim: hex('#c8d0f0') });
+      spr(T, ['.bbbbb.', 'bBBBBBb', '.bBBBb.', '..bBb..', '..bBb..'], cx, quay - 5, pal({ b: '#2a2a30', B: '#4a4a54' }));
+      if (now > gullAway) {
+        const look = Math.floor(now / 3000) % 3 === 1;
+        spr(T, ['..ww...', look ? '.kwwy..' : 'ywkw...', '.wwwwgg', '..wwwgg', '...y.y.'].map((s) => s.padEnd(7, '.')), cx, quay - 10, pal({ w: '#f4f4f0', k: '#1a1a1a', y: '#e8a030', g: '#9aa0a8' }));
+      }
       T.over(B, dark * 0.85, warm);
       // vapur pencereleri gece yanar
       if (dark > 0.3) for (const f of ferries) for (const x of f.lights || []) B.set(x, f.y - 3, mix(B.get(x, f.y - 3), hex('#ffd070'), Math.min(1, dark * 1.3)));
       if (now - hornAt < 1600) { const f = ferries[ferries.length - 1]; if (f) fx.push({ g: 'note', x: Math.round(f.x) + (f.dir > 0 ? 6 : 14), y: f.y - 10, life: 16, c: WHITE, vx: 0.05 }); hornAt = now - 1600; }
       ownPrecip(B, ctx, now);
       clock = ledClock(B, kit, W - 23, 2, now, now < dateUntil);
-      if (ctx.beat && Math.random() < 0.3) fx.push({ g: 'note', x: cx + 6, y: cy - 8, life: 20, c: ctx.acc || HEART, vx: 0.1 });
+      if (ctx.beat && now > gullAway && Math.random() < 0.2) fx.push({ g: 'note', x: cx + 2, y: cy - 2, life: 20, c: ctx.acc || HEART, vx: -0.1 });
       fx = floaters(B, fx, kit, frame);
       return B;
     }
@@ -338,7 +341,7 @@
       hornAt = ctx.now;
       nextFerry = Math.min(nextFerry, ctx.now);
       for (let i = 0; i < 4; i++) gulls.push({ x: G.catX + 4 + i * 3, y: G.quay - 6, vx: (i % 2 ? 1 : -1) * (0.3 + i * 0.05), ph: i, vy: -0.6 });
-      fx.push({ g: 'heart', x: G.catX + 3, y: G.quay - 18, life: 24, c: HEART, vx: 0 });
+      gullAway = ctx.now + 9000;
     }
     return { draw, click, title: 'İstanbul panoraması: tıkla, vapur düdüğü · saate tıkla: tarih' };
   }
@@ -561,11 +564,11 @@
           prev = [x + 1, path - 8];
         }
       }
-      // kedi kapının yanında
-      const catX = G.arch.x1 + 3, catY = path - 12;
-      const asleep = !ctx.playing && dark > 0.85 && !ctx.focusing;
-      if (asleep) catSleep(T, kit, catX, catY + 6, ctx.coat, { breathe: Math.floor(now / 1600) % 2, rim: hex('#c8d0f0') });
-      else catSit(T, kit, catX, catY, ctx.coat, { bob: ctx.bob, tilt: ctx.tilt, tail: ctx.tail, rim: hex('#c8d0f0') });
+      // Kapının yanında toprak küpler ve bir çuval.
+      const catX = G.arch.x1 + 3;
+      const jar = ['.kkk.', 'kKKKk', 'KKKkk', 'kKkkd', 'kkkdd', '.kdd.'], jp = pal({ k: '#b8643a', K: '#e09a5a', d: '#7a3e22' });
+      spr(T, jar, catX, path - 6, jp); spr(T, jar.map((s) => s.slice(0, 4)), catX + 6, path - 6, jp);
+      spr(T, ['.ss..', 'sSSs.', 'sSSss', 'ssss.'], catX + 3, path - 10 + 6, pal({ s: '#8a7a5a', S: '#b8a47a' }));
       T.over(B, dark * 0.75, warm);
       // meşaleler ve konak ateşi
       if (dark > 0.25) {
@@ -583,7 +586,6 @@
       if (now - ringAt < 900 && !camp && frame % 3 === 0) fx.push({ g: 'note', x: Math.round(cx0) - 6, y: path - 22, life: 18, c: hex('#ffe08a'), vx: 0.12 });
       ownPrecip(B, ctx, now);
       clock = ledClock(B, kit, W - 23, 2, now, now < dateUntil);
-      if (ctx.beat && Math.random() < 0.3) fx.push({ g: 'note', x: catX + 6, y: catY - 8, life: 20, c: ctx.acc || HEART, vx: 0.1 });
       fx = floaters(B, fx, kit, frame);
       return B;
     }
@@ -592,7 +594,6 @@
       ringAt = ctx.now;
       rushUntil = ctx.now + 4000;
       if (wait > ctx.now) wait = 0;
-      fx.push({ g: 'heart', x: G.arch.x1 + 6, y: G.path - 18, life: 24, c: HEART, vx: 0 });
     }
     return { draw, click, title: 'Kervan yolu: tıkla, deve çanı · saate tıkla: tarih' };
   }
@@ -605,6 +606,7 @@
   // Tıklanınca durur, kalp çıkarır. Yalnız zemini kartın dibinde olan sahnelerde çıkar.
   // ════════════════════════════════════════════════════════════════════════════════════
   const WALK_SCENES = new Set(['tren', 'kamp', 'teraryum', 'pazar', 'insa', 'balkon', 'bahce', 'dag', 'kutuphane', 'panorama', 'kervan']);
+  const CAT_SCENES = new Set(['tren', 'kutuphane']);
   const CAT_WALK = [
     ['........k.k', '........kkk', 'k.......kek', '.kkkkkkkkk.', '..kkkkkkk..', '..k.k..k.k.'],
     ['........k.k', '........kkk', 'k.......kek', '.kkkkkkkkk.', '..kkkkkkk..', '...kk...kk.'],
@@ -637,7 +639,7 @@
         frame++;
         const dt = last ? Math.min(0.2, (now - last) / 1000) : 0;
         last = now;
-        if (!kind || kind === 'yok' || !WALK_SCENES.has(scene)) { st = null; fx = []; return; }
+        if (!kind || kind === 'yok' || !WALK_SCENES.has(scene) || (kind === 'kedi' && !CAT_SCENES.has(scene))) { st = null; fx = []; return; }
         const W = B.w, H = B.h;
         if (!st) { if (now >= nextAt) spawn(W, now); else return; }
         const sp = kind === 'kervan' ? 4 : 7;
@@ -656,7 +658,7 @@
           const L = { set: (X, Y, col) => B.set(X, Y, dk > 0 ? mix(col, NIGHT, dk) : col) };
           person(L, px, H, p, sitting ? 0 : Math.floor(st.x / 1.6), st.dir, { still: sitting });
           line(B, st.dir > 0 ? cx + 10 : cx + 1, H - 9, st.dir > 0 ? px : px + 4, H - 6, mix(hex('#5a3a20'), NIGHT, dk));
-          st.box = { x: Math.min(cx, px) - 1, y: H - 13, w: 20, h: 13 };
+          st.box = { x: Math.min(cx, px) - 1, y: H - 13, w: 20, h: 13 }; st.camel = true;
         } else {
           const cc = coat || { base: hex('#e0a050') };
           const p = { k: cc.base, e: hex('#2a2030') };
@@ -671,7 +673,7 @@
         const b = st?.box;
         if (!b || nx < b.x || nx > b.x + b.w || ny < b.y || ny > b.y + b.h) return false;
         st.stopUntil = now + 3000;
-        fx.push({ g: 'heart', x: b.x + (b.w >> 1) - 2, y: b.y - 4, life: 24, c: HEART, vx: 0 });
+        fx.push(st.camel ? { g: 'note', x: b.x + (b.w >> 1) - 2, y: b.y - 4, life: 20, c: hex('#ffe08a'), vx: 0.1 } : { g: 'heart', x: b.x + (b.w >> 1) - 2, y: b.y - 4, life: 24, c: HEART, vx: 0 });
         return true;
       },
       // Testler ve önizleme: hemen çıksın.

@@ -3,7 +3,7 @@
 (() => {
   const PS = window.PixelScenes;
   if (!PS) return;
-  const { hex, mix, clamp, pal, th, rng, hash, noise, TAU, Buf, spr, dgrad, skyCols, grade, moon, sun, floaters, catSit, catSleep, text, ledClock, inRect, darkOf, warmOf, season } = PS.lib;
+  const { hex, mix, clamp, pal, th, rng, hash, noise, TAU, Buf, spr, dgrad, skyCols, grade, moon, sun, floaters, text, ledClock, inRect, darkOf, warmOf, season } = PS.lib;
   const HEART = hex('#ff7a9a');
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -131,32 +131,30 @@
         B.set(l.x, l.y, on ? l.c : mix(l.c, hex('#000000'), 0.7)); B.set(l.x + 1, l.y, on ? l.c : mix(l.c, hex('#000000'), 0.7));
       }
       clock = ledClock(B, kit, Math.min(wx1 - 21, 44), py + 3, now, now < dateUntil);
-      // Süzülen astronot kedi: kask (cam halka), sırtında oksijen tüpü; tıklayınca takla.
-      const coat = ctx.coat;
+      // Süzülen bakım robotu: yuvarlak gövde, anten, tek göz. Tıklayınca takla atar; gece müzik yoksa gözü kısılır (uyku).
       const fx0 = Math.round(W * 0.8) - 6, fy0 = Math.round(H * 0.42 + Math.sin(t * 0.9) * 3);
       const spin = now < spinUntil;
       const asleep = !ctx.playing && !spin && ctx.night && !ctx.focusing;
-      if (asleep) catSleep(B, kit, fx0 - 1, fy0 + 4, coat, { breathe: Math.floor(now / 1600) % 2, rim: hex('#9ab0ff') });
-      else catSit(B, kit, fx0, fy0 - 4, coat, { bob: ctx.bob, tilt: spin ? (Math.floor(now / 120) % 3) - 1 : ctx.tilt, tail: ctx.tail, rim: hex('#9ab0ff') });
-      for (let j = 0; j < 4; j++) B.set(fx0 + 12, fy0 + 1 + j, hex('#c8ccd8'));
-      const hcx = fx0 + 5, hcy = fy0 - 1;
-      for (let a = 0; a < TAU; a += 0.08) {
-        const x = Math.round(hcx + Math.cos(a) * 6), y = Math.round(hcy + Math.sin(a) * 5);
-        B.blend(x, y, hex('#d8ecff'), a > 3.6 && a < 4.6 ? 0.85 : 0.45);
-      }
-      if (ctx.beat && !asleep && Math.random() < 0.35) fx.push({ g: 'note', x: fx0 + 10, y: fy0 - 10, life: 20, c: ctx.acc || HEART, vx: 0.1 });
-      if (asleep && frame % 16 === 0) fx.push({ g: 'z', x: fx0 + 4, y: fy0 - 2, life: 26, c: hex('#cfd3ea'), vx: 0.08 });
+      const blink = now % 4200 < 140, flipY = spin && Math.floor(now / 110) % 4 >= 2;
+      const eye = asleep ? (Math.floor(now / 1600) % 2 ? '#2a5a6a' : '#3a7a8a') : blink ? '#c8ccd8' : '#7af0ff';
+      const thr = Math.floor(now / 90) % 2 ? '#ffb040' : '#ff7030';
+      const ROBOT = ['....a....', '....s....', '..bbbbb..', '.bBBBBBb.', 'bBBdddBBb', 'bBdeEedBb', 'bBBdddBBb', 'pBBBBBBBp', '.bbbbbbb.', '..t...t..'];
+      const rows = flipY ? [...ROBOT].reverse() : ROBOT;
+      spr(B, rows, fx0, fy0 - 6, pal({ a: ctx.beat || spin ? '#ff5a5a' : '#c84040', s: '#9aa0b0', b: '#8a90a8', B: '#d8dce8', d: '#2a3040', e: eye, E: asleep ? eye : '#ffffff', p: '#ffb040', t: thr }), spin && Math.floor(now / 110) % 2 === 1);
+      if (spin && frame % 2 === 0) B.set(fx0 + 4 + Math.round((Math.random() - 0.5) * 12), fy0 - 2 + Math.round((Math.random() - 0.5) * 10), hex('#fff0a0'));
+      if (ctx.beat && !asleep && Math.random() < 0.35) fx.push({ g: 'note', x: fx0 + 8, y: fy0 - 12, life: 20, c: ctx.acc || HEART, vx: 0.1 });
+      if (asleep && frame % 16 === 0) fx.push({ g: 'z', x: fx0 + 6, y: fy0 - 8, life: 26, c: hex('#cfd3ea'), vx: 0.08 });
+      draw.bot = { x: fx0 - 1, y: fy0 - 7, w: 11, h: 12 };
       fx = floaters(B, fx, kit, frame);
-      draw.head = { x: hcx - 2, y: hcy - 9 };
       return B;
     }
     function click(nx, ny, ctx) {
       if (inRect(clock, nx, ny)) { dateUntil = ctx.now + 4000; return; }
       spinUntil = ctx.now + 1500;
-      const h = draw.head || { x: W * 0.78, y: H * 0.3 };
-      fx.push({ g: 'heart', x: h.x, y: h.y, life: 24, c: HEART, vx: 0 });
+      const b = draw.bot;
+      if (b) window.MasaFx?.burst('hitSpark', b.x + 5, b.y + 6);
     }
-    return { draw, click, title: 'Uzay istasyonu: kediye tıkla · saate tıkla: tarih' };
+    return { draw, click, title: 'Uzay istasyonu: tıkla, robot takla atsın · saate tıkla: tarih' };
   }
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -294,7 +292,6 @@
     function click(nx, ny, ctx) {
       if (inRect(clock, nx, ny)) { dateUntil = ctx.now + 4000; return; }
       for (let i = 0; i < 3; i++) crumbs.push({ x: clamp(nx + (r() - 0.5) * 6, 3, W - 4), y: 0, vy: 0.4 + r() * 0.2, c: [hex('#e8c060'), hex('#8ac85a'), hex('#f4efe0')][i], taken: false });
-      fx.push({ g: 'heart', x: clamp(nx - 2, 1, W - 6), y: 2, life: 18, c: HEART, vx: 0 });
     }
     return { draw, click, title: 'Karınca yuvası: tıkla, kırıntı at · saate tıkla: tarih' };
   }
@@ -308,6 +305,7 @@
     let W = 0, H = 0, B = null, bg = null, key = '', G = null;
     const r = rng(4711);
     let fx = [], clock = null, dateUntil = 0, ripples = [], flies = [], ducks = null;
+    const ANGLER = { skin: hex('#dca57c'), hair: hex('#6a6a70'), top: hex('#4a7a5a'), bot: hex('#3a3a48'), hat: true, tall: 0, bag: null, um: null };
     let phase = 'wait', phaseAt = 0, nextBite = 0, fishArc = null, caught = 0, dayKey = '';
 
     function geo() {
@@ -375,16 +373,16 @@
       if (!nextBite) nextBite = now + 4000 + r() * 6000;
       if (phase === 'wait' && now > nextBite) { phase = 'bite'; phaseAt = now; }
       if (phase === 'bite' && now - phaseAt > 900) reel(now);
-      if (phase === 'reel' && now - phaseAt > 1100) { phase = 'wait'; nextBite = now + 6000 + r() * 9000; caught++; fx.push({ g: 'heart', x: px0 + 19, y: pierY - 10, life: 20, c: HEART, vx: 0 }); }
+      if (phase === 'reel' && now - phaseAt > 1100) { phase = 'wait'; nextBite = now + 6000 + r() * 9000; caught++; window.MasaFx?.burst('splash', px0 + 19, pierY - 4); }
       const bobDip = phase === 'bite' ? (Math.floor(now / 120) % 2 ? 2 : 1) : Math.round(Math.sin(t * 2) * 0.6);
       if (phase !== 'reel') {
         B.set(bobX, bobY - 1 + bobDip, hex('#ffffff')); B.set(bobX, bobY + bobDip, hex('#e83a2a'));
         if (phase === 'bite' && frame % 3 === 0) ripples.push({ x: bobX, y: bobY + 1, r: 0.5, life: 10 });
       }
-      // Kedi iskelenin ucunda, olta elinde (kamış yay gibi bükülür).
-      const coat = ctx.coat;
+      // Balıkçı iskelenin ucunda ayakta, olta elinde (kamış yay gibi bükülür).
       const cx = px0 + 2, cy = pierY - 12;
-      catSit(B, kit, cx, cy, coat, { bob: ctx.bob, tilt: phase === 'reel' ? -1 : ctx.tilt, tail: ctx.tail, rim: mix(hex('#c8d0e8'), hex('#ffcf8a'), warm * 2) });
+      const lib3 = window.PixelScenes.lib3;
+      if (lib3) lib3.person(B, cx - 2, pierY, ANGLER, 0, -1, { still: true });
       const tipX = cx - 12, tipY = cy - 6 - (phase === 'reel' ? 3 : 0);
       const bend = phase === 'bite' ? 3 : phase === 'reel' ? 5 : 0;
       for (let i = 0; i <= 12; i++) { const u = i / 12; B.set(Math.round(cx + 2 + (tipX - cx - 2) * u), Math.round(cy + 6 + (tipY - cy - 6) * u + Math.sin(u * Math.PI) * -2 + u * u * bend), hex('#5a3a22')); }
