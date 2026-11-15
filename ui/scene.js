@@ -939,11 +939,11 @@ function renderEtkinlik() {
   if (!list) return;
   // 14 günlük şerit.
   const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return ymd(d); });
-  $('etkCal').replaceChildren(...days.map((k) => {
+  $('etkCal').replaceChildren(...days.map((k, i) => {
     const d = ymdDate(k), starts = list.filter((e) => e.start === k), dues = list.filter((e) => e.deadline === k);
     const b = el('button');
     b.type = 'button';
-    b.className = [k === today && 'today', k === etkPick && 'on', dues.length && 'end'].filter(Boolean).join(' ');
+    b.className = [k === today && 'today', k === etkPick && 'on', dues.length && 'end', i >= 7 && 'w2'].filter(Boolean).join(' ');
     const dots = el('i');
     dots.append(...starts.slice(0, 3).map((e) => { const s = el('span'); s.style.setProperty('--c', ETK_COLORS[e.cat]); return s; }));
     b.append(el('small', '', ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'][d.getDay()]), el('b', '', String(d.getDate())), dots);
