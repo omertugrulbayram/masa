@@ -1113,96 +1113,231 @@
     let G = null;
 
     function geo() {
-      return { fx: Math.round(W * 0.43), fy: Math.round(H * 0.84), tx: Math.round(W * 0.76), ty: Math.round(H * 0.8), gy: Math.round(H * 0.6), logX: Math.round(W * 0.12), logY: Math.round(H * 0.86) };
+      const g = { fx: Math.round(W * 0.43), fy: Math.round(H * 0.84), tx: Math.round(W * 0.76), ty: Math.round(H * 0.8), gy: Math.round(H * 0.6), logX: Math.round(W * 0.12), logY: Math.round(H * 0.86) };
+      // Eşyalar sığdığı kadar: fener çadırın sağında (radyoya değmezse), çanta çadırın solunda, baltalı kütük ateşle çanta arasında.
+      g.lanX = g.tx + 18; g.lan = g.lanX + 4 < W - 28;
+      g.packX = g.tx - 13 - 12;
+      const l = g.fx + 11, rr = g.packX - 2;
+      g.stumpX = Math.round((l + rr) / 2) - 4; g.stump = rr - l >= 10;
+      g.woodX = g.logX + 21; g.wood = g.woodX + 14 < g.fx - 10;
+      return g;
     }
 
-    // Çam: kademeli üçgen; ışık tarafı (ateşe bakan) açık.
+    // Çam. Küçükse düz üçgen; büyükse dal katları: her katın üstü bir üstteki katın gölgesinde, alt saçağı dişli.
+    // lightSide 1: ışık sağdan (ateşe bakan), -1: soldan, 0: önden (kenarlar koyu).
     function pine(Bf, x, base, h, cols, lightSide, snowy) {
       const [lo, md, hi] = cols;
-      for (let j = 0; j < h; j++) {
-        const tier = j % 4;
-        const half = Math.floor(j * 0.33) + (tier === 3 ? 1 : 0) - (tier === 0 && j > 0 ? 1 : 0);
-        const y = base - h + j;
-        for (let i = -half; i <= half; i++) {
-          let c = md;
-          if (i * lightSide > half * 0.3) c = hi; else if (i * lightSide < -half * 0.3) c = lo;
-          if (snowy && (tier === 3 || tier === 0) && Math.abs(i) >= half - (tier === 3 ? 1 : 0) && j > 1) c = hex('#e8eef4');
-          Bf.set(x + i, y, c);
+      const snow = hex('#e8eef4'), snowLo = hex('#b8c4d4'), bark = mix(lo, hex('#2a1a12'), 0.55);
+      const L = lightSide || 0;
+      const trunk = h >= 14 ? Math.max(1, Math.round(h * 0.08)) : 1, crown = h - trunk, top = base - h;
+      const shade = (i, half) => {
+        if (!L) return Math.abs(i) >= half && half > 0 ? lo : md;
+        const s = half ? (i * L) / half : 0;
+        return s > 0.4 ? hi : s < -0.25 ? lo : md;
+      };
+      if (crown <= 10) {
+        // Küçük çam: düz üçgen, her üç satırda bir kenar çentiği; ışıklı kenar tek piksel.
+        for (let j = 0; j < crown; j++) {
+          const half = Math.floor((j + 1) * 0.42) - (j % 3 === 0 && j > 2 ? 1 : 0);
+          for (let i = -half; i <= half; i++) {
+            let c = shade(i, half);
+            if (snowy && j % 3 === 0 && j > 0) c = snow;
+            Bf.set(x + i, top + j, c);
+          }
+        }
+      } else {
+        // Büyük çam: alttan üste dal katları. Her katın üstü bir üst katın gölgesinde (koyu), alt saçağı ışıkta ve dişli.
+        const tiers = Math.max(3, Math.round(crown / 7));
+        const tH = crown / (1 + 0.55 * (tiers - 1));
+        const maxHalf = crown * 0.36;
+        for (let t = tiers - 1; t >= 0; t--) {
+          const y0 = top + Math.round(t * tH * 0.55), y1 = Math.min(base - trunk, Math.round(y0 + tH));
+          const wHalf = maxHalf * ((t + 1) / tiers) ** 0.85;
+          for (let y = y0; y <= y1; y++) {
+            const p = (y - y0) / Math.max(1, y1 - y0);
+            const half = Math.round(wHalf * (t === 0 ? p : 0.12 + 0.88 * p ** 0.8));
+            for (let i = -half; i <= half; i++) {
+              let c = shade(i, half);
+              if (t > 0 && p < 0.4 && i * L < half * 0.6) c = lo;
+              if (snowy && (y === y0 || (y === y1 && i * L >= 0))) c = i * L >= 0 ? snow : snowLo;
+              Bf.set(x + i, y, c);
+            }
+            if (y === y1 && half > 1) {
+              // Saçak uçları: dişli, bir piksel sarkar.
+              for (let i = -half; i <= half; i += 2) Bf.set(x + i + (t % 2), y + 1, snowy && i * L > 0 ? snow : shade(i, half));
+            }
+          }
         }
       }
-      Bf.set(x, base, mix(lo, hex('#2a1a12'), 0.5)); Bf.set(x, base + 1, mix(lo, hex('#2a1a12'), 0.5));
+      for (let j = 0; j <= trunk; j++) Bf.set(x, base - trunk + j, bark);
+    }
+
+    // Çokgen dolgu: içteki her piksel f(x, y) rengini alır (null: boş geç).
+    function fillPoly(Bf, pts, f) {
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
+        for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) {
+          let inside = false;
+          for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+            const [xi, yi] = pts[i], [xj, yj] = pts[j];
+            if ((yi > y + 0.5) !== (yj > y + 0.5) && x + 0.5 < ((xj - xi) * (y + 0.5 - yi)) / (yj - yi) + xi) inside = !inside;
+          }
+          if (inside) { const c = f(x, y); if (c) Bf.set(x, y, c); }
+        }
+      }
     }
 
     function build(ctx, dark, warm, snowy) {
       bg = Buf(W, H);
       const { gy, fx: fx0, fy, tx, ty, logX, logY } = G;
       dgrad(bg, 0, W - 1, 0, gy, skyCols(ctx.sky), true, true);
-      // Uzak dağlar.
-      const mtn = mix(ctx.sky[1], hex('#3a4a66'), 0.55), mtnHi = mix(mtn, hex('#ffffff'), snowy ? 0.5 : 0.1);
+      // Uzak dağlar: soldan ışık alan yamaçlar açık, öbür yüzler gölgede; karda doruklar beyaz.
+      const mtn = mix(ctx.sky[1], hex('#3a4a66'), 0.55);
+      const mtnLit = mix(mtn, mix(ctx.sky[0], hex('#ffffff'), 0.5), 0.22), mtnSh = mix(mtn, hex('#1a2236'), 0.18);
+      const mtnHi = mix(mtn, hex('#ffffff'), snowy ? 0.55 : 0.16);
+      const ridge = Array.from({ length: W + 4 }, (_, x) => Math.round(gy - 6 - noise((x - 2) * 0.05, 7) * 12 - noise((x - 2) * 0.17, 8) * 3));
       for (let x = 0; x < W; x++) {
-        const top = Math.round(gy - 6 - noise(x * 0.05, 7) * 12 - noise(x * 0.17, 8) * 3);
-        for (let y = top; y <= gy; y++) bg.sky(x, y, y - top < 1 ? mtnHi : mtn);
-      }
-      // Arka çam sırası (göğe yakın, sisli).
-      const back = [mix(mtn, hex('#14261e'), 0.55), mix(mtn, hex('#1e3a2a'), 0.5), mix(mtn, hex('#2e5038'), 0.45)];
-      for (let i = 0; i < W / 4; i++) {
-        const x = Math.round(i * 4 + hash(i + 11) * 3);
-        pine(bg, x, gy + 1, 7 + Math.floor(hash(i + 3) * 8), back, 0, snowy);
-      }
-      // Zemin: çimen, ateşin çevresinde toprak, dağınık çakıl ve çimen tutamları.
-      const seas = season(ctx.month);
-      const grass = snowy ? ['#c8d2de', '#dfe6ee', '#f2f5f8'] : seas === 'autumn' ? ['#4a4a24', '#6a5e2c', '#86763a'] : ['#24401f', '#2f5228', '#3f6a32'];
-      const gr = grass.map(hex);
-      for (let y = gy + 1; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const k = (y - gy) / (H - gy);
-          const n = noise(x * 0.12 + Math.floor(y / 2) * 3.7, 3) * 0.8 + (th(x, y) - 0.5) * 0.15;
-          bg.set(x, y, gr[clamp(Math.floor(n * 1.6 + k * 1.2), 0, 2)]);
+        const top = ridge[x + 2], rise = ridge[x] - ridge[x + 4];
+        for (let y = top; y <= gy; y++) {
+          const d = y - top;
+          let c = rise > 0 && d < 3 + rise * 2 ? mtnLit : rise < 0 && d < 3 - rise * 2 ? mtnSh : mtn;
+          if (d < 1) c = rise >= 0 ? mtnHi : mix(mtnHi, mtnSh, 0.5);
+          else if (snowy && d < 3 && top < gy - 12) c = rise >= 0 ? hex('#e8eef4') : hex('#b8c4d4');
+          bg.sky(x, y, c);
         }
       }
-      const dirt = ['#3e2a1c', '#5a3e28', '#74523a'].map(hex);
+      // İki sıra çam: uzaktaki sisli ve küçük, yakındaki koyu; ışık soldan.
+      const far = [mix(mtn, hex('#1e3a2a'), 0.35), mix(mtn, hex('#2e5038'), 0.32), mix(mtnLit, hex('#4a7050'), 0.3)];
+      for (let i = 0; i < W / 3; i++) pine(bg, Math.round(i * 3 + hash(i + 41) * 2), gy - 1, 5 + Math.floor(hash(i + 43) * 5), far, 1, snowy);
+      const back = [mix(mtn, hex('#14261e'), 0.6), mix(mtn, hex('#1e3a2a'), 0.55), mix(mtn, hex('#3e6a44'), 0.5)];
+      for (let i = 0; i < W / 4; i++) {
+        const x = Math.round(i * 4 + hash(i + 11) * 3);
+        pine(bg, x, gy + 1, 7 + Math.floor(hash(i + 3) * 8), back, 1, snowy);
+      }
+      // Zemin: yatay çimen bantları (yakına doğru açılır), ağaç dibinde gölge şeridi.
+      const seas = season(ctx.month);
+      const grass = snowy ? ['#b4c0d0', '#c8d2de', '#dfe6ee', '#f2f5f8'] : seas === 'autumn' ? ['#3a3a1e', '#4a4a24', '#6a5e2c', '#86763a'] : ['#1c3419', '#24401f', '#2f5228', '#3f6a32'];
+      const gr = grass.map(hex);
+      for (let y = gy + 1; y < H; y++) {
+        const k = (y - gy) / (H - gy);
+        for (let x = 0; x < W; x++) {
+          const n = noise(x * 0.06 + Math.floor(y / 2) * 5.3, 3) * 0.7 + noise(x * 0.23 + y * 2.1, 4) * 0.3;
+          let v = 0.6 + n * 1.5 + k * 0.9 + (th(x, y) - 0.5) * 0.22;
+          if (y <= gy + 2) v = Math.min(v, 0.6 + (y - gy - 1) * 0.6 + (th(x, y) - 0.5));
+          bg.set(x, y, gr[clamp(Math.floor(v), 0, 3)]);
+        }
+      }
+      // Ateşin çevresi toprak; çadırdan ateşe ayak izi patikası.
+      const dirt = ['#3e2a1c', '#5a3e28', '#74523a', '#8e6a4a'].map(hex);
+      for (let s = 0; s <= 1; s += 1 / 80) {
+        const px0 = tx - 2 + (fx0 + 12 - (tx - 2)) * s, py0 = ty + 1 + (fy - 1 - ty - 1) * s + Math.sin(s * Math.PI) * 3;
+        for (let q = -1; q <= 1; q++) if (th(Math.round(px0 + q), Math.round(py0)) < 0.75 - Math.abs(q) * 0.25) bg.set(px0 + q, py0, dirt[q === 0 ? 2 : 1]);
+      }
       for (let y = fy - 4; y < H; y++) for (let x = fx0 - 16; x <= fx0 + 16; x++) {
         const dd = ((x - fx0) / 15) ** 2 + ((y - fy - 1) / 5) ** 2;
-        if (dd < 1 + (hash(x * 3 + y * 17) - 0.5) * 0.25) bg.set(x, y, dirt[clamp(Math.floor((1 - dd) * 2.2 + th(x, y) * 0.8), 0, 2)]);
+        if (dd < 1 + (hash(x * 3 + y * 17) - 0.5) * 0.25) bg.set(x, y, dirt[clamp(Math.floor((1 - dd) * 2.4 + th(x, y) * 0.8), 0, 2)]);
       }
-      for (let i = 0; i < W / 3; i++) {
+      // Çimen tutamları (yakında büyük), çiçek ya da düşmüş yaprak, çakıl.
+      const near = (x, y) => (Math.abs(x - fx0) < 17 && Math.abs(y - fy) < 6) || (Math.abs(x - tx) < 15 && y > ty - 16 && y <= ty + 1);
+      for (let i = 0; i < W * 0.55; i++) {
         const x = Math.floor(r() * W), y = gy + 3 + Math.floor(r() * (H - gy - 3));
-        if (Math.abs(x - fx0) < 16 && Math.abs(y - fy) < 6) continue;
-        bg.set(x, y, gr[2]); bg.set(x, y - 1, mix(gr[2], hex('#ffffff'), 0.15));
+        if (near(x, y)) continue;
+        const big = y > gy + (H - gy) * 0.55, hi = gr[3], tip = mix(gr[3], hex('#f0f0b0'), snowy ? 0 : 0.25);
+        bg.set(x - 1, y - 1, hi); bg.set(x + 1, y - 1, hi); bg.set(x, y, gr[3]);
+        if (big) { bg.set(x - 1, y - 2, tip); bg.set(x + 2, y - 2, tip); bg.set(x + 1, y - 1, tip); }
       }
-      // Çadır: A çatı, ışık alan sol yüz, açık kapıda karanlık iç, iple kazık.
-      const tw = 13, th2 = 15;
-      const canvasC = [hex('#8a4a1a'), hex('#c46a26'), hex('#e89040'), hex('#f6b45e')];
+      const petals = seas === 'autumn' ? ['#c8642a', '#e09a3a', '#a8401e'] : seas === 'winter' ? [] : seas === 'spring' ? ['#f4f0ff', '#ffd6e8', '#ffe27a'] : ['#ffe27a', '#f4f0ff', '#c8a0ff'];
+      if (!snowy && petals.length) for (let i = 0; i < W * 0.07; i++) {
+        const x = Math.floor(r() * W), y = gy + 4 + Math.floor(r() * (H - gy - 5));
+        if (near(x, y)) continue;
+        const c = hex(petals[i % petals.length]);
+        bg.set(x, y, c);
+        if (seas !== 'autumn') bg.set(x, y + 1, gr[0]); else if (i % 2) bg.set(x + 1, y, mix(c, hex('#3a2010'), 0.35));
+      }
+      const st = ['#3a3a40', '#5a5a62', '#86868e', '#b0b0b8'].map(hex);
+      for (let i = 0; i < W / 22; i++) {
+        const x = Math.floor(r() * W), y = gy + 5 + Math.floor(r() * (H - gy - 6));
+        if (near(x, y)) continue;
+        spr(bg, ['.hm', 'hmm', 'mdd'], x, y - 2, { h: st[3], m: st[2], d: st[1] });
+      }
+      // Çadır: arkaya uzanan yan yüz (gölgede, dikiş çizgili), önde ışıklı sol ve gölgeli sağ panel,
+      // açık kapı (kıvrık kanat + karanlık iç), yerde gölge, gergi ipleri ve kazıklar.
+      const tw = 13, th2 = 15, dep = 8, up = 3;
+      const canvasC = [hex('#7a3e16'), hex('#b45e22'), hex('#e08a3a'), hex('#f6b45e')];
+      for (let i = -tw - 1; i <= tw + dep + 2; i++) { bg.blend(tx + i, ty + 1, hex('#0a0a06'), 0.45); if (i > -tw + 2 && i < tw + dep) bg.blend(tx + i, ty + 2, hex('#0a0a06'), 0.25); }
+      fillPoly(bg, [[tx, ty - th2], [tx + dep, ty - th2 - up], [tx + tw + dep + 0.5, ty - up + 0.5], [tx + tw + 0.5, ty + 0.5]], (x, y) => {
+        const along = (x - tx) - (y - (ty - th2)) * (tw / th2) * 0;
+        const d = (y - (ty - th2)) - (x - tx) * (-up / dep); // tepe çizgisinden aşağı uzaklık
+        if (d < 1) return canvasC[2];
+        return (Math.round(along) % 4 === 3) ? mix(canvasC[0], hex('#3a1a08'), 0.3) : d < 4 ? mix(canvasC[1], canvasC[0], 0.35) : canvasC[0];
+      });
+      bg.set(tx + dep, ty - th2 - up - 1, hex('#5a3a22'));
       for (let j = 0; j <= th2; j++) {
         const half = Math.round((j / th2) * tw), y = ty - th2 + j;
+        const dw = (j / th2) * 4.6;
         for (let i = -half; i <= half; i++) {
-          const door = Math.abs(i) < (j / th2) * 4 && j > th2 * 0.3;
+          const door = Math.abs(i) < dw && j > th2 * 0.28;
+          const flap = !door && i < 0 && i >= -dw - 2 && j > th2 * 0.28;
           let c = i < 0 ? canvasC[2] : canvasC[1];
+          if (i < 0 && th(i, j) < 0.25 && i < -half * 0.5) c = canvasC[3];
           if (i === -half) c = canvasC[3];
           if (i === half) c = canvasC[0];
-          if (i === 0) c = canvasC[3];
-          if (door) c = j > th2 - 2 ? hex('#1a120e') : hex('#24180f');
-          if (!door && j % 5 === 4 && Math.abs(i) > 2) c = mix(c, canvasC[0], 0.35);
+          if (i === 0 || i === -1) c = i === 0 ? canvasC[3] : c;
+          if (flap) c = i >= -dw - 1 ? canvasC[3] : mix(canvasC[2], canvasC[0], 0.3);
+          if (door) c = j > th2 - 2 ? hex('#3a2a4a') : j > th2 - 4 && i > 0 ? hex('#2a3a5a') : hex('#1a120e');
+          if (!door && !flap && j % 5 === 4 && Math.abs(i) > 2 && Math.abs(i) < half) c = mix(c, canvasC[0], 0.35);
+          if (j === th2 && !door) c = mix(c, hex('#1a0e06'), 0.35);
           bg.set(tx + i, y, c);
         }
       }
-      line(bg, tx - tw - 5, ty, tx - tw + 1, ty - 4, hex('#a89a80'));
-      line(bg, tx + tw + 5, ty, tx + tw - 1, ty - 4, hex('#a89a80'));
+      const rope = hex('#b8aa8e'), peg = hex('#6a4a2a');
+      for (const [ax, ay, bx2] of [[tx - tw + 3, ty - 5, tx - tw - 5], [tx + tw + dep - 2, ty - up - 3, tx + tw + dep + 5]]) {
+        line(bg, ax, ay, bx2, ty, rope); bg.set(bx2, ty, peg); bg.set(bx2, ty - 1, hex('#a07a4a')); bg.set(bx2, ty + 1, hex('#0a0a06'));
+      }
       bg.set(tx, ty - th2 - 1, hex('#5a3a22')); bg.set(tx, ty - th2 - 2, hex('#5a3a22'));
-      // Kütük oturak.
-      const logC = [hex('#3a2416'), hex('#5e3a22'), hex('#7e5232')], ring = hex('#c49a64');
-      for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) bg.set(logX + i, logY - j, j === 3 ? logC[2] : j === 0 ? logC[0] : (i + j) % 5 ? logC[1] : logC[0]);
-      for (let j = 0; j < 4; j++) { bg.set(logX + 16, logY - j, j === 0 || j === 3 ? logC[1] : ring); bg.set(logX + 17, logY - j, j === 1 ? hex('#8a6440') : j === 2 ? ring : logC[1]); }
+      // Kütük oturak: üstü ışıklı, kabukta oyuklar, ucunda yıllık halkaları.
+      const logC = [hex('#2e1c10'), hex('#4e301c'), hex('#6e4628'), hex('#8e623a')], ring = hex('#d0a46a'), ringD = hex('#a87a48');
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) {
+        let c = j === 3 ? logC[3] : j === 2 ? logC[2] : j === 1 ? logC[1] : logC[0];
+        if (j > 0 && j < 3 && (i * 7 + j * 3) % 9 === 0) c = logC[0];
+        if (j === 3 && i % 5 === 2) c = logC[2];
+        bg.set(logX + i, logY - j, c);
+      }
+      spr(bg, ['bRb', 'RrR', 'RrR', 'bRb'], logX + 15, logY - 3, { b: logC[1], R: ring, r: ringD });
+      for (let i = 1; i < 17; i++) bg.blend(logX + i, logY + 1, hex('#0a0a06'), 0.35);
+      // Odun yığını (alında halkalar), sırt çantası, baltalı kütük, direkte fener.
+      if (G.wood) {
+        const wy = fy + 1, lg = { t: logC[3], b: logC[2], B: logC[1], d: logC[0], R: ring, r: ringD };
+        for (const [ox, oy] of [[0, 0], [5, 0], [2, -3]]) spr(bg, ['tttttttR.', 'bBbbBbbRr', 'dddddddR.'], G.woodX + ox, wy - 2 + oy, lg);
+        for (let i = 0; i < 14; i++) bg.blend(G.woodX + i, wy + 1, hex('#0a0a06'), 0.35);
+      }
+      spr(bg, ['.ttt..', 'tTTTt.', 'mMMMms', 'mPPPms', 'mPpPms', 'mmmmms', 'd...d.'], G.packX, ty - 6,
+        pal({ t: '#2a5a66', T: '#4a8a96', m: '#2f6f7a', M: '#4a92a0', P: '#24525c', p: '#d8c08a', s: '#1c3e46', d: '#1a1a1a' }));
+      if (G.stump) {
+        const sx = G.stumpX, sy = fy - 1;
+        spr(bg, ['.TTTTT.', 'bTRrRTb', 'bBbbBbb', 'bbBbbBb', 'dbbdbbd'], sx, sy - 4, pal({ T: '#c49a64', R: '#a87a48', r: '#8a5a30', b: '#4e301c', B: '#6e4628', d: '#2e1c10' }));
+        line(bg, sx + 4, sy - 5, sx + 7, sy - 9, hex('#8a5a30')); bg.set(sx + 8, sy - 10, hex('#5a3a1a'));
+        spr(bg, ['ee.', 'EEk'], sx + 2, sy - 6, pal({ e: '#d8dde4', E: '#9aa0a8', k: '#3a3a40' }));
+        for (let i = 0; i < 8; i++) bg.blend(sx + i, sy + 1, hex('#0a0a06'), 0.35);
+      }
+      if (G.lan) {
+        const lx = G.lanX;
+        for (let j = 0; j < 12; j++) bg.set(lx, ty - j, j % 4 === 0 ? hex('#4a3020') : hex('#6a4a2a'));
+        bg.set(lx + 1, ty - 11, hex('#6a4a2a')); bg.set(lx + 2, ty - 11, hex('#6a4a2a')); bg.set(lx + 2, ty - 10, hex('#3a3a40'));
+        spr(bg, ['.k.', 'kgk', 'kGk', 'kkk'], lx + 1, ty - 9, pal({ k: '#2a2a30', g: '#e8c070', G: '#c09040' }));
+      }
       // Ön planda kenar çamları (karta taşar).
       const frontL = [hex('#0f2218'), hex('#1a3a26'), hex('#2e5a3a')];
       pine(bg, 3, H - 2, Math.round(H * 0.82), frontL, 1, snowy);
       pine(bg, W - 4, H - 1, Math.round(H * 0.7), frontL, -1, snowy);
       // Taş halka (ateşin önünde), çatı direkleri ve demlik.
-      const st = ['#3a3a40', '#5a5a62', '#86868e', '#b0b0b8'].map(hex);
-      for (let i = 0; i < 9; i++) {
-        const a = Math.PI * (i / 8);
-        const x = Math.round(fx0 - Math.cos(a) * 7), y = Math.round(fy + 1 + Math.sin(a) * 2);
-        bg.set(x, y, st[1]); bg.set(x + 1, y, st[2]); bg.set(x, y - 1, st[3]); bg.set(x + 1, y + 1, st[0]);
+      // Taş halka: arkadakiler ateşin ardında, öndekiler iri; ateşe bakan yüz sıcak.
+      for (let i = 1; i < 8; i++) { const a = Math.PI * (i / 8); bg.set(Math.round(fx0 - Math.cos(a) * 7), Math.round(fy - 1 - Math.sin(a) * 1.5), st[i % 2 ? 1 : 2]); }
+      for (let i = 0; i < 11; i++) {
+        const a = Math.PI * (i / 10);
+        const x = Math.round(fx0 - Math.cos(a) * 8) - 1, y = Math.round(fy + 1 + Math.sin(a) * 2.5);
+        const big = i % 3 !== 1;
+        spr(bg, big ? ['.hh.', 'hmmw', 'mmdd'] : ['hm', 'md'], x, y - (big ? 2 : 1), { h: st[3], m: st[2], d: st[1], w: hex('#c08a6a') });
       }
       const stick = hex('#4a3020');
       line(bg, fx0 - 7, fy, fx0, fy - 17, stick); line(bg, fx0 + 7, fy, fx0, fy - 17, stick);
@@ -1267,13 +1402,22 @@
       // Gündüz bulut ve kuşlar.
       if (!ctx.night) {
         const cloudC = mix(hex('#f4f6fb'), hex('#a3abbd'), ctx.kind === 'clear' || ctx.kind === 'part' ? 0 : 0.7);
+        const cloudHi = mix(cloudC, hex('#ffffff'), 0.6), cloudLo = mix(cloudC, ctx.sky[1], 0.4);
         const n = ctx.kind === 'clear' ? 1 : 3;
         for (let i = 0; i < n; i++) {
-          const cw = 16 + Math.floor(hash(i + 5) * 10), cy = 3 + Math.floor(hash(i + 6) * H * 0.2);
-          const cx = ((hash(i + 7) * 300 + t * 0.8) % (W + cw)) - cw;
-          for (let j = 0; j < 5; j++) for (let q = 0; q < cw; q++) {
-            const nx = (q - cw / 2) / (cw / 2), ny = (j - 3) / 2.5;
-            if (nx * nx + ny * ny * (j < 3 ? 1.8 : 4) < 1 && B.m[(cy + j) * W + Math.round(cx + q)]) B.sky(cx + q, cy + j, j > 3 ? mix(cloudC, ctx.sky[1], 0.3) : cloudC);
+          const cw = 18 + Math.floor(hash(i + 5) * 10), ch = 7, cy = 2 + Math.floor(hash(i + 6) * H * 0.2);
+          const cx = Math.round(((hash(i + 7) * 300 + t * 0.8) % (W + cw)) - cw);
+          for (let q = 0; q < cw; q++) {
+            const nx = (q - cw / 2) / (cw / 2);
+            const bump = 1 + Math.sin(q * 0.55 + i * 2) * 0.22 + Math.sin(q * 1.3 + i) * 0.1;
+            let first = true;
+            for (let j = 0; j < ch; j++) {
+              const ny = (j - 4.5) / 4.5;
+              const inside = j >= 4 ? Math.abs(nx) < 0.95 - (j - 4) * 0.12 : nx * nx + ny * ny * 1.6 < bump * (1 - Math.abs(nx) * 0.25);
+              if (!inside || !B.m[(cy + j) * W + cx + q]) continue;
+              B.sky(cx + q, cy + j, first ? cloudHi : j >= 5 ? cloudLo : q > cw * 0.7 && j >= 3 ? mix(cloudC, cloudLo, 0.5) : cloudC);
+              first = false;
+            }
           }
         }
         if (!birds.length || birds.every((b) => b.x > W + 5)) if (r() < 0.004) birds = [0, 1, 2].map((i) => ({ x: -4 - i * 5, y: H * 0.18 + i * 2 + r() * 4 }));
@@ -1288,6 +1432,10 @@
       if (dark > 0.5) {
         pointLight(B, G.tx, G.ty - 3, 9, hex('#ffd27a'), 0.8, 1.2, G.tx - 6, G.ty - 12, G.tx + 7, G.ty + 1);
         B.set(G.tx, G.ty - 3, hex('#fff0b0'));
+      }
+      if (G.lan && dark > 0.35) {
+        pointLight(B, G.lanX + 2, G.ty - 7, 10, hex('#ffcf7a'), 0.7 * dark, 1.3, 0, G.gy, W, H);
+        B.set(G.lanX + 2, G.ty - 8, hex('#fff4c0')); B.set(G.lanX + 2, G.ty - 7, hex('#ffd890'));
       }
       // Ateş yanında kedi: kütükte oturur; gece müzik yoksa kıvrılıp uyur. Ateşe bakan kenarı turuncu.
       const coat = ctx.coat;
