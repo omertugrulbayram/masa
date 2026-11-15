@@ -323,6 +323,7 @@ function createWindows(ctx) {
   // cat: açılacak bölüm (renderer.js CATS); verilmezse son açık bölüm kalır. Pencere açıksa yalnız bölüm değişir.
   function showControl(inactive = false, cat = '') {
     if (ctx.focus.locked()) return ctx.focus.nudge();
+    ctx.send('panels', 'scene:restore'); // kartlar kara delikteyse ayar açılınca geri gelir
     whenReady('control', createControl, (win) => {
       const wasLeaving = !!controlLeaving;
       clearTimeout(controlLeaving);

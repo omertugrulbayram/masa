@@ -26,6 +26,16 @@ test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout:
     assert.ok(before && before.length > 3, 'başta kart alanları gönderilmeli');
 
     await scene.evaluate(() => document.getElementById('hole').click());
+    // Kara delik gerçekten çizilir (rAF zamanı başlangıçtan önce gelince NaN olup boş kalıyordu).
+    await sleep(700);
+    const drawn = await scene.evaluate(() => {
+      const c = document.getElementById('bh');
+      if (c.hidden) return -1;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+      return n;
+    });
+    assert.ok(drawn > 200, `kara delik çizilmedi (${drawn} piksel)`);
     await scene.waitForFunction(() => document.body.classList.contains('swallowed') && !document.getElementById('star').hidden, null, opts);
     const visible = await scene.evaluate(() => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => window.getComputedStyle(c).visibility === 'visible' && c.getClientRects().length).length);
     assert.equal(visible, 0, 'kartlar görünmemeli');
@@ -40,6 +50,12 @@ test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout:
     await sleep(300);
     const after = await app.evaluate(() => global.__rects);
     assert.equal(after.length, before.length, 'kartlar geri gelince alanlar da gelmeli');
+
+    // Güvenlik ağı: yıldızken ayarlar açılırsa kartlar kendiliğinden geri gelir.
+    await scene.evaluate(() => document.getElementById('hole').click());
+    await scene.waitForFunction(() => document.body.classList.contains('swallowed') && !document.getElementById('star').hidden, null, opts);
+    await scene.evaluate(() => window.masa.toggleControl());
+    await scene.waitForFunction(() => !document.body.classList.contains('swallowed') && document.getElementById('star').hidden, null, opts);
   } finally {
     await app.close().catch(() => {});
   }

@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.54.2
+
+- **Kara delik görünmüyordu, düzeldi:** masaüstündeki pencerede kara delik hiç çizilmiyor, kartlar boşluğa dönerek gidiyordu. Artık kartlar görünen kara deliğe girer, yerinde yıldız kalır.
+- **Güvenlik ağı:** kartlar kara delikteyken ayarlar açılırsa (tepsi simgesi ya da Ctrl+Alt+M) kartlar kendiliğinden geri gelir.
+
 ## 3.54.1
 
 - **Kara delik pixel oldu:** kara delik pixel tuvalde çizilir (siyah çekirdek, foton halkası, üstüne bükülen ışık, dönen sıcak disk, içine düşen kıvılcımlar); yıldız 11×11 pixel sprite, kare kare parıldar; geri çıkarken saçılan bloklar keskin pixel kareler. Pikseller ekran ölçeğinde tam piksele oturur.

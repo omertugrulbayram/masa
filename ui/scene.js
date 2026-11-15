@@ -1403,7 +1403,8 @@ const BH = (() => {
     }
     g.putImageData(img, 0, 0);
   }
-  function loop(now) { const k = kOf(now); draw(Math.max(0, k), now); if (k >= 0) raf = requestAnimationFrame(loop); }
+  // rAF'ın verdiği kare zamanı başlangıçtan önce olabilir (negatif süre → NaN → döngü ilk karede durur); saat performance.now'dan.
+  function loop() { const now = performance.now(), k = kOf(now); draw(Number.isFinite(k) ? Math.max(0, k) : 0, now); if (!(k < 0)) raf = requestAnimationFrame(loop); }
   return {
     start(p, at, kFn) {
       const P = pixSize();
@@ -1468,7 +1469,7 @@ function swallow() {
   const total = OPEN + (cards.length - 1) * STEP + DUR;
   const t0 = performance.now(), end = total + 380;
   BH.start(h, t0, (now) => {
-    const e = now - t0;
+    const e = Math.max(0, now - t0);
     if (e >= end) return -1;
     if (e < OPEN) return (e / OPEN) ** 0.7;
     if (e > total) return 1.1 * (1 - (e - total) / 380);
@@ -1527,6 +1528,8 @@ function emerge() {
 }
 $('hole').addEventListener('click', swallow);
 $('star').addEventListener('click', emerge);
+// Güvenlik ağı: yıldızken ayarlar açılırsa (tepsi, Ctrl+Alt+M) kartlar geri gelir; yutma sürerken açılırsa bitince gelir.
+window.masa.onRestore?.(() => { if (swallowed) emerge(); else if (holeBusy) setTimeout(() => { if (swallowed) emerge(); }, 3200); });
 
 // ── Günün şiiri: Masa camı (varsayılan), pixel parşömen, ebru, defter, gece ──
 let poemKey = '';
