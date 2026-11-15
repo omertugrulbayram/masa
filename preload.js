@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld('masa', {
   onNextMatch: (cb) => ipcRenderer.on('match:next', (_e, m) => cb(m)),
   onDeals: (cb) => ipcRenderer.on('deals', (_e, d) => cb(d)),
   openDeal: (id) => ipcRenderer.send('deal:open', id),
+  onEtkinlik: (cb) => ipcRenderer.on('etkinlik', (_e, d) => cb(d)),
+  openEtkinlik: (id) => ipcRenderer.send('etkinlik:open', id),
   openShortcut: (id) => ipcRenderer.send('shortcut:open', id),
   addShortcut: () => ipcRenderer.send('shortcut:add'),
   shortcutMenu: (id) => ipcRenderer.send('shortcut:menu', id),

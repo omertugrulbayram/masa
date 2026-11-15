@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.55.0
+
+- **Etkinlikler kartı:** etkinliktürkiye.com'dan etkinlikler (yarım saatte bir yenilenir). Üstte önümüzdeki 14 günün şeridi: etkinlik başlayan günlerde kategori renginde nokta, son başvuru günleri kırmızı; bir güne tıklayınca liste o güne süzülür. Altta yaklaşanlar: tarih, şehir ya da online, kategori, ücretli mi, son başvuruya 7 günden az kaldıysa uyarı. Satıra tıklayınca etkinliğin sitedeki sayfası açılır. Yan sütunda, oyun fırsatlarının altında; Ayarlar → Kartlar'dan kapatılır, Düzen modunda taşınır.
+
 ## 3.54.3
 
 - **İkinci seferde yıldız çıkmıyordu, düzeldi:** kara delik ikinci kez kullanılınca kartlar içeri giriyor ama yıldız görünmüyordu (önceki çıkışta küçülüp sıfır boyutta kalıyordu). Artık her seferinde yıldız çıkar.

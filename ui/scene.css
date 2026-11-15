@@ -263,6 +263,35 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
   .lyric .in { animation: lyIn .45s cubic-bezier(.2, .8, .2, 1); }
 }
 
+/* Etkinlikler (etkinliktürkiye.com): üstte 14 günlük şerit (etkinlik başlayan günlerde kategori renginde nokta,
+   tıklanan gün listeyi süzer), altta tarih rozetli liste; satıra tıklayınca sitedeki etkinlik sayfası açılır. */
+.etk { display: grid; gap: .6em; padding: 1em 1.1em 1.05em; }
+.etk-cal { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: .14em; }
+.etk-cal button { min-width: 0; display: grid; justify-items: center; gap: .12em; padding: .28em 0 .32em; border: 0; border-radius: .5em; background: none; color: inherit; font-family: inherit; cursor: pointer; }
+.etk-cal button:hover { background: rgba(255,255,255,.08); }
+.etk-cal button.on { background: rgba(255,255,255,.18); }
+.etk-cal small { color: var(--dim); font-size: .58em; letter-spacing: .02em; }
+.etk-cal b { font-weight: 500; font-size: .78em; font-variant-numeric: tabular-nums; }
+.etk-cal .today b { color: #ffd59a; }
+.etk-cal .end small { color: #ff9a7a; }
+.etk-cal i { display: flex; gap: .12em; height: .3em; }
+.etk-cal i span { width: .3em; height: .3em; border-radius: 50%; background: var(--c, #cbd5e1); }
+.etk-list { display: grid; gap: .45em; }
+.etk-list li { min-width: 0; display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: .6em; align-items: center; padding: .2em; margin: -.2em; border-radius: .7em; cursor: pointer; }
+.etk-list li:hover { background: rgba(255,255,255,.08); }
+.etk-day { display: grid; justify-items: center; padding: .25em 0 .2em; border-radius: .55em; background: rgba(255,255,255,.1); border-left: .2em solid var(--c, #cbd5e1); line-height: 1.05; }
+.etk-day b { font-weight: 500; font-size: 1.02em; font-variant-numeric: tabular-nums; }
+.etk-day small { color: var(--dim); font-size: .62em; text-transform: uppercase; letter-spacing: .04em; }
+.etk-txt { min-width: 0; display: grid; gap: .1em; }
+.etk-txt b { font-weight: 500; font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etk-txt small { min-width: 0; display: flex; align-items: center; gap: .4em; color: var(--dim); font-size: .72em; white-space: nowrap; overflow: hidden; }
+.etk-cat { color: var(--c, #cbd5e1); }
+.etk-due { padding: .05em .4em; border-radius: .3em; background: rgba(255, 154, 122, .2); color: #ffb39a; }
+.etk-due.now { background: #ff9a7a; color: #1a0e08; font-weight: 600; }
+.etk-empty { color: var(--dim); font-size: .8em; }
+.etk-more { justify-self: start; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; font-size: .72em; cursor: pointer; }
+.etk-more:hover { color: var(--ink); text-decoration: underline; }
+
 /* 3.13: oyun fırsatları — maç kartının altında. Kapak 16:9 küçük resim, yanında ad ve durum. Satıra tıklayınca mağaza açılır. */
 .deals { display: grid; padding: 1em 1.1em 1.05em; }
 /* 3.26.3: kart kapalı durur, yalnız başlık + özet görünür; başlığa tıklayınca liste aşağı doğru açılır, yine tıklayınca kapanır. */

@@ -256,6 +256,31 @@ function lastDays(data, now = new Date(), count = 7) {
 }
 
 // Yerel takvim günü farkı; yaz saati geçişinden etkilenmesin diye UTC üzerinden sayar.
+// etkinliktürkiye.com etkinlik tablosu → kart listesi: bitmemiş olanlar (bitiş bugün ya da sonra), başlangıca göre.
+const ETK_CATS = { teknoloji: 'Teknoloji', yarisman: 'Yarışma', egitim: 'Eğitim', kultur: 'Kültür', diger: 'Diğer' };
+function parseEtkinlikler(rows, now = new Date()) {
+  const today = dayKey(now);
+  const date = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '');
+  return (Array.isArray(rows) ? rows : [])
+    .filter((r) => r && typeof r.title === 'string' && r.title.trim() && date(r.start_date))
+    .map((r) => {
+      const start = date(r.start_date), end = date(r.end_date);
+      const how = String(r.katilim || '').toLocaleLowerCase('tr');
+      const city = String(r.city || '').trim();
+      const online = how === 'online' || /^(online|zoom)$/i.test(city);
+      return {
+        id: String(r.id), title: r.title.trim().replace(/\s+/g, ' ').slice(0, 140),
+        start, end: end && end >= start ? end : start,
+        place: online ? 'Online' : city ? (how === 'hibrit' ? `${city} · hibrit` : city) : '',
+        cat: r.cat in ETK_CATS ? r.cat : 'diger', deadline: date(r.deadline),
+        paid: String(r.ucret || '').toLocaleLowerCase('tr') === 'ücretli', slug: String(r.slug || '').trim(),
+      };
+    })
+    .filter((e) => e.end >= today)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'tr'))
+    .slice(0, 80);
+}
+
 function daysUntil(dateStr, now = new Date()) {
   const [y, m, d] = dateStr.split('-').map(Number);
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
@@ -526,11 +551,11 @@ function pickLyrics(list, dur) {
 // Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
 // Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
 // data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
-const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes'];
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik'];
 const DEFAULT_LAYOUT = {
   main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
     ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half']].map(([id, size]) => ({ id, size })),
-  side: ['finder', 'poem', 'matches', 'deals', 'classes'],
+  side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes'],
 };
 function cleanLayout(value) {
   const seen = new Set();
@@ -1414,7 +1439,7 @@ module.exports = {
   parsePing, parseRates, parseRatesText,
   parseLrc, lineAt, songQuery, pickLyrics,
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
-  parseEpic, parseSteam, parseClaudeUsage, parseWeather,
+  parseEpic, parseSteam, parseClaudeUsage, parseWeather, ETK_CATS, parseEtkinlikler,
   foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder,
   poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,

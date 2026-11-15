@@ -1,0 +1,50 @@
+// Etkinlikler: Ömer'in sitesi etkinliktürkiye.com'un etkinlik tablosu (Supabase, sitenin kendi kullandığı herkese açık
+// okuma anahtarıyla). 30 dakikada bir ve gün değişince yenilenir; liste ayrı kanaldan ve yalnızca değişince panele gider.
+// Panel yalnızca id gönderir: açılacak adres buradaki listeden kurulur (sitenin etkinlik sayfası).
+const { net, shell } = require('electron');
+const store = require('../store');
+const { EVENTS_URL, EVENTS_KEY, EVENTS_SITE, eventPage } = require('./sources');
+
+function createEvents(ctx) {
+  let list = null;
+  let sent = '';
+  let day = '';
+  const enabled = () => !(ctx.data.settings.hidden || []).includes('etkinlik');
+
+  function send() {
+    const out = enabled() ? list : null;
+    const text = JSON.stringify(out);
+    if (text === sent) return;
+    sent = text;
+    ctx.send('panels', 'etkinlik', out);
+  }
+
+  function resend() {
+    sent = '';
+    send();
+  }
+
+  async function update() {
+    if (!enabled()) return send();
+    try {
+      const res = await net.fetch(EVENTS_URL, { headers: { apikey: EVENTS_KEY, Authorization: `Bearer ${EVENTS_KEY}` }, signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      list = store.parseEtkinlikler(await res.json(), new Date());
+      day = store.dayKey(new Date());
+    } catch (e) { ctx.logOnce(`etkinlikler alınamadı: ${e.message}`); }
+    send();
+  }
+
+  // Gün değişince biten etkinlikler düşsün (veri yeniden çekilir).
+  function tick() { if (list && store.dayKey(new Date()) !== day) update(); }
+
+  function open(id) {
+    if (id === 'site') return shell.openExternal(EVENTS_SITE);
+    const ev = (list || []).find((e) => e.id === id);
+    if (ev) shell.openExternal(eventPage(ev.slug));
+  }
+
+  return { update, send, resend, tick, open };
+}
+
+module.exports = { createEvents };

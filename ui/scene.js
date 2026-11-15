@@ -886,6 +886,90 @@ let dealData = null;
 let dealKey = null;
 window.masa.onDeals((d) => { dealData = d; renderDeals(); });
 
+// ── Etkinlikler (etkinliktürkiye.com) ──
+// 14 günlük şerit: etkinlik başlayan günlerde kategori renginde nokta; güne tıklayınca liste o gün başlayan ya da son
+// başvurusu o gün olanlara süzülür, yine tıklayınca hepsi. Liste: önce başlamamışlar (yakından uzağa), yer kalırsa
+// sürenler. Son başvuru 7 günden yakınsa uyarı. Satıra tıklayınca sitenin etkinlik sayfası açılır.
+const ETK_COLORS = { teknoloji: '#7dd3fc', yarisman: '#fbbf24', egitim: '#c4b5fd', kultur: '#f9a8d4', diger: '#cbd5e1' };
+const ETK_NAMES = { teknoloji: 'Teknoloji', yarisman: 'Yarışma', egitim: 'Eğitim', kultur: 'Kültür', diger: 'Diğer' };
+const ETK_MAX = 4;
+let etkData = null, etkKey = '', etkPick = '';
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const ymdDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dayDiff = (a, b) => Math.round((ymdDate(a) - ymdDate(b)) / 86400000);
+const shortMonth = (s) => ymdDate(s).toLocaleDateString('tr-TR', { month: 'short' }).replace('.', '');
+function etkDue(e, today) {
+  if (!e.deadline || e.deadline < today) return null;
+  const n = dayDiff(e.deadline, today);
+  if (n > 7) return null;
+  return el('span', n === 0 ? 'etk-due now' : 'etk-due', n === 0 ? 'son başvuru bugün' : n === 1 ? 'son başvuru yarın' : `başvuru ${n} gün`);
+}
+function etkRow(e, today) {
+  const li = el('li');
+  li.style.setProperty('--c', ETK_COLORS[e.cat]);
+  const day = el('div', 'etk-day');
+  const live = e.start < today;
+  day.append(el('b', '', live ? '•' : String(ymdDate(e.start).getDate())), el('small', '', live ? 'devam' : e.start === today ? 'bugün' : shortMonth(e.start)));
+  const txt = el('div', 'etk-txt');
+  const sub = [];
+  if (e.end !== e.start) sub.push(live ? `bitiş ${ymdDate(e.end).getDate()} ${shortMonth(e.end)}` : `${ymdDate(e.start).getDate()}–${ymdDate(e.end).getDate()} ${shortMonth(e.end)}`);
+  if (e.place) sub.push(e.place);
+  const small = el('small');
+  small.append(el('span', 'etk-cat', ETK_NAMES[e.cat]), ...sub.map((s) => el('span', '', `· ${s}`)));
+  if (e.paid) small.append(el('span', '', '· ücretli'));
+  const due = etkDue(e, today);
+  if (due) small.append(due);
+  txt.append(el('b', '', e.title), small);
+  li.append(day, txt);
+  li.title = `${e.title} · sitede aç`;
+  li.addEventListener('click', () => window.masa.openEtkinlik(e.id));
+  return li;
+}
+function renderEtkinlik() {
+  const card = $('etkinlik');
+  const off = (state?.settings.hidden || []).includes('etkinlik');
+  const list = off ? null : etkData;
+  const today = ymd(new Date());
+  const key = JSON.stringify([list, today, etkPick]);
+  if (key === etkKey) return;
+  etkKey = key;
+  const wasHidden = card.hidden;
+  card.hidden = !list;
+  if (wasHidden !== card.hidden) requestAnimationFrame(() => { fitAside(); publishRects(); });
+  if (!list) return;
+  // 14 günlük şerit.
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return ymd(d); });
+  $('etkCal').replaceChildren(...days.map((k) => {
+    const d = ymdDate(k), starts = list.filter((e) => e.start === k), dues = list.filter((e) => e.deadline === k);
+    const b = el('button');
+    b.type = 'button';
+    b.className = [k === today && 'today', k === etkPick && 'on', dues.length && 'end'].filter(Boolean).join(' ');
+    const dots = el('i');
+    dots.append(...starts.slice(0, 3).map((e) => { const s = el('span'); s.style.setProperty('--c', ETK_COLORS[e.cat]); return s; }));
+    b.append(el('small', '', ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'][d.getDay()]), el('b', '', String(d.getDate())), dots);
+    const parts = [starts.length && `${starts.length} etkinlik başlıyor`, dues.length && `${dues.length} son başvuru`].filter(Boolean);
+    b.title = `${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}${parts.length ? ` · ${parts.join(', ')}` : ''}`;
+    b.addEventListener('click', () => { etkPick = etkPick === k ? '' : k; renderEtkinlik(); });
+    return b;
+  }));
+  // Liste: seçili gün ya da yaklaşanlar.
+  let rows;
+  if (etkPick) rows = list.filter((e) => e.start === etkPick || e.deadline === etkPick);
+  else {
+    const soon = list.filter((e) => e.start >= today);
+    const running = list.filter((e) => e.start < today).sort((a, b) => a.end.localeCompare(b.end));
+    rows = [...soon, ...running].slice(0, ETK_MAX);
+  }
+  const week = days[6];
+  const thisWeek = list.filter((e) => e.start >= today && e.start <= week).length;
+  $('etkHead').textContent = etkPick ? ymdDate(etkPick).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' }) : 'Etkinlikler';
+  $('etkSum').textContent = etkPick ? (rows.length ? `${rows.length}` : '') : thisWeek ? `bu hafta ${thisWeek}` : '';
+  $('etkList').replaceChildren(...(rows.length ? rows.slice(0, 6).map((e) => etkRow(e, today)) : [el('li', 'etk-empty', etkPick ? 'O gün başlayan etkinlik yok.' : 'Yaklaşan etkinlik yok.')]));
+  requestAnimationFrame(() => { fitAside(); publishRects(); });
+}
+window.masa.onEtkinlik?.((d) => { etkData = d; renderEtkinlik(); });
+$('etkMore').addEventListener('click', () => window.masa.openEtkinlik('site'));
+
 function whenText(ms) {
   const d = new Date(ms), now = new Date();
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -1291,7 +1375,7 @@ $('dealsBody').addEventListener('transitionend', (e) => {
 const glassWatch = new ResizeObserver(() => { paintGlass(); publishRects(); });
 glassWatch.observe(document.querySelector('.stack'));
 glassWatch.observe($('aside'));
-setInterval(() => { renderClock(); renderMusic(); renderDeals(); }, 1000);
+setInterval(() => { renderClock(); renderMusic(); renderDeals(); renderEtkinlik(); }, 1000);
 // Odak sayacı saniye sınırının hemen arkasında güncellenir (setInterval kayınca saniye atlıyordu).
 (function focusLoop() {
   renderFocus();

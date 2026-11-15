@@ -3,7 +3,7 @@ const { app } = require('electron');
 const store = require('../store');
 
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
-const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals'];
+const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik'];
 const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
@@ -63,6 +63,7 @@ function createSettings(ctx) {
       const off = new Set(Array.isArray(s.hidden) ? s.hidden : []);
       if (value.on) off.delete(id); else off.add(id);
       s.hidden = [...off];
+      if (id === 'etkinlik') ctx.events.update();
     } else if (key === 'deals') {
       s.deals = !!value;
       ctx.deals.update();

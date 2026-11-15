@@ -877,3 +877,24 @@ test('pixel kart ayarları: eski Geniş kart ve Oda boyutu yeni seçeneklere ta�
   s = store.load(file).settings;
   assert.equal(s.pixelWidth, 'tam'); assert.equal(s.pixelH, 20);
 });
+
+test('etkinlikler kartı: biten düşer, sıralanır, yer/kategori/ücret/son başvuru düzgün okunur', () => {
+  const now = new Date(2026, 10, 15, 12);
+  const rows = [
+    { id: 3, title: '  DataCamp   26 ', start_date: '2026-11-20', end_date: '2026-11-22', city: 'İstanbul', cat: 'teknoloji', deadline: '2026-11-18', slug: 'datacamp', ucret: 'ücretsiz', katilim: 'yüzyüze' },
+    { id: 1, title: 'Bitti', start_date: '2026-11-01', end_date: '2026-11-14', city: 'Ankara', cat: 'egitim', slug: 'bitti' },
+    { id: 2, title: 'Süren bootcamp', start_date: '2026-10-01', end_date: '2026-11-30', city: '', cat: '', katilim: 'online', ucret: 'ücretli', slug: 'boot' },
+    { id: 4, title: 'Tek gün', start_date: '2026-11-15', end_date: null, city: 'Zoom', cat: 'yarisman', deadline: 'yok', slug: 'tek' },
+    { id: 5, title: 'Hibrit', start_date: '2026-11-25', end_date: '2026-11-24', city: 'Kocaeli', cat: 'bilinmeyen', katilim: 'hibrit', slug: 'h' },
+    { id: 6, title: '', start_date: '2026-11-25' }, { id: 7, title: 'Tarihsiz' }, null,
+  ];
+  const l = store.parseEtkinlikler(rows, now);
+  assert.deepEqual(l.map((e) => e.id), ['2', '4', '3', '5']);
+  const [boot, tek, dc, hib] = l;
+  assert.equal(boot.place, 'Online'); assert.equal(boot.cat, 'diger'); assert.equal(boot.paid, true);
+  assert.equal(tek.end, '2026-11-15'); assert.equal(tek.place, 'Online'); assert.equal(tek.deadline, '');
+  assert.equal(dc.title, 'DataCamp 26'); assert.equal(dc.place, 'İstanbul'); assert.equal(dc.deadline, '2026-11-18'); assert.equal(dc.paid, false);
+  assert.equal(hib.end, '2026-11-25', 'bitiş başlangıçtan önceyse başlangıç'); assert.equal(hib.place, 'Kocaeli · hibrit'); assert.equal(hib.cat, 'diger');
+  assert.deepEqual(store.parseEtkinlikler('bozuk', now), []);
+  assert.ok(store.LAYOUT_SLOTS.includes('etkinlik') && store.DEFAULT_LAYOUT.side.includes('etkinlik'));
+});

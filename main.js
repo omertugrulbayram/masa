@@ -11,6 +11,7 @@ const { createMedia } = require('./main/media');
 const { createLyrics } = require('./main/lyrics');
 const { createMatches } = require('./main/matches');
 const { createDeals } = require('./main/deals');
+const { createEvents } = require('./main/events');
 const { createFeeds } = require('./main/feeds');
 const { createShortcuts } = require('./main/shortcuts');
 const { createFinder } = require('./main/finder');
@@ -63,6 +64,7 @@ ctx.media = createMedia(ctx);
 ctx.lyrics = createLyrics(ctx);
 ctx.matches = createMatches(ctx);
 ctx.deals = createDeals(ctx);
+ctx.events = createEvents(ctx);
 ctx.feeds = createFeeds(ctx);
 ctx.shortcuts = createShortcuts(ctx);
 ctx.finder = createFinder(ctx);
@@ -139,6 +141,7 @@ app.whenReady().then(() => {
   claude.fetchUsage();
   matches.find();
   deals.update();
+  ctx.events.update();
   ctx.shortcuts.loadAll().then(ctx.pushState).catch((e) => ctx.log(`kısayol simgeleri: ${e.message}`));
   ctx.updater.start();
 
@@ -157,6 +160,8 @@ app.whenReady().then(() => {
   setInterval(matches.find, 1800000);
   setInterval(matches.tick, 60000);
   setInterval(deals.update, 3 * 3600000);
+  setInterval(ctx.events.update, 30 * 60000);
+  setInterval(ctx.events.tick, 60000);
   setInterval(focus.checkRest, 15000);
   setInterval(reminders.checkBedtime, 60000);
   setInterval(lockClock.check, 1000);

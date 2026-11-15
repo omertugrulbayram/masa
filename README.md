@@ -503,6 +503,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 | 📝 **Not ve yapılacaklar** | Hızlı not kendiliğinden kaydedilir; yapılacaklar işaretlenir. |
 | ⚽ **Maçlar** | Seçtiğin takımlar ve Türkiye Milli Takımı; canlı skor, sıradaki maç, gol anı, maç günü odası. |
 | 🎮 **Oyun fırsatları** | Epic bedava, Steam indirim, fiyat ≈ ₺. |
+| 📅 **Etkinlikler** | [etkinliktürkiye.com](https://etkinliktürkiye.com)'dan 14 günlük takvim ve yaklaşan etkinlikler; son başvuru yaklaşınca uyarı, tıklayınca etkinlik sayfası. |
 | 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım; 5 dakikada bir kendiliğinden yenilenir. |
 
 #### 🎓 Okul
