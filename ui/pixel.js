@@ -613,12 +613,13 @@
 
       // Takvim yaprağı: sıradaki vizeye kalan gün (yoksa ayın günü, gri başlık).
       const cx = G.calX, cy = G.calY;
-      for (let j = 0; j < 10; j++) for (let i = 0; i < 9; i++) P(g, cx + i, cy + j, j < 2 ? (e.calExam ? C.calHead : C.calGrey) : C.cal);
+      const digits = String(Math.min(999, Math.max(0, e.calNum)));
+      const cp = digits.length > 2 ? 2 : 0, cw = 9 + cp * 2;
+      for (let j = 0; j < 10; j++) for (let i = 0; i < cw; i++) P(g, cx - cp + i, cy + j, j < 2 ? (e.calExam ? C.calHead : C.calGrey) : C.cal);
       for (const i of [2, 6]) P(g, cx + i, cy - 1, C.calRing);
-      const digits = String(Math.min(99, Math.max(0, e.calNum)));
       const dw = digits.length * 4 - 1;
-      [...digits].forEach((dch, k) => sprite(g, DIGITS[dch], cx + Math.floor((9 - dw) / 2) + k * 4, cy + 3, C.digit, 'x'));
-      for (let i = 0; i < 9; i++) P(g, cx + i, cy + 10, mix(C.cal, wall, 0.5));
+      [...digits].forEach((dch, k) => sprite(g, DIGITS[dch], cx - cp + Math.floor((cw - dw) / 2) + k * 4, cy + 3, C.digit, 'x'));
+      for (let i = 0; i < cw; i++) P(g, cx - cp + i, cy + 10, mix(C.cal, wall, 0.5));
 
       // Masa.
       for (let x = dx0; x < W; x++) {

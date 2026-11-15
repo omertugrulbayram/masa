@@ -211,6 +211,7 @@ function renderHero(upcoming) {
   if (!next) return;
   $('nextDays').textContent = next.left === 0 ? 'Bugün' : next.left;
   $('nextDays').classList.toggle('word', next.left === 0);
+  $('nextDays').classList.toggle('long', next.left >= 100);
   $('nextUnit').textContent = next.left === 0 ? '' : 'gün';
   $('nextName').textContent = next.title;
   const [y, m, d] = next.date.split('-').map(Number);

@@ -57,6 +57,7 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .dial-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 #nextDays { font: 200 3.1em/1 var(--font); font-variant-numeric: lining-nums; }
 #nextDays.word { font-size: 1.6em; }
+#nextDays.long { font-size: 2.3em; letter-spacing: -.02em; }
 #nextUnit { color: var(--dim); font-size: .86em; }
 .dial-in.small b { max-width: 5em; font-weight: 500; font-size: .96em; line-height: 1.15; }
 .side { min-width: 0; display: grid; gap: .3em; }

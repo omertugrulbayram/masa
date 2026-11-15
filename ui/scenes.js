@@ -214,11 +214,12 @@
   // Takvim yaprağı (11×10): sıradaki tarihe kalan gün (kırmızı başlık), tarih yoksa ayın günü (gri başlık).
   function calLeaf(B, kit, x, y, ctx) {
     const paper = hex('#efe8d8'), head = ctx.calExam ? hex('#c0504d') : hex('#7b7f95'), ink = hex('#2a2331');
-    for (let j = 0; j < 10; j++) for (let i = 0; i < 11; i++) B.set(x + i, y + j, j < 3 ? head : j === 9 ? hex('#c9bfa9') : paper);
+    const n = String(Math.min(999, Math.max(0, ctx.calExam ? ctx.calNum : new Date(ctx.now).getDate())));
+    const pad = n.length > 2 ? 1 : 0, w = 11 + pad * 2, x0 = x - pad;
+    for (let j = 0; j < 10; j++) for (let i = 0; i < w; i++) B.set(x0 + i, y + j, j < 3 ? head : j === 9 ? hex('#c9bfa9') : paper);
     B.set(x + 3, y - 1, ink); B.set(x + 7, y - 1, ink); B.set(x + 3, y, ink); B.set(x + 7, y, ink);
-    const n = String(Math.min(99, Math.max(0, ctx.calExam ? ctx.calNum : new Date(ctx.now).getDate())));
-    text(B, kit, n, x + Math.floor((11 - textW(n)) / 2), y + 4, ink);
-    return { x, y, w: 11, h: 10 };
+    text(B, kit, n, x0 + Math.floor((w - textW(n)) / 2), y + 4, ink);
+    return { x: x0, y, w, h: 10 };
   }
   // Çerçeveli poster (11×11): çalan şarkının kapağı (yoksa gün batımı).
   function posterFrame(B, x, y, ctx, frame = hex('#2a2331')) {
@@ -1969,7 +1970,7 @@
       const wallK = dark * 0.6;
       cal = calLeaf(B, kit, 3, 4, ctx);
       posterFrame(B, W - 15, 3, ctx, mix(hex('#5a3e2c'), hex('#1a1420'), wallK));
-      if (wallK > 0.05) for (const [x0, y0, w0, h0] of [[3, 3, 11, 11], [W - 15, 3, 11, 11]]) for (let j = 0; j < h0; j++) for (let i = 0; i < w0; i++) B.blend(x0 + i, y0 + j, hex('#0a0e20'), wallK * 0.6);
+      if (wallK > 0.05) for (const [x0, y0, w0, h0] of [[cal.x, 3, cal.w, 11], [W - 15, 3, 11, 11]]) for (let j = 0; j < h0; j++) for (let i = 0; i < w0; i++) B.blend(x0 + i, y0 + j, hex('#0a0e20'), wallK * 0.6);
       clock = ledClock(B, kit, W - 23, 17, now, now < dateUntil, 0.85);
       if (ctx.playing && ctx.beat) fx.push({ g: 'note', x: W - 12, y: 1, life: 18, c: ctx.acc || hex('#ff7a9a'), vx: -0.1 });
       fx = floaters(B, fx, kit, frame);
