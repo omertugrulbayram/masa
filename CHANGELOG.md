@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.55.3
+
+- **Etkinlikler ve ders programı da açılıp kapanıyor:** oyun fırsatları gibi başlığa tıklayınca liste kapanır, yalnız başlık ve özet ("bu hafta 3", "40 dk kaldı") kalır; yine tıklayınca açılır. İki kart açık başlar; üç kartın son durumu da hatırlanır.
+
 ## 3.55.2
 
 - **Açılışta internet yoksa kartlar boş kalmıyor:** oyun fırsatları, etkinlikler ve hava durumu alınamayınca 30 saniyeden başlayıp en çok 15 dakikaya kadar artan aralıklarla yeniden deneniyor (eskiden fırsatlar 3 saat, etkinlikler ve hava yarım saat bekliyordu). İnternet geri gelince ve uykudan dönünce bunlar da hemen yenileniyor.

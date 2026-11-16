@@ -265,7 +265,8 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 
 /* Etkinlikler (etkinliktürkiye.com): üstte 14 günlük şerit (etkinlik başlayan günlerde kategori renginde nokta,
    tıklanan gün listeyi süzer), altta tarih rozetli liste; satıra tıklayınca sitedeki etkinlik sayfası açılır. */
-.etk { display: grid; gap: .6em; padding: 1em 1.1em 1.05em; }
+.etk { display: grid; padding: 1em 1.1em 1.05em; }
+.etk .dl-inner { gap: .6em; }
 .etk-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .1em .2em; }
 .etk-cal button.w2 small { display: none; } /* iki haftalık takvim: gün adları yalnız üst satırda */
 .etk-cal button { min-width: 0; display: grid; justify-items: center; gap: .12em; padding: .28em 0 .32em; border: 0; border-radius: .5em; background: none; color: inherit; font-family: inherit; cursor: pointer; }
@@ -295,18 +296,18 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 
 /* 3.13: oyun fırsatları — maç kartının altında. Kapak 16:9 küçük resim, yanında ad ve durum. Satıra tıklayınca mağaza açılır. */
 .deals { display: grid; padding: 1em 1.1em 1.05em; }
-/* 3.26.3: kart kapalı durur, yalnız başlık + özet görünür; başlığa tıklayınca liste aşağı doğru açılır, yine tıklayınca kapanır. */
+/* 3.55.3: etkinlikler ve dersler de aynı şekilde (.fold), açık başlar, durum hatırlanır. 3.26.3: kart kapalı durur, yalnız başlık + özet görünür; başlığa tıklayınca liste aşağı doğru açılır, yine tıklayınca kapanır. */
 .dl-toggle { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; align-items: center; cursor: pointer; }
 .dl-toggle b { display: flex; align-items: center; gap: .55em; font-size: .92em; font-variant-numeric: tabular-nums; }
 .dl-chev { width: .5em; height: .5em; margin-top: -.25em; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; opacity: .75; }
-.deals.open .dl-chev { margin-top: .2em; rotate: 225deg; }
+.fold.open .dl-chev { margin-top: .2em; rotate: 225deg; }
 .dl-toggle:hover .dl-chev { opacity: 1; }
 .dl-body { display: grid; grid-template-rows: 0fr; opacity: 0; }
-.deals.open .dl-body { grid-template-rows: 1fr; opacity: 1; }
+.fold.open .dl-body { grid-template-rows: 1fr; opacity: 1; }
 .dl-inner { min-height: 0; overflow: hidden; display: grid; gap: .5em; align-content: start; padding: .5em .2em 0; margin: 0 -.2em; }
 @media (prefers-reduced-motion: no-preference) {
   .dl-body { transition: grid-template-rows .55s cubic-bezier(.22, 1, .36, 1), opacity .35s ease; }
-  .deals.open .dl-body { transition: grid-template-rows .55s cubic-bezier(.22, 1, .36, 1), opacity .45s ease .1s; }
+  .fold.open .dl-body { transition: grid-template-rows .55s cubic-bezier(.22, 1, .36, 1), opacity .45s ease .1s; }
   .dl-chev { transition: rotate .45s cubic-bezier(.22, 1, .36, 1), margin-top .45s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
 }
 .dl-sub { margin-top: .25em; color: var(--dim); font-size: .74em; letter-spacing: .05em; text-transform: uppercase; }
@@ -340,7 +341,8 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .weather.lone #wxText, .weather.lone #wxRange { grid-column: 2; }
 
 /* Bugünün dersleri (sol sütun, oyun fırsatlarının altı): saatler yukarıdan aşağı, ders süresi kadar uzun bloklar. */
-.classes { display: grid; gap: .7em; padding: 1em 1.1em 1.05em; }
+.classes { display: grid; padding: 1em 1.1em 1.05em; }
+.classes .dl-inner { gap: .7em; }
 .cls-time { position: relative; margin: .35em 0 .2em; }
 .cls-time .hr { position: absolute; left: 0; width: 1.6em; transform: translateY(-50%); font-size: .68em; line-height: 1; color: var(--dim); opacity: .7; font-variant-numeric: tabular-nums; }
 .cls-time .rail { position: absolute; left: 2.05em; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.14); }

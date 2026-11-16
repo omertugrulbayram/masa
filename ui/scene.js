@@ -1079,7 +1079,7 @@ function untilText(min) {
 // Sol sütun ekrandan taşacaksa çizelge kısalır (saat başına en az 1,2em); yer açılınca eski boyuna döner.
 function fitClasses() {
   const box = $('clsTime');
-  if (box.hidden || $('classes').hidden || $('classes').classList.contains('off')) return;
+  if (box.hidden || $('classes').hidden || $('classes').classList.contains('off') || !$('classes').classList.contains('open')) return;
   const hours = Number(box.dataset.hours) || 1;
   box.style.height = `${hours * HOUR_EM}em`;
   const over = $('classes').getBoundingClientRect().bottom - (innerHeight - 8);
@@ -1360,17 +1360,25 @@ document.addEventListener('click', (e) => {
 });
 window.Layout.attach({ fit, fitClasses, paintGlass, publishRects, relayout, state: () => state });
 $('focusCard').addEventListener('click', () => window.masa.focus('toggle'));
-// Oyun fırsatları açılır/kapanır. Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;
+// Oyun fırsatları, etkinlikler ve dersler başlığa tıklayınca açılır/kapanır (fırsatlar kapalı, diğerleri açık başlar;
+// son durum hatırlanır). Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;
 // bitince ders çizelgesi kalan yere göre yeniden ölçülür.
-$('dealsToggle').addEventListener('click', () => {
-  const open = $('deals').classList.toggle('open');
-  $('dealsToggle').setAttribute('aria-expanded', String(open));
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fitClasses(); paintGlass(); publishRects(); }
-});
-$('dealsBody').addEventListener('transitionend', (e) => {
-  if (e.target !== e.currentTarget || e.propertyName !== 'grid-template-rows') return;
-  fitClasses(); fitAside(); paintGlass(); publishRects();
-});
+for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinlik', 'etkToggle', 'etkBody'], ['classes', 'clsToggle', 'clsBody']]) {
+  const key = `masa.acik.${card}`;
+  const set = (open) => { $(card).classList.toggle('open', open); $(btn).setAttribute('aria-expanded', String(open)); };
+  try { const v = localStorage.getItem(key); if (v != null) set(v === '1'); } catch { /* depolama kapalı */ }
+  $(btn).addEventListener('click', () => {
+    const open = !$(card).classList.contains('open');
+    set(open);
+    try { localStorage.setItem(key, open ? '1' : '0'); } catch { /* depolama kapalı */ }
+    if (open && card === 'classes') fitClasses();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fitClasses(); fitAside(); paintGlass(); publishRects(); }
+  });
+  $(body).addEventListener('transitionend', (e) => {
+    if (e.target !== e.currentTarget || e.propertyName !== 'grid-template-rows') return;
+    fitClasses(); fitAside(); paintGlass(); publishRects();
+  });
+}
 
 const glassWatch = new ResizeObserver(() => { paintGlass(); publishRects(); });
 glassWatch.observe(document.querySelector('.stack'));
