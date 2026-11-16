@@ -898,3 +898,13 @@ test('etkinlikler kartı: biten düşer, sıralanır, yer/kategori/ücret/son ba
   assert.deepEqual(store.parseEtkinlikler('bozuk', now), []);
   assert.ok(store.LAYOUT_SLOTS.includes('etkinlik') && store.DEFAULT_LAYOUT.side.includes('etkinlik'));
 });
+
+test('retryDelay: 30 sn den baslar, ikiye katlanir, 15 dk da durur', () => {
+  assert.equal(store.retryDelay(1), 30000);
+  assert.equal(store.retryDelay(2), 60000);
+  assert.equal(store.retryDelay(5), 8 * 60000);
+  assert.equal(store.retryDelay(6), 15 * 60000);
+  assert.equal(store.retryDelay(100), 15 * 60000);
+  assert.equal(store.retryDelay(0), 30000);
+  assert.equal(store.retryDelay(NaN), 30000);
+});

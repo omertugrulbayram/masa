@@ -1424,9 +1424,15 @@ function claudeProblem({ code, status, retryAfter, detail } = {}, now = Date.now
   return out;
 }
 
+// İnternetten alınamayan veri için yeniden deneme aralığı: 30 sn, 1, 2, 4, 8 dk, sonra hep 15 dk.
+function retryDelay(fails) {
+  const n = Math.max(1, Math.floor(fails) || 1);
+  return Math.min(15 * 60000, 30000 * 2 ** Math.min(n - 1, 10));
+}
+
 module.exports = {
   PIXEL_WIDTHS, PIXEL_H, PIXEL_FRAMES, PIXEL_WALKERS,
-  claudeProblem,
+  claudeProblem, retryDelay,
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
   DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
   addUsage, pruneUsage, pruneSongs, KEEP_DAYS, today, week, lastDays,

@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.55.2
+
+- **Açılışta internet yoksa kartlar boş kalmıyor:** oyun fırsatları, etkinlikler ve hava durumu alınamayınca 30 saniyeden başlayıp en çok 15 dakikaya kadar artan aralıklarla yeniden deneniyor (eskiden fırsatlar 3 saat, etkinlikler ve hava yarım saat bekliyordu). İnternet geri gelince ve uykudan dönünce bunlar da hemen yenileniyor.
+
 ## 3.55.1
 
 - **Etkinlik takvimi okunur oldu:** 14 gün tek satırda dar sütunda birbirine giriyordu; artık iki haftalık 7 sütunlu takvim, son başvuru günleri kırmızı.

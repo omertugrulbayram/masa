@@ -17,13 +17,29 @@ function createFeeds(ctx) {
   };
   let netFails = 0;
   let netGrace = 0;
+  let weatherRetry = null;
+  let weatherFails = 0;
 
   async function updateWeather() {
+    clearTimeout(weatherRetry);
     const { lat, lon, name } = ctx.data.settings.city;
     try {
       state.weather = store.parseWeather(await ctx.fetchJson(weatherUrl(lat, lon)), name);
+      if (weatherFails) ctx.log('hava durumu yeniden alındı');
+      weatherFails = 0;
       ctx.pushState();
-    } catch (e) { ctx.logOnce(`hava durumu alınamadı: ${e.message}`); }
+    } catch (e) {
+      ctx.logOnce(`hava durumu alınamadı: ${e.message}`);
+      weatherRetry = setTimeout(updateWeather, store.retryDelay(++weatherFails));
+    }
+  }
+
+  // İnternete bağlı ama kendi yeniden denemesi olmayan ya da seyrek yenilenen veriler.
+  function refreshRemote() {
+    updateWeather();
+    updateRates();
+    ctx.deals?.update();
+    ctx.events?.update();
   }
 
   async function findCity(query) {
@@ -118,8 +134,7 @@ function createFeeds(ctx) {
         const mins = Math.round((Date.now() - state.net.since) / 60000);
         ctx.notify('İnternet geri geldi', mins >= 1 ? `${mins} dakika kesikti.` : 'Bağlantı yeniden kuruldu.');
         state.net = { online: true, ms, since: Date.now() };
-        updateWeather();
-        updateRates();
+        refreshRemote();
         ctx.matches.find();
       } else state.net = { ...state.net, ms };
     } else if (++netFails >= 2 && state.net.online && Date.now() > netGrace) {
@@ -133,8 +148,7 @@ function createFeeds(ctx) {
   function onResume() {
     netFails = 0;
     netGrace = Date.now() + 30000;
-    updateWeather();
-    updateRates();
+    refreshRemote();
   }
 
   return { state, updateWeather, updateRates, updateSys, pollNet, findCity, onResume };

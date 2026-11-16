@@ -9,6 +9,8 @@ function createDeals(ctx) {
   let deals = null;
   let sent = '';
   let timer = null;
+  let retry = null;
+  let fails = 0;
   const imgs = new Map();
   const enabled = () => ctx.data.settings.deals !== false;
 
@@ -48,10 +50,15 @@ function createDeals(ctx) {
 
   async function update() {
     clearTimeout(timer);
-    if (!enabled()) { deals = null; return send(); }
+    clearTimeout(retry);
+    if (!enabled()) { deals = null; fails = 0; return send(); }
     const next = { epic: deals?.epic || [], steam: deals?.steam || [] };
-    try { next.epic = store.parseEpic(await ctx.fetchJson(EPIC_URL)); } catch (e) { ctx.logOnce(`Epic alınamadı: ${e.message}`); }
-    try { next.steam = store.parseSteam(await ctx.fetchJson(STEAM_URL)); } catch (e) { ctx.logOnce(`Steam alınamadı: ${e.message}`); }
+    let failed = false;
+    try { next.epic = store.parseEpic(await ctx.fetchJson(EPIC_URL)); } catch (e) { failed = true; ctx.logOnce(`Epic alınamadı: ${e.message}`); }
+    try { next.steam = store.parseSteam(await ctx.fetchJson(STEAM_URL)); } catch (e) { failed = true; ctx.logOnce(`Steam alınamadı: ${e.message}`); }
+    // Açılışta internet henüz yoksa 3 saat beklemesin: 30 sn'den 15 dk'ya kadar artan aralıkla yeniden dener.
+    if (failed) retry = setTimeout(update, store.retryDelay(++fails));
+    else if (fails) { ctx.log('oyun fırsatları yeniden alındı'); fails = 0; }
     deals = next;
     const now = Date.now();
     for (const g of deals.epic) {

@@ -9,6 +9,8 @@ function createEvents(ctx) {
   let list = null;
   let sent = '';
   let day = '';
+  let retry = null;
+  let fails = 0;
   const enabled = () => !(ctx.data.settings.hidden || []).includes('etkinlik');
 
   function send() {
@@ -25,13 +27,19 @@ function createEvents(ctx) {
   }
 
   async function update() {
-    if (!enabled()) return send();
+    clearTimeout(retry);
+    if (!enabled()) { fails = 0; return send(); }
     try {
       const res = await net.fetch(EVENTS_URL, { headers: { apikey: EVENTS_KEY, Authorization: `Bearer ${EVENTS_KEY}` }, signal: AbortSignal.timeout(15000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       list = store.parseEtkinlikler(await res.json(), new Date());
       day = store.dayKey(new Date());
-    } catch (e) { ctx.logOnce(`etkinlikler alınamadı: ${e.message}`); }
+      if (fails) { ctx.log('etkinlikler yeniden alındı'); fails = 0; }
+    } catch (e) {
+      ctx.logOnce(`etkinlikler alınamadı: ${e.message}`);
+      // Açılışta internet henüz yoksa 30 dk beklemesin.
+      retry = setTimeout(update, store.retryDelay(++fails));
+    }
     send();
   }
 
