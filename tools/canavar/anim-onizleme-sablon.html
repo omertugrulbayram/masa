@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canavar Animasyonları</title>
+<style>
+:root{--bg:#f3f1ec;--card:#fff;--ink:#1d1c22;--mute:#6b6875;--line:#e2dfd8;--acc:#5b6cff;--stage:#e9e6df}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15151a;--card:#1f1f26;--ink:#ecebf1;--mute:#9a98a6;--line:#2c2c35;--acc:#8b97ff;--stage:#272730}}
+:root[data-theme="dark"]{--bg:#15151a;--card:#1f1f26;--ink:#ecebf1;--mute:#9a98a6;--line:#2c2c35;--acc:#8b97ff;--stage:#272730}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 48px}
+.wrap{max-width:980px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}p.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:16px;margin:0 0 10px}
+.stage{background:var(--stage);border-radius:10px;display:flex;align-items:center;justify-content:center;height:280px;position:relative;overflow:hidden}
+.stage img{width:256px;height:256px;image-rendering:pixelated}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:64px;padding:8px 6px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.strip{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+.strip img{width:44px;height:44px;image-rendering:pixelated;background:var(--stage);border-radius:4px;flex:none;opacity:.55}
+.strip img.cur{opacity:1;outline:2px solid var(--acc)}
+.ctl{display:flex;gap:12px;align-items:center;margin:0 0 16px;color:var(--mute);font-size:14px;flex-wrap:wrap}
+.ctl input{accent-color:var(--acc)}
+.all{margin-top:24px}.all h2{font-size:16px;margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .mini{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:12px;color:var(--mute)}
+.row .mini img{width:112px;height:112px;image-rendering:pixelated;display:block}
+</style></head><body><div class="wrap">
+<h1>Canavar animasyonları · ilk deneme</h1>
+<p class="sub">PixelLab ile kare kare üretildi: 64×64 piksel, her biri 8 kare. Sekmelere tıklayınca animasyon değişir.</p>
+<div class="ctl"><label>Hız <input id="fps" type="range" min="3" max="16" value="8"> <span id="fv">8</span> kare/sn</label>
+<label><input id="pp" type="checkbox" checked> İleri-geri oynat (bekleme ve uyku)</label></div>
+<div class="grid" id="g"></div>
+<div class="all"><h2>Hepsi bir arada</h2><div class="row" id="all"></div></div>
+</div>
+<script>
+const D=/*DATA*/{};
+const NAMES={m04:"4 · Bebek ejderha",m10:"10 · Fener hayaleti"};
+const AN={idle:"Bekleme",jump:"Sevinç",wave:"Selam",sleep:"Uyku"};
+let fps=8,pp=true;const players=[];
+function seq(n,a){const f=[...Array(n).keys()];if(pp&&(a==="idle"||a==="sleep"))return f.concat(f.slice(1,-1).reverse());return f}
+function player(img,frames,a,strip){let i=0;return{frames,a,img,strip,tick(){const s=seq(this.frames.length,this.a);i=(i+1)%s.length;const k=s[i];this.img.src=this.frames[k];if(this.strip)[...this.strip.children].forEach((c,j)=>c.classList.toggle("cur",j===k))},set(fr,a){this.frames=fr;this.a=a;i=0;this.img.src=fr[0]}}}
+const g=document.getElementById("g"),all=document.getElementById("all");
+for(const m in D){const c=document.createElement("div");c.className="card";c.innerHTML=`<h2>${NAMES[m]||m}</h2><div class="stage"><img alt=""></div><div class="tabs"></div><div class="strip"></div>`;g.appendChild(c);
+ const img=c.querySelector(".stage img"),tabs=c.querySelector(".tabs"),strip=c.querySelector(".strip");
+ const first=Object.keys(D[m])[0];const p=player(img,D[m][first],first,strip);players.push(p);
+ const fill=a=>{strip.innerHTML="";D[m][a].forEach(s=>{const e=new Image();e.src=s;strip.appendChild(e)})};
+ for(const a in D[m]){const b=document.createElement("button");b.textContent=AN[a]||a;if(a===first)b.className="on";b.onclick=()=>{tabs.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");p.set(D[m][a],a);fill(a)};tabs.appendChild(b)}
+ fill(first);
+ for(const a in D[m]){const d=document.createElement("div");d.className="mini";const im=new Image();d.appendChild(im);d.append(`${(NAMES[m]||m).split("·")[1].trim()} · ${AN[a]}`);all.appendChild(d);const q=player(im,D[m][a],a);q.set(D[m][a],a);players.push(q)}
+}
+let t;function run(){clearInterval(t);t=setInterval(()=>players.forEach(p=>p.tick()),1000/fps)}run();
+fps_=document.getElementById("fps");fps_.oninput=e=>{fps=+e.target.value;document.getElementById("fv").textContent=fps;run()};
+document.getElementById("pp").onchange=e=>pp=e.target.checked;
+</script></body></html>

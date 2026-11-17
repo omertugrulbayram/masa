@@ -56,6 +56,9 @@ function createSettings(ctx) {
     } else if (key === 'pixelFrame') {
       if (!(value in store.PIXEL_FRAMES)) return { ok: false, error: 'Bilinmeyen çerçeve.' };
       s.pixelFrame = value;
+    } else if (key === 'mascot') {
+      if (!(value in store.MASCOTS)) return { ok: false, error: 'Bilinmeyen canavar.' };
+      s.mascot = value;
     } else if (key === 'pixelWalker') {
       if (!(value in store.PIXEL_WALKERS)) return { ok: false, error: 'Bilinmeyen gezgin.' };
       s.pixelWalker = value;

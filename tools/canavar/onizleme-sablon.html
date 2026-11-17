@@ -1,0 +1,173 @@
+<title>Masa Canavarları</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+  /* Masa'nın koyu cam dünyası; tek (koyu) görünüm bilerek. */
+  :root {
+    --bg: #0d0f1a; --panel: #151726; --tile: #1a1d2e; --line: rgba(255,255,255,.08); --text: #eef0fa; --muted: #9ba3c2; --gold: #ffd678;
+    --display: 'Pixelify Sans', 'Outfit', ui-monospace, monospace; --body: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding-block: 36px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 4vw, 38px); margin: 0; text-wrap: balance; }
+  h2 { font-family: var(--display); font-weight: 700; font-size: 22px; margin: 0; }
+  .lede { margin: 0; color: var(--muted); max-width: 72ch; }
+  .panel { display: grid; gap: 14px; padding: 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
+  .show { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+  canvas { width: 100%; height: auto; image-rendering: pixelated; border-radius: 12px; background: var(--tile); display: block; }
+  figcaption { font-size: 13px; color: var(--muted); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+  .grid button { padding: 0; border: 2px solid transparent; border-radius: 12px; background: none; cursor: pointer; position: relative; }
+  .grid button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .grid button.on { border-color: var(--gold); }
+  .grid button span { position: absolute; left: 6px; top: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .how { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: #d5d9ec; max-width: 80ch; }
+  @media (max-width: 860px) { .show { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>Masa canavarları</h1>
+    <p class="lede">Gemini'nin 16 canavarı gerçek piksellerine indirildi (her biri ~26×25 piksel) ve kodla canlandırıldı: nefes alma, zıplama, kartın arkasından bakma, uyuma. Aşağıdan bir canavara tıkla, üstte dört hareketini gör.</p>
+  </header>
+
+  <section class="panel">
+    <h2 id="selName">1 numara</h2>
+    <div class="show" id="show"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Hepsi</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Animasyonlar nasıl yapılacak</h2>
+    <ul class="how">
+      <li><b>Kodla, hepsine, ücretsiz:</b> nefes alma (ezilip uzama), sevinç zıplaması, kartın kenarında oturma, arkadan bakma, uyuma. Yukarıdakilerin hepsi bu; yeni çizim gerekmiyor.</li>
+      <li><b>Yüz ifadeleri ve göz kırpma:</b> seçilen canavarın gözleri tek tek işaretlenip kapalı göz, mutlu göz (^ ^), uykulu göz elle çizilir.</li>
+      <li><b>Gerçek kare kare hareket</b> (yürüme, el sallama, dans): PixelLab ile 4–8 kare, istersen. Kredili.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const SPRITES = /*SPRITES*/[];
+(() => {
+  const imgs = SPRITES.map((src) => { const i = new Image(); i.src = src; return i; });
+  let sel = 0;
+  const S = 4, TW = 72, TH = 50; // vitrin karesi (piksel), 4x
+
+  // Ezip uzatarak çiz: alt orta noktaya göre; w,h piksel cinsinden hedef boyut (en yakın komşu).
+  function blit(g, img, cx, bottom, sx = 1, sy = 1, clipY = null, alpha = 1) {
+    if (!img.complete || !img.naturalWidth) return;
+    const w = Math.round(img.naturalWidth * sx), h = Math.round(img.naturalHeight * sy);
+    const x = Math.round(cx - w / 2), y = Math.round(bottom - h);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.globalAlpha = alpha;
+    if (clipY != null) { g.beginPath(); g.rect(0, 0, TW * S, clipY * S); g.clip(); }
+    g.drawImage(img, x * S, y * S, w * S, h * S);
+    g.restore();
+  }
+  function card(g, x, y, w, h) {
+    g.fillStyle = '#2a2740'; g.fillRect((x + 1) * S, y * S, (w - 2) * S, h * S); g.fillRect(x * S, (y + 1) * S, w * S, (h - 1) * S);
+    g.fillStyle = '#48436a'; g.fillRect((x + 1) * S, y * S, (w - 2) * S, S);
+    g.fillStyle = 'rgba(232,228,255,.7)'; g.fillRect((x + 4) * S, (y + 4) * S, 18 * S, 2 * S);
+    g.fillStyle = 'rgba(255,255,255,.16)';
+    for (let i = 0; i < 2; i++) g.fillRect((x + 4) * S, (y + 9 + i * 4) * S, (w - 12 - i * 12) * S, S);
+  }
+  function floor(g, y) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, y * S, TW * S, S); }
+  function shadow(g, cx, y, w) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(Math.round(cx - w / 2) * S, y * S, Math.round(w) * S, S); }
+  const Z = [[0, 0], [1, 0], [2, 0], [3, 0], [2, 1], [1, 2], [0, 3], [1, 3], [2, 3], [3, 3]];
+  function pxs(g, pts, x, y, color) { g.fillStyle = color; for (const [a, b] of pts) g.fillRect((x + a) * S, (y + b) * S, S, S); }
+
+  // Nefes: 1 piksellik ezilip uzama.
+  const breathe = (t, per = 1400) => { const k = Math.sin(t / per * Math.PI * 2); return [1 + k * 0.025, 1 - k * 0.03]; };
+
+  const BEHAVIORS = [
+    ['Kartın üstünde', 'nefes alır, ara sıra hoplar', (g, img, t) => {
+      card(g, 4, 32, 64, 18);
+      const ph = t % 4200;
+      let [sx, sy] = breathe(t), lift = 0;
+      if (ph < 500) { const k = ph / 500; lift = Math.round(Math.sin(k * Math.PI) * 4); if (k < 0.15 || k > 0.85) { sx = 1.08; sy = 0.9; } }
+      blit(g, img, 46, 33 - lift, sx, sy);
+    }],
+    ['Arkadan bakar', 'kart açılınca selam verir', (g, img, t) => {
+      const ph = (t % 5200) / 5200;
+      const up = ph < 0.2 ? ph / 0.2 : ph < 0.7 ? 1 : ph < 0.88 ? 1 - (ph - 0.7) / 0.18 : 0;
+      const top = 30, h = img.naturalHeight || 25;
+      const wob = ph > 0.3 && ph < 0.6 ? Math.round(Math.sin(t / 120)) : 0; // selam: yana sallanma
+      blit(g, img, 22 + wob, top + h - Math.round(h * 0.62 * up), 1, 1, top);
+      card(g, 4, top, 64, 20);
+    }],
+    ['Sevinç', 'odak turu bitince zıplar', (g, img, t) => {
+      floor(g, 46);
+      const ph = t % 2400;
+      let sx = 1, sy = 1, y = 0;
+      if (ph < 220) { const k = ph / 220; sx = 1 + 0.12 * k; sy = 1 - 0.14 * k; }
+      else if (ph < 820) { const k = (ph - 220) / 600; y = Math.round(Math.sin(k * Math.PI) * 14); sx = 0.92; sy = 1.1; }
+      else if (ph < 1000) { const k = (ph - 820) / 180; sx = 1.12 - 0.12 * k; sy = 0.86 + 0.14 * k; }
+      else [sx, sy] = breathe(t, 900);
+      shadow(g, 36, 46, 18 - y * 0.5);
+      blit(g, img, 36, 46 - y, sx, sy);
+      if (ph > 300 && ph < 1100) { const k = (ph - 300) / 800; for (const [dx, dy, c] of [[-16, -18, '#ffd678'], [15, -20, '#9fe0c4'], [-10, -26, '#ffb3c7'], [12, -29, '#a9c1ff']]) pxs(g, [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]], 36 + Math.round(dx * (0.6 + k)), 46 + Math.round(dy * (0.5 + k * 0.6)) - y, c); }
+    }],
+    ['Uyku', 'gece ve uzun boşlukta', (g, img, t) => {
+      floor(g, 46);
+      const k = Math.sin(t / 3000 * Math.PI * 2);
+      shadow(g, 36, 46, 18);
+      blit(g, img, 36, 46, 1 + k * 0.04, 1 - k * 0.05, null, 1);
+      g.fillStyle = 'rgba(13,15,40,.35)'; // loş: gece
+      for (const [dx, dy] of [[0, 0]]) g.fillRect(0, 0, TW * S, 46 * S + dx + dy);
+      for (let i = 0; i < 2; i++) { const p = ((t / 1800) + i * 0.5) % 1; g.globalAlpha = 1 - p; pxs(g, Z, 46 + i * 4 + Math.round(p * 3), 18 - Math.round(p * 10), '#e6ecff'); g.globalAlpha = 1; }
+    }],
+  ];
+
+  const show = document.getElementById('show');
+  const tiles = BEHAVIORS.map(([name, sub]) => {
+    const f = document.createElement('figure');
+    const cv = document.createElement('canvas'); cv.width = TW * S; cv.height = TH * S;
+    const cap = document.createElement('figcaption'); cap.innerHTML = `<b></b> · <span></span>`;
+    cap.querySelector('b').textContent = name; cap.querySelector('span').textContent = sub;
+    f.append(cv, cap); show.append(f);
+    return cv.getContext('2d');
+  });
+
+  const grid = document.getElementById('grid');
+  const thumbs = imgs.map((img, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${i + 1} numaralı canavar`);
+    const cv = document.createElement('canvas'); cv.width = 36 * 3; cv.height = 34 * 3;
+    const n = document.createElement('span'); n.textContent = i + 1;
+    b.append(cv, n); grid.append(b);
+    b.addEventListener('click', () => { sel = i; document.getElementById('selName').textContent = `${i + 1} numara`; thumbs.forEach((x, j) => x.b.classList.toggle('on', j === i)); });
+    return { b, g: cv.getContext('2d') };
+  });
+  thumbs[0].b.classList.add('on');
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = 0;
+  function frame(now) {
+    const t = still ? 600 : now;
+    if (!last || now - last > 60) {
+      last = now;
+      tiles.forEach((g, k) => { g.clearRect(0, 0, TW * S, TH * S); BEHAVIORS[k][2](g, imgs[sel], t); });
+      thumbs.forEach(({ g }, i) => {
+        const img = imgs[i];
+        g.clearRect(0, 0, 108, 102);
+        if (!img.complete || !img.naturalWidth) return;
+        const [sx, sy] = breathe(t + i * 230);
+        const w = Math.round(img.naturalWidth * sx), h = Math.round(img.naturalHeight * sy);
+        g.imageSmoothingEnabled = false;
+        g.drawImage(img, Math.round(18 - w / 2) * 3, Math.round(31 - h) * 3, w * 3, h * 3);
+      });
+    }
+    if (!still) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>

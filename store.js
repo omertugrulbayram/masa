@@ -58,6 +58,8 @@ const PIXEL_H = [10, 26];
 const PIXEL_H_OF = { s: 11, m: 13, l: 17 }; // eski Oda boyutu
 const PIXEL_FRAMES = { cam: 'Cam kart', yok: 'Çerçevesiz', ahsap: 'Ahşap', tas: 'Taş', altin: 'Altın' };
 const PIXEL_WALKERS = { kedi: 'Kedi', kervan: 'Deveyle yolcu', yok: 'Yok' };
+// Canavar: kartların altında yaşayan pixel arkadaş (ui/mascot.js; kareler PixelLab ile üretildi, ui/mascot-data.js).
+const MASCOTS = { ejderha: 'Bebek ejderha', hayalet: 'Fener hayaleti', yok: 'Yok' };
 
 // Hafif mod: kart sayfası daha seyrek çizer (pixel sahne yarı hızda, şarkı sözü ve fare takibi daha seyrek),
 // gizli pencereler daha çabuk kapanır. 'auto': zayıf bilgisayarda (≤4 GB bellek ya da ≤2 çekirdek) kendiliğinden açık.
@@ -156,7 +158,7 @@ const DEFAULTS = () => ({
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
-    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', lite: 'auto',
+    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', lite: 'auto', mascot: 'ejderha',
   },
   bounds: null,
 });
@@ -1538,7 +1540,7 @@ function retryDelay(fails) {
 module.exports = {
   toggleEtkStar, starEtkinlikler,
   focusStreak, focusRewards, REWARD_EVERY, setMood, yearPixels, MOOD_NAMES,
-  PIXEL_WIDTHS, PIXEL_H, PIXEL_FRAMES, PIXEL_WALKERS, LITE_MODES, weakMachine, liteOn,
+  PIXEL_WIDTHS, PIXEL_H, PIXEL_FRAMES, PIXEL_WALKERS, MASCOTS, LITE_MODES, weakMachine, liteOn,
   claudeProblem, retryDelay,
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
   DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,

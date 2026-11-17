@@ -1294,7 +1294,8 @@ function fit() {
   let u = U;
   for (let i = 0; i < 4; i++) {
     const r = stack.getBoundingClientRect();
-    const room = innerHeight - r.top - 8;
+    // Canavar açıksa kartların altında onun yeri de ayrılır (kartlar en çok %22 küçülür; sığmazsa canavar gizlenir).
+    const room = innerHeight - r.top - 8 - (window.Mascot?.reserve(u) || 0);
     const used = r.bottom - r.top;
     if (used <= room || u <= U * 0.78) break;
     u = Math.max(U * 0.78, u * (room / used) - 0.05);
@@ -1355,6 +1356,9 @@ function publishRects() {
     const r = c.getBoundingClientRect();
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   });
+  // Canavar kartların altında durur: yeri kartlarla birlikte güncellenir, tıklanabilsin diye alanı da gider.
+  const mr = window.Mascot?.place(document.querySelector('.stack'));
+  if (mr && !swallowed && !away) rects.push(mr);
   // Yıldız belirirken ölçeği 0'dan başlar; tıklama alanı ölçeksiz boyuttan (left/top yıldızın merkezi).
   const st = $('star');
   if (!st.hidden) { const x = parseFloat(st.style.left), y = parseFloat(st.style.top), w = st.offsetWidth / 2 + 4; rects.push({ left: x - w, top: y - w, right: x + w, bottom: y + w }); }
@@ -1405,6 +1409,7 @@ window.masa.onRedraw(() => refreshBackground(true));
 window.masa.onState((s) => {
   state = s;
   window.MasaPhoto.sync(s);
+  window.Mascot?.sync(s);
   const looked = applyLooks();
   renderWords();
   fit();

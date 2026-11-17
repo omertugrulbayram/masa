@@ -984,3 +984,11 @@ test('etkinlik yıldızı: aç/kapa, yıldızlılar başa', () => {
   assert.equal(store.starEtkinlikler(null, ['a']), null);
   assert.equal(store.toggleEtkStar(data, ''), false);
 });
+
+test('canavar ayarı: varsayılan ejderha, eski kayıtta da gelir', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-canavar-'));
+  const file = path.join(dir, 'veri.json');
+  fs.writeFileSync(file, JSON.stringify({ v: 3, onboarded: true, settings: { pixelWidth: 'yan' } }));
+  assert.equal(store.load(file).settings.mascot, 'ejderha');
+  assert.deepEqual(Object.keys(store.MASCOTS), ['ejderha', 'hayalet', 'yok']);
+});

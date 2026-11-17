@@ -138,6 +138,7 @@ function render() {
   $('pixelHOut').textContent = pixelHText($('pixelH').value);
   $('pixelFrame').value = state.settings.pixelFrame || 'cam';
   $('pixelWalker').value = state.settings.pixelWalker || 'kedi';
+  $('mascot').value = state.settings.mascot || 'ejderha';
   $('decor').checked = state.settings.decor !== false;
   $('decorNote').textContent = `Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
   $('arenaFighter').value = state.settings.arenaFighter || 'alp';
@@ -676,6 +677,7 @@ $('lockClockMin').addEventListener('change', async (e) => {
 $('clockTry').addEventListener('click', () => window.masa.clockPreview());
 document.querySelectorAll('input[data-card]').forEach((box) => box.addEventListener('change', () => window.masa.setSetting('card', { id: box.dataset.card, on: box.checked })));
 $('pixelWidth').addEventListener('change', (e) => window.masa.setSetting('pixelWidth', e.target.value));
+$('mascot').addEventListener('change', (e) => window.masa.setSetting('mascot', e.target.value));
 $('pixelFrame').addEventListener('change', (e) => window.masa.setSetting('pixelFrame', e.target.value));
 $('pixelWalker').addEventListener('change', (e) => window.masa.setSetting('pixelWalker', e.target.value));
 $('decor').addEventListener('change', (e) => window.masa.setSetting('decor', e.target.checked));

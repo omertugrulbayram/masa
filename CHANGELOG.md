@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.57.0
+
+- **Canavar:** kartların altında küçük bir pixel arkadaş yaşıyor: bebek ejderha ya da fener hayaleti (Ayarlar → Kartlar → Canavar, istersen "Yok"). Nefes alıp göz kırpar, açılışta ve tıklayınca el sallar (el sallarken yine tıklarsan sevinir), bir odak turu bitince zıplar, gece yarısından sabah 7'ye kadar uyur. Kareler kare kare çizilmiş animasyonlar. Ona yer açılsın diye kartlar gerekirse biraz küçülür; kartlar çekilince o da çekilir.
+
 ## 3.56.0
 
 - **Daha az bellek:** arka plandaki PowerShell yardımcısı (~100 MB) yerine küçük bir yardımcı (masa-yardimci.exe, ~20 MB); müzik, ekran süresi, sıcaklık ve duvar kağıdı aynen çalışır. Exe açılamazsa (antivirüs vb.) Masa eski PowerShell yardımcısına kendiliğinden geçer. Duvar kağıdını çizen gizli pencere artık yalnız çizerken açık (çeyrek saatte bir en çok), aradaki zamanda bellek boşalır. Gizli ayar penceresi 5 yerine 2 dakikada kapanır.
