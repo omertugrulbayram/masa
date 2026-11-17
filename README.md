@@ -592,7 +592,7 @@ Verin (`%APPDATA%\Masa`) silinmez; tamamen temizlemek için o klasörü de sil.
 | **İşletim sistemi** | Windows 10 ya da 11, 64 bit |
 | **Yönetici izni** | Gerekmez |
 | **Disk** | Kurulum dosyası yaklaşık 120 MB, kurulu hâli yaklaşık 370 MB |
-| **Bellek** | Yaklaşık 320 MB |
+| **Bellek** | Yaklaşık 220 MB (hafif modda daha az işlemci) |
 | **İşlemci** | Boştayken yaklaşık %0,3 |
 
 Bellek ve işlemci 16 çekirdekli bir Windows 11 bilgisayarda ölçüldü; senin bilgisayarında farklı olabilir.
@@ -640,7 +640,7 @@ Kurulum dosyası dijital olarak imzalı değil; imza ücretli olduğu için Wind
 <details>
 <summary><b>Oyunları ya da bilgisayarı yavaşlatır mı?</b></summary>
 <br>
-Boştayken işlemcinin yaklaşık %0,3'ünü kullanır. Bellek kullanımı daha yüksektir (yaklaşık 320 MB). Tam ekran oyun ya da video sırasında kilit saati açılmaz.
+Boştayken işlemcinin yaklaşık %0,3'ünü kullanır. Bellek kullanımı yaklaşık 220 MB. Tam ekran oyun ya da video sırasında kilit saati açılmaz.
 </details>
 
 <details>
