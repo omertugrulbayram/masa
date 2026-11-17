@@ -579,3 +579,18 @@ textarea { width: 100%; min-height: 56vh; resize: none; padding: 12px; border: 0
 .set .range { display: flex; align-items: center; gap: 10px; }
 .set .range input { width: 150px; accent-color: var(--bar); }
 .set .range output { min-width: 74px; font-size: 12px; opacity: .75; }
+
+/* Odak serisi: son 14 günün pixel zinciri */
+.streak-box { grid-column: 1 / -1; }
+.chain-cv { width: 100%; max-width: 640px; height: auto; image-rendering: pixelated; }
+.streak-line { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.streak-line b { font-size: 1.9em; line-height: 1; color: var(--warn); font-variant-numeric: tabular-nums; }
+.streak-line span { color: var(--muted); }
+
+/* Yılın pikselleri */
+.year-cv { width: 100%; height: auto; image-rendering: pixelated; cursor: pointer; }
+.mood-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.moods { display: flex; gap: 6px; }
+.moods button { display: grid; place-items: center; min-width: 74px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--sink); background: var(--sink); color: var(--text); font: inherit; font-size: .85em; cursor: pointer; }
+.moods button i { width: 12px; height: 12px; border-radius: 3px; margin-bottom: 3px; }
+.moods button.on { border-color: var(--text); background: var(--light); }

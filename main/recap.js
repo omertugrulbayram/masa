@@ -11,7 +11,13 @@ const PERIOD_IDS = { week: 'rcpWeek', lastweek: 'rcpLastweek', month: 'rcpMonth'
 function createRecap(ctx) {
   const dir = () => ctx.userFile('ozetler');
 
-  const get = (period) => store.recap(ctx.data, period in store.RECAP_PERIODS ? period : 'week');
+  // Yıl özetinde yılın pikselleri de çizilir (ruh hâli / odak / ekran süresi, gün gün).
+  const get = (period) => {
+    const p = period in store.RECAP_PERIODS ? period : 'week';
+    const r = store.recap(ctx.data, p);
+    if (p === 'year') r.pixels = store.yearPixels(ctx.data).days.map((d) => [d.mood, d.focus, d.secs, d.future ? 1 : 0, d.day]);
+    return r;
+  };
 
   const image = (bytes) => {
     if (!(bytes instanceof Uint8Array) && !Buffer.isBuffer(bytes)) return null;

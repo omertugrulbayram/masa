@@ -14,7 +14,7 @@ function createEvents(ctx) {
   const enabled = () => !(ctx.data.settings.hidden || []).includes('etkinlik');
 
   function send() {
-    const out = enabled() ? list : null;
+    const out = enabled() ? store.starEtkinlikler(list, ctx.data.etkStars) : null;
     const text = JSON.stringify(out);
     if (text === sent) return;
     sent = text;
@@ -52,7 +52,15 @@ function createEvents(ctx) {
     if (ev) shell.openExternal(eventPage(ev.slug));
   }
 
-  return { update, send, resend, tick, open };
+  // Yıldız: kartta hep başta durur; yalnız listedeki etkinlik yıldızlanır.
+  function star(id) {
+    if (!(list || []).some((e) => String(e.id) === String(id))) return;
+    store.toggleEtkStar(ctx.data, id);
+    ctx.persist();
+    send();
+  }
+
+  return { update, send, resend, tick, open, star };
 }
 
 module.exports = { createEvents };

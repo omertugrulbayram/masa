@@ -908,3 +908,79 @@ test('retryDelay: 30 sn den baslar, ikiye katlanir, 15 dk da durur', () => {
   assert.equal(store.retryDelay(0), 30000);
   assert.equal(store.retryDelay(NaN), 30000);
 });
+test('hafif mod: otomatikte zayıf bilgisayarda açık, elle seçim geçerli', () => {
+  const GB = 1024 ** 3;
+  const weak = { mem: 4 * GB, cpus: 8 }, strong = { mem: 16 * GB, cpus: 16 }, twoCore = { mem: 16 * GB, cpus: 2 };
+  assert.equal(store.weakMachine(weak), true);
+  assert.equal(store.weakMachine(twoCore), true);
+  assert.equal(store.weakMachine(strong), false);
+  assert.equal(store.weakMachine({ mem: 0, cpus: 0 }), false); // bilinmiyorsa zayıf sayılmaz
+  assert.equal(store.liteOn({ lite: 'auto' }, weak), true);
+  assert.equal(store.liteOn({}, weak), true);
+  assert.equal(store.liteOn({ lite: 'auto' }, strong), false);
+  assert.equal(store.liteOn({ lite: 'on' }, strong), true);
+  assert.equal(store.liteOn({ lite: 'off' }, weak), false);
+  assert.equal(store.liteOn({ lite: 'garip' }, weak), true);
+  assert.equal(store.liteOn(null, strong), false);
+});
+
+test('özel gün süsü: öncelik ve tarihler', () => {
+  const at = (s) => new Date(`${s}T12:00:00`);
+  assert.equal(store.decorOf({}, at('2026-11-17')), null);
+  assert.equal(store.decorOf({}, at('2026-12-24')), 'yilbasi');
+  assert.equal(store.decorOf({}, at('2027-01-02')), 'yilbasi');
+  assert.equal(store.decorOf({}, at('2027-01-03')), null);
+  assert.equal(store.decorOf({}, at('2027-02-14')), 'ramazan', 'Ramazan 14 Şubat\'tan önce gelir');
+  assert.equal(store.decorOf({}, at('2028-02-14')), 'ramazan');
+  assert.equal(store.decorOf({}, at('2026-02-14')), 'sevgili');
+  assert.equal(store.decorOf({ academic: { holiday: { name: 'Ramazan Bayramı' } } }, at('2027-03-09')), 'bayram');
+  assert.equal(store.decorOf({ academic: { holiday: { name: 'Cumhuriyet Bayramı' } } }, at('2026-10-29')), 'milli');
+  assert.equal(store.decorOf({ dates: [{ title: 'Doğum günüm', left: 0 }] }, at('2026-12-24')), 'dogum');
+  assert.equal(store.decorOf({ settings: { decor: false } }, at('2026-12-24')), null);
+});
+
+test('odak serisi, ödüller ve yılın pikselleri', () => {
+  const now = new Date('2026-11-17T15:00:00');
+  const data = { focusLog: { '2026-11-14': { count: 1, mins: 25 }, '2026-11-15': { count: 2, mins: 50 }, '2026-11-16': { count: 1, mins: 25 }, '2026-11-01': { count: 1, mins: 25 }, '2026-11-02': { count: 1, mins: 25 }, '2026-11-03': { count: 1, mins: 25 }, '2026-11-04': { count: 1, mins: 25 } }, usage: {}, moods: {} };
+  let s = store.focusStreak(data, now);
+  assert.equal(s.current, 3, 'bugün henüz tur yok: dünden geriye 3 gün');
+  assert.equal(s.todayDone, false);
+  assert.equal(s.best, 4);
+  assert.equal(s.days.length, 14);
+  assert.equal(s.days[13].day, '2026-11-17');
+  data.focusLog['2026-11-17'] = { count: 1, mins: 25 };
+  s = store.focusStreak(data, now);
+  assert.equal(s.current, 4);
+  assert.equal(store.focusStreak({ focusLog: { '2026-11-10': { count: 1 } } }, now).current, 0, 'kopan seri');
+
+  assert.deepEqual(store.focusRewards(0), { count: 0, fish: 0, plants: 0, koi: 0, next: 5 });
+  assert.deepEqual(store.focusRewards(12), { count: 12, fish: 2, plants: 2, koi: 1, next: 3 });
+  assert.equal(store.focusRewards(1000).fish, 8);
+  assert.equal(store.focusRewards(1000).koi, 4);
+  assert.equal(store.focusRewards(1000).next, 0);
+
+  assert.equal(store.setMood(data, '2026-11-17', 4), true);
+  assert.equal(store.setMood(data, '2026-11-17', 9), false);
+  assert.equal(store.setMood(data, 'bozuk', 3), false);
+  const y = store.yearPixels(data, 2026, now);
+  assert.equal(y.days.length, 365);
+  const d = y.days.find((x) => x.day === '2026-11-17');
+  assert.equal(d.mood, 4);
+  assert.equal(d.focus, 1);
+  assert.equal(y.days.find((x) => x.day === '2026-12-01').future, true);
+  assert.equal(y.moods[4], 1);
+  assert.equal(store.setMood(data, '2026-11-17', 0), true);
+  assert.equal(data.moods['2026-11-17'], undefined);
+});
+
+test('etkinlik yıldızı: aç/kapa, yıldızlılar başa', () => {
+  const data = {};
+  assert.equal(store.toggleEtkStar(data, 'b'), true);
+  assert.deepEqual(data.etkStars, ['b']);
+  const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.deepEqual(store.starEtkinlikler(list, data.etkStars).map((e) => `${e.id}${e.star ? '*' : ''}`), ['b*', 'a', 'c']);
+  assert.equal(store.toggleEtkStar(data, 'b'), false);
+  assert.deepEqual(data.etkStars, []);
+  assert.equal(store.starEtkinlikler(null, ['a']), null);
+  assert.equal(store.toggleEtkStar(data, ''), false);
+});

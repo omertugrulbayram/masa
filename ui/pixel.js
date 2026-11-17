@@ -288,6 +288,7 @@
     let S = 2;
     let F = 0, OX = 0, OY = 0, frameStyle = 'cam'; // çerçeve kalınlığı (tampon pikseli) ve tamponun tuvaldeki yeri
     let frame = 0;
+    let lite = false; // hafif mod: döngü yarı hızda
     const WK = !opt.once && window.PixelScenes?.walker ? window.PixelScenes.walker() : null;
     let rain = [], snow = [], clouds = [], stars = [], glass = [];
     let notes = [], hearts = [], sparks = [];
@@ -986,6 +987,18 @@
       if (AT) { AT.apply(B, { id: look.scene, kind, night: c < 6.3 || c > 19, month: d.getMonth(), dt: atmoLast ? (now - atmoLast) / 1000 : 0 }); atmoLast = now; }
       // Gezgin: kedi ya da deveyle yolcu kartın dibinden geçer (sahnedeki kediden farklı tüyde).
       if (WK) WK.draw(B, { now, kind: state.settings?.pixelWalker ?? 'kedi', scene: look.scene, coat: CAT_COATS[look.cat === 'sarman' ? 'kara' : 'sarman'], c, kit: KIT });
+      // Özel gün süsü (ui/decor.js): üst kenardan sarkan şerit; sık ızgaralı sahnede iki kat iri.
+      // Yalnız gök piksellerine çizilir: sahnenin saati, oyunların skoru/can barı örtülmez. Üst şeritte gök azsa
+      // (iç mekân, oyunlar) süs çıkmaz.
+      if (state.decor && window.MasaDecor && B.m) {
+        const k = PSx?.hd?.has(look.scene) ? 2 : 1, band = Math.min(B.h, 9 * k);
+        let sky = 0;
+        for (let i = 0; i < band * B.w; i++) sky += B.m[i];
+        if (sky > band * B.w * 0.5) {
+          const m = B.m.slice();
+          window.MasaDecor.draw((x, y, col) => { if (m[y * B.w + x]) B.set(x, y, col); }, B.w, B.h, state.decor, now, k);
+        }
+      }
       if (native.width !== W || native.height !== H) { native.width = W; native.height = H; }
       if (!B.img) B.img = new ImageData(B.d, B.w, B.h);
       native.getContext('2d').putImageData(B.img, 0, 0);
@@ -1001,6 +1014,7 @@
       const input = read();
       const { state, level, acc, cover, lyric = '', matchDay = null, cheer = null, focusScene = false, room: events = null } = input;
       if (!state) return;
+      lite = !!state.lite;
       frame++;
       const dpr = devicePixelRatio;
       // Yüksek çözünürlüklü sahneler (PixelScenes.hd) kartı iki kat sık ızgarayla doldurur.
@@ -1152,6 +1166,7 @@
       if (events?.feast) drawLanterns(g, now);
       if (events?.exam && !focusing) drawExamBooks(g);
       if (events?.birthday) drawCake(g, now);
+      if (state.decor && window.MasaDecor) window.MasaDecor.draw((x, y, col) => P(g, x, y, col), W, H, state.decor, now, 1);
 
       // Odakta ve gece geç saatte kupadan buhar tüter.
       if (focusing || hour >= 23 || hour < 4) {
@@ -1258,8 +1273,11 @@
 
     // Oda ve sahneler saniyede 10, oyunlar 30 kare.
     const loop = () => {
-      try { frameDraw(); } catch (e) { console.error(e); } // bir karedeki hata döngüyü durdurmasın
-      setTimeout(loop, look.scene !== 'oda' && sc?.fps ? 1000 / sc.fps : 100);
+      // Bir karedeki hata döngüyü durdurmasın. Günlüğe yığının ilk satırları gider: konsol satırı burayı gösterir,
+      // asıl yer (hangi sahne, hangi satır) yığında.
+      try { frameDraw(); } catch (e) { console.error(`${look.scene}: ${String(e?.stack || e).split('\n').slice(0, 4).map((x) => x.trim()).join(' | ')}`); }
+      // Hafif modda yarı hızda.
+      setTimeout(loop, (look.scene !== 'oda' && sc?.fps ? 1000 / sc.fps : 100) * (lite ? 2 : 1));
     };
     setTimeout(loop, 100); // ilk kare de bir sonraki turda: çağıran sayfa start()'tan sonra hazırlığını bitirsin
     // Oyunlar fareyi izleyebilir (tuğla kırmada raket).

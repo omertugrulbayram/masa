@@ -42,6 +42,14 @@ function registerIpc(ctx) {
 
   // Masa özeti: dönem adı doğrulanır; PNG baytları sayfada çizilir.
   ipcMain.handle('recap:get', (_e, period) => ctx.recap.get(String(period)));
+  // Yılın pikselleri: yıl ızgarası (istenince) ve bir günün ruh hâli (bugün ya da geçmiş, gelecek olmaz).
+  ipcMain.handle('year:get', (_e, year) => store.yearPixels(ctx.data, Number(year) || new Date().getFullYear()));
+  ipcMain.handle('mood:set', (_e, day, mood) => {
+    if (String(day) > store.dayKey(new Date())) return { ok: false };
+    if (!store.setMood(ctx.data, String(day), mood)) return { ok: false };
+    ctx.persist();
+    return { ok: true };
+  });
   ipcMain.handle('recap:save', (_e, key, bytes) => ctx.recap.save(key, bytes));
   ipcMain.handle('recap:copy', (_e, bytes) => ctx.recap.copy(bytes));
 
@@ -67,6 +75,7 @@ function registerIpc(ctx) {
   ipcMain.on('media:do', (_e, what) => ctx.media.command(String(what)));
   ipcMain.on('deal:open', (_e, id) => ctx.deals.open(String(id)));
   ipcMain.on('etkinlik:open', (_e, id) => ctx.events.open(String(id)));
+  ipcMain.on('etkinlik:star', (_e, id) => ctx.events.star(String(id)));
 
   // Okul
   ipcMain.on('week:party', () => ctx.school.weekParty());

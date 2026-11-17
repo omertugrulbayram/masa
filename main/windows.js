@@ -4,10 +4,13 @@
 const { BrowserWindow, Menu, Tray, nativeImage, screen, app, shell } = require('electron');
 const fs = require('fs');
 const os = require('os');
+const vm = require('vm');
 const { issueUrl } = require('./sources');
 
 const MATCH_EM = 19.5; // sütunun solundaki maç kartı (17.5em) + boşluk
-const IDLE_CLOSE_MS = Number(process.env.MASA_IDLE_MS) || 5 * 60000; // gizli pencerenin belleği bu kadar sonra boşaltılır
+// Gizli ayar/klasör penceresinin belleği bu kadar sonra boşaltılır (hafif modda daha çabuk).
+const IDLE_CLOSE_MS = Number(process.env.MASA_IDLE_MS) || 2 * 60000;
+const IDLE_CLOSE_LITE_MS = Number(process.env.MASA_IDLE_MS) || 20000;
 // Geçişler: pencere gizlenmeden önce sayfanın çıkış animasyonu oynar (CSS'teki süreyle aynı ya da biraz uzun).
 const CONTROL_OUT_MS = 260;
 const FINDER_OUT_MS = 150;
@@ -18,6 +21,20 @@ const DISPLAY_SETTLE_MS = Number(process.env.MASA_DISPLAY_MS) || 700;
 // Duvar kağıdı ekranın piksel boyutuna, kartlar ayrıca çalışma alanına (görev çubuğu hariç) bağlıdır.
 const wallKey = (d) => JSON.stringify([d.bounds.width, d.bounds.height, d.scaleFactor]);
 const panelKey = (d, wide) => JSON.stringify([d.id, d.bounds, d.workArea, d.scaleFactor, wide]);
+
+// Duvar kağıdı penceresi yalnız çizerken açıktır (~40 MB'lık bir sayfa süreci). Çizim gerekip gerekmediğine ana süreç
+// sayfanın kendi hesabıyla (ui/flow.js viewFrom/keyOf, vm içinde) karar verir: görünüm anahtarı en sık 15 dakikada
+// bir değişir. Yalnız ısı değiştiyse en fazla 5 dakikada bir (ui/wall.js ile aynı kural).
+const WALL_HEAT_EVERY_MS = 5 * 60000;
+const WALL_CLOSE_MS = Number(process.env.MASA_WALL_CLOSE_MS) || 3000; // kaydettikten sonra
+const WALL_GIVE_UP_MS = 90000; // fotoğraf yüklenemedi vb.: çizmeden bu kadar açık kalırsa kapanır
+function loadFlow(file) {
+  try {
+    const sandbox = { window: {} };
+    vm.runInNewContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: 'flow.js' });
+    return sandbox.window.Flow || null;
+  } catch { return null; }
+}
 
 function createWindows(ctx) {
   let wallNo = 0;
@@ -45,7 +62,7 @@ function createWindows(ctx) {
     win.on('show', () => clearTimeout(timer));
     win.on('hide', () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { if (!win.isDestroyed() && !win.isVisible() && ctx.data.onboarded) win.destroy(); }, IDLE_CLOSE_MS);
+      timer = setTimeout(() => { if (!win.isDestroyed() && !win.isVisible() && ctx.data.onboarded) win.destroy(); }, ctx.lite() ? IDLE_CLOSE_LITE_MS : IDLE_CLOSE_MS);
     });
     win.on('closed', () => {
       clearTimeout(timer);
@@ -73,6 +90,37 @@ function createWindows(ctx) {
   const wallFile = () => ctx.userFile(`masa-duvar-${wallNo}.png`);
 
   // Arka plan görünmeyen pencerede ekranın gerçek piksel boyutunda üretilir.
+  const flow = loadFlow(ctx.file('ui', 'flow.js'));
+  const wallDrawn = { key: null, base: null, at: 0 };
+  let lastState = null;
+  let wallOpenedAt = 0, wallCloseTimer = null, wallGiveUp = null;
+  const wallOpen = () => !!ctx.win.wall && !ctx.win.wall.isDestroyed();
+  function closeWall() {
+    clearTimeout(wallCloseTimer); clearTimeout(wallGiveUp);
+    const w = ctx.win.wall;
+    if (!w || w.isDestroyed()) return;
+    planned.add(w);
+    w.destroy();
+    ctx.win.wall = null;
+  }
+  // Durum her güncellendiğinde: duvar kağıdı değişecekse pencere açılır, çizer, kaydeder, kapanır.
+  function wallKeys(state) {
+    try {
+      const view = flow.viewFrom(state);
+      return { key: flow.keyOf(view), base: flow.keyOf({ ...view, heat: 0 }) };
+    } catch { return null; }
+  }
+  function wallTick(state) {
+    lastState = state;
+    if (!flow || !ctx.wantsScene() || wallOpen()) return;
+    const k = wallKeys(state);
+    if (!k) return;
+    const { key, base } = k;
+    if (key === wallDrawn.key) return;
+    if (base === wallDrawn.base && Date.now() - wallDrawn.at < WALL_HEAT_EVERY_MS) return;
+    if (Date.now() - wallOpenedAt < 60000) return; // son açılış çizmeden kapandıysa hemen yeniden deneme
+    createWall();
+  }
   function createWall() {
     const display = screen.getPrimaryDisplay();
     builtWall = wallKey(display);
@@ -86,6 +134,11 @@ function createWindows(ctx) {
     ctx.win.wall = win;
     harden(win, 'duvar kağıdı');
     win.loadFile(ctx.file('ui', 'wall.html'), { query: { w: String(w), h: String(h) } });
+    if (!flow) return; // anahtar hesaplanamıyorsa eskisi gibi hep açık kalır
+    wallOpenedAt = Date.now();
+    clearTimeout(wallGiveUp);
+    wallGiveUp = setTimeout(() => { if (ctx.win.wall === win) closeWall(); }, WALL_GIVE_UP_MS);
+    win.on('closed', () => { if (ctx.win.wall === win) ctx.win.wall = null; });
   }
 
   // Duvar kağıdı penceresi resmi çizdi: iki dosya dönüşümlü yazılır (Windows aynı adı önbellekten gösterir).
@@ -99,6 +152,13 @@ function createWindows(ctx) {
       ctx.log(`duvar kağıdı güncellendi: ${bytes.byteLength} bayt`);
       ctx.lockClock.syncImage(false);
     } catch (e) { ctx.log(`duvar kağıdı yazılamadı: ${e.message}`); }
+    if (flow) {
+      const k = lastState && wallKeys(lastState);
+      if (k) Object.assign(wallDrawn, k, { at: Date.now() });
+      wallOpenedAt = 0;
+      clearTimeout(wallCloseTimer);
+      wallCloseTimer = setTimeout(closeWall, WALL_CLOSE_MS);
+    }
   }
 
   function panelBounds() {
@@ -230,13 +290,14 @@ function createWindows(ctx) {
   // yalnız çalışma alanı (görev çubuğu) değiştiyse sadece kartlar. Başka bir ekrandaki değişiklik bir şey yapmaz.
   function rebuild() {
     const d = screen.getPrimaryDisplay();
-    const wall = wallKey(d) !== builtWall || !ctx.win.wall || ctx.win.wall.isDestroyed();
+    // Duvar kağıdı penceresi çizimler arasında kapalıdır: yalnız ekran boyutu/ölçeği değiştiyse yeniden çizilir.
+    const wall = wallKey(d) !== builtWall || (!flow && !wallOpen());
     const panels = panelKey(d, panelWide()) !== builtPanels || !ctx.win.panels || ctx.win.panels.isDestroyed();
     if (!wall && !panels) return false;
     ctx.log(`ekran değişti (${d.bounds.width}x${d.bounds.height} @${d.scaleFactor}), yeniden kuruluyor: ${[wall && 'duvar kağıdı', panels && 'kartlar'].filter(Boolean).join(', ')}`);
     const old = [wall && ctx.win.wall, panels && ctx.win.panels].filter((w) => w && !w.isDestroyed());
     for (const w of old) { planned.add(w); w.destroy(); }
-    if (wall) createWall();
+    if (wall) { wallDrawn.key = null; wallOpenedAt = 0; createWall(); }
     if (panels) createPanels();
     return true;
   }
@@ -392,7 +453,13 @@ function createWindows(ctx) {
       if (!win.isDestroyed()) win.hide();
     }, FINDER_OUT_MS);
   }
-  const redrawWall = () => ctx.send('wall', 'redraw');
+  // "Şimdi güncelle": pencere açıksa çizer; kapalıysa açılır (yeni sayfa ilk durumda zaten çizer).
+  function redrawWall() {
+    if (wallOpen()) { ctx.send('wall', 'redraw'); return; }
+    wallDrawn.key = null;
+    wallOpenedAt = 0;
+    if (ctx.wantsScene()) createWall();
+  }
 
   // Tepsi menüsü; indirilmiş bir güncelleme varsa en üstte "Yeniden başlat ve güncelle".
   function refreshTray() {
@@ -429,7 +496,7 @@ function createWindows(ctx) {
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray, appAction,
-    trackCursor, setRects, refreshCards: pushCards, rebuild, onDisplayChange, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
+    trackCursor, setRects, refreshCards: pushCards, rebuild, onDisplayChange, wallTick, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

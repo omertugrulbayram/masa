@@ -17,6 +17,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node tools/helper/build.js # masa-yardimci.exe (csc, Windows'ta hazır)
       - run: npm run lint
       - run: npm test
       - run: npm run test:e2e

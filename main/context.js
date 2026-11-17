@@ -2,6 +2,7 @@
 // Modüller birbirini require etmez; birbirlerine ctx üzerinden (ctx.media, ctx.matches…) çalışma anında ulaşır.
 const { app, Notification, net } = require('electron');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const store = require('../store');
 
@@ -25,6 +26,9 @@ function createContext({ dev }) {
     helper: (name) => path.join(ROOT, 'helper', name).replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`),
     iconPath: () => path.join(ROOT, 'assets', 'icon.png'),
     wantsScene: () => ctx.data.settings.mode === 'scene',
+    // Bilgisayarın belleği/çekirdeği ve hafif mod (store.liteOn).
+    hw: { mem: os.totalmem(), cpus: os.cpus().length },
+    lite: () => store.liteOn(ctx.data?.settings, ctx.hw),
     log(text) {
       try { fs.appendFileSync(userFile('yardimci.log'), `${new Date().toISOString()} ${text}\n`); } catch {}
     },

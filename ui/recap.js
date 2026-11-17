@@ -88,7 +88,7 @@
     stat(g, PAD + (sw + 24) * 2, sy, sw, sh, 'Müzik', r.music.secs >= 60 ? dur(r.music.secs, true) : '—', r.music.songCount ? `${r.music.songCount} şarkı` : 'kayıt yok', '#ffb3c7');
 
     // Listeler
-    const ly = 732, lh = 440, lw = (W - PAD * 2 - 24) / 2;
+    const ly = 732, lh = Array.isArray(r.pixels) && r.pixels.length ? 404 : 440, lw = (W - PAD * 2 - 24) / 2;
     glass(g, PAD, ly, lw, lh);
     text(g, 'En çok kullanılan', PAD + 32, ly + 58, { size: 26, weight: 600 });
     const top = r.apps[0]?.secs || 1;
@@ -119,6 +119,22 @@
       text(g, s.title, rx + 70, y, { size: 24, weight: 500, max: lw - 102, minSize: 24 });
       text(g, [s.artist, dur(s.secs)].filter(Boolean).join(' · '), rx + 70, y + 28, { size: 19, color: MUTED, max: lw - 102, minSize: 19 });
     });
+
+    // Yıl özeti: yılın pikselleri (hafta sütunları, pazartesi üstte), listelerin altında.
+    if (Array.isArray(r.pixels) && r.pixels.length) {
+      const MOOD = { 1: '#5b6ee1', 2: '#8f86c4', 3: '#a9b0c4', 4: '#6fcf97', 5: '#f2c14e' };
+      const first = new Date(`${r.pixels[0][4]}T12:00:00`), off = (first.getDay() + 6) % 7, cs = 7;
+      const gx = PAD, gy = ly + lh + 18;
+      r.pixels.forEach(([mood, focus, secs, future], i) => {
+        const n = i + off;
+        const k = Math.min(1, focus / 4 * 0.6 + secs / (8 * 3600) * 0.4);
+        g.fillStyle = future ? 'rgba(255,255,255,.05)' : mood ? MOOD[mood] : focus || secs > 600
+          ? `rgb(${Math.round(40 + 40 * k)},${Math.round(70 + 110 * k)},${Math.round(90 + 90 * k)})` : 'rgba(255,255,255,.12)';
+        g.fillRect(gx + Math.floor(n / 7) * cs, gy + (n % 7) * cs, cs - 1, cs - 1);
+      });
+      text(g, 'Yılın pikselleri', gx + 54 * cs + 18, gy + 30, { size: 22, weight: 600, color: INK });
+      text(g, 'her gün bir kare', gx + 54 * cs + 18, gy + 56, { size: 19, color: MUTED });
+    }
 
     // Alt satır
     const facts = [];

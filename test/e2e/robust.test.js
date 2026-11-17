@@ -36,10 +36,10 @@ const cardCount = (app) => onWindow(app, 'scene.html', (w) => (w.webContents.isL
 const windowIds = (app, page) => app.evaluate(({ BrowserWindow }, page) => BrowserWindow.getAllWindows()
   .filter((w) => !w.isDestroyed() && w.webContents.getURL().includes(page)).map((w) => w.id), page);
 
-// Masa'nın ölçüm yardımcısı (sampler.ps1) süreçleri: [pid].
+// Masa'nın ölçüm yardımcısı süreçleri: [pid]. Normalde masa-yardimci.exe; exe yoksa yedek yol sampler.ps1.
 function helpers(parent) {
   const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    `Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*helper*sampler.ps1*'${parent ? ` -and $_.ParentProcessId -eq ${parent}` : ''} } | ForEach-Object { $_.ProcessId }`,
+    `Get-CimInstance Win32_Process -Filter "Name='masa-yardimci.exe' OR Name='powershell.exe'" | Where-Object { ($_.Name -eq 'masa-yardimci.exe' -or $_.CommandLine -like '*helper*sampler.ps1*')${parent ? ` -and $_.ParentProcessId -eq ${parent}` : ''} } | ForEach-Object { $_.ProcessId }`,
   ], { encoding: 'utf8', windowsHide: true });
   return out.split(/\s+/).filter(Boolean).map(Number);
 }
@@ -47,7 +47,7 @@ const helpersOf = (parent) => helpers(parent);
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
 async function launch(dir, env = {}) {
-  return electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_DISPLAY_MS: String(SETTLE), ...env } });
+  return electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_DISPLAY_MS: String(SETTLE), MASA_WALL_CLOSE_MS: '600000', ...env } });
 }
 
 async function shut(app) {
@@ -81,7 +81,7 @@ test('ekran değişir, pencere kapanır, yardımcı ölür, bilgisayar uyur: Mas
     const cards = await until('kartlar', () => cardCount(app));
     const parent = await app.evaluate(() => process.pid);
 
-    // Tek PowerShell: müzik betiği ölçüm yardımcısının içinde çalışır.
+    // Tek yardımcı: müzik ölçüm yardımcısının içinde okunur; arkada PowerShell betiği kalmaz.
     let helper = 0;
     if (win32) {
       const list = await until('yardımcı', () => { const l = helpersOf(parent); return l.length ? l : null; });
@@ -90,7 +90,7 @@ test('ekran değişir, pencere kapanır, yardımcı ölür, bilgisayar uyur: Mas
       const all = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
         `@(Get-CimInstance Win32_Process -Filter "ParentProcessId=${parent} AND Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*.ps1*' -and $_.CommandLine -notlike '*lockscreen*' }).Count`,
       ], { encoding: 'utf8', windowsHide: true }).trim();
-      assert.equal(all, '1', 'ayrı bir müzik PowerShell süreci kalmamalı');
+      assert.equal(all, process.env.MASA_PS_HELPER ? '1' : '0', 'ayrı bir müzik PowerShell süreci kalmamalı');
     }
     const hwndFile = path.join(dir, 'pencere.txt');
     // 1. satır tutamaç; sonrakiler Düzen modu ve kart alanları (sampler.js writeHwnd).
@@ -207,7 +207,7 @@ test('ekran değişir, pencere kapanır, yardımcı ölür, bilgisayar uyur: Mas
         helper = next;
         const cmd = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
           `(Get-CimInstance Win32_Process -Filter "ProcessId=${helper}").CommandLine`], { encoding: 'utf8', windowsHide: true });
-        assert.equal(/-MediaScript/.test(cmd), on, `müzik ${on}: ${cmd}`);
+        assert.equal(/-Media(Script)?\s/.test(cmd), on, `müzik ${on}: ${cmd}`);
       }
     }
 

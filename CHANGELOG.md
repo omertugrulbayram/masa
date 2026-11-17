@@ -2,6 +2,16 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.56.0
+
+- **Daha az bellek:** arka plandaki PowerShell yardımcısı (~100 MB) yerine küçük bir yardımcı (masa-yardimci.exe, ~20 MB); müzik, ekran süresi, sıcaklık ve duvar kağıdı aynen çalışır. Exe açılamazsa (antivirüs vb.) Masa eski PowerShell yardımcısına kendiliğinden geçer. Duvar kağıdını çizen gizli pencere artık yalnız çizerken açık (çeyrek saatte bir en çok), aradaki zamanda bellek boşalır. Gizli ayar penceresi 5 yerine 2 dakikada kapanır.
+- **Hafif mod:** Ayarlar → Genel → Hafif mod (Otomatik / Açık / Kapalı). Açıkken pixel sahne, şarkı sözü ve şiir rulosu yarı hızda çizilir, fare takibi ve müzik seviyesi seyrekleşir, gizli pencereler 20 saniyede kapanır. Otomatikte 4 GB ve altı bellekli ya da 2 çekirdekli bilgisayarda kendiliğinden açılır.
+- **Özel gün süsleri:** yılbaşında renkli ampuller, Ramazan'da fenerler ve hilal, bayramlarda ve milli bayramlarda bayrak şeridi, doğum gününde konfeti, 14 Şubat'ta kalpler; pixel kartın göğünden sarkar, saat ve oyun skorları örtülmez. Ayarlar → Kartlar'dan kapatılır.
+- **Seri ve odak ödülleri:** Ayarlar → Odak'ta son 14 günün pixel zinciri ve seri sayısı (bugün tur yoksa zincir gün bitene kadar kopmaz). Bitirilen turlar sahnelerde birikir: her 5 turda akvaryuma balık ve teraryuma bitki, her 10 turda koi havuzuna koi.
+- **Yılın pikselleri:** Ayarlar → Özet'te yılın her günü bir kare; "Bugün nasıldı?" diye beş ruh hâlinden birini seçersin, seçilmeyen günler odak ve ekran süresine göre boyanır. Bu yılın özet kartında da var.
+- **Etkinliğe yıldız:** etkinlik satırının sağındaki yıldızla işaretlediğin etkinlik kartta hep başta durur.
+- **Hata kaydı:** pixel sahnede bir karede hata olursa günlüğe artık sahnenin adı ve hatanın asıl yeri yazılır.
+
 ## 3.55.3
 
 - **Etkinlikler ve ders programı da açılıp kapanıyor:** oyun fırsatları gibi başlığa tıklayınca liste kapanır, yalnız başlık ve özet ("bu hafta 3", "40 dk kaldı") kalır; yine tıklayınca açılır. İki kart açık başlar; üç kartın son durumu da hatırlanır.

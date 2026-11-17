@@ -4,7 +4,7 @@ const store = require('../store');
 
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
 // Sayı ayarları: [en az, en çok].
@@ -40,6 +40,9 @@ function createSettings(ctx) {
     } else if (key === 'arenaStage') {
       if (!(value in store.ARENA_STAGES)) return { ok: false, error: 'Bilinmeyen arena.' };
       s.arenaStage = value;
+    } else if (key === 'lite') {
+      if (!store.LITE_MODES.includes(value)) return { ok: false, error: 'Bilinmeyen seçim.' };
+      s.lite = value;
     } else if (key === 'focusView') {
       if (!FOCUS_VIEWS.includes(value)) return { ok: false, error: 'Bilinmeyen görünüm.' };
       s.focusView = value;

@@ -115,6 +115,14 @@ function render() {
   $('dealsOn').checked = state.settings.deals !== false;
   $('lockClock').checked = state.settings.lockClock !== false;
   $('focusView').value = state.settings.focusView || 'ask';
+  $('lite').value = state.settings.lite || 'auto';
+  if (state.hw) {
+    const mode = state.settings.lite || 'auto';
+    const now = state.lite ? 'şu an açık' : 'şu an kapalı';
+    $('liteNote').textContent = mode === 'auto'
+      ? `Zayıf bilgisayarda kendiliğinden açılır. Bu bilgisayar: ${state.hw.gb} GB bellek, ${state.hw.cpus} çekirdek (${now}). Açıkken pixel sahne ve şarkı sözleri daha seyrek çizilir.`
+      : 'Açıkken pixel sahne ve şarkı sözleri daha seyrek çizilir, gizli pencereler çabuk kapanır.';
+  }
   $('notify').checked = state.settings.notify !== false;
   $('iconGuard').checked = state.settings.iconGuard !== false;
   $('poemTheme').value = state.settings.poemTheme || 'parsomen';
@@ -130,6 +138,8 @@ function render() {
   $('pixelHOut').textContent = pixelHText($('pixelH').value);
   $('pixelFrame').value = state.settings.pixelFrame || 'cam';
   $('pixelWalker').value = state.settings.pixelWalker || 'kedi';
+  $('decor').checked = state.settings.decor !== false;
+  $('decorNote').textContent = `Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
   $('arenaFighter').value = state.settings.arenaFighter || 'alp';
   $('arenaStage').value = state.settings.arenaStage || 'sira';
   $('wxWall').checked = state.settings.wxWall !== false;
@@ -150,7 +160,116 @@ function render() {
   for (const k of ['focusMin', 'breakMin', 'breakEvery']) if (document.activeElement !== $(k)) $(k).value = state.settings[k];
   if (document.activeElement !== $('note')) $('note').value = state.note || '';
   renderFocus();
+  renderStreak();
 }
+
+// ── Odak serisi: son 14 gün pixel zincir (altın halka = tur bitirilen gün), sonda seri büyüdükçe büyüyen alev.
+let streakKey = '';
+function renderStreak() {
+  const sk = state.streak, rw = state.rewards;
+  if (!sk) return;
+  const key = JSON.stringify([sk, rw]);
+  if (key === streakKey) return;
+  streakKey = key;
+  const cv = $('chainCv'), g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const LINK = ['.####.', '#....#', '#....#', '.####.'];
+  sk.days.forEach((d, i) => {
+    const x0 = 2 + i * 8, y0 = 6, today = i === sk.days.length - 1;
+    const on = d.n > 0;
+    const c = on ? (d.n >= 4 ? '#ffd877' : '#e8b04a') : today ? '#6d7591' : '#343a52';
+    LINK.forEach((row, j) => [...row].forEach((v, k) => {
+      if (v !== '#') return;
+      if (!on && !today && k === 0 && j === 2) return; // kopuk halka
+      if (today && !on && (k + j) % 2) return; // bugün: kesik çizgi, gün bitmedi
+      px(x0 + k, y0 + j, c);
+    }));
+    if (on) px(x0 + 1, y0 + 1, '#fff3c4');
+    if (i > 0 && on && sk.days[i - 1].n > 0) { px(x0 - 2, y0 + 1, c); px(x0 - 1, y0 + 2, c); } // halkalar birbirine geçer
+  });
+  // Alev: seri uzadıkça büyür (en çok 7 piksel).
+  const fx = 2 + sk.days.length * 8 + 2, h = Math.min(7, 2 + Math.floor(sk.current / 2));
+  if (sk.current > 0) for (let j = 0; j < h; j++) {
+    const w = Math.max(1, Math.round((h - j) / 2.2));
+    for (let k = -w + 1; k < w; k++) px(fx + 2 + k, 13 - j, j < h / 3 ? '#ff7a3a' : j < h * 0.7 ? '#ffb44a' : '#ffe08a');
+  }
+  $('streakNow').textContent = sk.current;
+  $('streakText').textContent = sk.current
+    ? `günlük seri${sk.todayDone ? '' : ' · bugün bir tur bitirirsen uzar'} · en uzun ${sk.best} gün`
+    : sk.best ? `Seri yok; en uzunu ${sk.best} gündü. Bugün bir tur bitir, zincir yeniden başlasın.` : 'Bir odak turu bitir, zincir başlasın.';
+  if (rw) {
+    const got = [rw.fish && `akvaryumda ${rw.fish} yeni balık`, rw.plants && `teraryumda ${rw.plants} bitki`, rw.koi && `havuzda ${rw.koi} koi`].filter(Boolean);
+    $('rewardText').textContent = `Odak ödülleri (${rw.count} tur): ${got.length ? got.join(', ') : 'henüz yok'}.${rw.next ? ` Sıradaki ödüle ${rw.next} tur.` : ' Hepsi toplandı.'} Pixel kartta Akvaryum, Teraryum ya da Koi bahçesini seç, görürsün.`;
+  }
+}
+
+// ── Yılın pikselleri: hafta sütunları (Pzt üstte), her gün 5 px kare. Ruh hâli seçilen gün onun renginde.
+const MOOD_COLORS = { 1: '#5b6ee1', 2: '#8f86c4', 3: '#a9b0c4', 4: '#6fcf97', 5: '#f2c14e' };
+let yearData = null, yearSel = null, yearCells = [];
+async function loadYear() {
+  yearData = await window.masa.yearGet?.();
+  if (!yearData) return;
+  if (!yearSel) yearSel = yearData.today;
+  drawYear();
+}
+function drawYear() {
+  const Y = yearData;
+  if (!Y) return;
+  const cv = $('yearCv'), g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  const first = new Date(`${Y.days[0].day}T12:00:00`);
+  const off = (first.getDay() + 6) % 7; // pazartesi = 0
+  yearCells = [];
+  Y.days.forEach((d, i) => {
+    const n = i + off, col = Math.floor(n / 7), row = n % 7, x = col * 6, y = row * 6;
+    let c;
+    if (d.future) c = '#1b1e2c';
+    else if (d.mood) c = MOOD_COLORS[d.mood];
+    else {
+      // Ruh hâli yoksa: odak turu ve ekran süresinden koyu-açık turkuaz.
+      const k = Math.min(1, d.focus / 4 * 0.6 + d.secs / (8 * 3600) * 0.4);
+      c = d.focus || d.secs > 600 ? `rgb(${Math.round(40 + 40 * k)},${Math.round(70 + 110 * k)},${Math.round(90 + 90 * k)})` : '#2a2f45';
+    }
+    g.fillStyle = c;
+    g.fillRect(x, y, 5, 5);
+    if (d.day === yearSel || d.day === Y.today) { g.fillStyle = d.day === yearSel ? '#ffffff' : 'rgba(255,255,255,.5)'; g.fillRect(x, y, 5, 1); g.fillRect(x, y + 4, 5, 1); g.fillRect(x, y, 1, 5); g.fillRect(x + 4, y, 1, 5); }
+    yearCells.push({ x, y, d });
+  });
+  $('yearTitle').textContent = String(Y.year);
+  const sel = Y.days.find((d) => d.day === yearSel);
+  const label = yearSel === Y.today ? 'Bugün nasıldı?' : `${new Date(`${yearSel}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })} nasıldı?`;
+  $('moodDay').textContent = label;
+  $('moods').replaceChildren(...[1, 2, 3, 4, 5].map((m) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = sel?.mood === m ? 'on' : '';
+    const i = document.createElement('i');
+    i.style.background = MOOD_COLORS[m];
+    b.append(i, Y.names[m]);
+    b.addEventListener('click', async () => {
+      const res = await window.masa.moodSet(yearSel, sel?.mood === m ? 0 : m); // aynısına tekrar basınca silinir
+      if (res?.ok) loadYear();
+    });
+    return b;
+  }));
+}
+$('yearCv').addEventListener('click', (e) => {
+  const cv = e.currentTarget, r = cv.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * cv.width, y = ((e.clientY - r.top) / r.height) * cv.height;
+  const hit = yearCells.find((c) => x >= c.x && x < c.x + 6 && y >= c.y && y < c.y + 6);
+  if (!hit || hit.d.future) return;
+  yearSel = hit.d.day;
+  drawYear();
+});
+$('yearCv').addEventListener('mousemove', (e) => {
+  const cv = e.currentTarget, r = cv.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * cv.width, y = ((e.clientY - r.top) / r.height) * cv.height;
+  const hit = yearCells.find((c) => x >= c.x && x < c.x + 6 && y >= c.y && y < c.y + 6);
+  if (!hit) { cv.title = ''; return; }
+  const d = hit.d, date = new Date(`${d.day}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  cv.title = d.future ? date : `${date}${d.mood ? ` · ${yearData.names[d.mood]}` : ''} · ${d.focus} odak turu · ekranda ${duration(d.secs)}`;
+});
 
 const clock = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 
@@ -236,7 +355,7 @@ function setCat(name) {
   }
   if ($('setup').hidden) previewOn(name === 'looks', $('lpSlotLooks'));
   if (name === 'cards') openTeams();
-  if (name === 'recap') loadRecap();
+  if (name === 'recap') { loadRecap(); loadYear(); }
   moveInd();
 }
 document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => setCat(b.dataset.cat)));
@@ -470,6 +589,7 @@ $('matchesOn').addEventListener('change', (e) => window.masa.setSetting('matches
 $('dealsOn').addEventListener('change', (e) => window.masa.setSetting('deals', e.target.checked));
 $('lockClock').addEventListener('change', (e) => window.masa.setSetting('lockClock', e.target.checked));
 $('focusView').addEventListener('change', (e) => window.masa.setSetting('focusView', e.target.value));
+$('lite').addEventListener('change', (e) => window.masa.setSetting('lite', e.target.value));
 $('notify').addEventListener('change', (e) => window.masa.setSetting('notify', e.target.checked));
 $('iconGuard').addEventListener('change', (e) => window.masa.setSetting('iconGuard', e.target.checked));
 $('poemTheme').addEventListener('change', (e) => window.masa.setSetting('poemTheme', e.target.value));
@@ -558,6 +678,7 @@ document.querySelectorAll('input[data-card]').forEach((box) => box.addEventListe
 $('pixelWidth').addEventListener('change', (e) => window.masa.setSetting('pixelWidth', e.target.value));
 $('pixelFrame').addEventListener('change', (e) => window.masa.setSetting('pixelFrame', e.target.value));
 $('pixelWalker').addEventListener('change', (e) => window.masa.setSetting('pixelWalker', e.target.value));
+$('decor').addEventListener('change', (e) => window.masa.setSetting('decor', e.target.checked));
 // Yükseklik kaydırıcısı: sürüklerken masaüstündeki kart da canlı uzar (kısa aralıklarla gönderilir).
 function pixelHText(v) { v = Number(v); return v <= 11 ? 'Alçak' : v <= 14 ? 'Orta' : v <= 19 ? 'Yüksek' : 'Çok yüksek'; }
 let pixelHTimer = null;

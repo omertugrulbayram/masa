@@ -58,6 +58,15 @@ const PIXEL_H = [10, 26];
 const PIXEL_H_OF = { s: 11, m: 13, l: 17 }; // eski Oda boyutu
 const PIXEL_FRAMES = { cam: 'Cam kart', yok: 'Çerçevesiz', ahsap: 'Ahşap', tas: 'Taş', altin: 'Altın' };
 const PIXEL_WALKERS = { kedi: 'Kedi', kervan: 'Deveyle yolcu', yok: 'Yok' };
+
+// Hafif mod: kart sayfası daha seyrek çizer (pixel sahne yarı hızda, şarkı sözü ve fare takibi daha seyrek),
+// gizli pencereler daha çabuk kapanır. 'auto': zayıf bilgisayarda (≤4 GB bellek ya da ≤2 çekirdek) kendiliğinden açık.
+const LITE_MODES = ['auto', 'on', 'off'];
+const weakMachine = ({ mem, cpus }) => (mem > 0 && mem <= 4.5 * 1024 ** 3) || (cpus > 0 && cpus <= 2);
+function liteOn(settings, hw) {
+  const m = LITE_MODES.includes(settings?.lite) ? settings.lite : 'auto';
+  return m === 'on' || (m === 'auto' && weakMachine(hw));
+}
 // Görünüm kodu ilk sürümde bu kadar anahtar taşıyordu; sonra eklenenler eski kodlarda yoksa varsayılan alır.
 const LOOKS_V1 = 10;
 const CARD_ALPHA = [20, 100]; // kart saydamlığı: 100 = eskisi gibi, 20 = neredeyse yalnız yazı
@@ -135,6 +144,8 @@ const DEFAULTS = () => ({
   grades: {},
   cat: { fedAt: 0 },
   focusLog: {},
+  moods: {}, // yılın pikselleri: gün → ruh hâli (1–5)
+  etkStars: [], // yıldızlanan etkinlikler (etkinliktürkiye.com kimlikleri)
   songLog: {}, // gün → { "şarkı|sanatçı": saniye } (Masa özeti)
   notified: {},
   settings: {
@@ -145,7 +156,7 @@ const DEFAULTS = () => ({
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
-    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi',
+    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', lite: 'auto',
   },
   bounds: null,
 });
@@ -378,6 +389,81 @@ function focusWeek(data, now = new Date()) {
 function pruneFocus(data, now = new Date(), keepDays = KEEP_DAYS) {
   const limit = daysAgoKey(now, keepDays);
   for (const day of Object.keys(data.focusLog)) if (day < limit) delete data.focusLog[day];
+  for (const day of Object.keys(data.moods || {})) if (day < limit) delete data.moods[day];
+}
+
+// ── Etkinlik yıldızı: yıldızlanan etkinlik kartta hep başta durur ──
+function toggleEtkStar(data, id) {
+  const key = String(id || '').slice(0, 80);
+  if (!key) return false;
+  const stars = (data.etkStars ||= []);
+  const i = stars.indexOf(key);
+  if (i >= 0) stars.splice(i, 1);
+  else { stars.push(key); if (stars.length > 100) stars.splice(0, stars.length - 100); }
+  return i < 0;
+}
+// Listeye yıldızı işler; yıldızlılar önce (kendi aralarında sıra korunur).
+function starEtkinlikler(list, stars = []) {
+  if (!Array.isArray(list)) return list;
+  const set = new Set(stars.map(String));
+  const out = list.map((e) => (set.has(String(e.id)) ? { ...e, star: true } : e));
+  return [...out.filter((e) => e.star), ...out.filter((e) => !e.star)];
+}
+
+// ── Alışkanlık zinciri: en az bir odak turu bitirilen günlerin kesintisiz serisi ──
+// Bugün henüz tur yoksa seri kopmuş sayılmaz (gün bitene kadar), dünden geriye sayılır.
+const STREAK_DAYS = 14;
+function focusStreak(data, now = new Date()) {
+  const log = data.focusLog || {};
+  const has = (d) => (log[dayKey(d)]?.count || 0) > 0;
+  const back = (n) => { const d = new Date(now); d.setDate(d.getDate() - n); return d; };
+  const todayDone = has(now);
+  let current = 0;
+  for (let i = todayDone ? 0 : 1; i < 400 && has(back(i)); i++) current++;
+  let best = 0, run = 0, prev = null;
+  for (const day of Object.keys(log).filter((k) => (log[k]?.count || 0) > 0).sort()) {
+    const d = new Date(`${day}T12:00:00`);
+    run = prev && Math.round((d - prev) / 86400000) === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  const days = [];
+  for (let i = STREAK_DAYS - 1; i >= 0; i--) { const d = back(i); days.push({ day: dayKey(d), n: log[dayKey(d)]?.count || 0 }); }
+  return { current, best: Math.max(best, current), todayDone, days };
+}
+
+// ── Odak ödülleri: bitirilen turlar pixel sahnelerde birikir (son 400 günün turları) ──
+// Her 5 turda akvaryuma bir balık ve teraryuma bir bitki (en çok 8), her 10 turda havuza bir koi (en çok 4).
+const REWARD_EVERY = 5;
+function focusRewards(count) {
+  const n = Math.max(0, Math.floor(count || 0));
+  const fish = Math.min(8, Math.floor(n / REWARD_EVERY)), plants = fish, koi = Math.min(4, Math.floor(n / (REWARD_EVERY * 2)));
+  const done = fish >= 8 && koi >= 4;
+  return { count: n, fish, plants, koi, next: done ? 0 : REWARD_EVERY - (n % REWARD_EVERY) };
+}
+
+// ── Yılın pikselleri: yılın her günü bir kare (ruh hâli seçildiyse onun rengi, yoksa odak + ekran süresi) ──
+const MOOD_NAMES = { 1: 'Kötü', 2: 'Durgun', 3: 'İdare eder', 4: 'İyi', 5: 'Harika' };
+function setMood(data, day, mood) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) return false;
+  const m = Number(mood);
+  data.moods ||= {};
+  if (m === 0) { delete data.moods[day]; return true; }
+  if (!MOOD_NAMES[m]) return false;
+  data.moods[day] = m;
+  return true;
+}
+function yearPixels(data, year = new Date().getFullYear(), now = new Date()) {
+  const days = [];
+  const todayKey = dayKey(now);
+  for (let d = new Date(year, 0, 1); d.getFullYear() === year; d.setDate(d.getDate() + 1)) {
+    const key = dayKey(d);
+    const secs = Object.values(data.usage?.[key] || {}).reduce((a, b) => a + b, 0);
+    days.push({ day: key, mood: data.moods?.[key] || 0, focus: data.focusLog?.[key]?.count || 0, secs: Math.round(secs), future: key > todayKey });
+  }
+  const moods = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const x of days) if (x.mood) moods[x.mood]++;
+  return { year, today: todayKey, days, moods, names: MOOD_NAMES };
 }
 
 // Şarkı geçmişi: bugün dışındaki günlerde 1 dakikadan az dinlenenler düşer, en çok dinlenen 25 şarkı kalır.
@@ -1346,6 +1432,25 @@ function roomEvents(state = {}) {
   return { exam, birthday, feast, national };
 }
 
+// ── Süsler: pixel sahnelerin ve odanın üst kenarında özel gün süsü (ui/decor.js çizer) ──
+// Ramazan ayı (oruçların ilk ve son günü, Diyanet takvimi; bayram TR_HOLIDAYS'te). Yıl yıl uzatılmalı.
+const RAMADAN = [['2027-02-08', '2027-03-08'], ['2028-01-28', '2028-02-25'], ['2029-01-16', '2029-02-13']];
+const DECOR_NAMES = { dogum: 'Doğum günü', bayram: 'Bayram', milli: 'Milli bayram', ramazan: 'Ramazan', yilbasi: 'Yılbaşı', sevgili: 'Sevgililer Günü' };
+// Öncelik: doğum günü > bayram > milli bayram > Ramazan > yılbaşı (20 Aralık – 2 Ocak) > 14 Şubat.
+function decorOf(state = {}, now = new Date()) {
+  if (state.settings?.decor === false) return null;
+  const ev = roomEvents(state);
+  if (ev.birthday) return 'dogum';
+  if (ev.feast) return 'bayram';
+  if (ev.national) return 'milli';
+  const key = dayKey(now);
+  if (RAMADAN.some(([a, b]) => key >= a && key <= b)) return 'ramazan';
+  const m = now.getMonth(), d = now.getDate();
+  if ((m === 11 && d >= 20) || (m === 0 && d <= 2)) return 'yilbasi';
+  if (m === 1 && d === 14) return 'sevgili';
+  return null;
+}
+
 // ── Kilit ekranı: müzik yokken günün tek cümlesi ──
 const DAY_PART = [[5, 'sabahı'], [11, 'öğlesi'], [15, 'ikindisi'], [18, 'akşamı'], [22, 'gecesi']];
 const SKY_LINE = {
@@ -1431,7 +1536,9 @@ function retryDelay(fails) {
 }
 
 module.exports = {
-  PIXEL_WIDTHS, PIXEL_H, PIXEL_FRAMES, PIXEL_WALKERS,
+  toggleEtkStar, starEtkinlikler,
+  focusStreak, focusRewards, REWARD_EVERY, setMood, yearPixels, MOOD_NAMES,
+  PIXEL_WIDTHS, PIXEL_H, PIXEL_FRAMES, PIXEL_WALKERS, LITE_MODES, weakMachine, liteOn,
   claudeProblem, retryDelay,
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
   DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
@@ -1447,7 +1554,7 @@ module.exports = {
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather, ETK_CATS, parseEtkinlikler,
   foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder,
-  poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind,
+  poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind, decorOf, DECOR_NAMES, RAMADAN,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,
   academicView, termOf, termFor, holidayOn,
   classMins, classesOn, classNow, weekEnd, addClass, removeClass, MAX_CLASSES,

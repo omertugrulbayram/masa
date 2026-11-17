@@ -87,7 +87,7 @@ function createReport(ctx) {
       `Masa'nın belleği: ${safe(memory)}`,
       '',
       'MASA DURUMU',
-      `Kurulum bitti: ${d.onboarded ? 'evet' : 'hayır'} · yardımcı çalışıyor: ${safe(() => (ctx.sampler.running() ? 'evet' : 'hayır'))}`,
+      `Kurulum bitti: ${d.onboarded ? 'evet' : 'hayır'} · yardımcı çalışıyor: ${safe(() => (ctx.sampler.running() ? (ctx.sampler.native() ? 'evet (exe)' : 'evet (PowerShell)') : 'hayır'))}`,
       `İnternet: ${safe(() => JSON.stringify(ctx.feeds.state.net))}`,
       `Hava: ${safe(() => (ctx.feeds.state.weather ? 'geliyor' : 'yok'))} · müzik: ${safe(() => (ctx.media.current()?.title ? 'çalıyor' : 'yok'))}`,
       `Claude: ${safe(() => ctx.claude.problem()?.code || 'sorun yok')}`,

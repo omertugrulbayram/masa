@@ -9,6 +9,7 @@ function createMedia(ctx) {
   let media = null;
   let art = '';
   let artId = 0;
+  let lastLevel = 0;
   const commandFile = () => ctx.userFile('medya-komut.txt');
 
   function sendArt() {
@@ -24,6 +25,10 @@ function createMedia(ctx) {
   function onLine(j) {
     // Ses seviyesi saniyede 20 kez gelir: state'e girmez, doğrudan panele gider.
     if ('lv' in j) {
+      // Hafif modda saniyede en çok 10 kez.
+      const now = Date.now();
+      if (ctx.lite() && now - lastLevel < 95) return;
+      lastLevel = now;
       ctx.send('panels', 'media:level', j.lv);
       return;
     }

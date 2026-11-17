@@ -715,7 +715,9 @@ function renderLyrics() {
     a.style.setProperty('--p', '100%');
   }
 }
-setInterval(() => { if (!$('music').hidden) renderLyrics(); }, 150);
+// Şarkı sözü akışı; hafif modda daha seyrek.
+const lyricTick = () => { if (!$('music').hidden) renderLyrics(); setTimeout(lyricTick, state?.lite ? 300 : 150); };
+lyricTick();
 
 $('mPlay').addEventListener('click', () => mediaDo('toggle'));
 $('mPrev').addEventListener('click', () => mediaDo('prev'));
@@ -920,7 +922,13 @@ function etkRow(e, today) {
   const due = etkDue(e, today);
   if (due) small.append(due);
   txt.append(el('b', '', e.title), small);
-  li.append(day, txt);
+  // Yıldız: tıklayınca etkinlik kartta hep başta durur (yıldızsızlarda yalnız üstüne gelince görünür).
+  const star = el('button', `etk-star${e.star ? ' on' : ''}`, e.star ? '★' : '☆');
+  star.type = 'button';
+  star.title = e.star ? 'Yıldızı kaldır' : 'Yıldızla: hep başta dursun';
+  star.addEventListener('click', (ev) => { ev.stopPropagation(); window.masa.starEtkinlik?.(e.id); });
+  li.append(day, txt, star);
+  if (e.star) li.classList.add('starred');
   li.title = `${e.title} · sitede aç`;
   li.addEventListener('click', () => window.masa.openEtkinlik(e.id));
   return li;
@@ -956,9 +964,10 @@ function renderEtkinlik() {
   let rows;
   if (etkPick) rows = list.filter((e) => e.start === etkPick || e.deadline === etkPick);
   else {
-    const soon = list.filter((e) => e.start >= today);
-    const running = list.filter((e) => e.start < today).sort((a, b) => a.end.localeCompare(b.end));
-    rows = [...soon, ...running].slice(0, ETK_MAX);
+    const starred = list.filter((e) => e.star);
+    const soon = list.filter((e) => !e.star && e.start >= today);
+    const running = list.filter((e) => !e.star && e.start < today).sort((a, b) => a.end.localeCompare(b.end));
+    rows = [...starred, ...soon, ...running].slice(0, Math.max(ETK_MAX, starred.length));
   }
   const week = days[6];
   const thisWeek = list.filter((e) => e.start >= today && e.start <= week).length;
@@ -1626,7 +1635,7 @@ window.masa.onRestore?.(() => { if (swallowed) emerge(); else if (holeBusy) setT
 
 // ── Günün şiiri: Masa camı (varsayılan), pixel parşömen, ebru, defter, gece ──
 let poemKey = '';
-const parchment = window.PoemScroll.start($('poemScroll'), $('poem'));
+const parchment = window.PoemScroll.start($('poemScroll'), $('poem'), { lite: () => !!state?.lite });
 function renderPoem() {
   const p = state?.poem;
   const card = $('poem');

@@ -88,7 +88,7 @@
     ['#2f4a35', '#7a9a5c', '#efe4c9', '#8c5a2b', '#c7a14a', '#3f6b5a'],
   ].map((p) => p.map(hex));
 
-  function start(canvas, card) {
+  function start(canvas, card, opts = {}) {
     const base = document.createElement('canvas');
     const native = document.createElement('canvas');
     let W = 0, H = 0, S = 2, seed = 1, built = '', textFor = '';
@@ -402,7 +402,9 @@
     }
 
     new ResizeObserver(() => { built = ''; draw(); }).observe(card);
-    setInterval(draw, 125);
+    // Hafif modda (opts.lite()) yarı hızda.
+    const tick = () => { draw(); setTimeout(tick, opts.lite?.() ? 250 : 125); };
+    setTimeout(tick, 125);
     return {
       // Her şiirde lekeler ve desen başka yerde.
       setText(text) { const s = hash(text); if (s !== seed) { seed = s; built = ''; draw(); } },

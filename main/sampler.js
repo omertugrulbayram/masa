@@ -1,7 +1,8 @@
-// Arka plan ölçüm yardımcısı (helper/sampler.ps1): öndeki uygulama (ekran süresi), işlemci, sıcaklık,
-// "biri ekranı açık tutuyor mu" bilgisi. Ayrıca Masa'nın duvar kağıdını uygular, kapanışta eskisini geri koyar,
-// kartlar penceresini masaüstüne bağlar. Müzik açıksa çalan müzik betiği (media.ps1) de aynı süreçte çalışır:
-// tek PowerShell, ~60 MB daha az bellek. Müzik satırları media.js'e gider.
+// Arka plan ölçüm yardımcısı (helper/masa-yardimci.exe, kaynağı helper/yardimci/*.cs): öndeki uygulama (ekran
+// süresi), işlemci, sıcaklık, "biri ekranı açık tutuyor mu" bilgisi. Ayrıca Masa'nın duvar kağıdını uygular,
+// kapanışta eskisini geri koyar, kartlar penceresini masaüstüne bağlar. Müzik açıksa çalan müzik de aynı süreçte
+// okunur; satırları media.js'e gider. Exe ~20 MB tutar (PowerShell yardımcısı ~100 MB). Exe yoksa ya da üst üste
+// açılamazsa (antivirüs vb.) yedek yol: aynı C# kodunu derleyen sampler.ps1 + media.ps1.
 const { powerMonitor } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
@@ -13,6 +14,8 @@ const IDLE_LIMIT = 300;
 function createSampler(ctx) {
   let helper = null;
   let fails = 0;
+  let exeFails = 0; // exe üst üste başlayamadıysa PowerShell yoluna geçilir
+  let started = 0;
   let lastCount = Date.now();
   let busy = { exec: 0, quns: 0 };
   const live = { top: [], cpuTotal: 0, temp: null, gpuTemp: null, status: 'starting' };
@@ -105,12 +108,19 @@ function createSampler(ctx) {
     writeHwnd();
     const music = !!ctx.data.settings.music;
     // Geliştirme kopyasında hedef/geri dosyası verilmez: yardımcı duvar kağıdına hiç dokunmaz.
-    const child = spawn('powershell.exe', [
-      '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ctx.helper('sampler.ps1'),
-      '-ParentPid', String(process.pid), '-Target', ctx.dev ? '' : ctx.userFile('hedef.txt'), '-Restore', ctx.dev ? '' : ctx.userFile('geri.txt'),
-      '-HwndFile', hwndFile(),
-      ...(music ? ['-MediaScript', ctx.helper('media.ps1'), '-MediaCommand', ctx.media.commandFile()] : []),
-    ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const common = ['-ParentPid', String(process.pid), '-Target', ctx.dev ? '' : ctx.userFile('hedef.txt'),
+      '-Restore', ctx.dev ? '' : ctx.userFile('geri.txt'), '-HwndFile', hwndFile()];
+    const exe = ctx.helper('masa-yardimci.exe');
+    const native = exeFails < 2 && !process.env.MASA_PS_HELPER && fs.existsSync(exe);
+    const child = native
+      ? spawn(exe, [...common, ...(music ? ['-Media', '-MediaCommand', ctx.media.commandFile()] : [])],
+        { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+      : spawn('powershell.exe', [
+        '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ctx.helper('sampler.ps1'), ...common,
+        ...(music ? ['-MediaScript', ctx.helper('media.ps1'), '-MediaCommand', ctx.media.commandFile()] : []),
+      ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    child.native = native;
+    started = Date.now();
     helper = child;
     ctx.media.reset();
     readline.createInterface({ input: child.stdout }).on('line', (line) => {
@@ -120,10 +130,22 @@ function createSampler(ctx) {
       try { onLine(j); } catch (e) { ctx.guard.report('yardımcı satırı işlenemedi', e); }
     });
     child.stderr.on('data', (d) => ctx.log(String(d).trim()));
-    child.on('error', (e) => ctx.log(`başlatılamadı: ${e.message}`));
+    // Exe hiç açılamadı ya da ilk 20 saniyede kapandıysa (antivirüs engeli vb.) sayılır; iki kezden sonra PowerShell.
+    const exeFailed = () => {
+      if (!child.native || Date.now() - started > 20000) return;
+      exeFails++;
+      if (exeFails === 2) ctx.log('yardımcı exe çalışmadı, PowerShell yardımcısına geçiliyor');
+    };
+    child.on('error', (e) => {
+      ctx.log(`başlatılamadı: ${e.message}`);
+      exeFailed();
+      // Açılamayan süreçte 'exit' gelmeyebilir: yeniden deneme buradan (exe iki kez açılamadıysa PowerShell'le).
+      if (helper === child && !ctx.flags.quitting) { helper = null; setTimeout(() => { if (!helper) start(); }, 1000); }
+    });
     child.on('exit', (code) => {
       if (helper !== child || ctx.flags.quitting) return;
       ctx.log(`yardımcı kapandı: ${code}`);
+      exeFailed();
       fails++;
       if (fails >= 3) {
         live.status = 'failed';
@@ -157,6 +179,7 @@ function createSampler(ctx) {
     setPanel,
     restart: () => { if (helper) start(); },
     running: () => !!helper,
+    native: () => !!helper?.native,
     pid: () => helper?.pid || 0,
     pollGpu,
     writeRestore,

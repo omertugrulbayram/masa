@@ -10,3 +10,17 @@
       ExecWait 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$APPDATA\Masa\kilit-geri-al.ps1"'
   ${endIf}
 !macroend
+
+; Yardımcı exe (masa-yardimci.exe) Masa kapandıktan sonra birkaç saniye daha açık kalabilir (duvar kağıdını geri
+; koyar). Kurulum/güncelleme dosyasını üzerine yazamazsa yarıda kalmasın diye önce kapatılır.
+!macro customInit
+  nsExec::Exec 'taskkill /F /IM masa-yardimci.exe'
+  Pop $0
+  Sleep 300
+!macroend
+
+!macro customUnInit
+  nsExec::Exec 'taskkill /F /IM masa-yardimci.exe'
+  Pop $0
+  Sleep 300
+!macroend

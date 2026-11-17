@@ -323,6 +323,23 @@ ortalaman, odak turların ve en uzun serin, en çok kullandığın uygulamalar, 
 en yoğun günün ve dönemin unvanı ("Odak ustası", "Müzik kurdu"…). Arka planı senin duvar kağıdın. Kopyala ile
 hikâyene yapıştır, Kaydet ile PNG olarak sakla. Yeni hafta ve yeni ay başlayınca Masa haber verir.
 
+**Yılın pikselleri:** Özet'in altında yılın her günü bir kare. "Bugün nasıldı?" diye beş renkten birini seçersin
+(geçmiş bir kareye tıklayıp o günü de); seçmediğin günler odak turu ve ekran süresine göre boyanır. Bu yılın özet
+kartında da çıkar.
+
+### 🔥 Seri ve odak ödülleri
+
+Ayarlar → Odak → **Seri ve ödüller**: son 14 gün pixel bir zincir; odak turu bitirdiğin her gün altın bir halka,
+seri uzadıkça sondaki alev büyür. Bugün henüz tur yoksa zincir kopmaz, gün bitene kadar bekler. Bitirdiğin turlar
+pixel sahnelerde birikir: her 5 turda akvaryuma bir balık ve teraryuma bir bitki (en çok 8), her 10 turda koi
+havuzuna bir koi (en çok 4).
+
+### 🎉 Özel gün süsleri
+
+Yılbaşında renkli ampuller, Ramazan'da fenerler ve hilal, bayramlarda ve milli bayramlarda bayrak şeridi, doğum
+gününde konfeti, 14 Şubat'ta kalpler: pixel kartın göğünden sarkar (saat ve oyun skorları örtülmez). Ayarlar →
+Kartlar → Özel gün süsleri'nden kapatılır.
+
 ### 🧩 Düzeni sen kur
 
 Kartların yeri senin: Ayarlar → **Düzeni değiştir** (ya da kurulumun sonunda "kartları kendim yerleştireyim") masaüstünde
@@ -617,7 +634,7 @@ Evet. Reklam, abonelik ya da hesap yok. Kodu MIT lisansıyla açık.
 <details>
 <summary><b>Windows neden "bilgisayarınızı korudu" diyor? Antivirüs uyarı verirse?</b></summary>
 <br>
-Kurulum dosyası dijital olarak imzalı değil; imza ücretli olduğu için Windows yayıncıyı tanımıyor. <b>Ek bilgi → Yine de çalıştır</b> ile devam edebilirsin. Masa, sistem bilgilerini okumak ve duvar kağıdını değiştirmek için arka planda PowerShell betikleri çalıştırır; bazı antivirüsler bunu şüpheli bulabilir. Betiklerin hepsi <a href="helper">helper</a> klasöründe, okuyabilirsin. Yanlış alarm görürsen bildir.
+Kurulum dosyası dijital olarak imzalı değil; imza ücretli olduğu için Windows yayıncıyı tanımıyor. <b>Ek bilgi → Yine de çalıştır</b> ile devam edebilirsin. Masa, sistem bilgilerini okumak ve duvar kağıdını değiştirmek için arka planda küçük bir yardımcı (masa-yardimci.exe) çalıştırır; bazı antivirüsler imzasız yardımcıyı şüpheli bulabilir (engellenirse Masa PowerShell yedeğine geçer). Kaynağı <a href="helper">helper</a> klasöründe, okuyabilirsin. Yanlış alarm görürsen bildir.
 </details>
 
 <details>
@@ -678,7 +695,6 @@ Söz değil, sıradaki adaylar:
 - Daha çok üniversitenin hazır takvimi
 - Kartları ikinci ekranda gösterme seçeneği
 - Maç kartında puan durumu ve maç detayı
-- Kalan tek PowerShell yardımcısı yerine küçük bir yerel yardımcı (daha az bellek)
 - İmzalı kurulum dosyası
 
 Çıkanların listesi: [sürüm notları](CHANGELOG.md).
@@ -717,7 +733,7 @@ kısıtlar geçerlidir (testler bunu kullanır).
 ```mermaid
 flowchart LR
   S["Açık servisler<br/>hava, maçlar, kurlar"] --> M["Ana süreç<br/>main/"]
-  P["PowerShell yardımcıları<br/>müzik, sistem, duvar kağıdı"] <--> M
+  P["masa-yardimci.exe<br/>müzik, sistem, duvar kağıdı"] <--> M
   M <--> D[("veri.json")]
   M -- durum --> K["Kartlar"]
   M -- durum --> A["Ayarlar"]
@@ -736,8 +752,9 @@ main/              ana süreç, özellik başına bir modül
   updater.js       otomatik güncelleme (GitHub Releases)
   ipc.js           pencerelerden gelen istekler (tek yer)
   settings.js      ayar doğrulama
-  sampler.js       helper/sampler.ps1: ekran süresi, işlemci, sıcaklık, duvar kağıdı uygulama
-  media.js         helper/media.ps1: çalan müzik, kapak, ses seviyesi
+  sampler.js       helper/masa-yardimci.exe (yedek: sampler.ps1): ekran süresi, işlemci, sıcaklık, duvar kağıdı, müzik
+  media.js         çalan müzik, kapak, ses seviyesi (yardımcının satırları)
+  events.js        etkinliktürkiye.com etkinlikleri, yıldızlar
   lyrics.js        LRCLIB şarkı sözleri
   matches.js       ESPN maçları, takım listesi      deals.js    Epic/Steam fırsatları
   feeds.js         hava, kur, sistem, internet
@@ -750,7 +767,8 @@ store.js           saf veri mantığı ve veri taşıma (Electron'a bağlı değ
 preload.js         sayfalara açılan window.masa köprüsü
 ui/                sayfalar: scene (kartlar), index (ayarlar + ilk açılış), wall (duvar kağıdı), clock (kilit saati),
                    finder (Ctrl+Alt+Boşluk; finder.js kartla ortak)
-helper/            PowerShell yardımcıları (UTF-8 BOM'lu, olduğu gibi saklanır)
+helper/            yardimci/*.cs → masa-yardimci.exe (tools/helper/build.js, Windows'taki csc ile; npm start/dist
+                   öncesi kendiliğinden derlenir) + PowerShell yardımcıları (UTF-8 BOM'lu, olduğu gibi saklanır)
 build/installer.nsh  kaldırınca: başlangıç kaydı, duvar kağıdı, kilit ekranı geri
 tools/shots/       README görselleri: canlı veri (live.js), örnek veri (demo.js), sahte köprü (fake.js), üretici (shots.js),
                    hareketli başlık (banner.js), README şarkısı (sarki/)

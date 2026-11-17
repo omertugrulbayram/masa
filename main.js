@@ -153,7 +153,9 @@ app.whenReady().then(() => {
   setInterval(claude.fetchUsage, 5 * 60000);
   setInterval(feeds.updateWeather, 1800000);
   setInterval(feeds.updateSys, 5000);
-  setInterval(windows.trackCursor, 80);
+  // Fare kartların üstüne gelince pencere tıklama alır; hafif modda daha seyrek bakılır.
+  const track = () => { windows.trackCursor(); setTimeout(track, ctx.lite() ? 160 : 80); };
+  track();
   setInterval(focus.tick, 1000);
   setInterval(feeds.pollNet, 10000);
   setInterval(feeds.updateRates, 900000);

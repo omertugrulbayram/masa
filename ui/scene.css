@@ -279,7 +279,7 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .etk-cal i { display: flex; gap: .12em; height: .3em; }
 .etk-cal i span { width: .3em; height: .3em; border-radius: 50%; background: var(--c, #cbd5e1); }
 .etk-list { display: grid; gap: .45em; }
-.etk-list li { min-width: 0; display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: .6em; align-items: center; padding: .2em; margin: -.2em; border-radius: .7em; cursor: pointer; }
+.etk-list li { min-width: 0; display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: .6em; align-items: center; padding: .2em; margin: -.2em; border-radius: .7em; cursor: pointer; }
 .etk-list li:hover { background: rgba(255,255,255,.08); }
 .etk-day { display: grid; justify-items: center; padding: .25em 0 .2em; border-radius: .55em; background: rgba(255,255,255,.1); border-left: .2em solid var(--c, #cbd5e1); line-height: 1.05; }
 .etk-day b { font-weight: 500; font-size: 1.02em; font-variant-numeric: tabular-nums; }
@@ -615,3 +615,10 @@ body.txt-renkli .date b, body.txt-renkli #nextDays, body.txt-renkli .wx-top b { 
 @media (prefers-reduced-motion: no-preference) {
   .music[data-look="kaset"]:not(.paused) .reel { animation: spin 2.4s steps(36) infinite; }
 }
+
+/* Etkinlik yıldızı: yıldızlı satır hep başta; yıldızsızlarda düğme yalnız üstüne gelince görünür */
+.etk-star { border: 0; background: none; color: var(--dim); font: inherit; font-size: .95em; line-height: 1; padding: .2em .25em; border-radius: .4em; cursor: pointer; opacity: 0; transition: opacity .15s, color .15s; }
+.etk-list li:hover .etk-star, .etk-star.on { opacity: 1; }
+.etk-star:hover { color: #ffd59a; background: rgba(255,255,255,.1); }
+.etk-star.on { color: #ffd59a; }
+.etk-list li.starred .etk-day { box-shadow: inset 0 0 0 1px rgba(255,213,154,.45); }

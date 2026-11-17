@@ -169,6 +169,12 @@
             <label class="set"><span>Odak görünümü<small>Sarkan saat: masaüstü açık kalır. Tam ekran: siyah ekran, ortada süre.</small></span><select id="focusView"><option value="ask">Her seferinde sor</option><option value="hang">Sarkan saat</option><option value="full">Tam ekran</option></select></label>
             <label class="set"><span>Odak sayacı kartı<small>Masaüstünde, yalnız tur sürerken görünür</small></span><input data-card="focus" type="checkbox"></label>
           </div>
+          <div class="box rows streak-box">
+            <h3>Seri ve ödüller</h3>
+            <canvas id="chainCv" class="chain-cv" width="128" height="16" aria-label="Son 14 günün odak zinciri"></canvas>
+            <p class="streak-line"><b id="streakNow">0</b><span id="streakText">Bir odak turu bitir, zincir başlasın.</span></p>
+            <p class="empty" id="rewardText"></p>
+          </div>
         </div>
       </section>
 
@@ -227,6 +233,12 @@
           </div>
           <small class="rcp-msg" id="rcpMsg" role="status">Kopyalayıp WhatsApp'a ya da hikâyene yapıştırabilirsin.</small>
           <canvas id="rcpCanvas" width="1080" height="1350" aria-label="Masa özeti"></canvas>
+          <div class="box rows rcp-box year-box">
+            <h3>Yılın pikselleri <small id="yearTitle"></small></h3>
+            <canvas id="yearCv" class="year-cv" width="324" height="42" aria-label="Yılın her günü bir kare"></canvas>
+            <div class="mood-row"><span id="moodDay">Bugün nasıldı?</span><span class="moods" id="moods" role="group" aria-label="Ruh hâli"></span></div>
+            <p class="empty" id="yearLegend">Ruh hâli seçmediğin günler odak turu ve ekran süresine göre boyanır. Bir kareye tıklayıp o günü de seçebilirsin.</p>
+          </div>
           <div class="box rows rcp-box">
             <p class="set"><span>Kaydedilen özetler<small>Kaydet'e bastıkların burada</small></span><button type="button" class="try" data-app="recaps">Klasör</button></p>
             <label class="set"><span>Hafta ve ay bitince haber ver<small>Yeni haftanın ve ayın ilk açılışında bildirim</small></span><input id="recaps" type="checkbox"></label>
@@ -281,6 +293,7 @@
             <label class="set"><span>Yükseklik<small>Pikseller aynı kalır, sahne yukarı doğru büyür</small></span><span class="range"><input id="pixelH" type="range" min="10" max="26" step="1"><output id="pixelHOut"></output></span></label>
             <label class="set"><span>Çerçeve</span><select id="pixelFrame"><option value="cam">Cam kart</option><option value="yok">Çerçevesiz</option><option value="ahsap">Ahşap</option><option value="tas">Taş</option><option value="altin">Altın</option></select></label>
             <label class="set"><span>Gezgin<small>Ara sıra kartın dibinden geçer; tıklayınca durur. Kedi yalnız tren ve kütüphanede</small></span><select id="pixelWalker"><option value="kedi">Kedi</option><option value="kervan">Deveyle yolcu</option><option value="yok">Yok</option></select></label>
+            <label class="set"><span>Özel gün süsleri<small id="decorNote">Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin üstünden şerit sarkar</small></span><input id="decor" type="checkbox"></label>
             <label class="set"><span>Dövüş arenasında senin dövüşçün<small>Odak turu bitirdikçe seviye atlar, yeni hamleler açar</small></span><select id="arenaFighter"><option value="alp">Alp (yumruk)</option><option value="kuzgun">Kuzgun (kılıç)</option><option value="kor">Kor (çekiç)</option><option value="ayaz">Ayaz (mızrak)</option><option value="boz">Boz (pençe)</option><option value="seher">Seher (tırpan)</option></select></label>
             <label class="set"><span>Arena</span><select id="arenaStage"><option value="sira">Sırayla</option><option value="kervansaray">Kervansaray</option><option value="kapadokya">Kapadokya</option><option value="galata">Galata (gece Boğaz)</option></select></label>
           </div>
@@ -353,6 +366,7 @@
             <h3>Masa</h3>
             <label class="set"><span>Bildirimler<small>Kapalıyken Masa hiçbir Windows bildirimi göstermez</small></span><input id="notify" type="checkbox"></label>
             <label class="set"><span>Windows ile başlasın</span><input id="startup" type="checkbox"></label>
+            <label class="set"><span>Hafif mod<small id="liteNote">Pixel sahne ve şarkı sözleri daha seyrek çizilir, gizli pencereler çabuk kapanır</small></span><select id="lite"><option value="auto">Otomatik</option><option value="on">Açık</option><option value="off">Kapalı</option></select></label>
             <p class="set"><span>İlk kurulum<small>Şehir, okul, takımlar, görünüm sorularını baştan sor</small></span><button id="setupAgain" type="button" class="try">Kurulumu tekrar aç</button></p>
           </div>
           <div class="box rows desk-box" id="deskBox">
@@ -472,6 +486,7 @@
 <script src="scenes4.js"></script>
 <script src="games.js"></script>
 <script src="arena.js"></script>
+<script src="decor.js"></script>
 <script src="pixel.js"></script>
 <script src="faces.js"></script>
 <script src="recap.js"></script>

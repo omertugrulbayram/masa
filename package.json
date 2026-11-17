@@ -7,12 +7,18 @@
   "author": "Ömer Bayram",
   "license": "MIT",
   "scripts": {
+    "helper": "node tools/helper/build.js",
+    "prestart": "node tools/helper/build.js",
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
     "lint": "eslint .",
+    "pretest:e2e": "node tools/helper/build.js",
     "test:e2e": "node --test --test-force-exit \"test/e2e/*.test.js\"",
+    "prepack": "node tools/helper/build.js",
     "pack": "electron-builder --win --dir",
+    "predist": "node tools/helper/build.js",
     "dist": "electron-builder --win --publish never",
+    "prerelease": "node tools/helper/build.js",
     "release": "electron-builder --win --publish always",
     "icons": "electron tools/icons/build.js",
     "shots": "node tools/shots/banner.js && node tools/shots/shots.js && node tools/shots/social.js && node tools/shots/fx.js"

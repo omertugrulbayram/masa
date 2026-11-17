@@ -32,6 +32,7 @@ function createState(ctx) {
       rates: ctx.feeds.state.rates,
       focus: ctx.focus.state(),
       focusTotal: store.focusTotal(data), // bütün zamanların odak turu: dövüş arenasında dövüşçünün seviyesi
+      streak: store.focusStreak(data), // alışkanlık zinciri: odak turu bitirilen günlerin serisi
       cat: data.cat,
       weather: ctx.feeds.state.weather,
       sys: ctx.feeds.state.sys,
@@ -49,11 +50,17 @@ function createState(ctx) {
       deskIcons: DESK_ICONS,
     };
     // Sayfalar store.js'i kullanamaz: odanın bugünkü özel durumları ve kilit saatinin cümlesi burada hesaplanır.
+    state.rewards = store.focusRewards(state.focusTotal.count); // pixel sahnelerde biriken odak ödülleri
+    state.lite = ctx.lite();
+    state.hw = { gb: Math.round(ctx.hw.mem / 1024 ** 3), cpus: ctx.hw.cpus, weak: store.weakMachine(ctx.hw) };
     state.room = store.roomEvents(state);
+    state.decor = store.decorOf(state); // pixel sahnelerin üst kenarında özel gün süsü
+    state.decorName = state.decor ? store.DECOR_NAMES[state.decor] : null;
     state.quiet = store.quietLine(new Date(), state.weather);
     ctx.hang.sync(); // odak turu sarkan saat görünümündeyse saat açılır, bitince kapanır
     ctx.full.sync(); // tam ekran görünümündeyse siyah ekran
     ctx.windows.setFocusAway(ctx.focus.locked()); // odak sürerken kartlar çekilir
+    ctx.windows.wallTick(state); // duvar kağıdı değişecekse çizim penceresi açılır
     for (const name of ['wall', 'panels', 'control', 'clock', 'hang', 'full', 'chooser']) ctx.send(name, 'state', state);
   };
 }

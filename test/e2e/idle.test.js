@@ -44,3 +44,37 @@ test('ayar penceresi gerektiğinde kurulur, boşta kapanır, yeniden açılır',
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
   }
 });
+
+// Duvar kağıdı penceresi yalnız çizerken açık: çizer, kaydeder, kapanır; görünüm değişmedikçe durum güncellemeleri
+// onu yeniden açmaz; "Masaüstünü şimdi güncelle" açar, çizer, yine kapanır.
+test('duvar kağıdı penceresi çizip kapanır', { timeout: 60000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
+  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: { mode: 'scene' } }));
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_WALL_CLOSE_MS: '300' } });
+  const pages = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.webContents.getURL().split('/').pop().split('?')[0]));
+  const until = async (what, fn) => {
+    for (let i = 0; i < 200; i++) { if (await fn()) return; await sleep(100); }
+    throw new Error(`zaman aşımı: ${what}`);
+  };
+  const log = () => { try { return fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8'); } catch { return ''; } };
+  const saves = () => (log().match(/duvar kağıdı güncellendi/g) || []).length;
+  try {
+    await until('ilk çizim', () => saves() >= 1);
+    await until('pencere kapandı', async () => !(await pages()).includes('wall.html'));
+    // Durum saniyede birkaç kez güncellenir; görünüm değişmedikçe pencere açılmaz. (Hava durumu internetten geç
+    // gelirse görünüm bir kez değişebilir: en çok bir çizim daha.)
+    const n = saves();
+    await sleep(4000);
+    assert.ok(saves() - n <= 1, `görünüm değişmeden yeniden çizilmemeli: ${saves() - n} çizim`);
+    await until('pencere kapalı', async () => !(await pages()).includes('wall.html'));
+    const m = saves();
+    await app.evaluate(({ ipcMain }) => ipcMain.emit('app:do', {}, 'redraw'));
+    await until('yeniden çizim', () => saves() >= m + 1);
+    await until('yine kapandı', async () => !(await pages()).includes('wall.html'));
+  } finally {
+    await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
+    await app.close().catch(() => {});
+    await sleep(500);
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  }
+});

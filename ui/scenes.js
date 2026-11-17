@@ -417,17 +417,23 @@
     let fish = [], tetras = [], lead = null, cories = [], bubbles = [], flakes = [], fx = [], snail = null, plants = [];
     let bubbleFx = null, bubbleLast = 0;
     let sandTop = [], chest = 0, nextChest = 0, beatN = 0, clock = null, dateUntil = 0, crab = null, diverAt = 0;
+    let bonus = 0; // odak ödülü balıkları (state.rewards.fish)
     const r = rng(1234);
     const SURF = 5;
+    const BONUS_KINDS = ['lepistes', 'palyaco', 'beta', 'japon', 'lepistes2', 'melek', 'oranda', 'palyaco'];
+    // live: sahne çalışırken gelen ödül balığı kenardan yüzerek girer.
+    function makeFish(k, i, live = false) {
+      const F = FISH[k];
+      const y = SURF + 3 + (H - 14) * (F.band[0] + r() * (F.band[1] - F.band[0]));
+      const side = i % 2 ? 1 : -1;
+      return { k, F, x: live ? (side < 0 ? -6 : W + 6) : 8 + ((i * 0.37 + 0.1) % 1) * (W - 16), y, vx: live ? -side * F.sp : (r() < 0.5 ? -1 : 1) * F.sp, vy: 0, tx: 0, ty: y, dir: live ? -side : 1, ph: r() * TAU, next: 0, hop: 0, gulp: 0 };
+    }
 
     function setup() {
       sandTop = Array.from({ length: W }, (_, x) => Math.round(H - 9 + Math.sin(x * 0.09 + 1) * 1.6 + Math.sin(x * 0.27) * 0.6));
       const kinds = ['japon', 'oranda', 'melek', 'beta', 'palyaco', 'lepistes', 'lepistes2'];
-      fish = kinds.map((k, i) => {
-        const F = FISH[k];
-        const y = SURF + 3 + (H - 14) * (F.band[0] + r() * (F.band[1] - F.band[0]));
-        return { k, F, x: 8 + ((i * 0.37 + 0.1) % 1) * (W - 16), y, vx: (r() < 0.5 ? -1 : 1) * F.sp, vy: 0, tx: 0, ty: y, dir: 1, ph: r() * TAU, next: 0, hop: 0, gulp: 0 };
-      });
+      fish = kinds.map((k, i) => makeFish(k, i));
+      bonus = 0;
       lead = { x: W * 0.55, y: SURF + (H - 14) * 0.45, vx: 0.3, tx: W * 0.3, ty: 0, next: 0, dir: 1 };
       tetras = Array.from({ length: 7 }, (_, i) => ({ ox: -((i % 4) * 4 + (i > 3 ? 2 : 0)), oy: (i % 2 ? 2 : -2) + (i > 3 ? 3 : 0), x: lead.x, y: lead.y, ph: r() * TAU }));
       cories = [0, 1].map((i) => ({ x: W * (0.3 + i * 0.25), dir: i ? -1 : 1, go: 0, rest: 30 + i * 20 }));
@@ -610,7 +616,11 @@
 
     function draw(ctx) {
       const { now, frame, hour } = ctx;
-      if (ctx.W !== W || ctx.H !== H || !B) { W = ctx.W; H = ctx.H; B = Buf(W, H); key = ''; setup(); }
+      let fresh = false;
+      if (ctx.W !== W || ctx.H !== H || !B) { W = ctx.W; H = ctx.H; B = Buf(W, H); key = ''; setup(); fresh = true; }
+      // Odak ödülü: her 5 odak turunda bir balık daha (en çok 8).
+      const wantFish = Math.min(8, ctx.state?.rewards?.fish || 0);
+      while (bonus < wantFish) { fish.push(makeFish(BONUS_KINDS[bonus % BONUS_KINDS.length], fish.length, !fresh)); bonus++; }
       // Akvaryum lambası: 08–22 arası açık, aralarda yarım saatlik geçiş.
       const lit = clamp((hour - 7.5) / 0.5) * clamp((22 - hour) / 0.5);
       const k = [W, H, Math.round(lit * 8)].join('|');
@@ -1664,9 +1674,12 @@
       grade(bg, dark, warm);
     }
 
+    let bonusKoi = 0; // odak ödülü (state.rewards.koi)
+    const makeKoi = (k, i) => ({ k, x: W * (0.15 + (i % 5) * 0.17 + (i >= 5 ? 0.08 : 0)), y: G.py + 4 + (i % 3) * 3, a: r() * TAU, ta: 0, sp: 0.22 + r() * 0.1, ph: r() * TAU, next: 0, len: k === 'tancho' ? 10 : 11 });
     function setup() {
       const kinds = Object.keys(KOI);
-      fishes = kinds.map((k, i) => ({ k, x: W * (0.15 + i * 0.17), y: G.py + 4 + (i % 3) * 3, a: r() * TAU, ta: 0, sp: 0.22 + r() * 0.1, ph: r() * TAU, next: 0, len: k === 'tancho' ? 10 : 11 }));
+      fishes = kinds.map((k, i) => makeKoi(k, i));
+      bonusKoi = 0;
       floats = [];
       // Nilüfer yaprakları: sabit yerler.
       floats.pads = [[0.58, 0.72], [0.66, 0.86], [0.22, 0.9], [0.9, 0.62]].map(([fx2, fy2]) => ({ x: Math.round(W * fx2), y: Math.round(G.py + (H - G.py) * (fy2 - 0.5) * 2), ph: r() * TAU }));
@@ -1708,6 +1721,9 @@
     function draw(ctx) {
       const { now, frame } = ctx;
       if (ctx.W !== W || ctx.H !== H || !B) { W = ctx.W; H = ctx.H; B = Buf(W, H); G = geo(); key = ''; setup(); }
+      // Odak ödülü: her 5 odak turunda havuza bir koi daha (en çok 4).
+      const wantKoi = Math.min(4, ctx.state?.rewards?.koi || 0);
+      while (bonusKoi < wantKoi) { const ks = Object.keys(KOI); fishes.push(makeKoi(ks[bonusKoi % ks.length], fishes.length)); bonusKoi++; }
       const dark = darkOf(ctx.c), warm = warmOf(ctx.c);
       const seas = ctx.kind === 'snow' ? 'winter' : season(ctx.month);
       const lamp = dark > 0.45;
@@ -1969,10 +1985,31 @@
       grade(bg, dark * 0.8, warm);
     }
 
-    function plants(t, stage, sway, lit) {
+    // Odak ödülü bitkileri: yosunun üstünde biriken küçük çiçek, mantar, kaktüs (state.rewards.plants, en çok 8).
+    const REWARD_SPOTS = [0.1, 0.33, 0.55, 0.72, 0.93, 0.27, 0.4, 0.66];
+    const REWARD_SPR = [
+      [['.p.', 'pyp', '.g.'], { p: '#ff8ac0', y: '#ffe060', g: '#4f9a4e' }],
+      [['rR', 'ss'], { r: '#c8642a', R: '#f09a4a', s: '#efe2c8' }],
+      [['.g', 'gg', 'gG', 'gg'], { g: '#4f9a4e', G: '#9ad064' }],
+      [['.b.', 'byb', '.g.'], { b: '#8ab0ff', y: '#ffffff', g: '#4f9a4e' }],
+      [['w.w', '.g.'], { w: '#ffffff', g: '#6faa48' }],
+    ];
+    function rewardPlants(n, shade) {
+      const { tx0, tx1, mossTop } = G;
+      for (let i = 0; i < Math.min(8, n); i++) {
+        const x = Math.round(tx0 + 2 + (tx1 - tx0 - 4) * REWARD_SPOTS[i]);
+        const [rows, p] = REWARD_SPR[i % REWARD_SPR.length];
+        const pal = {};
+        for (const k of Object.keys(p)) pal[k] = shade(p[k]);
+        spr(B, rows, x - 1, mossTop[x] - rows.length + 1, pal);
+      }
+    }
+
+    function plants(t, stage, sway, lit, reward = 0) {
       const { tx0, tx1, mossTop } = G;
       const shade = (c) => mix(hex(c), mix(hex(c), hex('#101a30'), 0.6), 1 - lit);
       const at = (f) => Math.round(tx0 + (tx1 - tx0) * f);
+      if (reward) rewardPlants(reward, shade);
       // Eğrelti: yaylanan yapraklar, yaprakçıklar iki yana.
       const fx0 = at(0.2), fy0 = mossTop[fx0];
       const fronds = 3 + Math.min(3, stage);
@@ -2028,7 +2065,7 @@
       const t = now / 1000;
       const lit = 1 - dark * 0.6;
       const { tx0, tx1, by0, ay, ax, sh, mossTop } = G;
-      plants(t, ctx.stage, ctx.beat ? 1 : 0, lit);
+      plants(t, ctx.stage, ctx.beat ? 1 : 0, lit, ctx.state?.rewards?.plants || 0);
 
       // Uğur böceği yosunun üstünde yürür.
       bug.f += bug.dir * 0.0025;

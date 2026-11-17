@@ -28,6 +28,7 @@ module.exports = function fakeInit({ time, teams }) {
     // Klasör bulucu: shots.js örnek klasörleri uygulamanın gerçek eşleştirmesiyle (store.rankFolders) sıralar.
     finderQuery: (text) => (window.__finderRank ? window.__finderRank(text) : Promise.resolve([])),
     finderOpen: ok, finderHide() {}, onFinderShow: on('finder:show'), finderAddRoot: ok, finderRemoveRoot: ok,
-    poemNext: ok, postcardNow: ok, postcardOpen: ok, postcardSave: ok,
+    poemNext: ok, postcardNow: ok, postcardOpen: ok, postcardSave: ok, starEtkinlik() {}, moodSet: ok,
+    yearGet: () => Promise.resolve(window.__year || null),
   };
 };
