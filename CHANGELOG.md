@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.57.1
+
+- **Canavar şimdilik kaldırıldı:** kartların altındaki pixel arkadaş artık görünmüyor, Ayarlar → Kartlar'daki seçimi de gizlendi. Kartlar yine eski boyutlarında, canavara yer ayrılmıyor.
+
 ## 3.57.0
 
 - **Canavar:** kartların altında küçük bir pixel arkadaş yaşıyor: bebek ejderha ya da fener hayaleti (Ayarlar → Kartlar → Canavar, istersen "Yok"). Nefes alıp göz kırpar, açılışta ve tıklayınca el sallar (el sallarken yine tıklarsan sevinir), bir odak turu bitince zıplar, gece yarısından sabah 7'ye kadar uyur. Kareler kare kare çizilmiş animasyonlar. Ona yer açılsın diye kartlar gerekirse biraz küçülür; kartlar çekilince o da çekilir.
