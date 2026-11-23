@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('masa', {
   onEtkinlik: (cb) => ipcRenderer.on('etkinlik', (_e, d) => cb(d)),
   openEtkinlik: (id) => ipcRenderer.send('etkinlik:open', id),
   starEtkinlik: (id) => ipcRenderer.send('etkinlik:star', id),
+  onKyk: (cb) => ipcRenderer.on('kyk', (_e, d) => cb(d)),
+  openKyk: () => ipcRenderer.send('kyk:open'),
   openShortcut: (id) => ipcRenderer.send('shortcut:open', id),
   addShortcut: () => ipcRenderer.send('shortcut:add'),
   shortcutMenu: (id) => ipcRenderer.send('shortcut:menu', id),

@@ -994,3 +994,24 @@ test('canavar ayarı: varsayılan ejderha, eski kayıtta da gelir', () => {
   assert.equal(store.load(file).settings.mascot, 'ejderha');
   assert.deepEqual(Object.keys(store.MASCOTS), ['ejderha', 'hayalet', 'yok']);
 });
+
+test('yemekhane (kykyemek.com): gün kartları, seçenekler, kalori; Al Götür, su, ekmek atlanır', () => {
+  const card = (date, body) => `<div class='card'><p class="text-center fw-bold homePageCardElementColor cardDate" id="date_0" style="x">${date}</p>
+    <div class='card-body'><div>${body}<p class="fw-bold food-detail-text">500 ml Su</p><p class="fw-bold food-detail-text">Çeyrek Ekmek</p>
+    <p class="food-main-text underline" data-fastmenus='[]' onclick="x">Al Götür Menü</p></div>
+    <div><!--Kalori kısmı--><p class="text-end food-main-text"><i class="fa-solid fa-fire-flame-curved"></i> 1100-1500 kcal</p></div></div>
+    <div class="cardFooter"><span>3</span></div></div>`;
+  const html = card('24 Kas&#x131;m 2026 Sal&#x131;', `<p class="food-main-text">
+      <span class='food-main-text'>Domates Çorba</span><span class='slash-separator'>/</span><span class='food-main-text'>Mercimek Çorbası</span></p>
+    <p class="food-main-text">Domates&#x2B;Salatal&#x131;k</p><p class="food-main-text">Ayran/Meyve Suyu</p>`)
+    + card('25 Kasım 2026 Çarşamba', '') + card('bozuk', '<p class="food-main-text">X</p>');
+  const m = store.parseKykMenu(html);
+  assert.deepEqual(Object.keys(m), ['2026-11-24']);
+  assert.deepEqual(m['2026-11-24'], { items: ['Domates Çorba / Mercimek Çorbası', 'Domates + Salatalık', 'Ayran / Meyve Suyu'], kcal: '1100-1500' });
+  assert.deepEqual(store.parseKykMenu(null), {});
+  const v = store.kykView('Sakarya', { breakfast: {}, dinner: m }, new Date(2026, 10, 24, 9));
+  assert.equal(v.city, 'Sakarya');
+  assert.deepEqual(v.days.map((d) => [d.date, !!d.breakfast, !!d.dinner]), [['2026-11-24', false, true], ['2026-11-25', false, false]]);
+  assert.ok(store.KYK_CITIES.includes('Sakarya') && store.DEFAULTS().settings.kyk === '');
+  assert.ok(store.LAYOUT_SLOTS.includes('yemek') && store.DEFAULT_LAYOUT.side.includes('yemek'));
+});

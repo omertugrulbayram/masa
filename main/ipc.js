@@ -22,6 +22,7 @@ function registerIpc(ctx) {
     ctx.matches.resend();
     ctx.deals.resend();
     ctx.events.resend();
+    ctx.kyk.resend();
     ctx.shortcuts.sendIcons();
   });
 
@@ -76,6 +77,7 @@ function registerIpc(ctx) {
   ipcMain.on('deal:open', (_e, id) => ctx.deals.open(String(id)));
   ipcMain.on('etkinlik:open', (_e, id) => ctx.events.open(String(id)));
   ipcMain.on('etkinlik:star', (_e, id) => ctx.events.star(String(id)));
+  ipcMain.on('kyk:open', () => ctx.kyk.open());
 
   // Okul
   ipcMain.on('week:party', () => ctx.school.weekParty());

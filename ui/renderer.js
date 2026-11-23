@@ -126,6 +126,7 @@ function render() {
   $('notify').checked = state.settings.notify !== false;
   $('iconGuard').checked = state.settings.iconGuard !== false;
   $('poemTheme').value = state.settings.poemTheme || 'parsomen';
+  $('kykCity').value = state.settings.kyk || '';
   $('postcards').checked = state.settings.postcards !== false;
   renderDesk();
   $('pcNote').textContent = state.postcard?.last ? `Son: ${new Date(`${state.postcard.last}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}` : 'Henüz yok';
@@ -594,6 +595,7 @@ $('lite').addEventListener('change', (e) => window.masa.setSetting('lite', e.tar
 $('notify').addEventListener('change', (e) => window.masa.setSetting('notify', e.target.checked));
 $('iconGuard').addEventListener('change', (e) => window.masa.setSetting('iconGuard', e.target.checked));
 $('poemTheme').addEventListener('change', (e) => window.masa.setSetting('poemTheme', e.target.value));
+$('kykCity').addEventListener('change', (e) => window.masa.setSetting('kyk', e.target.value));
 $('postcards').addEventListener('change', (e) => window.masa.setSetting('postcards', e.target.checked));
 
 // ── Masaüstü: tek klasöre topla, geri al, klasör ve Geri Dönüşüm Kutusu simgesi.

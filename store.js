@@ -159,6 +159,7 @@ const DEFAULTS = () => ({
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
     pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', lite: 'auto', mascot: 'ejderha',
+    kyk: '', // KYK yemekhanesi: kykyemek.com şehri; boşsa Yemekhane kartı kapalı
   },
   bounds: null,
 });
@@ -392,6 +393,54 @@ function pruneFocus(data, now = new Date(), keepDays = KEEP_DAYS) {
   const limit = daysAgoKey(now, keepDays);
   for (const day of Object.keys(data.focusLog)) if (day < limit) delete data.focusLog[day];
   for (const day of Object.keys(data.moods || {})) if (day < limit) delete data.moods[day];
+}
+
+// ── KYK yemekhanesi (kykyemek.com) ──
+// Sitenin ana sayfası seçili şehrin bu ayki listesini sunucuda çizer (şehir ve öğün çerezden). Her gün bir kart:
+// "24 Kasım 2026 Salı" başlığı, food-main-text satırları (seçenekler / ile), sonunda kalori aralığı. "Al Götür Menü"
+// bağlantısı, su ve ekmek satırları alınmaz.
+const KYK_CITIES = ['Ankara', 'Antalya', 'Bolu', 'Burdur', 'Çanakkale', 'Diyarbakır', 'Erzincan', 'Erzurum', 'Eskişehir', 'Gaziantep',
+  'Isparta', 'İstanbul', 'İzmir', 'Kahramanmaraş', 'Karabük', 'Kırklareli', 'Konya', 'Kütahya', 'Niğde', 'Sakarya', 'Siirt', 'Sivas',
+  'Tokat', 'Trabzon', 'Uşak'];
+const HTML_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+function htmlText(s) {
+  return String(s)
+    .replace(/<span class=['"]slash-separator['"]>\s*\/\s*<\/span>/g, ' / ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+      if (e[0] !== '#') return HTML_ENT[e.toLowerCase()] ?? m;
+      const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+      return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
+    })
+    .replace(/\s*\/\s*/g, ' / ')
+    .replace(/\s*\+\s*/g, ' + ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+// Sayfa → { 'YYYY-MM-DD': { items: [...], kcal } } (yemeği yazılmamış günler atlanır).
+function parseKykMenu(html) {
+  const out = {};
+  const parts = String(html || '').split(/<p[^>]*class="[^"]*\bcardDate\b[^"]*"[^>]*>/).slice(1);
+  for (const part of parts) {
+    const m = /^\s*(\d{1,2})\s+(\S+)\s+(\d{4})/.exec(htmlText(part.slice(0, part.indexOf('</p>'))));
+    const month = m ? MONTHS.findIndex((x) => x.toLocaleLowerCase('tr') === m[2].toLocaleLowerCase('tr')) : -1;
+    if (month < 0) continue;
+    const body = part.split(/<!--\s*Kalori|class=['"]cardFooter/)[0];
+    const items = [...body.matchAll(/<p class="food-main-text">([\s\S]*?)<\/p>/g)]
+      .map((x) => htmlText(x[1]).slice(0, 120)).filter(Boolean).slice(0, 12);
+    if (!items.length) continue;
+    const kcal = /fa-fire-flame-curved[^>]*><\/i>\s*([^<]{1,40})</.exec(part);
+    out[`${m[3]}-${pad(month + 1)}-${pad(Number(m[1]))}`] = { items, kcal: kcal ? htmlText(kcal[1]).replace(/\s*kcal$/i, '') : '' };
+  }
+  return out;
+}
+// Karta giden: bugün ve yarın, iki öğün (yoksa null).
+function kykView(city, menus, now = new Date()) {
+  const days = [0, 1].map((n) => { const d = new Date(now); d.setDate(d.getDate() + n); return dayKey(d); });
+  return {
+    city,
+    days: days.map((date) => ({ date, breakfast: menus?.breakfast?.[date] || null, dinner: menus?.dinner?.[date] || null })),
+  };
 }
 
 // ── Etkinlik yıldızı: yıldızlanan etkinlik kartta hep başta durur ──
@@ -639,11 +688,11 @@ function pickLyrics(list, dur) {
 // Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
 // Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
 // data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
-const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik'];
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek'];
 const DEFAULT_LAYOUT = {
   main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
     ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half']].map(([id, size]) => ({ id, size })),
-  side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes'],
+  side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes', 'yemek'],
 };
 function cleanLayout(value) {
   const seen = new Set();
@@ -1558,6 +1607,7 @@ module.exports = {
   parseLrc, lineAt, songQuery, pickLyrics,
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather, ETK_CATS, parseEtkinlikler,
+  KYK_CITIES, parseKykMenu, kykView,
   foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder,
   poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind, decorOf, DECOR_NAMES, RAMADAN,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,

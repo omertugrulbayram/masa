@@ -521,6 +521,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 | ⚽ **Maçlar** | Seçtiğin takımlar ve Türkiye Milli Takımı; canlı skor, sıradaki maç, gol anı, maç günü odası. |
 | 🎮 **Oyun fırsatları** | Epic bedava, Steam indirim, fiyat ≈ ₺. |
 | 📅 **Etkinlikler** | [etkinliktürkiye.com](https://etkinliktürkiye.com)'dan 14 günlük takvim ve yaklaşan etkinlikler; son başvuru yaklaşınca uyarı, tıklayınca etkinlik sayfası. |
+| 🍽️ **Yemekhane (KYK)** | Yurtta kalanlar için [kykyemek.com](https://kykyemek.com)'dan bugünün ve yarının kahvaltısı ve akşam yemeği; şehrini Ayarlar → Kartlar'dan seçersin. |
 | 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım; 5 dakikada bir kendiliğinden yenilenir. |
 
 #### 🎓 Okul
@@ -755,6 +756,7 @@ main/              ana süreç, özellik başına bir modül
   sampler.js       helper/masa-yardimci.exe (yedek: sampler.ps1): ekran süresi, işlemci, sıcaklık, duvar kağıdı, müzik
   media.js         çalan müzik, kapak, ses seviyesi (yardımcının satırları)
   events.js        etkinliktürkiye.com etkinlikleri, yıldızlar
+  kyk.js           kykyemek.com KYK yemek listesi (kahvaltı, akşam)
   lyrics.js        LRCLIB şarkı sözleri
   matches.js       ESPN maçları, takım listesi      deals.js    Epic/Steam fırsatları
   feeds.js         hava, kur, sistem, internet

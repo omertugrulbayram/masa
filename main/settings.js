@@ -3,7 +3,7 @@ const { app } = require('electron');
 const store = require('../store');
 
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
-const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik'];
+const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik', 'yemek'];
 const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 
@@ -70,6 +70,14 @@ function createSettings(ctx) {
       if (value.on) off.delete(id); else off.add(id);
       s.hidden = [...off];
       if (id === 'etkinlik') ctx.events.update();
+      if (id === 'yemek') ctx.kyk.update();
+    } else if (key === 'kyk') {
+      // KYK yemekhanesi şehri: boş = kart kapalı. Şehir seçilince kart gizliyse de açılır.
+      const city = String(value || '');
+      if (city && !store.KYK_CITIES.includes(city)) return { ok: false, error: "Bu şehrin listesi kykyemek.com'da yok." };
+      s.kyk = city;
+      if (city) s.hidden = (s.hidden || []).filter((id) => id !== 'yemek');
+      ctx.kyk.update();
     } else if (key === 'deals') {
       s.deals = !!value;
       ctx.deals.update();

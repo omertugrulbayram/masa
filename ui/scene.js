@@ -979,6 +979,57 @@ function renderEtkinlik() {
 window.masa.onEtkinlik?.((d) => { etkData = d; renderEtkinlik(); });
 $('etkMore').addEventListener('click', () => window.masa.openEtkinlik('site'));
 
+// ── Yemekhane (KYK, kykyemek.com) ──
+// Bugün ve yarın; iki öğün alt alta. Sıradaki öğün vurgulanır (11:00'den önce kahvaltı, sonra akşam yemeği), geçen
+// öğün soluk. 22:00'den sonra kart kendiliğinden yarını gösterir; Bugün/Yarın düğmesiyle değişir.
+const KYK_MEALS = [['breakfast', 'Kahvaltı'], ['dinner', 'Akşam yemeği']];
+let kykData = null, kykKey = '', kykPick = null;
+function kykItem(text) {
+  const li = el('li');
+  text.split(' / ').forEach((part, i) => { if (i) li.append(el('span', 'kyk-or', ' / ')); li.append(document.createTextNode(part)); });
+  return li;
+}
+function renderKyk() {
+  const card = $('yemek');
+  const s = state?.settings;
+  const off = !s?.kyk || (s.hidden || []).includes('yemek');
+  const data = off ? null : kykData;
+  const hour = new Date().getHours();
+  const auto = hour >= 22 ? 1 : 0;
+  const pick = kykPick ?? auto;
+  const key = JSON.stringify([data, pick, auto, hour >= 11]);
+  if (key === kykKey) return;
+  kykKey = key;
+  const wasHidden = card.hidden;
+  card.hidden = !data;
+  if (wasHidden !== card.hidden) requestAnimationFrame(() => { fitAside(); publishRects(); });
+  if (!data) return;
+  const day = data.days[pick] || data.days[0];
+  $('kykDays').replaceChildren(...['Bugün', 'Yarın'].map((name, i) => {
+    const b = el('button', i === pick ? 'on' : '', name);
+    b.type = 'button';
+    b.title = ymdDate(data.days[i].date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+    b.addEventListener('click', () => { kykPick = i === auto ? null : i; renderKyk(); });
+    return b;
+  }));
+  const next = pick > 0 || hour < 11 ? 'breakfast' : 'dinner';
+  $('kykMeals').replaceChildren(...KYK_MEALS.map(([id, name]) => {
+    const meal = day[id];
+    const box = el('div', ['kyk-meal', id === next && 'next', pick === 0 && id === 'breakfast' && hour >= 11 && 'past'].filter(Boolean).join(' '));
+    const head = el('p', 'kyk-name');
+    head.append(el('b', '', name));
+    if (meal?.kcal) head.append(el('small', '', `${meal.kcal} kcal`));
+    let body;
+    if (meal) { body = el('ul'); body.append(...meal.items.map(kykItem)); } else body = el('p', 'etk-empty', 'Liste henüz yok.');
+    box.append(head, body);
+    return box;
+  }));
+  $('kykSum').textContent = data.city;
+  requestAnimationFrame(() => { fitAside(); publishRects(); });
+}
+window.masa.onKyk?.((d) => { kykData = d; renderKyk(); });
+$('kykMore').addEventListener('click', () => window.masa.openKyk?.());
+
 function whenText(ms) {
   const d = new Date(ms), now = new Date();
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -1376,7 +1427,7 @@ $('focusCard').addEventListener('click', () => window.masa.focus('toggle'));
 // Oyun fırsatları, etkinlikler ve dersler başlığa tıklayınca açılır/kapanır (fırsatlar kapalı, diğerleri açık başlar;
 // son durum hatırlanır). Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;
 // bitince ders çizelgesi kalan yere göre yeniden ölçülür.
-for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinlik', 'etkToggle', 'etkBody'], ['classes', 'clsToggle', 'clsBody']]) {
+for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinlik', 'etkToggle', 'etkBody'], ['yemek', 'kykToggle', 'kykBody'], ['classes', 'clsToggle', 'clsBody']]) {
   const key = `masa.acik.${card}`;
   const set = (open) => { $(card).classList.toggle('open', open); $(btn).setAttribute('aria-expanded', String(open)); };
   try { const v = localStorage.getItem(key); if (v != null) set(v === '1'); } catch { /* depolama kapalı */ }
@@ -1396,7 +1447,7 @@ for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinl
 const glassWatch = new ResizeObserver(() => { paintGlass(); publishRects(); });
 glassWatch.observe(document.querySelector('.stack'));
 glassWatch.observe($('aside'));
-setInterval(() => { renderClock(); renderMusic(); renderDeals(); renderEtkinlik(); }, 1000);
+setInterval(() => { renderClock(); renderMusic(); renderDeals(); renderEtkinlik(); renderKyk(); }, 1000);
 // Odak sayacı saniye sınırının hemen arkasında güncellenir (setInterval kayınca saniye atlıyordu).
 (function focusLoop() {
   renderFocus();

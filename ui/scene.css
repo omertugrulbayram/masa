@@ -294,6 +294,26 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .etk-more { justify-self: start; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; font-size: .72em; cursor: pointer; }
 .etk-more:hover { color: var(--ink); text-decoration: underline; }
 
+/* Yemekhane (KYK, kykyemek.com): Bugün/Yarın düğmesi, altında kahvaltı ve akşam yemeği. Sıradaki öğün solda ince
+   çizgiyle vurgulu, geçen öğün soluk; seçenekler (çorba / çorba) arasındaki çizgi silik. */
+.kyk { display: grid; padding: 1em 1.1em 1.05em; }
+.kyk .dl-inner { gap: .6em; }
+.kyk-days { display: flex; gap: .3em; }
+.kyk-days button { padding: .22em .75em; border: 0; border-radius: 99em; background: rgba(255,255,255,.07); color: var(--dim); font: inherit; font-size: .74em; cursor: pointer; }
+.kyk-days button:hover { background: rgba(255,255,255,.12); color: var(--ink); }
+.kyk-days button.on { background: rgba(255,255,255,.2); color: var(--ink); }
+.kyk-meals { display: grid; gap: .55em; }
+.kyk-meal { display: grid; gap: .25em; padding: .1em 0 .1em .65em; border-left: .18em solid rgba(255,255,255,.14); }
+.kyk-meal.next { border-left-color: #ffd59a; }
+.kyk-meal.past { opacity: .5; }
+.kyk-name { display: flex; align-items: baseline; justify-content: space-between; gap: .5em; }
+.kyk-name b { font-weight: 500; font-size: .86em; }
+.kyk-meal.next .kyk-name b { color: #ffd59a; }
+.kyk-name small { color: var(--dim); font-size: .68em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kyk-meal ul { display: grid; gap: .12em; }
+.kyk-meal li { font-size: .8em; line-height: 1.3; }
+.kyk-or { color: var(--dim); }
+
 /* 3.13: oyun fırsatları — maç kartının altında. Kapak 16:9 küçük resim, yanında ad ve durum. Satıra tıklayınca mağaza açılır. */
 .deals { display: grid; padding: 1em 1.1em 1.05em; }
 /* 3.55.3: etkinlikler ve dersler de aynı şekilde (.fold), açık başlar, durum hatırlanır. 3.26.3: kart kapalı durur, yalnız başlık + özet görünür; başlığa tıklayınca liste aşağı doğru açılır, yine tıklayınca kapanır. */

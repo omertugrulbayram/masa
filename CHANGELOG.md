@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.58.0
+
+- **Yemekhane (KYK):** yurtta kalanlar için kykyemek.com'dan bugünün ve yarının kahvaltısı ve akşam yemeği, kalorisiyle; sol sütunda. Ayarlar → Kartlar → Yemekhane (KYK)'dan yurdunun şehrini seç (Kapalı = kart yok). Sıradaki öğün vurgulu, sabah 11'den sonra kahvaltı soluklaşır, saat 22'den sonra kart yarını gösterir; Bugün/Yarın düğmesiyle değişir. Liste 3 saatte bir ve gün değişince yenilenir.
+
 ## 3.57.1
 
 - **Canavar şimdilik kaldırıldı:** kartların altındaki pixel arkadaş artık görünmüyor, Ayarlar → Kartlar'daki seçimi de gizlendi. Kartlar yine eski boyutlarında, canavara yer ayrılmıyor.

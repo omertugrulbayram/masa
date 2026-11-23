@@ -12,6 +12,7 @@ const { createLyrics } = require('./main/lyrics');
 const { createMatches } = require('./main/matches');
 const { createDeals } = require('./main/deals');
 const { createEvents } = require('./main/events');
+const { createKyk } = require('./main/kyk');
 const { createFeeds } = require('./main/feeds');
 const { createShortcuts } = require('./main/shortcuts');
 const { createFinder } = require('./main/finder');
@@ -65,6 +66,7 @@ ctx.lyrics = createLyrics(ctx);
 ctx.matches = createMatches(ctx);
 ctx.deals = createDeals(ctx);
 ctx.events = createEvents(ctx);
+ctx.kyk = createKyk(ctx);
 ctx.feeds = createFeeds(ctx);
 ctx.shortcuts = createShortcuts(ctx);
 ctx.finder = createFinder(ctx);
@@ -142,6 +144,7 @@ app.whenReady().then(() => {
   matches.find();
   deals.update();
   ctx.events.update();
+  ctx.kyk.update();
   ctx.shortcuts.loadAll().then(ctx.pushState).catch((e) => ctx.log(`kısayol simgeleri: ${e.message}`));
   ctx.updater.start();
 
@@ -164,6 +167,8 @@ app.whenReady().then(() => {
   setInterval(deals.update, 3 * 3600000);
   setInterval(ctx.events.update, 30 * 60000);
   setInterval(ctx.events.tick, 60000);
+  setInterval(ctx.kyk.update, 3 * 3600000);
+  setInterval(ctx.kyk.tick, 60000);
   setInterval(focus.checkRest, 15000);
   setInterval(reminders.checkBedtime, 60000);
   setInterval(lockClock.check, 1000);

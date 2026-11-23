@@ -8,7 +8,7 @@
   const NAMES = {
     pix: 'Oda', music: 'Müzik', dates: 'Tarihler', usage: 'Ekran süresi', focus: 'Odak sayacı', weather: 'Hava', sys: 'Sistem',
     fx: 'Piyasa', links: 'Kısayollar', limits: 'Claude', note: 'Not', tasks: 'Yapılacaklar', finder: 'Klasör aç', poem: 'Günün şiiri',
-    matches: 'Maçlar', deals: 'Oyun fırsatları', classes: 'Dersler', etkinlik: 'Etkinlikler',
+    matches: 'Maçlar', deals: 'Oyun fırsatları', classes: 'Dersler', etkinlik: 'Etkinlikler', yemek: 'Yemekhane',
   };
   const NO_HIDE = new Set(['pix']); // ayar düğmesi odada
   const NO_SHELF = new Set(['pix', 'focus']); // odak sayacı artık hep gizli (sarkan saat / tam ekran), rafta gösterilmez
@@ -18,7 +18,7 @@
     ['Varsayılan', null, []],
     ['Sade', { main: m([['pix', 'full'], ['music', 'full'], ['weather', 'half'], ['dates', 'half'], ['note', 'half'], ['tasks', 'half']]), side: ['poem', 'classes'] },
       ['usage', 'sys', 'fx', 'links', 'limits', 'finder', 'matches', 'deals', 'etkinlik']],
-    ['Öğrenci', { main: m([['pix', 'full'], ['dates', 'half'], ['weather', 'half'], ['note', 'half'], ['tasks', 'half'], ['usage', 'half'], ['links', 'half'], ['music', 'full']]), side: ['classes', 'etkinlik', 'finder', 'poem'] },
+    ['Öğrenci', { main: m([['pix', 'full'], ['dates', 'half'], ['weather', 'half'], ['note', 'half'], ['tasks', 'half'], ['usage', 'half'], ['links', 'half'], ['music', 'full']]), side: ['classes', 'yemek', 'etkinlik', 'finder', 'poem'] },
       ['fx', 'sys', 'limits', 'matches', 'deals']],
     ['Müzik', { main: m([['music', 'full'], ['pix', 'full'], ['weather', 'half'], ['usage', 'half'], ['links', 'half'], ['sys', 'half'], ['tasks', 'full']]), side: ['poem', 'finder', 'matches', 'deals'] },
       ['fx', 'limits', 'dates', 'note']],
