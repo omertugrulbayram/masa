@@ -1504,16 +1504,18 @@ const CLAUDE_PROBLEMS = {
   nocreds: ['Claude Code girişi yok', 'Bu bilgisayarda Claude Code\'a giriş yapılmamış. Terminalde claude yazıp hesabınla giriş yap; limit kendiliğinden gelir.'],
   credsread: ['Claude Code oturumu okunamadı', 'Claude Code\'un oturum dosyası okunamadı. Claude Code\'u bir kez açıp kapat; düzelmezse /login ile yeniden giriş yap.'],
   apikey: ['Abonelik girişi yok', 'Claude Code API anahtarıyla kullanılıyor. 5 saatlik ve haftalık limit yalnız Pro/Max aboneliğiyle giriş yapınca vardır (/login).'],
-  expired: ['Oturum süresi doldu', 'Claude Code oturumunun süresi dolmuş. Claude Code\'u bir kez açınca yenilenir; Masa bunu fark edip hemen yeniden sorar.'],
+  expired: ['Claude Code açılınca güncellenir', 'Hesabında sorun yok. Claude Code\'un oturum anahtarı birkaç saatte bir yenilenir ve bunu yalnız Claude Code açıkken kendisi yapar; bir süredir kullanılmadığı için anahtar eskidi. Claude Code\'u açınca Masa bunu fark edip hemen yeniden sorar, o zamana kadar son ölçüm görünür.'],
   auth: ['Oturum geçersiz', 'Claude Code oturumu geçersiz (401). Claude Code\'da /login ile yeniden giriş yap.'],
   scope: ['İzin yok', 'Bu oturumun limit okuma izni yok (403). Claude Code\'u güncelleyip /login ile yeniden giriş yap.'],
   busy: ['Çok sık soruldu', 'Anthropic kısa süreliğine sorguyu durdurdu (429). Masa bekleyip kendisi yeniden dener.'],
   server: ['Anthropic yanıt vermiyor', 'Anthropic tarafında geçici bir sorun var. Masa birkaç dakika sonra kendisi yeniden dener.'],
-  offline: ['İnternet yok', 'Anthropic\'e ulaşılamadı. İnternet bağlantını, VPN ya da güvenlik duvarını kontrol et.'],
+  offline: ['Anthropic\'e ulaşılamıyor', 'Birkaç denemedir Anthropic\'e ulaşılamadı. İnternet bağlantını, VPN ya da güvenlik duvarını kontrol et; Masa kendisi yeniden denemeye devam eder.'],
   timeout: ['Yanıt gecikti', 'Anthropic 15 saniyede yanıt vermedi. Bağlantı yavaş olabilir; Masa yeniden dener.'],
   format: ['Yanıt anlaşılamadı', 'Limit yanıtı beklenen biçimde değil; Claude tarafı değişmiş olabilir. Masa\'yı güncelle.'],
   http: ['Limit alınamadı', 'Beklenmeyen bir hata oldu. Ayarlar → Genel → Günlük dosyasını hata bildirimine ekle.'],
 };
+// Kullanıcının bir şey yapması gerekmeyen durumlar: kartta uyarı rengi olmadan, bilgi olarak.
+const CLAUDE_SOFT = new Set(['expired']);
 function claudeProblem({ code, status, retryAfter, detail } = {}, now = Date.now()) {
   if (!code) {
     code = status === 401 ? 'auth' : status === 403 ? 'scope' : status === 429 ? 'busy' : status >= 500 ? 'server' : 'http';
@@ -1526,6 +1528,7 @@ function claudeProblem({ code, status, retryAfter, detail } = {}, now = Date.now
     retryMs = Math.min(retryMs, 6 * 3600000);
   }
   const out = { code, text, fix, retryMs };
+  if (CLAUDE_SOFT.has(code)) out.soft = true;
   if (status) out.status = status;
   if (detail) out.detail = String(detail).slice(0, 200);
   return out;

@@ -40,6 +40,7 @@ function createFeeds(ctx) {
     updateRates();
     ctx.deals?.update();
     ctx.events?.update();
+    ctx.claude?.wake();
   }
 
   async function findCity(query) {

@@ -228,7 +228,9 @@ test('Claude limiti: hata sınıfları ve Retry-After', () => {
   assert.equal(store.claudeProblem({ status: 403 }).code, 'scope');
   assert.equal(store.claudeProblem({ status: 503 }).code, 'server');
   assert.equal(store.claudeProblem({ status: 418 }).code, 'http');
-  assert.equal(store.claudeProblem({ code: 'expired' }).text, 'Oturum süresi doldu');
+  assert.equal(store.claudeProblem({ code: 'expired' }).text, 'Claude Code açılınca güncellenir');
+  assert.equal(store.claudeProblem({ code: 'expired' }).soft, true);
+  assert.equal(store.claudeProblem({ status: 401 }).soft, undefined);
   const busy = store.claudeProblem({ status: 429, retryAfter: '120' });
   assert.deepEqual([busy.code, busy.retryMs], ['busy', 120000]);
   const now = Date.parse('2026-11-13T10:00:00Z');

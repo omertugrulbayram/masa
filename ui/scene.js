@@ -1219,9 +1219,9 @@ function renderLimits() {
   document.querySelectorAll('.limit').forEach((n) => { n.hidden = !show; });
   const none = $('limitNone');
   none.hidden = show && !prob;
-  none.classList.toggle('warn', !!prob);
+  none.classList.toggle('warn', !!prob && !prob.soft);
   none.textContent = !state.claudeLinked ? 'Claude limitini açmak için tıkla.'
-    : prob ? `${prob.text} · ne yapmalı? tıkla` : 'Claude Code kullanınca burada görünür.';
+    : prob ? (prob.soft ? prob.text : `${prob.text} · ne yapmalı? tıkla`) : 'Claude Code kullanınca burada görünür.';
   $('limitAge').textContent = '';
   if (!show) return;
   limitWindow('five', c.limits.five_hour);
