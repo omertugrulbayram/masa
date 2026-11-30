@@ -42,7 +42,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/fx/sayilar.svg" alt="180 duvar kağıdı görünümü, 15 masaüstü kartı, 5 adımda kurulum, 0 hesap, reklam, takip" width="100%">
+  <img src="docs/img/fx/sayilar.svg" alt="180 duvar kağıdı görünümü, 21 masaüstü kartı, 3 soruda kurulum, 0 hesap, reklam, takip" width="100%">
 </p>
 
 <details>
@@ -61,7 +61,8 @@ and the interface is in Turkish for now. Free and open source under the MIT lice
 ## Masa nedir
 
 Masa, Windows'un masaüstüne yerleşen küçük bir uygulama. Açınca ekranın sağına **cam kartlar** dizilir: saat ve
-pixel oda, çalan müzik, yaklaşan sınavların, bugünün dersleri, hava, maçlar, oyun fırsatları, yapılacaklar.
+pixel oda, çalan müzik, yaklaşan sınavların, bugünün dersleri, hava, maçlar, yapılacaklar; istersen uygulama başına
+ses, abonelikler, oyun fırsatları ve Claude Code'un o an ne yaptığı.
 Kartlar gerçek, saydam pencerelerdir: ekranının ölçeğinde keskin görünür, değerler canlı akar. Kartların
 dışındaki her yere tıklama masaüstüne geçer, simgelerin ve dosyaların eskisi gibi çalışır.
 
@@ -82,7 +83,10 @@ Arayüz baştan sona Türkçe.
 | :-: | --- |
 | 🌅 **07:00** | Odanın penceresinde gün doğar, duvar kağıdı sabah renklerine döner. Takvim yaprağında vizeye kalan gün. |
 | 📚 **09:00** | Ders kartında şu anki ders vurgulu: "Veri Yapıları · B-204". Sıradakine kaç dakika kaldığı yazar. |
+| 🪟 **10:30** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd>, "Yan yana": tarayıcı ve not defteri ekranı ikiye böler. |
+| 🤖 **11:00** | Claude Code'a iş verip çay koyarsın; karttaki robot "Testleri çalıştırıyor" der, bitince bildirim gelir. |
 | 🎧 **13:30** | Spotify'da şarkı açarsın: kapak, ekolayzır, saniyesi saniyesine sözler. Kedi ritme göre baş sallar. |
+| 🔊 **14:00** | Discord'da toplantı: ses kartından Spotify'ı kısarsın, Discord'u açarsın; kulaklığa tek tıkla geçersin. |
 | 🍅 **15:00** | Odak turu başlatırsın: kedi masaya geçer, lamba yanar. Tur bitince mola, bitki büyür. |
 | 📂 **16:20** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd>, "vize soruları aç", Enter. Klasör önünde. |
 | ⚽ **19:00** | Takımının maçı başlar. Canlı skor ve dakika kartta; bilgisayardan kalkınca kilit saatinde de. |
@@ -340,9 +344,50 @@ Yılbaşında renkli ampuller, Ramazan'da fenerler ve hilal, bayramlarda ve mill
 gününde konfeti, 14 Şubat'ta kalpler: pixel kartın göğünden sarkar (saat ve oyun skorları örtülmez). Ayarlar →
 Kartlar → Özel gün süsleri'nden kapatılır.
 
+### 🤖 Claude Code ne yapıyor
+
+Claude Code kullanıyorsan Claude kartının üstünde küçük bir pixel robot onun o an ne yaptığını gösterir: hangi
+projede çalıştığı, o anki iş ("Birim testlerini çalıştır", "scene.js düzenleniyor", "Webde arıyor") ve ne kadardır
+sürdüğü. Sana soru sorduğunda ya da planını onaylamanı beklediğinde robotun anteni turuncu yanar, kartın kenarı nabız
+atar; iş bitince gülümser, ne kadar sürdüğünü ve kaç araç kullandığını yazar. Aynı anda birden çok oturum varsa altında
+tek satır olarak görünür.
+
+- Kurulum gerekmez: Claude Code'un bilgisayarındaki oturum kayıtlarından okunur. Mesaj metni kartta görünmez, hiçbir
+  yere gönderilmez; yalnızca proje klasörünün adı ve işin kısa açıklaması.
+- Soru sorunca ya da bir dakikadan uzun süren iş bitince bildirim gelir; terminal ya da editör öndeyse gelmez.
+- İstersen **Onay isteyince haber ver** (Ayarlar → Kartlar → Claude): Claude Code'un ayarına küçük bir kanca eklenir,
+  Claude bir komut için izin isteyince kart "onayını bekliyor" der. Kapatınca kanca silinir, diğer ayarlarına dokunulmaz.
+
+### 🔊 Uygulama başına ses
+
+Ses kartında o an ses çıkaran her uygulamanın kendi kaydırıcısı var: Spotify'ı kıs, Discord'u aç, oyunun sesini
+yarıya indir. Uygulamanın simgesine tıklayınca susar, bir daha tıklayınca açılır. Üstte ana ses; kulaklık ve
+hoparlör gibi birden çok çıkış varsa hangisinden çalacağını tek tıkla seçersin. Ayarlar → Kartlar → Ses.
+
+### 💳 Abonelikler
+
+Masam → Abonelikler'den Spotify, Netflix, YouTube Premium, Disney+, Exxen, Game Pass, Claude, ChatGPT… (hazır
+seçimlerle tek tık) ya da istediğin aboneliği eklersin: fiyatı, aylık mı yıllık mı, sıradaki ödeme günü. Kartta
+sıradaki ödemeler, iki gün kala turuncu; başlıkta ayda toplam ne kadar ödediğin. Dolar ve euro fiyatlar Piyasa
+kartının kuruyla TL'ye çevrilir. Yenilenmeden bir gün önce "yarın yenileniyor, istemiyorsan bugün iptal et" bildirimi gelir.
+
+### 🪟 Pencereleri tek tuşla yerleştir
+
+<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd> (ya da tepsi menüsü) küçük bir pencere açar; her seçenek küçük bir ekran
+çizimi. Öndeki pencereyi **sol ya da sağ yarıya**, **üçte bire**, **üçte ikiye**, **çeyreğe**, **tam ekrana** ya da
+**ortaya** koyar; ilk dokuzu 1–9 tuşlarıyla da seçilir. **Birlikte diz** öndeki 2–4 pencereyi birden dizer: yan yana,
+büyük + 2, üç sütun, dörtlü. Pencereler arasında ince bir boşluk kalır, görev çubuğu örtülmez.
+
+### 🎞️ Pixel sahne: döngü ya da canlı
+
+Pixel sahne sen dokunmadığın sürece birkaç saniyelik bir kayıt olarak GIF gibi döner; bilgisayarı yormaz. Fareyle
+üstüne geldiğin an canlanır: kedi, gezgin ve oyunlar tıklanır, klavyeyle oynanır. Bıraktıktan 20 saniye sonra
+yeniden döngüye geçer; kalite ve efektler aynı. Ayarlar → Kartlar → Pixel oda → **Hareket: Hep canlı** seçilirse
+hiç döngüye girmez.
+
 ### 🧩 Düzeni sen kur
 
-Kartların yeri senin: Ayarlar → **Düzeni değiştir** (ya da kurulumun sonunda "kartları kendim yerleştireyim") masaüstünde
+Kartların yeri senin: Ayarlar → **Düzeni değiştir** masaüstünde
 Düzen modunu açar. Kartlar hafifçe titrer; birini tutup sürükleyince öbürleri yumuşakça kayıp yer açar, bıraktığın yere
 oturur. Sağdaki iki sütunlu alanda her kart yarım ya da tam genişlikte olabilir (köşedeki ⤢), soldaki dar sütuna da
 taşınabilir. İstemediğin kartı × ile ya da üstteki rafa sürükleyerek gizlersin; raftaki kartı geri sürükleyip istediğin
@@ -486,11 +531,16 @@ doluyken buruşuk kâğıtlar taşar, kapak aralanır. Simgeler `npm run icons` 
   <img src="docs/img/ayarlar.png" alt="İlk açılış soruları, takım seçimi, ders programı, not hesabı, Kartlar ve Genel bölümleri" width="100%">
 </p>
 
-İlk açılışta birkaç soru: şehrin, öğrenci misin (okulunun takvimi), hangi takımlar, nasıl görünsün, hangi kartlar.
+İlk açılış üç kısa soru: canlı bir pixel sahnenin altında **şehrin**; sonra büyük seçim kartlarıyla **öğrenci misin**
+(okulunun takvimi), **maç takip eder misin** (takımların), **müzik dinler misin**; son olarak dört hazır görünümden
+biri (Şehir odası, Kamp gecesi, Akvaryum, Sade), tıklayınca masaüstüne hemen uygulanır. "Masan hazır" ekranı üç
+kısayolu gösterir. Yeni masa sade başlar: pixel kart, müzik, tarihler, ekran süresi, hava, yapılacaklar, klasör aç
+(seçtiysen dersler ve maçlar). Diğer kartlar Düzen modundaki raftan ya da Ayarlar → Kartlar'dan tek tıkla eklenir.
+Kilit saati, Win+L resmi ve masaüstünü toplama gibi masana dokunan şeyler sorulmadan açılmaz.
 
 Ayarlar ekranın **sol yarısında** büyük bir ekran olarak açılır; ortada biter, hiçbir kartın üstüne binmez, kartlar
 yerinde kalır ve değiştirdiğin her şey hemen yanda görünür. Menünün zemini seçtiğin duvar kağıdının bulanık hâli;
-yanında canlı saat ve rozetler (yaklaşan tarih, şu anki ders, açık iş sayısı, süren odak) var. Soldaki menüde iki grup var: **Masam** (Tarihler, Ders, İşler, Odak, Not, Ekran süresi) ve
+yanında canlı saat ve rozetler (yaklaşan tarih, şu anki ders, açık iş sayısı, süren odak) var. Soldaki menüde iki grup var: **Masam** (Tarihler, Ders, İşler, Abonelikler, Odak, Not, Ekran süresi, Özet) ve
 **Ayarlar** (Görünüm, Kartlar, Kilit ekranı, Genel). Her ayar kendi bölümünde tek seviyede durur, iç içe açılan
 ekran yok: maç kartının takımları, hava kartının şehri, şiirin teması gibi ayarlar **Kartlar**'da o kartın hemen
 altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden doldurur.
@@ -562,11 +612,13 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 | Özellik | Ne yapar |
 | --- | --- |
-| ⌨️ **Kısayol tuşları** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> ayarlar, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd> klasör aç. |
-| 🧷 **Tepsi menüsü** | Ayarlar, Görünüm, Klasör aç, Masaüstünü şimdi güncelle, Çıkış. Bütün ayarlar ayar ekranında; tepside alt menü yok. |
+| ⌨️ **Kısayol tuşları** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> ayarlar, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Boşluk</kbd> klasör aç, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd> pencereleri yerleştir. |
+| 🧷 **Tepsi menüsü** | Ayarlar, Görünüm, Klasör aç, Pencereleri yerleştir, Masaüstünü şimdi güncelle, Çıkış. Bütün ayarlar ayar ekranında; tepside alt menü yok. |
 | 🧩 **Kartları aç / kapa** | Her kart tek tıkla; kalanlar boşluğu kendiliğinden doldurur. |
 | 🗃️ **Masaüstünü topla** | Masaüstündeki her şey tek klasöre, istediğin an geri; klasör ve Geri Dönüşüm Kutusu için 6 simge tarzı. |
-| 👋 **İlk açılış** | Birkaç soruda hazır: şehir, okul takvimi, takımlar, görünüm, kartlar. |
+| 👋 **İlk açılış** | Üç soruda hazır: şehir; öğrenci, maç, müzik; dört hazır görünümden biri. Sade başlar, gerisi raftan. |
+| 🪟 **Pencere yerleştirici** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd>: yarım, üçte bir, çeyrek, tam, orta; 2–4 pencereyi birlikte dizme. |
+| 🔋 **Az güç** | Pixel sahne dokunmadığın sürece GIF gibi kayıttan döner; pildeyken hafif mod kendiliğinden açılır. |
 | 🔄 **Güncelleme** | Yeni sürümü kendisi indirir; Ayarlar → Genel'den ya da tepsiden hemen kurulur. |
 | 🛟 **Kendini toparlar** | Bir kart sayfası çökerse ya da donarsa kendiliğinden yeniden yüklenir; ekran çözünürlüğü değişince her şey yeniden kurulur. |
 | 🚀 **Başlangıçta** | İstersen Windows açılınca Masa da açılır. |
@@ -577,7 +629,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 1. **[Son sürümü indir](https://github.com/omertugrulbayram/masa/releases/latest)**: `Masa-Setup-<sürüm>.exe`
 2. Çalıştır. Yönetici izni istemez, birkaç saniyede kurulur ve açılır.
-3. Birkaç soruyu cevapla, hazır.
+3. Üç kısa soruyu cevapla, hazır.
 
 > [!IMPORTANT]
 > Kurulum dosyası imzalı olmadığı için Windows **"Windows bilgisayarınızı korudu"** diyebilir:
@@ -620,6 +672,13 @@ gönderilir (anahtar gerekmez):
 
 Claude limiti için Claude Code'un kendi oturum anahtarı (`~/.claude/.credentials.json`) yalnızca okunur ve yalnızca
 Anthropic'e gönderilir; Masa onu saklamaz, yenilemez. Kart bağlı değilse bu dosyaya hiç bakılmaz.
+
+Claude kartındaki "Claude Code ne yapıyor" bölümü Claude Code'un bu bilgisayardaki oturum kayıtlarını
+(`~/.claude/projects`) yalnızca okur; mesaj metni kartta gösterilmez, hiçbir yere gönderilmez. "Onay isteyince haber
+ver" açılırsa `~/.claude/settings.json`'a yalnızca Masa'nın kendi kancası eklenir, kapatınca silinir.
+
+Ses kartı, pencere yerleştirici ve abonelikler tamamen bilgisayarında çalışır; abonelik fiyatlarını TL'ye çevirmek
+için Piyasa kartının zaten aldığı kur kullanılır.
 
 Ekran süresi öndeki uygulamanın adından ölçülür; pencere başlığı ve içeriği okunmaz. Hata raporu
 yalnızca sen "Raporu hazırla" deyince İndirilenler'e yazılır ve sen göndermedikçe bilgisayarından çıkmaz. Klasör aç yalnızca klasör
@@ -737,7 +796,7 @@ kısıtlar geçerlidir (testler bunu kullanır).
 ```mermaid
 flowchart LR
   S["Açık servisler<br/>hava, maçlar, kurlar"] --> M["Ana süreç<br/>main/"]
-  P["masa-yardimci.exe<br/>müzik, sistem, duvar kağıdı"] <--> M
+  P["masa-yardimci.exe<br/>müzik, sistem, duvar kağıdı,<br/>ses, pencereler"] <--> M
   M <--> D[("veri.json")]
   M -- durum --> K["Kartlar"]
   M -- durum --> A["Ayarlar"]
@@ -757,7 +816,10 @@ main/              ana süreç, özellik başına bir modül
   updater.js       otomatik güncelleme (GitHub Releases)
   ipc.js           pencerelerden gelen istekler (tek yer)
   settings.js      ayar doğrulama
-  sampler.js       helper/masa-yardimci.exe (yedek: sampler.ps1): ekran süresi, işlemci, sıcaklık, duvar kağıdı, müzik
+  sampler.js       helper/masa-yardimci.exe (yedek: sampler.ps1): ekran süresi, işlemci, sıcaklık, duvar kağıdı, müzik;
+                   komut kanalı (standart girdi, helper/yardimci/Commands.cs): ses oturumları, pencere listesi, yerleştirme
+  mixer.js         Ses kartı: uygulama başına ses, ana ses, çıkış aygıtı
+  arrange.js       pencere yerleştirici (Ctrl+Alt+Y), seçim penceresi ui/arrange.html
   media.js         çalan müzik, kapak, ses seviyesi (yardımcının satırları)
   events.js        etkinliktürkiye.com etkinlikleri, yıldızlar
   kyk.js           kykyemek.com KYK yemek listesi (kahvaltı, akşam)

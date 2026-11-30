@@ -182,7 +182,7 @@ function nav(widthOf) {
 // ---- Sayılar: rakamlar slot makinesi gibi dönüp yerine oturur. ----
 function stats() {
   const W = 1280, H = 178, GAP = 18, N = 4;
-  const items = [['180', 'duvar kağıdı görünümü', '#b9b6ff'], ['15', 'masaüstü kartı', '#ffc09a'], ['5', 'adımda kurulum', '#9fe0c4'], ['0', 'hesap, reklam, takip', '#ff9fb2']];
+  const items = [['180', 'duvar kağıdı görünümü', '#b9b6ff'], ['21', 'masaüstü kartı', '#ffc09a'], ['3', 'soruda kurulum', '#9fe0c4'], ['0', 'hesap, reklam, takip', '#ff9fb2']];
   const CARD = (W - GAP * (N - 1)) / N, LINE = 74;
   let body = '';
   items.forEach(([value, label, color], i) => {
@@ -200,7 +200,7 @@ function stats() {
 <text class="l" x="${x + CARD / 2}" y="141" text-anchor="middle">${label}</text>`;
   });
   const clips = items.map((_, i) => `<clipPath id="w${i}"><rect x="${i * (CARD + GAP)}" y="26" width="${CARD}" height="${LINE}"/></clipPath>`).join('');
-  write('sayilar', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="180 duvar kağıdı görünümü, 15 masaüstü kartı, 5 adımda kurulum, 0 hesap, reklam, takip">
+  write('sayilar', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="180 duvar kağıdı görünümü, 21 masaüstü kartı, 3 soruda kurulum, 0 hesap, reklam, takip">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20233f"/><stop offset="1" stop-color="#12142a"/></linearGradient>${clips}</defs>
 <style>${fonts(300, 600)}.n{${FONT};font-size:66px;font-weight:600}.l{${FONT};font-size:23px;font-weight:300;fill:#d6d7ea}
 .col{animation:roll 9s cubic-bezier(.16,.84,.3,1) infinite}@keyframes roll{0%{transform:translateY(0)}24%,92%{transform:translateY(var(--m))}100%{transform:translateY(var(--m))}}
