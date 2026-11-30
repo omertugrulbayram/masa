@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "pretest:e2e": "node tools/helper/build.js",
     "test:e2e": "node --test --test-force-exit \"test/e2e/*.test.js\"",
+    "debug": "node tools/debug.js",
     "prepack": "node tools/helper/build.js",
     "pack": "electron-builder --win --dir",
     "predist": "node tools/helper/build.js",

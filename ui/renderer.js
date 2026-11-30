@@ -1,4 +1,6 @@
 const $ = (id) => document.getElementById(id);
+// Flow.render her çizimde tuvali okur (getImageData): önizleme tuvalleri okumaya uygun açılır (Chrome uyarısı).
+const READ = { willReadFrequently: true };
 
 const dateFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 const headFmt = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -436,7 +438,7 @@ function drawSideBg() {
   const c = $('sideBg');
   c.width = 150; c.height = 420;
   try {
-    window.Flow.render(c.getContext('2d'), c.width, c.height, { ...view, wx: 'none' });
+    window.Flow.render(c.getContext('2d', READ), c.width, c.height, { ...view, wx: 'none' });
     c.classList.add('on');
   } catch { c.classList.remove('on'); }
 }
@@ -1279,7 +1281,7 @@ function drawLooks(root, force) {
       mini.style.setProperty('--ga', String((state.settings.cardAlpha ?? 100) / 100));
       const c = mini.querySelector('canvas');
       c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-      window.Flow.render(c.getContext('2d'), c.width, c.height, { ...view, wx: 'none' });
+      window.Flow.render(c.getContext('2d', READ), c.width, c.height, { ...view, wx: 'none' });
       return;
     }
     if (kind === 'music') return;
@@ -1287,7 +1289,7 @@ function drawLooks(root, force) {
     if (kind === 'wall') {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      window.Flow.render(canvas.getContext('2d'), canvas.width, canvas.height, { ...view, wx: 'none', [key === 'theme' ? 'theme' : 'style']: id });
+      window.Flow.render(canvas.getContext('2d', READ), canvas.width, canvas.height, { ...view, wx: 'none', [key === 'theme' ? 'theme' : 'style']: id });
       return;
     }
     // Sahne kutucukları kendi sahnesini gösterir; manzara, renk ve kedi kutucukları odayı (kedi pervazda).
@@ -1361,7 +1363,7 @@ function drawPreview() {
     const c = $('lpWall');
     c.width = Math.round(c.clientWidth * dpr);
     c.height = Math.round(c.clientHeight * dpr);
-    window.Flow.render(c.getContext('2d'), c.width, c.height, { ...view, style, theme });
+    window.Flow.render(c.getContext('2d', READ), c.width, c.height, { ...view, style, theme });
     const lb = $('lpLockBg');
     lb.width = Math.round(lb.clientWidth / 2);
     lb.height = Math.round(lb.clientHeight / 2);
@@ -1486,7 +1488,7 @@ function drawPresets() {
     if (!w || !h || b.dataset.drawn) return;
     b.dataset.drawn = '1';
     wall.width = Math.round(w * dpr); wall.height = Math.round(h * dpr);
-    window.Flow.render(wall.getContext('2d'), wall.width, wall.height, { ...view, wx: 'none', style: p.set.wallStyle, theme: p.set.theme });
+    window.Flow.render(wall.getContext('2d', READ), wall.width, wall.height, { ...view, wx: 'none', style: p.set.wallStyle, theme: p.set.theme });
     if (p.set.pixel) window.PixelRoom.start(b.querySelector('.pv-room'), () => ({ state: { ...state, focus: {}, media: null } }), {}, { once: true, look: { scene: p.set.pixelScene, view: p.set.roomView || 'sehir', color: p.set.roomColor || 'mor', cat: 'kara' } });
   });
 }
@@ -1591,7 +1593,7 @@ function renderPhoto() {
   phDrawn = key;
   const dpr = devicePixelRatio || 1;
   c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', READ);
   if (!has || !window.MasaPhoto.ready()) { g.clearRect(0, 0, c.width, c.height); return; }
   window.Flow.render(g, c.width, c.height, { ...window.Flow.viewFrom(state), style: 'foto', wx: 'none', photo: { ...p, light: false } });
 }

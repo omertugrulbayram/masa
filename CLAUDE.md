@@ -6,6 +6,7 @@ Yapı ve komutlar: README.md. Proje geçmişi ve kararlar: `Downloads\Claude-Bey
 - Her değişiklikten sonra `npm run lint && npm test`; pencere/ana süreç değiştiyse `npm run test:e2e` da.
 - Denemeyi `npm start` (geliştirme modu, `%APPDATA%\Masa-dev`) ile yap; `dist\win-unpacked\Masa.exe`'yi gerçek veriyle çalıştırma.
 - Ömer'in kalıcı izni (2026-11-10): her değişiklik bitince, testler geçtiyse, **sormadan** kur. Sırası: commit → `npm version` → `npm run dist` → çalışan Masa'yı kapat → `dist\Masa-Setup-<sürüm>.exe /S` → `%LOCALAPPDATA%\Programs\Masa\Masa.exe`'yi başlat, sürümü doğrula → `git push --follow-tags`. Testler geçmezse kurma.
+- Genel hata ayıklayıcı: `npm run debug` (tools/debug.js, `-- <klasör> --hizli`). Geçici veriyle gerçek Electron'u açar; kurulum, kartlar, Düzen modu, ayarların her bölümü, odak, kilit saati, klasör bulucu, yerleştirici ve bütün görünüm seçeneklerini gezer; konsol/sayfa/ana süreç hatalarını, ekran dışına taşan, üst üste binen, kesilen kartları/yazıları raporlar (rapor.txt + ekran görüntüleri). Arayüz değişikliğinden sonra çalıştır, "Sorun bulunmadı" görmeden kurma.
 - Görsel kontrol: Playwright ile sahte `window.masa` + ekran görüntüsü, ya da gerçek pencereye `PrintWindow`.
 - Ömer'in müziğine (oynat/duraklat/ileri) ve PC'sini kilitleyecek akışlara sormadan komut gönderme.
 - Kart/yerleşim isteğinde "nereye" dediyse tam oraya koy; başka yer icat etme, önce sor.

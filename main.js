@@ -97,7 +97,8 @@ ctx.updater = createUpdater(ctx);
 ctx.pushState = createState(ctx);
 registerIpc(ctx);
 // Testler (geçici veri klasörü) uyku/kilit durumunu elle değiştirebilir: test/e2e/sleep.test.js.
-if (DATA_DIR) { global.masaVisibility = ctx.visibility; global.masaArrange = ctx.arrange; }
+// tools/debug.js bütün pencereleri açmak için ctx'e de erişir (yalnız geçici veri klasörüyle).
+if (DATA_DIR) { global.masaVisibility = ctx.visibility; global.masaArrange = ctx.arrange; global.masaCtx = ctx; }
 
 app.on('second-instance', (_e, argv) => {
   if (argv.includes('--saat-onizle')) return ctx.data && ctx.lockClock.open(true);

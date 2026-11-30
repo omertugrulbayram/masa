@@ -261,8 +261,14 @@
     document.documentElement.style.setProperty('--barH', `${h}px`);
     return true;
   }
+  // Bir sonraki karede: gözlemcinin içinde yerleşimi değiştirmek "ResizeObserver loop" uyarısı veriyordu (çubuğun
+  // genişliği kart ölçeğine bağlı, ölçek değişince çubuk yeniden ölçülür).
+  let barRaf = 0;
   const barObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-    if (syncBarH() && !drag) { api.relayout(); api.fit(); api.fitClasses(); api.publishRects(); }
+    cancelAnimationFrame(barRaf);
+    barRaf = requestAnimationFrame(() => {
+      if (syncBarH() && !drag) { api.relayout(); api.fit(); api.fitClasses(); api.publishRects(); }
+    });
   }) : null;
 
   // ── Sürükle bırak ──

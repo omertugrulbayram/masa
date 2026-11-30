@@ -1548,7 +1548,8 @@ function fit() {
   let u = U;
   // Düzen modunda üstte araç çubuğu yer kaplar, boş kartların yer tutucuları da görünür: kartlar sığana kadar daha
   // çok küçülebilir (yoksa en alttaki kartlar, ör. Ses ve Abonelikler, ekranın dışına düşüyordu).
-  const min = U * (document.body.classList.contains('editing') ? 0.5 : 0.78);
+  // Normalde en çok %28: bütün kartlar açık + en yüksek pixel kartta %22 yetmiyor, Ses kartı ekrandan taşıyordu.
+  const min = U * (document.body.classList.contains('editing') ? 0.5 : 0.72);
   for (let i = 0; i < 6; i++) {
     const r = stack.getBoundingClientRect();
     // Canavar açıksa kartların altında onun yeri de ayrılır (kartlar en çok %22 küçülür; sığmazsa canavar gizlenir).
@@ -1580,7 +1581,10 @@ function widePix() {
   const first = [...document.querySelectorAll('.stack > .glass')].find(shownCard);
   if (first !== pix || pix.dataset.size === 'half') return;
   const asideOn = [...aside.children].some((c) => c.classList.contains('glass') && shownCard(c));
-  const pr = pix.getBoundingClientRect();
+  // Kartın yerleşimdeki yeri (getBoundingClientRect değil): Düzen modundan çıkarken kartlar kayma animasyonundayken
+  // ölçülen yer yanlış çıkıyor, Oda kartı bir an pencerenin soluna fırlıyordu.
+  const sr = pix.offsetParent?.getBoundingClientRect() || { left: 0, top: 0 };
+  const pr = { left: sr.left + pix.offsetLeft, bottom: sr.top + pix.offsetTop + pix.offsetHeight };
   let left;
   if (mode === 'yan') {
     if (!asideOn) return;
@@ -1588,7 +1592,7 @@ function widePix() {
   } else left = Math.min(PIX_EDGE, asideOn ? aside.getBoundingClientRect().left : PIX_EDGE);
   if (left >= pr.left) return;
   pix.style.marginLeft = `${Math.round(left - pr.left)}px`;
-  if (asideOn) aside.style.top = `${Math.round(pix.getBoundingClientRect().bottom + 14)}px`;
+  if (asideOn) aside.style.top = `${Math.round(sr.top + pix.offsetTop + pix.offsetHeight + 14)}px`;
 }
 
 // Sol sütun (şiir, klasör aç, maçlar, oyun fırsatları, dersler) ekrana sığmazsa en alttaki kart ekranın dışına

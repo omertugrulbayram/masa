@@ -340,7 +340,11 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .etk-txt b { font-weight: 500; font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .etk-txt small { min-width: 0; display: flex; align-items: center; gap: .4em; color: var(--dim); font-size: .72em; white-space: nowrap; overflow: hidden; }
 .etk-cat { color: var(--c, #cbd5e1); }
-.etk-due { padding: .05em .4em; border-radius: .3em; background: rgba(255, 154, 122, .2); color: #ffb39a; }
+/* Satır dar gelince yer/tarih (gerekirse kategori de) üç noktayla kısalır; son başvuru rozeti hep tam görünür
+   ("son başvuru b" kesiliyordu). */
+.etk-txt small > span:not(.etk-due) { min-width: 0; flex-shrink: 4; overflow: hidden; text-overflow: ellipsis; }
+.etk-txt small > .etk-cat { flex-shrink: 1; }
+.etk-due { flex-shrink: 0; padding: .05em .4em; border-radius: .3em; background: rgba(255, 154, 122, .2); color: #ffb39a; }
 .etk-due.now { background: #ff9a7a; color: #1a0e08; font-weight: 600; }
 .etk-empty { color: var(--dim); font-size: .8em; }
 .etk-more { justify-self: start; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; font-size: .72em; cursor: pointer; }
