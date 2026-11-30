@@ -3,7 +3,8 @@ const params = new URLSearchParams(location.search);
 const cv = document.getElementById('c');
 const W = Number(params.get('w')) || 1920;
 const H = Number(params.get('h')) || 1080;
-const g = cv.getContext('2d');
+// Her çizimde Flow.render tüm tuvali okur (getImageData, gren): okumaya uygun tuval, Chrome uyarısı da susar.
+const g = cv.getContext('2d', { willReadFrequently: true });
 let state = null;
 let key = '';
 let base = '';

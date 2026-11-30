@@ -246,8 +246,24 @@
     const warn = document.createElement('p');
     warn.className = 'lb-warn'; warn.id = 'lbWarn'; warn.hidden = true;
     b.append(top, presets, shelf, warn);
-    document.documentElement.style.setProperty('--barH', `${Math.ceil(b.getBoundingClientRect().height) + 12}px`);
+    syncBarH();
   }
+
+  // Kartlar çubuğun altından başlar. Çubuğun boyu sonradan da değişir (sığma uyarısı çıkınca, raf çiplerle dolunca):
+  // o zaman kartlar yeniden aşağı itilip ölçeklenir; yoksa çubuk üstteki kartların (Oda, Klasör aç) üstüne biniyordu.
+  let barH = 0;
+  function syncBarH() {
+    const b = bar();
+    if (!editing || !b || b.hidden) return false;
+    const h = b.offsetHeight + 12; // giriş animasyonunun ölçeğinden etkilenmesin
+    if (h === barH) return false;
+    barH = h;
+    document.documentElement.style.setProperty('--barH', `${h}px`);
+    return true;
+  }
+  const barObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (syncBarH() && !drag) { api.relayout(); api.fit(); api.fitClasses(); api.publishRects(); }
+  }) : null;
 
   // ── Sürükle bırak ──
   // Kararlar kartların gerçek yerinden (offset*) verilir; animasyonun ortasındaki görüntüden değil. Böylece kayan kartlar
@@ -448,8 +464,11 @@
         b.classList.remove('out');
         b.hidden = false;
         renderBar(hiddenSet(), true);
+        barObserver?.observe(b);
         syncStands();
       } else {
+        barObserver?.unobserve(b);
+        barH = 0;
         document.querySelectorAll('.ed-tools, .glass.stand, .ph').forEach((x) => x.remove());
         document.querySelectorAll('.carried, .dragging').forEach((x) => {
           x.classList.remove('carried', 'dragging', 'to-shelf');

@@ -599,7 +599,7 @@ body.editing .glass.dragging { outline: 0; }
 .glass.carried { display: none !important; }
 .ph { box-sizing: border-box; border-radius: 1.6em; border: 2px dashed rgba(165,180,252,.65); background: rgba(165,180,252,.08); }
 .stack > .ph[data-size="full"] { grid-column: 1 / -1; }
-.glass.stand { display: none; min-height: 5.4em; place-content: center; text-align: center; color: var(--dim); font-size: .9em; background: rgba(10,12,22,.55); border-style: dashed; }
+.glass.stand { display: none; min-height: 4em; place-content: center; text-align: center; color: var(--dim); font-size: .9em; background: rgba(10,12,22,.55); border-style: dashed; }
 body.editing .glass.stand { display: grid; }
 .glass.stand b { color: var(--ink); font-weight: 500; }
 

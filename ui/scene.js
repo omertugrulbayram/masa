@@ -1546,13 +1546,16 @@ function fit() {
   const stack = document.querySelector('.stack');
   root.setProperty('--u', `${U}px`);
   let u = U;
-  for (let i = 0; i < 4; i++) {
+  // Düzen modunda üstte araç çubuğu yer kaplar, boş kartların yer tutucuları da görünür: kartlar sığana kadar daha
+  // çok küçülebilir (yoksa en alttaki kartlar, ör. Ses ve Abonelikler, ekranın dışına düşüyordu).
+  const min = U * (document.body.classList.contains('editing') ? 0.5 : 0.78);
+  for (let i = 0; i < 6; i++) {
     const r = stack.getBoundingClientRect();
     // Canavar açıksa kartların altında onun yeri de ayrılır (kartlar en çok %22 küçülür; sığmazsa canavar gizlenir).
     const room = innerHeight - r.top - 8 - (window.Mascot?.reserve(u) || 0);
     const used = r.bottom - r.top;
-    if (used <= room || u <= U * 0.78) break;
-    u = Math.max(U * 0.78, u * (room / used) - 0.05);
+    if (used <= room || u <= min) break;
+    u = Math.max(min, u * (room / used) - 0.05);
     root.setProperty('--u', `${u.toFixed(2)}px`);
   }
   widePix();
@@ -1594,12 +1597,13 @@ function fitAside() {
   const a = $('aside');
   if (!a) return;
   const room = innerHeight - 8;
+  const min = document.body.classList.contains('editing') ? 0.5 : 0.7;
   let s = 1;
   a.style.setProperty('--as', '1');
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const r = a.getBoundingClientRect();
-    if (r.bottom <= room || s <= 0.7) break;
-    s = Math.max(0.7, s * ((room - r.top) / (r.bottom - r.top)) - 0.01);
+    if (r.bottom <= room || s <= min) break;
+    s = Math.max(min, s * ((room - r.top) / (r.bottom - r.top)) - 0.01);
     a.style.setProperty('--as', s.toFixed(3));
   }
 }
