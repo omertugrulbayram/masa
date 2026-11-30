@@ -68,7 +68,7 @@ shut.done = new WeakSet();
 const setSetting = (app, key, value) => onWindow(app, 'scene.html', (w, [k, v]) => w.webContents.executeJavaScript(`window.masa.setSetting(${JSON.stringify(k)}, ${JSON.stringify(v)}).then(() => true)`), [key, value]);
 const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
 const readLog = (dir) => { try { return fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8'); } catch { return ''; } };
-const onboarded = (dir) => fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: {} }));
+const onboarded = (dir) => fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: { hidden: ['limits'] } }));
 
 test('ekran değişir, pencere kapanır, yardımcı ölür, bilgisayar uyur: Masa toparlanır', { timeout: 150000 }, async (t) => {
   const dir = tempDir();

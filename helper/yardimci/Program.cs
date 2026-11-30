@@ -36,6 +36,7 @@ public static class MasaHelper {
             }
         }
         MasaSampler.Open();
+        MasaCommands.Start(parent); // Masa'nin komutlari standart girdiden (ses, pencereler)
         if (media) MasaMedia.Start(parent, command);
         MasaSampler.Run(parent, target, restore, hwnd, hwndFile, pin);
         return 0;

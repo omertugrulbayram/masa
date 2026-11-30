@@ -39,6 +39,8 @@ function createState(ctx) {
       claude: ctx.claude.limits(),
       claudeProblem: ctx.claude.problem(),
       claudeLinked: !!data.settings.claudeLinked,
+      subs: store.subsView(data.subs, ctx.feeds.state.rates), // abonelikler: sonraki ödeme, TL karşılığı, aylık toplam
+      subPresets: store.SUB_PRESETS,
       cc: ctx.claudeCode?.view() || [], // Claude Code'un o an ne yaptığı (main/claudecode.js)
       ccHook: ctx.claudeCode?.hook() || null,
       live: ctx.sampler.live,
@@ -63,6 +65,7 @@ function createState(ctx) {
     ctx.full.sync(); // tam ekran görünümündeyse siyah ekran
     ctx.windows.setFocusAway(ctx.focus.locked()); // odak sürerken kartlar çekilir
     ctx.windows.wallTick(state); // duvar kağıdı değişecekse çizim penceresi açılır
+    ctx.mixer?.wake(); // ses kartı açıldıysa okumaya başlar
     ctx.windows.refreshCards(); // yardımcının bayrakları (sistem kartı açık mı, hafif mod); değişmediyse yazılmaz
     // Aynı durum aynı pencereye bir daha gitmez. Kartlar görünmüyorsa (örtülü, kilitli…) kart sayfasına gönderilmez;
     // görünür olunca son durum tek seferde gider (flushPanels).

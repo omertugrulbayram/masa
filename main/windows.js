@@ -210,6 +210,7 @@ function createWindows(ctx) {
         sw: String(display.bounds.width), sh: String(display.bounds.height),
       },
     });
+    win.webContents.on('did-finish-load', () => ctx.mixer?.resend()); // ses kartı: son durum ve simgeler
     win.webContents.once('did-finish-load', () => {
       ctx.sampler.attach(); // yardımcı çalışıyorsa yalnız yeni pencereyi masaüstüne bağlar
       if (away) ctx.send('panels', 'scene:away', true); // odak sürerken yeniden kurulduysa
@@ -491,6 +492,7 @@ function createWindows(ctx) {
       { label: `Ayarlar (${ctx.dev ? 'Ctrl+Alt+Shift+M' : 'Ctrl+Alt+M'})`, click: () => openControl() },
       { label: 'Görünüm', click: () => openControl('looks') },
       { label: `Klasör aç (${ctx.dev ? 'Ctrl+Alt+Shift+Boşluk' : 'Ctrl+Alt+Boşluk'})`, click: toggleFinder },
+      { label: `Pencereleri yerleştir (${ctx.dev ? 'Ctrl+Alt+Shift+Y' : 'Ctrl+Alt+Y'})`, click: () => ctx.arrange.toggle() },
       { label: 'Masaüstünü şimdi güncelle', click: redrawWall },
       { type: 'separator' },
       { label: 'Çıkış', click: () => app.quit() },

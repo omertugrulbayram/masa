@@ -7,6 +7,11 @@ function createReminders(ctx) {
     for (const r of store.dueReminders(ctx.data)) {
       ctx.notify(r.title, r.left === 0 ? 'Bugün.' : r.left === 1 ? 'Yarın.' : `${r.left} gün kaldı.`);
     }
+    // Abonelik yarın yenileniyorsa (her ödeme için bir kez).
+    for (const v of store.dueSubs(ctx.data, ctx.feeds.state.rates)) {
+      const price = `${v.price.toLocaleString('tr-TR', { minimumFractionDigits: v.price % 1 ? 2 : 0, maximumFractionDigits: 2 })} ${store.SUB_CURS[v.cur]}`;
+      ctx.notify(`${v.name} yarın yenileniyor`, `${price}${v.cur !== 'TRY' && v.tl != null ? ` (≈ ${Math.round(v.tl).toLocaleString('tr-TR')} ₺)` : ''} · istemiyorsan bugün iptal et.`);
+    }
     ctx.persist();
   }
 

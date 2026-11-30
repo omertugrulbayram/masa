@@ -2,6 +2,14 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.63.0
+
+- **Yeni ilk açılış:** karşılamada canlı pixel sahne, sonra yalnız üç kısa soru: şehrin; öğrenci misin, maç takip eder misin, müzik dinler misin (büyük seçim kartları); dört hazır görünümden biri (Şehir odası, Kamp gecesi, Akvaryum, Sade), tıklayınca masaüstüne hemen uygulanır. Sonunda "Masan hazır" ekranı ve üç kısayol. Sekiz onay kutulu adım kalktı: kilit saati, kilit ekranı resmi ve masaüstünü toplama sorulmadan açılmaz, Ayarlar'dan açılır.
+- **Sade başlangıç:** yeni kullanıcının masaüstünde az kart var (pixel kart, müzik, tarihler, ekran süresi, hava, yapılacaklar, klasör aç; seçtiyse dersler ve maçlar). Diğerleri Düzen modundaki raftan ya da Ayarlar → Kartlar'dan tek tıkla eklenir. Var olan kurulumlar değişmez.
+- **Ses kartı:** çalan her uygulamanın kendi ses kaydırıcısı (Spotify'ı kıs, Discord'u aç), simgesine tıklayınca susar; ana ses, ve birden çok çıkış varsa hoparlör / kulaklık seçimi. Ayarlar → Kartlar → Ses.
+- **Abonelikler:** Masam → Abonelikler'den Spotify, Netflix, YouTube Premium, Claude, ChatGPT… (hazır seçimlerle tek tık) ya da istediğini ekle; kartta sıradaki ödemeler, 2 gün kala turuncu, başlıkta aylık toplam (dolar ve euro fiyatlar kurla TL'ye çevrilir). Yenilenmeden bir gün önce bildirim gelir.
+- **Pencere yerleştirici:** Ctrl+Alt+Y (ya da tepsi menüsü) öndeki pencereyi yarıya, üçte bire, üçte ikiye, çeyreğe, tam ekrana ya da ortaya koyar (1–9 tuşlarıyla da); "Birlikte diz" öndeki 2–4 pencereyi yan yana, büyük + 2, üç sütun ya da dörtlü dizer. Pencereler arasında ince boşluk, görev çubuğu hariç alan.
+
 ## 3.62.0
 
 - **Claude Code ne yapıyor:** Claude kartının üstünde küçük bir pixel robot Claude Code'un o an ne yaptığını gösterir: hangi projede çalıştığı, o anki iş (komutun kısa açıklaması, düzenlediği dosyanın adı, webde arama…), ne kadardır sürdüğü. Sana soru sorunca ya da planını onaylamanı bekleyince robotun anteni turuncu yanar, kartın kenarı nabız atar; iş bitince gülümser, ne kadar sürdüğünü ve kaç araç kullandığını yazar. Aynı anda birden çok oturum varsa altında tek satır olarak görünür. Kurulum gerekmez: Claude Code'un kendi oturum kayıtlarından okunur, mesaj metni gösterilmez, hiçbir yere gönderilmez.

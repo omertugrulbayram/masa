@@ -514,6 +514,9 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 | 📊 **Masa özeti** | Haftan, ayın, yılın tek kartta: ekran süresi, odak, en çok kullandığın uygulamalar ve dinlediğin şarkılar, dönemin unvanı. Kopyala ya da PNG kaydet; hafta ve ay bitince bildirim. |
 | 🌤️ **Hava durumu** | Şimdi, bugünün en yüksek / düşüğü ve 3 günlük tahmin. |
 | 📊 **Sistem** | Bellek, disk, işlemci ve ekran kartı sıcaklığı, en çok güç yiyen uygulama, internet gecikmesi, açık kalma süresi. |
+| 🔊 **Ses** | Uygulama başına ses kaydırıcısı (Spotify'ı kıs, Discord'u aç), simgeye tıklayınca susar; ana ses ve hoparlör / kulaklık seçimi. |
+| 💳 **Abonelikler** | Spotify, Netflix, Claude… sıradaki ödeme günü ve aylık toplam (dolar ve euro kurla TL'ye çevrilir); yenilenmeden bir gün önce bildirim. |
+| 🪟 **Pencere yerleştirici** | Ctrl+Alt+Y: öndeki pencereyi yarıya, üçte bire, çeyreğe, ortaya; ya da öndeki 2–4 pencereyi yan yana, büyük + 2, üç sütun, dörtlü dizer. |
 | 💱 **Piyasa** | Dolar, euro, gram altın ve günlük değişim. |
 | 🔗 **Kısayollar** | En çok kullandığın uygulama, dosya ve klasörler; gerçek simgeleriyle, bir tık uzakta. |
 | 📂 **Klasör aç** | Küçük terminal: yaz, klasör ya da dosya açılsın. |

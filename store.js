@@ -157,7 +157,9 @@ const DEFAULTS = () => ({
     tempLimit: 90, mode: 'scene', startup: true, city: { name: 'İstanbul', lat: 41.01, lon: 28.98 },
     finderRoots: [], theme: 'dark', wallStyle: 'ipek', roomView: 'sehir', roomColor: 'mor', catCoat: 'kara', pixelScene: 'oda', textStyle: 'sade',
     cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, wxWall: true, lyrics: true, matches: true, deals: true,
-    hidden: ['limits'], teams: [...DEFAULT_TEAMS],
+    // Yeni kullanıcı sade başlar: pixel kart, müzik, sayaç, ekran süresi, hava, yapılacaklar, klasör aç (ders ve maç
+    // kurulumdaki seçime göre). Diğerleri Düzen modundaki raftan ya da Ayarlar → Kartlar'dan eklenir.
+    hidden: ['limits', 'sys', 'fx', 'links', 'note', 'poem', 'etkinlik', 'deals', 'classes', 'abone', 'ses'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
@@ -694,10 +696,10 @@ function pickLyrics(list, dur) {
 // Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
 // Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
 // data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
-const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek'];
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek', 'abone', 'ses'];
 const DEFAULT_LAYOUT = {
   main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
-    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half']].map(([id, size]) => ({ id, size })),
+    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half'], ['abone', 'half'], ['ses', 'half']].map(([id, size]) => ({ id, size })),
   side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes', 'yemek'],
 };
 function cleanLayout(value) {
@@ -1686,7 +1688,114 @@ function ccView(list, now = Date.now()) {
   return out.sort((a, b) => rank[a.state] - rank[b.state] || b.since - a.since).slice(0, 3);
 }
 
+// ── Pencere yerleştirici (Ctrl+Alt+Y): kesirli dikdörtgenler [x, y, genişlik, yükseklik], çalışma alanına göre. ──
+const T3 = 1 / 3;
+const ARRANGE_ONE = [
+  ['sol', 'Sol yarı', [0, 0, 0.5, 1]], ['sag', 'Sağ yarı', [0.5, 0, 0.5, 1]], ['tam', 'Tam ekran', [0, 0, 1, 1]], ['orta', 'Ortada', [0.15, 0.08, 0.7, 0.84]],
+  ['sol3', 'Sol üçte bir', [0, 0, T3, 1]], ['orta3', 'Orta üçte bir', [T3, 0, T3, 1]], ['sag3', 'Sağ üçte bir', [2 * T3, 0, T3, 1]],
+  ['sol23', 'Sol üçte iki', [0, 0, 2 * T3, 1]], ['sag23', 'Sağ üçte iki', [T3, 0, 2 * T3, 1]],
+  ['su', 'Sol üst', [0, 0, 0.5, 0.5]], ['sau', 'Sağ üst', [0.5, 0, 0.5, 0.5]], ['sa', 'Sol alt', [0, 0.5, 0.5, 0.5]], ['saa', 'Sağ alt', [0.5, 0.5, 0.5, 0.5]],
+];
+const ARRANGE_MANY = [
+  ['iki', 'Yan yana (2)', [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]]],
+  ['ana2', 'Büyük + 2', [[0, 0, 0.6, 1], [0.6, 0, 0.4, 0.5], [0.6, 0.5, 0.4, 0.5]]],
+  ['uc', 'Üç sütun (3)', [[0, 0, T3, 1], [T3, 0, T3, 1], [2 * T3, 0, T3, 1]]],
+  ['dort', 'Dörtlü (4)', [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]]],
+];
+// Seçilen düzen için yerleştirme listesi: { h (pencere), r (kesir) }. Tek pencerede öndeki pencere; çoklu düzende
+// öndeki pencereden başlayıp sıradakiler (yetmezse eldekiler kadar).
+function arrangePlan(id, windows) {
+  const list = Array.isArray(windows) ? windows : [];
+  const one = ARRANGE_ONE.find((x) => x[0] === id);
+  if (one) return list[0] ? [{ h: list[0].h, r: one[2] }] : [];
+  const many = ARRANGE_MANY.find((x) => x[0] === id);
+  if (!many) return [];
+  return many[2].slice(0, list.length).map((r, i) => ({ h: list[i].h, r }));
+}
+
+// ── Abonelikler ──
+// Her abonelik: ad, fiyat, para birimi, dönem (aylık/yıllık) ve bir ödeme günü (start). Sonraki ödeme start'tan
+// dönem dönem ileri sayılır; ayın 31'i kısa ayda ayın son günü olur. Dolar/euro fiyatlar kur kartının satış
+// kuruyla TL'ye çevrilir (kur yoksa toplam "yaklaşık" değil, eksik sayılır). Yenilemeden bir gün önce bildirim.
+const SUB_CURS = { TRY: '₺', USD: '$', EUR: '€' };
+const SUB_CYCLES = { ay: 'Aylık', yil: 'Yıllık' };
+// Hazır seçimler: ad, renk (karttaki nokta), para birimi. Fiyatı kullanıcı girer (fiyatlar sık değişiyor).
+const SUB_PRESETS = [
+  ['Spotify', '#1db954', 'TRY'], ['YouTube Premium', '#ff3b3b', 'TRY'], ['Netflix', '#e50914', 'TRY'], ['Disney+', '#3d6bff', 'TRY'],
+  ['Amazon Prime', '#00a8e1', 'TRY'], ['Exxen', '#ffcc00', 'TRY'], ['Max', '#5b7cff', 'TRY'], ['Apple Music', '#fa2d48', 'TRY'],
+  ['iCloud+', '#3693f3', 'TRY'], ['Google One', '#4c8bf5', 'TRY'], ['Xbox Game Pass', '#2fb32f', 'TRY'], ['PlayStation Plus', '#2f7fe0', 'TRY'],
+  ['Discord Nitro', '#7a85ff', 'USD'], ['Claude Pro', '#d97757', 'USD'], ['ChatGPT Plus', '#19b38a', 'USD'],
+];
+const SUB_PALETTE = ['#8fa3ff', '#ffb36b', '#9fe3a8', '#ff8fb1', '#7fe3ff', '#d0a8ff'];
+const ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function addMonthsClamped(y, m, d, k) {
+  const t = new Date(y, m - 1 + k, 1);
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  return new Date(t.getFullYear(), t.getMonth(), Math.min(d, last));
+}
+function subClean(v) {
+  const name = String(v?.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!name) throw new Error('Aboneliğin adını yaz.');
+  const price = Math.round(Number(String(v?.price ?? '').replace(',', '.')) * 100) / 100;
+  if (!(price >= 0 && price <= 100000)) throw new Error('Fiyatı rakamla yaz (örn. 59,99).');
+  const cur = v?.cur in SUB_CURS ? v.cur : 'TRY';
+  const cycle = v?.cycle in SUB_CYCLES ? v.cycle : 'ay';
+  if (!validDate(v?.start)) throw new Error('Ödeme gününü seç.');
+  const preset = SUB_PRESETS.find((p) => p[0].toLowerCase() === name.toLowerCase());
+  const color = /^#[0-9a-f]{6}$/i.test(v?.color || '') ? v.color : preset?.[1] || '';
+  return { name, price, cur, cycle, start: v.start, color };
+}
+// Sonraki ödeme günü (bugün dahil).
+function subNext(sub, now = new Date()) {
+  const [y, m, d] = sub.start.split('-').map(Number);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const step = sub.cycle === 'yil' ? 12 : 1;
+  let k = Math.max(0, Math.floor(((today.getFullYear() - y) * 12 + (today.getMonth() + 1 - m)) / step) - 1);
+  let next = addMonthsClamped(y, m, d, k * step);
+  for (let i = 0; i < 30 && next < today; i++) next = addMonthsClamped(y, m, d, ++k * step);
+  return next;
+}
+function subsView(subs, rates, now = new Date()) {
+  const rate = { TRY: 1, USD: rates?.usd?.v, EUR: rates?.eur?.v };
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let month = 0, missing = false;
+  const list = (Array.isArray(subs) ? subs : []).map((s, i) => {
+    const next = subNext(s, now);
+    const days = Math.round((next - today) / 86400000);
+    const r = rate[s.cur];
+    const tl = Number.isFinite(r) ? Math.round(s.price * r * 100) / 100 : null;
+    if (tl == null) missing = true; else month += s.cycle === 'yil' ? tl / 12 : tl;
+    return { id: s.id, name: s.name, price: s.price, cur: s.cur, cycle: s.cycle, color: s.color || SUB_PALETTE[i % SUB_PALETTE.length], tl, next: ymdOf(next), days, day: Number(s.start.slice(8)) };
+  }).sort((a, b) => a.days - b.days || a.name.localeCompare(b.name, 'tr'));
+  return { list, month: Math.round(month), year: Math.round(month * 12), missing };
+}
+function addSub(data, input, id) {
+  const s = subClean(input);
+  data.subs = Array.isArray(data.subs) ? data.subs : [];
+  if (data.subs.length >= 40) throw new Error('En fazla 40 abonelik.');
+  data.subs.push({ id, ...s });
+  return { id };
+}
+function removeSub(data, id) {
+  data.subs = (Array.isArray(data.subs) ? data.subs : []).filter((s) => s.id !== id);
+}
+// Yarın yenilenecekler (her ödeme için bir kez bildirilir; anahtar data.notified'a yazılır).
+function dueSubs(data, rates, now = new Date()) {
+  data.notified = data.notified || {};
+  const out = [];
+  for (const v of subsView(data.subs, rates, now).list) {
+    if (v.days !== 1) continue;
+    const key = `abone:${v.id}:${v.next}`;
+    if (data.notified[key]) continue;
+    data.notified[key] = true;
+    out.push(v);
+  }
+  return out;
+}
+
 module.exports = {
+  ARRANGE_ONE, ARRANGE_MANY, arrangePlan,
+  SUB_CURS, SUB_CYCLES, SUB_PRESETS, subClean, subNext, subsView, addSub, removeSub, dueSubs,
   ccLabel, ccSession, ccApply, ccView,
   toggleEtkStar, starEtkinlikler,
   focusStreak, focusRewards, REWARD_EVERY, setMood, yearPixels, MOOD_NAMES,

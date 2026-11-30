@@ -1325,6 +1325,95 @@ function renderLimits() {
   $('limitAge').textContent = mins < 2 ? 'şimdi' : mins < 60 ? `${mins} dk önce` : `${Math.round(mins / 60)} sa önce`;
 }
 
+// ── Ses: ana süreç (main/mixer.js) kart açıkken 2 sn'de bir gönderir. Kaydırırken en çok 15 kez/sn komut gider;
+// kullanıcı kaydırırken gelen eski değer kaydırıcıyı geri itmesin diye son dokunulan satır 1 sn güncellenmez.
+let audio = null, audioIcons = {}, mxTouched = { key: '', at: 0 };
+window.masa.onAudioIcons?.((m) => { audioIcons = m || {}; renderMixer(); });
+window.masa.onAudio?.((a) => { audio = a; renderMixer(); });
+const mxSend = (() => {
+  let last = 0, pend = null, t = null;
+  return (what) => {
+    pend = what;
+    const go = () => { last = Date.now(); window.masa.audioSet(pend); t = null; };
+    if (Date.now() - last > 66) go(); else if (!t) t = setTimeout(go, 66 - (Date.now() - last));
+  };
+})();
+function mxRow(key, name, icon, v, muted, onVol, onMute) {
+  const li = el('li', `mx-row app${muted ? ' off' : ''}`);
+  const b = el('button', `mx-ic${muted ? ' off' : ''}`);
+  b.type = 'button';
+  b.setAttribute('aria-label', `${name} ${muted ? 'sesini aç' : 'sustur'}`);
+  if (icon) { const img = el('img'); img.src = icon; img.alt = ''; b.append(img); } else b.textContent = name.slice(0, 1);
+  b.addEventListener('click', onMute);
+  const r = el('input');
+  r.type = 'range'; r.min = '0'; r.max = '100'; r.value = String(Math.round(v * 100));
+  r.setAttribute('aria-label', `${name} sesi`);
+  const val = el('b', '', `${Math.round(v * 100)}`);
+  r.addEventListener('input', () => { mxTouched = { key, at: Date.now() }; val.textContent = r.value; onVol(Number(r.value) / 100); });
+  li.dataset.key = key;
+  li.append(b, el('span', '', name), r, val);
+  return li;
+}
+function renderMixer() {
+  const card = $('mixer');
+  if (!audio) return;
+  const fresh = (key) => !(mxTouched.key === key && Date.now() - mxTouched.at < 1000);
+  if (fresh('master') && document.activeElement !== $('mxMaster')) $('mxMaster').value = String(Math.round((audio.master || 0) * 100));
+  $('mxMasterV').textContent = `${Math.round((audio.master || 0) * 100)}`;
+  $('mxMasterMute').classList.toggle('off', !!audio.mute);
+  const devs = audio.devs || [];
+  $('mxDev').hidden = devs.length < 2;
+  const devKey = devs.map((d) => d.id).join('|');
+  if ($('mxDev').dataset.key !== devKey) {
+    $('mxDev').dataset.key = devKey;
+    $('mxDev').replaceChildren(...devs.map((d) => Object.assign(el('option', '', d.name || 'Aygıt'), { value: d.id })));
+  }
+  if ($('mxDev').value !== audio.dev) $('mxDev').value = audio.dev || '';
+  const apps = (audio.apps || []).slice(0, 5);
+  // Kaydırılan satır yeniden kurulmaz (sürükleme kopmasın): yalnız değeri, o da 1 sn sonra güncellenir.
+  const keyOf = (a) => `app:${a.pid}`;
+  const listKey = apps.map((a) => `${keyOf(a)}:${a.m}:${!!audioIcons[a.path]}`).join('|');
+  const ul = $('mxApps');
+  if (ul.dataset.key !== listKey) {
+    ul.dataset.key = listKey;
+    ul.replaceChildren(...apps.map((a) => mxRow(keyOf(a), a.name, audioIcons[a.path], a.v, a.m,
+      (v) => mxSend({ kind: 'app', pid: a.pid, v }), () => window.masa.audioSet({ kind: 'app', pid: a.pid, m: !a.m }))));
+  } else {
+    for (const a of apps) {
+      const li = ul.querySelector(`[data-key="${keyOf(a)}"]`);
+      if (!li || !fresh(keyOf(a))) continue;
+      const r = li.querySelector('input');
+      if (document.activeElement !== r) { r.value = String(Math.round(a.v * 100)); li.querySelector('b').textContent = r.value; }
+    }
+  }
+  const wasNone = $('mxNone').hidden;
+  $('mxNone').hidden = apps.length > 0;
+  if (wasNone !== $('mxNone').hidden && !card.classList.contains('off')) { fit(); publishRects(); }
+}
+$('mxMaster').addEventListener('input', () => { mxTouched = { key: 'master', at: Date.now() }; $('mxMasterV').textContent = $('mxMaster').value; mxSend({ kind: 'master', v: Number($('mxMaster').value) / 100 }); });
+$('mxMasterMute').addEventListener('click', () => window.masa.audioSet({ kind: 'master', m: !audio?.mute }));
+$('mxDev').addEventListener('change', () => window.masa.audioSet({ kind: 'dev', id: $('mxDev').value }));
+
+// ── Abonelikler: sıradaki 4 ödeme (2 gün ve daha yakını turuncu), başlıkta aylık toplam (dolar/euro kurla TL).
+const tl = (v) => `${Math.round(v).toLocaleString('tr-TR')} ₺`;
+const subPrice = (s) => `${s.price.toLocaleString('tr-TR', { minimumFractionDigits: s.price % 1 ? 2 : 0, maximumFractionDigits: 2 })} ${{ TRY: '₺', USD: '$', EUR: '€' }[s.cur] || ''}`;
+function renderSubs() {
+  const v = state?.subs || { list: [] };
+  const list = v.list || [];
+  $('subsNone').hidden = list.length > 0;
+  $('subsTotal').textContent = list.length ? `ayda ${v.missing ? '' : '≈ '}${tl(v.month)}` : '';
+  $('subsList').replaceChildren(...list.slice(0, 4).map((s) => {
+    const li = el('li', s.days <= 2 ? 'soon' : '');
+    const dot = el('i');
+    dot.style.background = s.color;
+    const when = s.days === 0 ? 'Bugün' : s.days === 1 ? 'Yarın' : s.days < 7 ? `${s.days} gün sonra` : new Date(`${s.next}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+    const name = el('span', '', s.name);
+    name.append(el('small', '', `${when}${s.cycle === 'yil' ? ' · yıllık' : ''}`));
+    li.append(dot, name, el('b', '', subPrice(s)));
+    return li;
+  }));
+}
+
 // ── Claude Code: o an ne yaptığı (main/claudecode.js → state.cc). İlk oturum robotla, diğerleri altında tek satır.
 // Kart başka şey göstermese de (limit bağlı değil) Claude Code çalışınca bu bölüm çıkar.
 const CC_TITLE = { calisiyor: 'Çalışıyor', onay: 'Onayını bekliyor', soru: 'Cevabını bekliyor', bitti: 'Bitti', durdu: 'Durduruldu' };
@@ -1437,6 +1526,7 @@ function renderWords() {
   renderClasses();
   renderLimits();
   renderCC();
+  renderSubs();
   renderFocus();
   renderNote();
   renderRates();

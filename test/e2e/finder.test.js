@@ -22,7 +22,7 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
   fs.writeFileSync(path.join(home, 'Okul', 'Vize', 'vize.pdf'), '');
   fs.writeFileSync(path.join(home, 'Okul', 'Vize', 'kayit.txt'), ''); // .txt listeye girmez
   // Sihirbaz bitmiş say: ayar penceresi açılışta açılmasın (açıkken kartlar çekilir, karta tıklanamaz).
-  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: {} }));
+  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: { hidden: ['limits'] } }));
   const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: home } });
   try {

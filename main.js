@@ -37,6 +37,8 @@ const { createGuard } = require('./main/guard');
 const { createUpdater } = require('./main/updater');
 const { createVisibility } = require('./main/visibility');
 const { createClaudeCode } = require('./main/claudecode');
+const { createMixer } = require('./main/mixer');
+const { createArrange } = require('./main/arrange');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
@@ -80,6 +82,8 @@ ctx.photo = createPhoto(ctx);
 ctx.report = createReport(ctx);
 ctx.claude = createClaude(ctx);
 ctx.claudeCode = createClaudeCode(ctx);
+ctx.mixer = createMixer(ctx);
+ctx.arrange = createArrange(ctx);
 ctx.focus = createFocus(ctx);
 ctx.hang = createHang(ctx);
 ctx.full = createFull(ctx);
@@ -93,7 +97,7 @@ ctx.updater = createUpdater(ctx);
 ctx.pushState = createState(ctx);
 registerIpc(ctx);
 // Testler (geçici veri klasörü) uyku/kilit durumunu elle değiştirebilir: test/e2e/sleep.test.js.
-if (DATA_DIR) global.masaVisibility = ctx.visibility;
+if (DATA_DIR) { global.masaVisibility = ctx.visibility; global.masaArrange = ctx.arrange; }
 
 app.on('second-instance', (_e, argv) => {
   if (argv.includes('--saat-onizle')) return ctx.data && ctx.lockClock.open(true);
@@ -177,6 +181,7 @@ app.whenReady().then(() => {
   ctx.visibility.onChange((v) => {
     ctx.send('panels', 'scene:visible', v);
     windows.refreshCards(); // yardımcıya: ses seviyesi ve süreç listesi gerekiyor mu
+    ctx.mixer.wake();
     if (v) {
       ctx.pushState.flushPanels();
       if (!trackTimer) track();
@@ -209,6 +214,8 @@ app.whenReady().then(() => {
   globalShortcut.register(DEV ? 'Control+Alt+Shift+M' : 'Control+Alt+M', windows.toggleControl);
   const finderKey = DEV ? 'Control+Alt+Shift+Space' : 'Control+Alt+Space';
   if (!globalShortcut.register(finderKey, windows.toggleFinder)) ctx.log(`${finderKey} başka bir uygulamada kayıtlı; klasör bulucu yalnız masaüstü kartından açılır`);
+  const arrangeKey = DEV ? 'Control+Alt+Shift+Y' : 'Control+Alt+Y';
+  if (!globalShortcut.register(arrangeKey, ctx.arrange.toggle)) ctx.log(`${arrangeKey} başka bir uygulamada kayıtlı; pencere yerleştirici tepsiden açılır`);
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, windows.onDisplayChange);
   powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; ctx.visibility.refresh(); lockClock.onLock(); });
   powerMonitor.on('unlock-screen', () => {

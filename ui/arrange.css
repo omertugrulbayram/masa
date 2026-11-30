@@ -1,0 +1,25 @@
+/* Ctrl+Alt+Y penceresi: düzen kutucukları küçük ekran çizimleri; seçili pencerenin yeri vurgulu. */
+html, body { height: 100%; }
+body { padding: 14px; font-size: 16px; cursor: default; }
+.arrange.pop { width: 100%; display: grid; gap: .7em; padding: 1.05em 1.15em 1.2em; border-radius: 1.4em; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 18px 48px rgba(0,0,0,.45); }
+.arrange .label b { font-weight: 400; color: var(--dim); }
+.ar-target { margin: -.2em 0 .1em; font-size: .9em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-target b { color: var(--ink, #eef1fb); font-weight: 600; }
+.ar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6em, 1fr)); gap: .55em; }
+.ar-grid.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ar-tile { display: grid; gap: .35em; padding: .45em .45em .5em; border-radius: .8em; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: .78em; cursor: pointer; text-align: center; }
+.ar-tile:hover, .ar-tile:focus-visible { background: rgba(255,255,255,.12); border-color: rgba(174,188,255,.6); outline: none; }
+.ar-tile[disabled] { opacity: .35; cursor: default; }
+.ar-scr { position: relative; aspect-ratio: 16 / 10; border-radius: .35em; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); }
+.ar-scr i { position: absolute; border-radius: .2em; background: rgba(174,188,255,.75); }
+.ar-scr i + i { background: rgba(159,227,168,.7); }
+.ar-scr i + i + i { background: rgba(255,179,107,.7); }
+.ar-scr i + i + i + i { background: rgba(208,168,255,.7); }
+.ar-tile small { color: var(--dim); }
+.ar-tile kbd { font: inherit; font-size: .9em; color: var(--dim); }
+.ar-sub { margin-top: .3em; }
+body.out .arrange.pop { opacity: 0; transform: translateY(-10px) scale(.97); }
+@media (prefers-reduced-motion: no-preference) {
+  .arrange.pop { transition: opacity .18s ease, transform .32s cubic-bezier(.16, 1, .3, 1); }
+  body.out .arrange.pop { transition: opacity .12s ease, transform .14s ease-in; }
+}

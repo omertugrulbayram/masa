@@ -86,7 +86,13 @@ function createSampler(ctx) {
     const text = [win.getNativeWindowHandle().readBigUInt64LE(0).toString(), flags,
       ...panel.cards.map((r) => r.join(' '))].join('\n');
     if (text === written) return;
-    try { fs.writeFileSync(hwndFile(), text); written = text; } catch (e) { ctx.log(`pencere tutamacı yazılamadı: ${e.message}`); }
+    // Önce geçici dosya, sonra yer değiştirme: yardımcı (ve testler) yarım yazılmış dosyayı okumasın.
+    try {
+      const tmp = `${hwndFile()}.tmp`;
+      fs.writeFileSync(tmp, text);
+      try { fs.renameSync(tmp, hwndFile()); } catch { fs.writeFileSync(hwndFile(), text); } // okunurken yer değişemezse
+      written = text;
+    } catch (e) { ctx.log(`pencere tutamacı yazılamadı: ${e.message}`); }
   }
   function setPanel(info) {
     for (const k of ['edit', 'icons', 'top', 'quiet', 'lite']) if (k in info) panel[k] = !!info[k];
@@ -102,7 +108,25 @@ function createSampler(ctx) {
 
   function onLine(j) {
     if ('media' in j || 'lv' in j) ctx.media.onLine(j);
-    else if ('ping' in j) { pings = Date.now(); ctx.feeds.onPing(j.ping); } else onSample(j);
+    else if ('ping' in j) { pings = Date.now(); ctx.feeds.onPing(j.ping); } else if ('audio' in j) ctx.mixer?.onAudio(j.audio);
+    else if ('windows' in j) { const w = waiters.shift(); if (w) w(j.windows); } else onSample(j);
+  }
+  // Komut kanalı (yalnız exe; PowerShell yedeğinde yok): satır satır, sekmeyle ayrılmış (Commands.cs).
+  const canCommand = () => !!helper?.native && !!helper.stdin?.writable;
+  function command(...parts) {
+    if (!canCommand()) return false;
+    try { helper.stdin.write(`${parts.map((p) => String(p).replace(/[\t\r\n]/g, ' ')).join('\t')}\n`); return true; } catch { return false; }
+  }
+  // Pencere listesi: cevap gelene kadar en çok 1,5 sn beklenir.
+  const waiters = [];
+  function windowsList() {
+    return new Promise((resolve) => {
+      if (!command('windows')) return resolve(null);
+      let done = false;
+      const fn = (list) => { if (!done) { done = true; resolve(list); } };
+      waiters.push(fn);
+      setTimeout(() => { const i = waiters.indexOf(fn); if (i >= 0) waiters.splice(i, 1); fn(null); }, 1500);
+    });
   }
   let pings = 0; // yardımcı ping gönderiyorsa (exe ve yeni sampler.ps1) main.js ping.exe açmaz
   const pingFresh = () => Date.now() - pings < 25000;
@@ -128,12 +152,13 @@ function createSampler(ctx) {
     const native = exeFails < 2 && !process.env.MASA_PS_HELPER && fs.existsSync(exe);
     const child = native
       ? spawn(exe, [...common, ...(music ? ['-Media', '-MediaCommand', ctx.media.commandFile()] : [])],
-        { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+        { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }) // girdi: Masa'nın komutları (Commands.cs)
       : spawn('powershell.exe', [
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ctx.helper('sampler.ps1'), ...common,
         ...(music ? ['-MediaScript', ctx.helper('media.ps1'), '-MediaCommand', ctx.media.commandFile()] : []),
       ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     child.native = native;
+    if (native) child.stdin.on('error', () => {}); // süreç kapanırken yazılan komut hata vermesin
     started = Date.now();
     helper = child;
     ctx.media.reset();
@@ -209,6 +234,9 @@ function createSampler(ctx) {
     pid: () => helper?.pid || 0,
     pollGpu,
     pingFresh,
+    command,
+    canCommand,
+    windowsList,
     fgExe: () => fgExe,
     writeRestore,
     applyWallpaper,

@@ -15,7 +15,7 @@ test('masaüstü: Topla, simge, Geri al', { timeout: 120000 }, async () => {
   const desk = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-masaustu-'));
   for (const f of ['rapor.docx', 'ödev.pdf', 'oyun.lnk']) fs.writeFileSync(path.join(desk, f), f);
   fs.mkdirSync(path.join(desk, 'Fotoğraflar'));
-  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: {} }));
+  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: { hidden: ['limits'] } }));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_DESKTOP_DIR: desk } });
   try {
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive; BrowserWindow.prototype.focus = () => {}; });

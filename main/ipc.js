@@ -152,6 +152,11 @@ function registerIpc(ctx) {
   ipcMain.handle('claude:link', action((on) => ctx.claude.link(!!on)));
   ipcMain.on('claude:refresh', () => ctx.claude.refresh());
   ipcMain.handle('claudecode:hook', action((on) => ctx.claudeCode.setHook(!!on)));
+  ipcMain.on('audio:set', (_e, what) => ctx.mixer.set(what));
+  ipcMain.on('arrange:apply', (_e, id) => ctx.arrange.apply(id));
+  ipcMain.on('arrange:hide', () => ctx.arrange.hide());
+  ipcMain.handle('subs:add', action((input) => store.addSub(ctx.data, input, crypto.randomUUID())));
+  ipcMain.handle('subs:remove', action((id) => store.removeSub(ctx.data, String(id))));
   ipcMain.handle('settings:set', (_e, key, value) => ctx.settings.set(key, value));
 
   // Klasör bulucu: sorgu metni gelir, sonuçta yol değil kimlik gider; açınca bulucu penceresi kapanır.

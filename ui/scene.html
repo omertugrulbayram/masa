@@ -116,6 +116,17 @@
     <p class="label">Not</p>
     <p id="noteText"></p>
   </section>
+  <section data-slot="abone" class="glass subs" id="subsCard" data-card="abone">
+    <p class="label">Abonelikler <b id="subsTotal"></b></p>
+    <ul id="subsList"></ul>
+    <p class="none go" id="subsNone" data-go="subs">Aboneliklerini ekle: ne zaman yenileniyor, ayda kaça geliyor.</p>
+  </section>
+  <section data-slot="ses" class="glass mixer" id="mixer" data-card="ses">
+    <p class="label">Ses <select id="mxDev" aria-label="Çıkış aygıtı" hidden></select></p>
+    <div class="mx-row mx-master"><button type="button" class="mx-ic" id="mxMasterMute" aria-label="Sesi kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M19 7a7 7 0 0 1 0 10"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg></button><input type="range" id="mxMaster" min="0" max="100" aria-label="Ana ses"><b id="mxMasterV"></b></div>
+    <ul id="mxApps"></ul>
+    <p class="none" id="mxNone">Şu an ses çalan uygulama yok.</p>
+  </section>
   <section data-slot="tasks" class="glass tasks" id="tasks" data-card="tasks">
     <p class="label">Yapılacaklar <b id="taskCount"></b></p>
     <ul id="taskList"></ul>

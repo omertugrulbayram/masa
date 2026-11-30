@@ -32,40 +32,39 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.ok(ctl.b.width >= 700 && ctl.b.height >= Math.min(560, ctl.a.height - 40), `ayar penceresi küçük: ${JSON.stringify(ctl)}`);
     assert.ok(ctl.b.x >= ctl.a.x && ctl.b.y >= ctl.a.y && ctl.b.x + ctl.b.width <= ctl.a.x + ctl.a.width && ctl.b.y + ctl.b.height <= ctl.a.y + ctl.a.height, `ekrandan taşıyor: ${JSON.stringify(ctl)}`);
     await page.waitForSelector('#setup:not([hidden])', { timeout: 20000 });
+    // Karşılama: canlı pixel sahne + şehir.
+    await page.waitForFunction(() => document.getElementById('sScene').width > 0, null, { timeout: 15000 });
     await shot(page, '1-hosgeldin');
 
     await page.fill('#sCity', 'Ankara');
     await page.click('#sNext');
     await page.waitForSelector('.step[data-step="2"]:not([hidden])', { timeout: 20000 });
-    await page.check('#sSchool input[value="subu-2026-27"]');
-    await shot(page, '2-ogrenci');
-    await page.click('#sNext');
+    // Seçim kartları: öğrenci (okul seçimi açılır), maç (takım listesi açılır), müzik varsayılan açık.
+    assert.equal(await page.getAttribute('#sMusicPick', 'aria-pressed'), 'true');
+    assert.equal(await page.isVisible('#sStudentMore'), false);
+    await page.click('#sStudent');
+    await page.selectOption('#sSchool', 'subu-2026-27');
+    await page.click('#sFootball');
     await page.waitForSelector('#sTeams label', { timeout: 20000 });
-    await shot(page, '3-takimlar');
     // Varsayılan listeden (milli takım + 4 büyükler) Trabzonspor'u çıkar.
     await page.uncheck('#sTeams input[value="997"]');
+    await shot(page, '2-sen');
     await page.click('#sNext');
-    // Görünüm: kutucuklar önizlemeli; seçim hemen kaydedilir.
-    await page.waitForSelector('#sLooks .look[data-key="wallStyle"][data-id="ebru"]', { timeout: 20000 });
-    assert.ok(await page.$eval('#sLooks .look[data-key="wallStyle"][data-id="ipek"]', (t) => t.classList.contains('on')), 'varsayılan tarz seçili');
-    assert.ok(await page.$eval('#sLooks .look[data-key="roomView"][data-id="deniz"] canvas', (c) => c.width > 0), 'oda önizlemesi çizildi');
-    for (const [key, id] of [['wallStyle', 'ebru'], ['theme', 'lavender'], ['roomView', 'istanbul'], ['roomColor', 'nane'], ['catCoat', 'sarman']]) {
-      await page.click(`#sLooks .look[data-key="${key}"][data-id="${id}"]`);
-      await page.waitForSelector(`#sLooks .look.on[data-key="${key}"][data-id="${id}"]`, { timeout: 10000 });
-    }
-    // Görünüm adımında seçeneklerin yanında önizleme; üzerine gelinen seçenek önizlemede denenir.
-    await page.waitForSelector('#lpSlotSetup #lookPreview:not([hidden])');
-    await page.hover('#sLooks .look[data-key="font"][data-id="caveat"]');
-    await page.waitForFunction(() => /Caveat/.test(document.getElementById('lpCards').style.fontFamily));
-    await shot(page, '4-gorunum');
+    // Görünüm: 4 hazır görünüm, önizlemeli; tıklayınca hemen uygulanır.
+    await page.waitForSelector('.preset[data-id="kamp"]', { timeout: 20000 });
+    assert.equal(await page.$$eval('.preset', (l) => l.length), 4);
+    await page.waitForFunction(() => document.querySelector('.preset[data-id="kamp"] .pv-room').width > 0, null, { timeout: 10000 });
+    await page.click('.preset[data-id="kamp"]');
+    await page.waitForSelector('.preset.on[data-id="kamp"]');
+    for (let i = 0; i < 40 && data().settings.pixelScene !== 'kamp'; i++) await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual([data().settings.wallStyle, data().settings.pixelScene], ['yildiz', 'kamp']);
+    // Geri oda: sonraki adımlar (oda rengi kutucukları) odayla çalışır.
+    await page.click('.preset[data-id="oda"]');
+    await page.waitForSelector('.preset.on[data-id="oda"]');
+    await shot(page, '3-gorunum');
     await page.click('#sNext');
-    await page.waitForSelector('#lookPreview', { state: 'hidden' });
-    await page.uncheck('#sDeals');
-    assert.equal(await page.isChecked('#sLayout'), true, 'düzen modu varsayılan önerilir');
-    await page.uncheck('#sLayout'); // bu test ders akışını dener (düzen modu scene.test.js'te)
-    await shot(page, '5-neler');
-    await page.click('#sNext');
-    await page.waitForSelector('#setup', { state: 'hidden' });
+    await page.waitForSelector('.step[data-step="4"]:not([hidden])', { timeout: 20000 });
+    await shot(page, '4-hazir');
 
     let d = data();
     assert.equal(d.onboarded, true);
@@ -73,9 +72,13 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.equal(d.academic.preset, 'subu-2026-27');
     assert.deepEqual([...d.settings.teams].sort(), ['1895', '432', '436', '465']);
     assert.equal(d.settings.deals, false);
-    assert.deepEqual([d.settings.wallStyle, d.settings.theme, d.settings.roomView, d.settings.roomColor, d.settings.catCoat], ['ebru', 'lavender', 'istanbul', 'nane', 'sarman']);
+    assert.deepEqual([d.settings.wallStyle, d.settings.pixelScene, d.settings.pixel], ['ipek', 'oda', true]);
     assert.equal(d.settings.lockImage, false, 'kilit ekranı resmi sorulmadan açılmaz');
+    assert.equal(d.settings.lockClock, false, 'kilit saati sorulmadan açılmaz');
     assert.ok(!d.settings.hidden.includes('classes'));
+    assert.ok(d.settings.hidden.includes('sys') && d.settings.hidden.includes('fx'), 'yeni kullanıcı sade başlar');
+    await page.click('#sNext');
+    await page.waitForSelector('#setup', { state: 'hidden' });
     // Öğrenci: Ders sekmesi açık, ders ekleme formu açık.
     assert.equal(await page.isVisible('#paneClasses'), true);
     assert.equal(await page.isVisible('#clsForm'), true);

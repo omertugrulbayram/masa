@@ -435,8 +435,8 @@ async function main() {
         shots.push({ file, label });
         await ctx.close();
       };
-      await shoot('İlk açılış · okul', async (p) => { await p.click('#sNext'); }, { onboarded: false });
-      await shoot('Takımlar', async (p) => { await p.click('#sNext'); await p.click('#sNext'); await p.waitForSelector('#sTeams label'); }, { onboarded: false });
+      await shoot('İlk açılış · sen', async (p) => { await p.click('#sNext'); await p.click('#sStudent'); }, { onboarded: false });
+      await shoot('Takımlar', async (p) => { await p.click('#sNext'); await p.click('#sFootball'); await p.waitForSelector('#sTeams label'); }, { onboarded: false });
       await shoot('Ders programı', async (p) => { await p.click('.nav[data-cat="classes"]'); });
       await shoot('Not hesabı', async (p) => { await p.click('.nav[data-cat="classes"]'); await p.click('.seg.sub button[data-sub="Grades"]'); });
       await shoot('Kartlar', async (p) => { await p.click('.nav[data-cat="cards"]'); await p.waitForSelector('#teams label'); });

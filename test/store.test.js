@@ -1066,3 +1066,37 @@ test('Claude Code: kayıt satırlarından oturum durumu', () => {
   assert.equal(store.ccView([e], at(30))[0].state, 'bitti');
   assert.equal(store.ccLabel('mcp__pixellab__create_map', {}), 'pixellab aracı');
 });
+
+test('Abonelikler: sonraki ödeme, ay sonu, TL karşılığı, yarın bildirimi', () => {
+  const now = new Date(2026, 10, 30, 10); // 30 Kasım 2026
+  const sub = (start, cycle = 'ay', extra = {}) => ({ id: start + cycle, name: 'X', price: 100, cur: 'TRY', cycle, start, ...extra });
+  const ymd = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  assert.equal(ymd(store.subNext(sub('2026-01-14'), now)), '2026-12-14');
+  assert.equal(ymd(store.subNext(sub('2026-03-30'), now)), '2026-11-30', 'bugün ödeme günü');
+  assert.equal(ymd(store.subNext(sub('2026-01-31'), now)), '2026-11-30', 'kısa ayda son gün');
+  assert.equal(ymd(store.subNext(sub('2026-01-31'), new Date(2027, 0, 31))), '2027-1-31');
+  assert.equal(ymd(store.subNext(sub('2027-02-28'), now)), '2027-2-28', 'ilk ödeme ileride');
+  assert.equal(ymd(store.subNext(sub('2025-06-01', 'yil'), now)), '2027-6-1');
+  const v = store.subsView([sub('2026-01-14'), sub('2026-01-01', 'yil', { price: 1200 }), sub('2026-12-01', 'ay', { cur: 'USD', price: 20 })], { usd: { v: 42.5 } }, now);
+  assert.deepEqual(v.list.map((x) => x.days), [1, 14, 32]);
+  assert.equal(v.list[0].tl, 850);
+  assert.equal(v.month, 100 + 100 + 850);
+  assert.equal(v.missing, false);
+  assert.equal(store.subsView([sub('2026-01-01', 'ay', { cur: 'EUR' })], { usd: { v: 40 } }, now).missing, true, 'kur yoksa eksik');
+  const data = { subs: [sub('2026-01-01', 'ay', { name: 'Spotify' })], notified: {} };
+  assert.equal(store.dueSubs(data, null, now).length, 1, 'yarın 1 Aralık');
+  assert.equal(store.dueSubs(data, null, now).length, 0, 'bir kez bildirilir');
+  assert.throws(() => store.subClean({ name: '', price: 5, start: '2026-01-01' }));
+  assert.throws(() => store.subClean({ name: 'a', price: 'abc', start: '2026-01-01' }));
+  assert.deepEqual(store.subClean({ name: ' spotify ', price: '59,99', start: '2026-12-14' }), { name: 'spotify', price: 59.99, cur: 'TRY', cycle: 'ay', start: '2026-12-14', color: '#1db954' });
+});
+
+test('Pencere yerleştirici: düzen planı', () => {
+  const w = [{ h: 1 }, { h: 2 }, { h: 3 }];
+  assert.deepEqual(store.arrangePlan('sol', w), [{ h: 1, r: [0, 0, 0.5, 1] }]);
+  assert.equal(store.arrangePlan('dort', w).length, 3, 'eldeki kadar pencere');
+  assert.deepEqual(store.arrangePlan('iki', w).map((p) => p.h), [1, 2]);
+  assert.deepEqual(store.arrangePlan('yok', w), []);
+  assert.deepEqual(store.arrangePlan('sol', []), []);
+  for (const [, , r] of store.ARRANGE_ONE) assert.ok(r[0] + r[2] <= 1.0001 && r[1] + r[3] <= 1.0001);
+});

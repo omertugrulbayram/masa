@@ -8,7 +8,7 @@
   const NAMES = {
     pix: 'Oda', music: 'Müzik', dates: 'Tarihler', usage: 'Ekran süresi', focus: 'Odak sayacı', weather: 'Hava', sys: 'Sistem',
     fx: 'Piyasa', links: 'Kısayollar', limits: 'Claude', note: 'Not', tasks: 'Yapılacaklar', finder: 'Klasör aç', poem: 'Günün şiiri',
-    matches: 'Maçlar', deals: 'Oyun fırsatları', classes: 'Dersler', etkinlik: 'Etkinlikler', yemek: 'Yemekhane',
+    matches: 'Maçlar', deals: 'Oyun fırsatları', classes: 'Dersler', etkinlik: 'Etkinlikler', yemek: 'Yemekhane', abone: 'Abonelikler', ses: 'Ses',
   };
   const NO_HIDE = new Set(['pix']); // ayar düğmesi odada
   const NO_SHELF = new Set(['pix', 'focus']); // odak sayacı artık hep gizli (sarkan saat / tam ekran), rafta gösterilmez

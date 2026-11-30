@@ -100,6 +100,7 @@ function render() {
   renderApps();
   renderNow();
   renderDates();
+  renderSubsPane();
   renderTodos();
   renderWeekClasses();
   renderGrades();
@@ -329,6 +330,7 @@ const CATS = {
   dates: ['Tarihler', 'Kaç gün kaldığı masaüstünde görünür.'],
   classes: ['Ders', 'Haftalık program, not hesabı ve okul takvimi.'],
   todos: ['İşler', 'Bugün bitirmek istediklerin. İlk üçü masaüstünde.'],
+  subs: ['Abonelikler', 'Ne zaman yenileniyor, ayda kaça geliyor. Yenilenmeden bir gün önce bildirim gelir.'],
   focus: ['Odak', 'Sayaç ve odak ayarları.'],
   note: ['Not', 'Masaüstündeki not kartında da görünür.'],
   usage: ['Ekran süresi', 'Hangi uygulamada ne kadar kaldın, bilgisayar şu an ne yapıyor.'],
@@ -712,6 +714,60 @@ $('dateForm').addEventListener('submit', async (e) => {
   $('dateErr').hidden = res.ok;
   $('dateErr').textContent = res.error || '';
   if (res.ok) e.target.reset();
+});
+
+// Abonelikler: liste (sıradaki ödemeye göre), aylık/yıllık toplam; sağda hazır seçimlerle ekleme formu.
+const SUB_SYM = { TRY: '₺', USD: '$', EUR: '€' };
+const subMoney = (v, cur = 'TRY') => `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })} ${SUB_SYM[cur] || ''}`;
+let subColor = '';
+function renderSubsPane() {
+  const v = state.subs || { list: [] };
+  const items = v.list.map((x) => {
+    const li = document.createElement('li');
+    if (x.days <= 2) li.className = 'soon';
+    const dot = document.createElement('i'); dot.style.background = x.color;
+    const info = document.createElement('div'); info.className = 'info';
+    const title = document.createElement('b'); title.textContent = x.name;
+    const when = document.createElement('small');
+    const next = x.days === 0 ? 'bugün' : x.days === 1 ? 'yarın' : `${x.days} gün sonra`;
+    when.textContent = `${x.cycle === 'yil' ? 'Yıllık' : `Her ay, ayın ${x.day}. günü`} · sıradaki ${next}`;
+    info.append(title, when);
+    const price = document.createElement('b'); price.className = 'price';
+    price.textContent = subMoney(x.price, x.cur);
+    if (x.cur !== 'TRY' && x.tl != null) price.title = `≈ ${subMoney(Math.round(x.tl))}`;
+    const del = document.createElement('button');
+    del.className = 'del'; del.type = 'button'; del.textContent = '×';
+    del.setAttribute('aria-label', `${x.name} aboneliğini sil`);
+    del.addEventListener('click', () => window.masa.removeSub(x.id));
+    li.append(dot, info, price, del);
+    return li;
+  });
+  $('subs').replaceChildren(...items);
+  $('subs').hidden = !items.length;
+  $('subsEmpty').hidden = !!items.length;
+  $('subsSum').hidden = !items.length;
+  $('subsSum').textContent = items.length ? `Ayda ${v.missing ? 'en az ' : '≈ '}${subMoney(v.month)} · yılda ${subMoney(v.year)}${v.missing ? ' (kur alınamadı, dövizli olanlar sayılmadı)' : ''}` : '';
+  if (!$('subPresets').childElementCount && state.subPresets) {
+    $('subPresets').replaceChildren(...state.subPresets.map(([name, color, cur]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sub-chip'; b.textContent = name;
+      b.style.setProperty('--c', color);
+      b.addEventListener('click', () => {
+        $('subName').value = name; $('subCur').value = cur; subColor = color;
+        $('subPresets').querySelectorAll('.sub-chip').forEach((c) => c.classList.toggle('on', c === b));
+        $('subPrice').focus();
+      });
+      return b;
+    }));
+  }
+}
+$('subName').addEventListener('input', () => { subColor = ''; $('subPresets').querySelectorAll('.sub-chip.on').forEach((c) => c.classList.remove('on')); });
+$('subForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await window.masa.addSub({ name: $('subName').value, price: $('subPrice').value, cur: $('subCur').value, cycle: $('subCycle').value, start: $('subDate').value, color: subColor });
+  $('subErr').hidden = res.ok;
+  $('subErr').textContent = res.error || '';
+  if (res.ok) { e.target.reset(); subColor = ''; $('subPresets').querySelectorAll('.sub-chip.on').forEach((c) => c.classList.remove('on')); }
 });
 
 $('closeControl').addEventListener('click', () => window.masa.closeControl());
@@ -1338,44 +1394,108 @@ function drawPreview() {
 setInterval(() => { if (!$('lookPreview').hidden && lpLook('clockStyle') === 'analog') drawPreview(); }, 1000);
 
 function renderLooks() {
-  for (const root of [$('looksBody'), $('sLooks')]) if (root.childElementCount) drawLooks(root);
+  if ($('looksBody').childElementCount) drawLooks($('looksBody'));
+  if (!$('setup').hidden && setup.step === 3) drawPresets();
   drawPreview();
 }
 
-// İlk açılış: 5 adım. Seçimler son adımda birlikte uygulanır; şehir ilk adımda doğrulanır.
-const setup = { step: 1, school: 'none', teams: BASE_TEAMS.map((t) => t.id), started: false, deskStyle: 'cam' };
-const STEPS = 5;
+// İlk açılış: 3 kısa adım + "hazır" ekranı. Şehir ilk adımda doğrulanır; görünüm seçilince hemen uygulanır;
+// geri kalan seçimler sonda birlikte. Yeni kullanıcı sade başlar (store DEFAULTS.hidden: az kart); diğer kartlar
+// Düzen modundaki raftan ya da Ayarlar → Kartlar'dan eklenir.
+const setup = { step: 1, school: 'none', student: false, football: false, music: true, teams: BASE_TEAMS.map((t) => t.id), started: false, preset: '' };
+const STEPS = 4;
+// Hazır görünümler: duvar kağıdı + pixel sahne birlikte. Seçilen her anahtar ayarlara yazılır.
+const PRESETS = [
+  { id: 'oda', name: 'Şehir odası', note: 'Pencerede şehir, masada kedi', set: { wallStyle: 'ipek', theme: 'dark', pixelScene: 'oda', roomView: 'sehir', roomColor: 'mor', pixel: true } },
+  { id: 'kamp', name: 'Kamp gecesi', note: 'Ateş, çadır, yıldızlar', set: { wallStyle: 'yildiz', theme: 'dark', pixelScene: 'kamp', pixel: true } },
+  { id: 'akvaryum', name: 'Akvaryum', note: 'Balıklar, kabarcıklar, yosun', set: { wallStyle: 'dalga', theme: 'dark', pixelScene: 'akvaryum', pixel: true } },
+  { id: 'sade', name: 'Sade', note: 'Yalnız kartlar, yumuşak renkler', set: { wallStyle: 'sade', theme: 'dark', pixel: false } },
+];
+let sceneRoom = null;
 function showStep(n) {
   setup.step = n;
   document.querySelectorAll('#setup .step').forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
-  $('sBack').style.visibility = n === 1 ? 'hidden' : 'visible';
-  $('sNext').textContent = n === STEPS ? 'Başla' : 'İleri';
+  $('sBack').style.visibility = n === 1 || n === STEPS ? 'hidden' : 'visible';
+  $('sNext').textContent = n === 1 ? 'Başlayalım' : n === STEPS ? 'Masaüstüne git' : n === STEPS - 1 ? 'Bitir' : 'İleri';
   $('sDots').replaceChildren(...Array.from({ length: STEPS }, (_, i) => Object.assign(document.createElement('i'), { className: i + 1 === n ? 'on' : '' })));
-  if (n === 4) { buildLooks($('sLooks'), true); drawLooks($('sLooks'), true); }
-  previewOn(n === 4 && !$('setup').hidden, $('lpSlotSetup'));
-  if (n === 3 && !$('sTeams').childElementCount) {
-    fillTeams($('sTeams'), setup.teams, (ids, input) => {
-      if (ids.length > teamMax) { input.checked = false; return; }
-      setup.teams = ids;
-    });
+  if (n === 1 && !sceneRoom) {
+    // Karşılama: kamp ateşi sahnesi canlı (kurulum kapanınca durur).
+    sceneRoom = window.PixelRoom.start($('sScene'), () => ({ state: state && { ...state, focus: {}, media: null } }), {}, { look: () => ({ scene: 'kamp', view: 'sehir', color: 'mor', cat: 'kara' }), sleeping: () => $('setup').hidden || setup.step !== 1 });
   }
+  if (n === 1) sceneRoom?.wake?.();
+  if (n === 3) drawPresets();
 }
+function pressed(btn, on) { btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('on', on); }
 function openSetup() {
   setup.started = true;
   const c = state.calendar;
-  const opts = [['none', 'Hayır, okul kartı olmasın'], ...c.presets.map((p) => [p.id, `Evet · ${p.name} takvimi`]), ['custom', 'Evet · takvimimi kendim gireceğim']];
-  $('sSchool').replaceChildren(...opts.map(([v, text]) => {
-    const label = document.createElement('label');
-    const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'sSchool', value: v, checked: v === setup.school });
-    input.addEventListener('change', () => { setup.school = v; });
-    label.append(input, text);
-    return label;
-  }));
+  const opts = [...c.presets.map((p) => [p.id, p.name]), ['custom', 'Başka okul (takvimi kendim gireceğim)']];
+  $('sSchool').replaceChildren(...opts.map(([v, text]) => Object.assign(document.createElement('option'), { value: v, textContent: text })));
+  pressed($('sStudent'), setup.student);
+  pressed($('sFootball'), setup.football);
+  pressed($('sMusicPick'), setup.music);
   $('sCity').value = state.settings.city?.name || '';
   $('setup').hidden = false;
   showStep(1);
   $('sCity').focus();
 }
+$('sStudent').addEventListener('click', () => {
+  setup.student = !setup.student;
+  pressed($('sStudent'), setup.student);
+  $('sStudentMore').hidden = !setup.student;
+});
+$('sFootball').addEventListener('click', () => {
+  setup.football = !setup.football;
+  pressed($('sFootball'), setup.football);
+  $('sTeams').hidden = !setup.football;
+  if (setup.football && !$('sTeams').childElementCount) {
+    fillTeams($('sTeams'), setup.teams, (ids, input) => {
+      if (ids.length > teamMax) { input.checked = false; return; }
+      setup.teams = ids;
+    });
+  }
+});
+$('sMusicPick').addEventListener('click', () => { setup.music = !setup.music; pressed($('sMusicPick'), setup.music); });
+
+// Hazır görünüm kartları: duvar kağıdı ve sahnesi küçük çizilir; tıklayınca masaüstüne uygulanır.
+function drawPresets() {
+  const box = $('sPresets');
+  if (!box.childElementCount) {
+    box.replaceChildren(...PRESETS.map((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'preset';
+      b.dataset.id = p.id;
+      b.innerHTML = '<span class="pv"><canvas class="pv-wall"></canvas><canvas class="pv-room"></canvas></span><b></b><small></small>';
+      b.querySelector('b').textContent = p.name;
+      b.querySelector('small').textContent = p.note;
+      if (!p.set.pixel) { b.querySelector('.pv-room').hidden = true; b.querySelector('.pv').insertAdjacentHTML('beforeend', '<span class="pv-cards"><i></i><i></i><i></i><i></i><i></i></span>'); }
+      b.addEventListener('click', () => applyPreset(p));
+      return b;
+    }));
+  }
+  if (!setup.preset) setup.preset = PRESETS.find((p) => p.set.pixelScene === state.settings.pixelScene && p.set.wallStyle === state.settings.wallStyle)?.id || '';
+  const dpr = devicePixelRatio || 1;
+  const view = window.Flow.viewFrom(state);
+  box.querySelectorAll('.preset').forEach((b) => {
+    const p = PRESETS.find((x) => x.id === b.dataset.id);
+    b.classList.toggle('on', setup.preset === p.id);
+    b.setAttribute('aria-pressed', String(setup.preset === p.id));
+    const wall = b.querySelector('.pv-wall');
+    const w = wall.clientWidth, h = wall.clientHeight;
+    if (!w || !h || b.dataset.drawn) return;
+    b.dataset.drawn = '1';
+    wall.width = Math.round(w * dpr); wall.height = Math.round(h * dpr);
+    window.Flow.render(wall.getContext('2d'), wall.width, wall.height, { ...view, wx: 'none', style: p.set.wallStyle, theme: p.set.theme });
+    if (p.set.pixel) window.PixelRoom.start(b.querySelector('.pv-room'), () => ({ state: { ...state, focus: {}, media: null } }), {}, { once: true, look: { scene: p.set.pixelScene, view: p.set.roomView || 'sehir', color: p.set.roomColor || 'mor', cat: 'kara' } });
+  });
+}
+async function applyPreset(p) {
+  setup.preset = p.id;
+  drawPresets();
+  for (const [k, v] of Object.entries(p.set)) await window.masa.setSetting(k, v);
+}
+
 $('sBack').addEventListener('click', () => showStep(Math.max(1, setup.step - 1)));
 $('sCity').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sNext').click(); });
 $('sNext').addEventListener('click', async () => {
@@ -1390,35 +1510,33 @@ $('sNext').addEventListener('click', async () => {
       if (!res.ok) return;
     }
   }
+  if (setup.step === STEPS - 1) {
+    // Bitir: seçimler uygulanır, "hazır" ekranı gösterilir. Masaya sorulmadan dokunan şeyler (kilit ekranı resmi,
+    // masaüstünü toplama, kilit saati) kapalı başlar; Ayarlar'dan açılır.
+    $('sNext').disabled = true;
+    const football = setup.football && setup.teams.length > 0;
+    await window.masa.setCalendar(setup.student ? $('sSchool').value : 'none');
+    await window.masa.setSetting('card', { id: 'classes', on: setup.student });
+    if (football) await window.masa.setSetting('teams', setup.teams);
+    await window.masa.setSetting('matches', football);
+    await window.masa.setSetting('music', setup.music);
+    await window.masa.setSetting('lyrics', setup.music);
+    await window.masa.setSetting('deals', false);
+    await window.masa.setSetting('lockClock', false);
+    await window.masa.setupDone();
+    await window.masa.setSetting('lockImage', false);
+    $('sNext').disabled = false;
+    return showStep(STEPS);
+  }
   if (setup.step < STEPS) return showStep(setup.step + 1);
-  // Bitti: seçimleri uygula.
-  $('sNext').disabled = true;
-  const student = setup.school !== 'none';
-  await window.masa.setCalendar(setup.school);
-  await window.masa.setSetting('card', { id: 'classes', on: student });
-  await window.masa.setSetting('teams', setup.teams);
-  await window.masa.setSetting('music', $('sMusic').checked);
-  await window.masa.setSetting('lyrics', $('sMusic').checked);
-  await window.masa.setSetting('pixel', $('sPixel').checked);
-  await window.masa.setSetting('deals', $('sDeals').checked);
-  await window.masa.setSetting('lockClock', $('sLock').checked);
+  // Hazır ekranı: Windows ile başlama seçimi, sonra pencere kapanır (öğrenciye ders ekleme bölümü açık kalır).
   await window.masa.setSetting('startup', $('sStartup').checked);
-  await window.masa.setupDone();
-  await window.masa.setSetting('lockImage', $('sLockImage').checked); // kurulum bitmeden uygulanmaz
-  if ($('sDesk').checked) await window.masa.deskGather('masaüstü', setup.deskStyle);
-  $('sNext').disabled = false;
   $('setup').hidden = true;
-  previewOn(false);
-  // İstediyse masaüstünde Düzen modu açılır (ayar penceresi kapanır); yoksa öğrenciye sıradaki iş ders programı.
-  if ($('sLayout').checked) window.masa.layoutEdit(true);
-  if (student) { setCat('classes'); if (!$('sLayout').checked) $('clsName').focus(); } else setCat(cat);
+  if (setup.student) { setCat('classes'); $('clsName')?.focus(); return; }
+  setCat(cat);
+  window.masa.toggleControl();
 });
 $('setupAgain').addEventListener('click', openSetup);
-// Kurulum: "masaüstümü topla" seçilince simge tarzı da seçilir (varsayılan buzlu cam).
-$('sDesk').addEventListener('change', () => {
-  $('sDeskIcons').hidden = !$('sDesk').checked;
-  if ($('sDesk').checked) iconTiles($('sDeskIcons'), setup.deskStyle, function pick(id) { setup.deskStyle = id; iconTiles($('sDeskIcons'), id, pick); });
-});
 $('layoutEdit').addEventListener('click', () => window.masa.layoutEdit(true));
 
 window.masa.onState((s) => {
