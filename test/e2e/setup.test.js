@@ -15,7 +15,7 @@ const SHOTS = process.env.MASA_SHOTS || '';
 test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
   const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
-  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_ALWAYS_VISIBLE: '1', MASA_DATA_DIR: dir } });
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir } });
   const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }); };
   try {
     let page = null;

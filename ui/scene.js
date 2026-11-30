@@ -13,8 +13,9 @@ let state = null;
 let debug = null;
 // Çekilmiş kartlar: ayarlar açıkken hepsi.
 let away = false, swallowed = false; // swallowed: kartlar kara delikte, masaüstünde yalnız yıldız var
-// sleeping: ana süreç kartların görünmediğini bildirdi (başka pencereler örtüyor, ekran kilitli, uyku, uzun süre boşta).
-// dormant iken görsel iş yok: pixel sahne, ses göstergesi, şarkı sözü, saniyelik sayaçlar durur; dönüşte tek seferde.
+// sleeping: ana süreç ekranın kilitli ya da bilgisayarın uykuda olduğunu bildirdi (kartlar başka pencerelerin altında
+// kalınca uyumaz). dormant iken görsel iş yok: pixel sahne, ses göstergesi, şarkı sözü, saniyelik sayaçlar durur;
+// dönüşte tek seferde.
 let sleeping = false;
 const dormant = () => sleeping || away || swallowed;
 const gone = () => away;
@@ -573,7 +574,7 @@ function renderMusic() {
   if (!show) { renderLyrics(); return; }
   const playing = m.status === 'Playing';
   card.classList.toggle('paused', !playing);
-  if (!playing && level) { level = 0; card.style.setProperty('--lv', '0'); drawEq(); }
+  if (!playing && level) { level = 0; setGlow(0); drawEq(); }
   $('mState').textContent = m.status === 'Changing' ? 'Sıradaki şarkı…' : playing ? 'Şimdi çalıyor' : 'Duraklatıldı';
   if ($('mTitle').textContent !== m.title) { if ($('mTitle').textContent) swap('mText'); drawEq(); }
   $('mTitle').textContent = m.title;
@@ -613,12 +614,21 @@ function drawEq() {
     x.fill();
   }
 }
+// Kapağın ritimle parlayan gölgesi (scene.css .cover --lv): değişken yalnız kapak kutusuna yazılır (bütün müzik
+// kartının stili yeniden hesaplanmasın) ve gözle görülmeyecek kadar küçük değişimlerde yazılmaz.
+let glowLv = -1;
+function setGlow(v) {
+  const q = Math.round(v * 50) / 50;
+  if (q === glowLv) return;
+  glowLv = q;
+  $('coverBox').style.setProperty('--lv', String(q));
+}
 window.masa.onLevel((v) => {
   if (state?.media?.status !== 'Playing' || dormant() || $('music').hidden) return;
   const target = Math.min(1, Math.sqrt(Math.max(0, v)) * 1.08);
   level = target > level ? level + (target - level) * 0.6 : level * 0.84 + target * 0.16;
   for (let i = 0; i < walk.length; i++) walk[i] = Math.min(1, Math.max(0.05, walk[i] + (Math.random() - 0.5) * 0.55));
-  $('music').style.setProperty('--lv', level.toFixed(3));
+  setGlow(level);
   window.masaLevel = level;
   drawEq();
 });
@@ -1925,7 +1935,7 @@ $('poemTheme').addEventListener('click', (e) => {
   };
   document.addEventListener('pointermove', (e) => { last = e; if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
   document.documentElement.addEventListener('pointerleave', off);
-  window.masa.onHover?.((inside) => { if (!inside) off(); else room?.poke(); });
+  window.masa.onHover?.((inside) => { if (!inside) off(); });
 }
 
 // Kart görünür olunca yerine süzülür; kısa bir değer (derece, kur, gün sayısı) değişince yumuşakça yenilenir.

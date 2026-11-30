@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout: 90000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
   fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: {} }));
-  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_ALWAYS_VISIBLE: '1', MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: dir } });
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: dir } });
   try {
     await app.evaluate(({ ipcMain }) => { global.__rects = null; ipcMain.on('panel:rects', (_e, r) => { global.__rects = r; }); });
     let scene = null;

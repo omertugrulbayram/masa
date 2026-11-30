@@ -90,7 +90,7 @@ ctx.settings = createSettings(ctx);
 ctx.updater = createUpdater(ctx);
 ctx.pushState = createState(ctx);
 registerIpc(ctx);
-// Testler (geçici veri klasörü) görünürlüğü elle değiştirebilir: test/e2e/sleep.test.js.
+// Testler (geçici veri klasörü) uyku/kilit durumunu elle değiştirebilir: test/e2e/sleep.test.js.
 if (DATA_DIR) global.masaVisibility = ctx.visibility;
 
 app.on('second-instance', (_e, argv) => {

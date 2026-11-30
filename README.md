@@ -594,7 +594,7 @@ Verin (`%APPDATA%\Masa`) silinmez; tamamen temizlemek için o klasörü de sil.
 | **Yönetici izni** | Gerekmez |
 | **Disk** | Kurulum dosyası yaklaşık 120 MB, kurulu hâli yaklaşık 370 MB |
 | **Bellek** | Yaklaşık 220 MB (hafif modda daha az işlemci) |
-| **İşlemci** | Kartlar başka pencerelerin altındayken (tam ekran oyun, büyütülmüş pencere) yaklaşık %0,4; masaüstü görünürken pixel sahne döngüde (GIF gibi, varsayılan) yaklaşık %5–7, canlıda %10 (tek çekirdeğe göre) |
+| **İşlemci** | Pixel sahne döngüdeyken (GIF gibi, dokununca canlanır; varsayılan) yaklaşık %5–7, hep canlıda %10 (tek çekirdeğe göre) |
 
 Bellek ve işlemci 16 çekirdekli bir Windows 11 bilgisayarda ölçüldü; senin bilgisayarında farklı olabilir.
 
@@ -641,7 +641,7 @@ Kurulum dosyası dijital olarak imzalı değil; imza ücretli olduğu için Wind
 <details>
 <summary><b>Oyunları ya da bilgisayarı yavaşlatır mı?</b></summary>
 <br>
-Kartlar görünmüyorsa (oyun ya da başka pencereler kartları örtüyor, ekran kilitli, uzun süredir bilgisayarın başında kimse yok) pixel sahne, ses göstergesi, şarkı sözü ve fare takibi tamamen durur; Masa tek çekirdeğin yaklaşık %0,4'ünü kullanır. Masaüstüne dönünce kaldığı yerden sürer. Pildeyken hafif mod kendiliğinden açılır. Bellek kullanımı yaklaşık 220 MB. Tam ekran oyun ya da video sırasında kilit saati açılmaz.
+Pixel sahne dokunmadığın sürece GIF gibi kayıttan döner (tek çekirdeğin yaklaşık %5–7'si), üstüne gelince canlanır. Ekran kilitliyken ve uykuda görsel iş durur. Pildeyken hafif mod kendiliğinden açılır. Bellek kullanımı yaklaşık 220 MB. Tam ekran oyun ya da video sırasında kilit saati açılmaz.
 </details>
 
 <details>
@@ -748,7 +748,7 @@ main.js            giriş: yaşam döngüsü, modüllerin kurulumu, zamanlayıc�
 main/              ana süreç, özellik başına bir modül
   context.js       ortak bağlam (ctx): veri, pencereler, günlük, bildirim, kayıt
   state.js         pencerelere giden durum nesnesi (değişmediyse gitmez; kartlar görünmezken bekletilir)
-  visibility.js    kartlar görünüyor mu (örtülü, kilit, uyku, boşta): görünmezken görsel iş durur
+  visibility.js    ekran kilitli ya da uykuda mı: o sırada kart sayfasında görsel iş durur
   windows.js       duvar kağıdı / kartlar / ayar / klasör bulucu penceresi, tepsi
   guard.js         çökme koruması, günlük döndürme
   updater.js       otomatik güncelleme (GitHub Releases)

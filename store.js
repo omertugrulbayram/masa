@@ -58,8 +58,9 @@ const PIXEL_H = [10, 26];
 const PIXEL_H_OF = { s: 11, m: 13, l: 17 }; // eski Oda boyutu
 const PIXEL_FRAMES = { cam: 'Cam kart', yok: 'Çerçevesiz', ahsap: 'Ahşap', tas: 'Taş', altin: 'Altın' };
 const PIXEL_WALKERS = { kedi: 'Kedi', kervan: 'Deveyle yolcu', yok: 'Yok' };
-// Pixel sahnenin hareketi: döngü = birkaç saniyelik kayıt GIF gibi döner (az işlemci, tıklanmaz); canlı = her kare hesaplanır.
-const PIXEL_MOTIONS = { dongu: 'Döngü (GIF gibi)', canli: 'Canlı (tıklanabilir)' };
+// Pixel sahnenin hareketi: döngü = dokunulmadıkça birkaç saniyelik kayıt GIF gibi döner (az işlemci), üstüne gelince
+// canlı ve oynanabilir olur; canlı = her zaman her kare hesaplanır.
+const PIXEL_MOTIONS = { dongu: 'Döngü, dokununca canlı', canli: 'Hep canlı' };
 // Canavar: kartların altında yaşayan pixel arkadaş (ui/mascot.js; kareler PixelLab ile üretildi, ui/mascot-data.js).
 const MASCOTS = { ejderha: 'Bebek ejderha', hayalet: 'Fener hayaleti', yok: 'Yok' };
 

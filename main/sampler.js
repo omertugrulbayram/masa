@@ -60,7 +60,6 @@ function createSampler(ctx) {
     if (s.top) live.top = s.top;
     if ('cpuTotal' in s) live.cpuTotal = s.cpuTotal;
     if ('temp' in s) { live.temp = s.temp; checkHeat(); }
-    ctx.visibility?.checkIdle();
     // Durum yalnız kartlarda görünen bir şey değiştiyse dağıtılır: ekran süresi dakikası, sistem kartı açıksa işlemci
     // ve en çok güç kullanan uygulama, sıcaklık (derece). Eskiden her ölçümde (2 sn) bütün pencerelere gidiyordu.
     const usage = Math.floor(store.today(data).reduce((a, r) => a + r.secs, 0) / 60);
@@ -101,7 +100,6 @@ function createSampler(ctx) {
 
   function onLine(j) {
     if ('media' in j || 'lv' in j) ctx.media.onLine(j);
-    else if ('cover' in j) ctx.visibility?.setCovered(j.cover);
     else if ('ping' in j) { pings = Date.now(); ctx.feeds.onPing(j.ping); } else onSample(j);
   }
   let pings = 0; // yardımcı ping gönderiyorsa (exe ve yeni sampler.ps1) main.js ping.exe açmaz
@@ -137,7 +135,6 @@ function createSampler(ctx) {
     started = Date.now();
     helper = child;
     ctx.media.reset();
-    ctx.visibility?.resetCover();
     readline.createInterface({ input: child.stdout }).on('line', (line) => {
       if (!line.trim()) return;
       let j;

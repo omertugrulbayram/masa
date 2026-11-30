@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.61.0
+
+- **Masa arkada da çalışıyor:** kartlar başka pencerelerin altında kalınca ya da bilgisayar boştayken artık hiçbir şey durmuyor; sahne, müzik göstergesi ve sözler hep akıyor. Yalnız ekran kilitliyken ve uykudayken durur, açınca kaldığı yerden sürer.
+- **Oyunlar ve tıklamalar geri geldi:** pixel sahne dokunmadığın sürece GIF gibi döngüde (az işlemci), fareyle üstüne geldiğin an canlanır: kedi, gezgin ve oyunlar eskisi gibi tıklanır ve klavyeyle oynanır. Bıraktıktan 20 saniye sonra döngüye döner; kalite ve efektler aynı. Ayarlar → Kartlar → Pixel oda → Hareket: "Hep canlı" seçilirse hiç döngüye girmez.
+
 ## 3.60.0
 
 - **Pixel sahne GIF gibi döner:** sahne artık her kare yeniden hesaplanmıyor; birkaç saniyelik bir kayıt alınıp döngüde oynatılıyor (sonu başına yumuşakça bağlanır, dikiş görünmez). Saat, hava, odak, müzik, özel gün süsü ya da ayar değişince (en sık dakikada bir) arka planda yeniden kaydedilir, bu sırada eski döngü oynamaya devam eder. Sahne bu modda tıklanmaz, oyunlar fare ve tuşla oynanmaz. Ölçüm (aynı bilgisayar, masaüstü görünürken): tek çekirdeğin %10,9'u → %5–7. Eskisi gibi canlı ve tıklanabilir sahne için Ayarlar → Kartlar → Pixel oda → Hareket: Canlı.

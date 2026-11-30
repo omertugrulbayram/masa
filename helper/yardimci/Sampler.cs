@@ -136,12 +136,11 @@ public static class MasaSampler {
     [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr hwnd, uint min, uint max);
     [DllImport("user32.dll")] static extern bool TranslateMessage(ref MSG m);
     [DllImport("user32.dll")] static extern IntPtr DispatchMessage(ref MSG m);
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong32(IntPtr hWnd, int index);
     static readonly AutoResetEvent wake = new AutoResetEvent(false);
     static WinEventProc hookProc; // cop toplayici silmesin
 
     // Pencere olaylari (on plana gecis, kucultme/geri getirme, tasima bitti, gorunme/gizlenme, sanal masaustu) kart
-    // penceresi dongusunu hemen uyandirir: kartlar ortulunce ya da yeniden gorununce beklemeden haber verilir.
+    // penceresi dongusunu hemen uyandirir: kartlar penceresi uygulamalarin ustune ciktiysa beklemeden alta itilir.
     // Olaylar yalniz kullanici bir sey yaptiginda gelir; arada dongu saniyede bir bakar.
     static void HookEvents() {
         hookProc = delegate(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time) {
@@ -152,42 +151,6 @@ public static class MasaSampler {
         for (int i = 0; i < ranges.GetLength(0); i++) SetWinEventHook(ranges[i, 0], ranges[i, 1], IntPtr.Zero, hookProc, 0, 0, OUT_OF_CONTEXT | SKIP_OWN);
         MSG m;
         while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { TranslateMessage(ref m); DispatchMessage(ref m); }
-    }
-
-    // Kartlar baska pencerelerin altinda mi: her kartin 3x3 noktasi kart penceresinin ustundeki gorunur uygulama
-    // pencerelerinden birinin icinde kaliyorsa ortulu sayilir. Tiklamayi gecirenler (WS_EX_TRANSPARENT: oyun ve ekran
-    // karti katmanlari), kucultulmus, gizli (cloaked) pencereler ve Masa'nin kendi pencereleri sayilmaz.
-    static readonly List<RECT> above = new List<RECT>();
-    public static bool Covered(IntPtr own, List<RECT> cards, uint ownPid) {
-        if (cards.Count == 0) return false;
-        above.Clear();
-        IntPtr w = own;
-        for (int i = 0; i < 4000; i++) {
-            w = GetWindow(w, 3); // GW_HWNDPREV: bir ustteki
-            if (w == IntPtr.Zero) break;
-            if (!IsWindowVisible(w) || IsIconic(w)) continue;
-            if ((GetWindowLong32(w, -20) & 0x20) != 0) continue; // WS_EX_TRANSPARENT
-            int cloaked = 0;
-            DwmGetWindowAttribute(w, 14, out cloaked, 4);
-            if (cloaked != 0) continue;
-            uint pid;
-            GetWindowThreadProcessId(w, out pid);
-            if (pid == ownPid) continue;
-            RECT r;
-            if (!GetWindowRect(w, out r) || r.Right - r.Left < 40 || r.Bottom - r.Top < 40) continue;
-            above.Add(r);
-        }
-        if (above.Count == 0) return false;
-        foreach (RECT c in cards) {
-            int cw = c.Right - c.Left, ch = c.Bottom - c.Top;
-            for (int ix = 0; ix < 3; ix++) for (int iy = 0; iy < 3; iy++) {
-                int x = c.Left + 6 + (cw - 12) * ix / 2, y = c.Top + 6 + (ch - 12) * iy / 2;
-                bool hit = false;
-                foreach (RECT a in above) if (x >= a.Left && x < a.Right && y >= a.Top && y < a.Bottom) { hit = true; break; }
-                if (!hit) return false;
-            }
-        }
-        return true;
     }
 
     static void AttachToDesktop(IntPtr first, string file, long parentPid) {
@@ -202,8 +165,6 @@ public static class MasaSampler {
         DateTime seenAt = DateTime.MinValue, iconsAt = DateTime.MinValue;
         Panel p = ReadPanel(file, first);
         string cardsKey = "";
-        int cover = -1;
-        uint ownPid = 0;
         for (int i = 0; ; i++) {
             try {
                 // Dosya yalniz degisince okunur.
@@ -211,9 +172,8 @@ public static class MasaSampler {
                 if (t != seenAt) { seenAt = t; p = ReadPanel(file, first); }
                 WantTop = p.Top; Quiet = p.Quiet; Lite = p.Lite;
                 IntPtr own = p.Hwnd;
-                if (own != last) { last = own; host = IntPtr.Zero; i = 0; ownPid = 0; }
+                if (own != last) { last = own; host = IntPtr.Zero; i = 0; }
                 if (own != IntPtr.Zero && IsWindow(own)) {
-                    if (ownPid == 0) GetWindowThreadProcessId(own, out ownPid);
                     if (i % 2 == 0) {
                         IntPtr h = DesktopHost();
                         if (h != IntPtr.Zero && (h != host || GetWindowLongPtr(own, GWLP_HWNDPARENT) != h)) {
@@ -232,8 +192,6 @@ public static class MasaSampler {
                         cardsKey = k; iconsAt = DateTime.UtcNow;
                         DesktopIcons.Clear(p.Cards, false);
                     }
-                    int now = !p.Edit && Covered(own, p.Cards, ownPid) ? 1 : 0;
-                    if (now != cover) { cover = now; Line("{\"cover\":" + (now == 1 ? "true" : "false") + "}"); }
                 }
             } catch { }
             // Olay gelirse beklemeden bakilir; art arda gelen olaylar (pencere acilisi) kisa bir aralikla birlesir.

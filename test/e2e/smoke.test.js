@@ -39,7 +39,7 @@ const cardCount = (app) => onWindow(app, 'scene.html', (w) => (w.webContents.isL
 test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeout: 90000 }, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
   const log = () => { try { return fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8'); } catch { return ''; } };
-  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_ALWAYS_VISIBLE: '1', MASA_DATA_DIR: dir } });
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir } });
   t.after(() => shut(app)); // test zaman aşımına uğrarsa finally çalışmaz; uygulama yine kapansın
   try {
     // Kartlar sayfası yüklendi, kartlar DOM'da.
