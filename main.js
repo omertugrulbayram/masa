@@ -36,6 +36,7 @@ const { registerIpc } = require('./main/ipc');
 const { createGuard } = require('./main/guard');
 const { createUpdater } = require('./main/updater');
 const { createVisibility } = require('./main/visibility');
+const { createClaudeCode } = require('./main/claudecode');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
@@ -78,6 +79,7 @@ ctx.recap = createRecap(ctx);
 ctx.photo = createPhoto(ctx);
 ctx.report = createReport(ctx);
 ctx.claude = createClaude(ctx);
+ctx.claudeCode = createClaudeCode(ctx);
 ctx.focus = createFocus(ctx);
 ctx.hang = createHang(ctx);
 ctx.full = createFull(ctx);
@@ -145,6 +147,7 @@ app.whenReady().then(() => {
   feeds.updateRates();
   claude.readLimits();
   claude.fetchUsage();
+  ctx.claudeCode.start();
   matches.find();
   deals.update();
   ctx.events.update();

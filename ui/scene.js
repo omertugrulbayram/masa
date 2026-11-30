@@ -1325,6 +1325,74 @@ function renderLimits() {
   $('limitAge').textContent = mins < 2 ? 'şimdi' : mins < 60 ? `${mins} dk önce` : `${Math.round(mins / 60)} sa önce`;
 }
 
+// ── Claude Code: o an ne yaptığı (main/claudecode.js → state.cc). İlk oturum robotla, diğerleri altında tek satır.
+// Kart başka şey göstermese de (limit bağlı değil) Claude Code çalışınca bu bölüm çıkar.
+const CC_TITLE = { calisiyor: 'Çalışıyor', onay: 'Onayını bekliyor', soru: 'Cevabını bekliyor', bitti: 'Bitti', durdu: 'Durduruldu' };
+const ccDur = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} sn` : s < 3600 ? `${Math.floor(s / 60)} dk` : `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk`; };
+const ccWhen = (v) => (v.state === 'bitti' || v.state === 'durdu'
+  ? (Date.now() - v.since < 60000 ? 'şimdi' : `${ccDur(Date.now() - v.since)} önce`)
+  : (Date.now() - v.since < 60000 ? '<1 dk' : ccDur(Date.now() - v.since)));
+function renderCC() {
+  const list = state?.cc || [];
+  const box = $('cc');
+  const show = list.length > 0;
+  if (box.hidden === show) { box.hidden = !show; fit(); publishRects(); }
+  const v = list[0];
+  box.closest('.limits').classList.toggle('cc-wait', !!v && (v.state === 'onay' || v.state === 'soru'));
+  ccBot.set(v ? v.state : null);
+  if (!v) return;
+  box.dataset.state = v.state;
+  $('ccTitle').textContent = `${CC_TITLE[v.state] || ''} · ${v.project}`;
+  $('ccText').textContent = v.state === 'bitti' ? `${ccDur(v.took || 0)} sürdü · ${v.tools} araç` : v.state === 'durdu' ? 'Sen durdurdun' : v.text;
+  $('ccTime').textContent = ccWhen(v);
+  $('ccMore').replaceChildren(...list.slice(1).map((o) => {
+    const li = el('li', o.state);
+    li.append(el('i'), el('span', '', `${o.project} · ${o.state === 'calisiyor' ? o.text : CC_TITLE[o.state]} · ${ccWhen(o)}`));
+    return li;
+  }));
+}
+// 13×13 pixel robot. Çalışırken gözleri sağa sola bakar, anten yanıp söner; seni beklerken anten "!" (onay) ya da
+// "?" (soru) olur ve turuncu yanar; bitince gözleri gülümser. Yalnız çalışırken/beklerken 4 kare/sn çizilir.
+const ccBot = (() => {
+  const c = $('ccBot');
+  const x = c.getContext('2d');
+  let st = null, f = 0, timer = null;
+  const EYE = { calisiyor: '#7fe3ff', onay: '#ffb36b', soru: '#d0a8ff', bitti: '#9fe3a8', durdu: '#8a8fa3' };
+  const px = (col, ...pts) => { x.fillStyle = col; for (let i = 0; i < pts.length; i += 2) x.fillRect(pts[i], pts[i + 1], 1, 1); };
+  const box = (col, x0, y0, w, h) => { x.fillStyle = col; x.fillRect(x0, y0, w, h); };
+  function draw() {
+    x.clearRect(0, 0, 13, 13);
+    if (!st) return;
+    const eye = EYE[st] || EYE.calisiyor, blink = f % 2 === 0;
+    // anten
+    if (st === 'onay') { if (blink) { box(eye, 6, 0, 1, 2); } }
+    else if (st === 'soru') { if (blink) px(eye, 5, 0, 6, 0, 7, 0, 7, 1); }
+    else { px('#c9cfe6', 6, 1); px(st === 'calisiyor' && blink ? eye : '#c9cfe6', 6, 0); }
+    // kafa
+    box('#5b6178', 1, 2, 11, 8); box('#c9cfe6', 2, 3, 9, 6); box('#1d2030', 3, 4, 7, 4);
+    px('#5b6178', 0, 5, 0, 6, 12, 5, 12, 6);
+    // gözler
+    const look = st === 'calisiyor' ? [0, 1, 0, -1][Math.floor(f / 2) % 4] : 0;
+    if (st === 'bitti') { px(eye, 4, 5, 5, 4, 6, 5, 7, 5, 8, 4, 9, 5); }
+    else if (st === 'durdu') { box(eye, 4, 5, 2, 1); box(eye, 7, 5, 2, 1); }
+    else { const h = st === 'calisiyor' && f % 9 === 0 ? 1 : 2; box(eye, 4 + look, 5, 2, h); box(eye, 7 + look, 5, 2, h); }
+    // gövde
+    box('#5b6178', 3, 10, 7, 3); box('#c9cfe6', 4, 11, 5, 2);
+    if (st === 'calisiyor') px(blink ? eye : '#8a8fa3', 6, 11);
+  }
+  function tick() {
+    timer = null;
+    if (!st || dormant()) return;
+    f++;
+    draw();
+    if (st === 'calisiyor' || st === 'onay' || st === 'soru') timer = setTimeout(tick, 250);
+  }
+  return {
+    set(s) { if (s === st) return; st = s; f = 0; draw(); clearTimeout(timer); timer = null; tick(); },
+    wake() { if (!timer) tick(); },
+  };
+})();
+
 function renderClock() {
   const now = new Date();
   $('dayNo').textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
@@ -1368,6 +1436,7 @@ function renderWords() {
   renderTasks();
   renderClasses();
   renderLimits();
+  renderCC();
   renderFocus();
   renderNote();
   renderRates();
@@ -1501,7 +1570,7 @@ function minuteTick() {
   minuteTimer = null;
   if (dormant()) return;
   renderClock();
-  if (state) { renderDeals(); renderEtkinlik(); renderKyk(); }
+  if (state) { renderDeals(); renderEtkinlik(); renderKyk(); renderCC(); }
   minuteTimer = setTimeout(minuteTick, 60000 - (Date.now() % 60000) + 40);
 }
 function musicTick() {
@@ -1532,6 +1601,7 @@ function wakeAll() {
   renderClock();
   if (state) { renderMusic(); renderFocus(); }
   room?.wake();
+  ccBot.wake();
   ensureTicks();
   kickLyrics();
 }
@@ -1547,7 +1617,7 @@ window.masa.onRedraw(() => refreshBackground(true));
 // Sık değişen bölümler (ölçümler, ekran süresi, müzik, odak): yalnız ilgili kart yenilenir; yerleşim, cam ve tıklama
 // alanları yeniden hesaplanmaz (kart gizlenip açılırsa ilgili çizici kendisi yerleştirir). Diğer her şey değişince
 // (ayarlar, dersler, yapılacaklar…) bütün kartlar ve yerleşim baştan.
-const LIGHT = ['sys', 'live', 'net', 'today', 'week', 'days', 'media', 'focus'];
+const LIGHT = ['sys', 'live', 'net', 'today', 'week', 'days', 'media', 'focus', 'cc'];
 const minsOf = (rows) => Math.floor((rows || []).reduce((a, r) => a + r.secs, 0) / 60);
 const lightSig = (s, k) => {
   if (k === 'today' || k === 'week') return JSON.stringify([minsOf(s[k]), (s[k] || []).slice(0, 3).map((r) => [r.name, Math.floor(r.secs / 60)])]);
@@ -1568,6 +1638,7 @@ window.masa.onState((s) => {
     if (has('today', 'week', 'days')) { renderUsage(); renderWeek(); }
     if (has('media')) { renderMusic(); kickLyrics(); }
     if (has('focus')) focusTick();
+    if (has('cc')) renderCC();
     ensureTicks();
     return;
   }

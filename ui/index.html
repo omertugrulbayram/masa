@@ -319,6 +319,9 @@
             <label class="set head"><span>Claude limiti</span><input data-card="limits" type="checkbox"></label>
             <label class="set"><span>Claude Code'dan oku<small>Claude Code'un oturumuyla 5 dakikada bir sorar; durum çubuğu boşsa oraya da bağlanır</small></span><input id="claudeLink" type="checkbox"></label>
             <p class="err" id="claudeErr" role="alert" hidden></p>
+            <label class="set"><span>Claude Code ne yapıyor<small id="ccNote">Claude Code çalışırken kartta robot ve o anki iş görünür (kayıtlarından okunur, kurulum gerekmez). Sana soru sorunca ya da uzun bir iş bitince bildirim gelir; terminal öndeyse gelmez</small></span><input id="ccNotify" type="checkbox"></label>
+            <label class="set"><span>Onay isteyince haber ver<small>Claude Code'un ayarına küçük bir kanca ekler: izin istediğinde kart turuncu yanar, bildirim gelir. Kapatınca kanca silinir</small></span><input id="ccHook" type="checkbox"></label>
+            <p class="err" id="ccErr" role="alert" hidden></p>
             <p class="empty" id="claudeNote" hidden></p>
             <div class="claude-prob" id="claudeProb" hidden><b id="claudeProbText"></b><small id="claudeProbFix"></small><button type="button" class="try" id="claudeRetry">Şimdi dene</button></div>
           </div>

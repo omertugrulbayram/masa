@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('masa', {
   dropShortcuts: (files) => ipcRenderer.send('shortcut:drop', [...files].map((f) => webUtils.getPathForFile(f)).filter(Boolean)),
   onShortcutIcons: (cb) => ipcRenderer.on('shortcut:icons', (_e, map) => cb(map)),
   linkClaude: (on) => ipcRenderer.invoke('claude:link', on),
+  claudeHook: (on) => ipcRenderer.invoke('claudecode:hook', on),
   refreshClaude: () => ipcRenderer.send('claude:refresh'),
   setCity: (name) => ipcRenderer.invoke('city:set', name),
   setSetting: (key, value) => ipcRenderer.invoke('settings:set', key, value),

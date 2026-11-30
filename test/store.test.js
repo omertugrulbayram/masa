@@ -1018,3 +1018,51 @@ test('yemekhane (kykyemek.com): gün kartları, seçenekler, kalori; Al Götür,
   assert.ok(store.KYK_CITIES.includes('Sakarya') && store.DEFAULTS().settings.kyk === '');
   assert.ok(store.LAYOUT_SLOTS.includes('yemek') && store.DEFAULT_LAYOUT.side.includes('yemek'));
 });
+
+test('Claude Code: kayıt satırlarından oturum durumu', () => {
+  const T = (s) => `2026-11-30T10:00:${String(s).padStart(2, '0')}.000Z`;
+  const at = (s) => Date.parse(T(s));
+  const s = store.ccSession('abc', 'masa');
+  const lines = [
+    { type: 'user', message: { content: 'testleri çalıştır' }, timestamp: T(0) },
+    { type: 'assistant', message: { stop_reason: 'tool_use', content: [{ type: 'thinking' }] }, timestamp: T(2) },
+    { type: 'assistant', message: { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'npm test -- --secret=x', description: 'Birim testlerini çalıştır' } }] }, timestamp: T(3) },
+  ];
+  for (const j of lines) store.ccApply(s, j);
+  let v = store.ccView([s], at(5));
+  assert.equal(v[0].state, 'calisiyor');
+  assert.equal(v[0].text, 'Birim testlerini çalıştır', 'komutun kendisi değil, açıklaması görünür');
+  assert.equal(v[0].project, 'masa');
+  // Onay bildirimi (Notification kancası) bekleyen araçtan sonra geldiyse "onay".
+  s.waitAt = at(6);
+  assert.equal(store.ccView([s], at(7))[0].state, 'onay');
+  store.ccApply(s, { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1' }] }, timestamp: T(9) });
+  store.ccApply(s, { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't2', name: 'Edit', input: { file_path: 'C:\\x\\ui\\scene.js' } }] }, timestamp: T(10) });
+  v = store.ccView([s], at(11));
+  assert.equal(v[0].state, 'calisiyor', 'yeni araç gelince onay biter');
+  assert.equal(v[0].text, 'scene.js düzenleniyor');
+  store.ccApply(s, { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't3', name: 'AskUserQuestion', input: {} }] }, timestamp: T(12) });
+  assert.equal(store.ccView([s], at(13))[0].state, 'soru');
+  store.ccApply(s, { type: 'system', subtype: 'turn_duration', durationMs: 20000, timestamp: T(20) });
+  v = store.ccView([s], at(25));
+  assert.deepEqual([v[0].state, v[0].took, v[0].tools], ['bitti', 20000, 3]);
+  assert.equal(store.ccView([s], at(20) + 16 * 60000).length, 0, '15 dk sonra kart temizlenir');
+  // Alt ajan satırları (isSidechain) ve eğik çizgi komut çıktıları turu değiştirmez; Esc "durduruldu".
+  const k = store.ccSession('k', 'p');
+  store.ccApply(k, { type: 'user', message: { content: 'yap' }, timestamp: T(0) });
+  store.ccApply(k, { type: 'assistant', isSidechain: true, message: { content: [{ type: 'tool_use', id: 'x', name: 'Read', input: {} }] }, timestamp: T(1) });
+  assert.equal(Object.keys(k.pending).length, 0);
+  store.ccApply(k, { type: 'user', message: { content: [{ type: 'text', text: '[Request interrupted by user]' }] }, timestamp: T(2) });
+  assert.equal(store.ccView([k], at(3))[0].state, 'durdu');
+  // Kapanmış oturum: araç sürmüyorsa 15 dk sessizlikten sonra görünmez.
+  const z = store.ccSession('z', 'p');
+  store.ccApply(z, { type: 'user', message: { content: 'yap' }, timestamp: T(0) });
+  assert.equal(store.ccView([z], at(0) + 16 * 60000).length, 0);
+  // turn_duration yazmayan sürüm: araçsız end_turn + 20 sn sessizlik = bitti.
+  const e = store.ccSession('e', 'p');
+  store.ccApply(e, { type: 'user', message: { content: 'selam' }, timestamp: T(0) });
+  store.ccApply(e, { type: 'assistant', message: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'merhaba' }] }, timestamp: T(4) });
+  assert.equal(store.ccView([e], at(10))[0].state, 'calisiyor');
+  assert.equal(store.ccView([e], at(30))[0].state, 'bitti');
+  assert.equal(store.ccLabel('mcp__pixellab__create_map', {}), 'pixellab aracı');
+});

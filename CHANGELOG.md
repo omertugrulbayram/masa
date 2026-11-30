@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.62.0
+
+- **Claude Code ne yapıyor:** Claude kartının üstünde küçük bir pixel robot Claude Code'un o an ne yaptığını gösterir: hangi projede çalıştığı, o anki iş (komutun kısa açıklaması, düzenlediği dosyanın adı, webde arama…), ne kadardır sürdüğü. Sana soru sorunca ya da planını onaylamanı bekleyince robotun anteni turuncu yanar, kartın kenarı nabız atar; iş bitince gülümser, ne kadar sürdüğünü ve kaç araç kullandığını yazar. Aynı anda birden çok oturum varsa altında tek satır olarak görünür. Kurulum gerekmez: Claude Code'un kendi oturum kayıtlarından okunur, mesaj metni gösterilmez, hiçbir yere gönderilmez.
+- **Bildirim:** Claude sana soru sorunca ya da 1 dakikadan uzun süren bir iş bitince bildirim gelir; terminal ya da editör öndeyse gelmez (Ayarlar → Kartlar → Claude Code ne yapıyor).
+- **Onay isteyince haber ver (isteğe bağlı):** açınca Claude Code'un ayarına küçük bir kanca eklenir; Claude bir komut için izin istediğinde kart "onayını bekliyor" der ve bildirim gelir. Kapatınca kanca silinir, diğer Claude Code ayarlarına dokunulmaz.
+
 ## 3.61.0
 
 - **Masa arkada da çalışıyor:** kartlar başka pencerelerin altında kalınca ya da bilgisayar boştayken artık hiçbir şey durmuyor; sahne, müzik göstergesi ve sözler hep akıyor. Yalnız ekran kilitliyken ve uykudayken durur, açınca kaldığı yerden sürer.

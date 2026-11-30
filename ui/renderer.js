@@ -147,6 +147,8 @@ function render() {
   $('arenaStage').value = state.settings.arenaStage || 'sira';
   $('wxWall').checked = state.settings.wxWall !== false;
   $('claudeLink').checked = state.claudeLinked;
+  $('ccNotify').checked = state.settings.ccNotify !== false;
+  $('ccHook').checked = !!state.ccHook?.on;
   // Claude: bağlanırken düşülen not (özel durum çubuğu vb.) ve limit alınamıyorsa sebebi + ne yapılacağı.
   const cNote = state.claudeLinked ? state.settings.claudeNote || '' : '';
   $('claudeNote').hidden = !cNote;
@@ -582,6 +584,13 @@ $('claudeLink').addEventListener('change', async (e) => {
   const res = await window.masa.linkClaude(e.target.checked);
   $('claudeErr').hidden = res.ok;
   $('claudeErr').textContent = res.error || '';
+  if (!res.ok) e.target.checked = !e.target.checked;
+});
+$('ccNotify').addEventListener('change', (e) => window.masa.setSetting('ccNotify', e.target.checked));
+$('ccHook').addEventListener('change', async (e) => {
+  const res = await window.masa.claudeHook(e.target.checked);
+  $('ccErr').hidden = res.ok;
+  $('ccErr').textContent = res.error || '';
   if (!res.ok) e.target.checked = !e.target.checked;
 });
 $('startup').addEventListener('change', (e) => window.masa.setSetting('startup', e.target.checked));

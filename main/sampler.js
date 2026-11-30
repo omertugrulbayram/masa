@@ -54,6 +54,7 @@ function createSampler(ctx) {
     live.status = 'ok';
     fails = 0;
     if (s.busy) busy = s.busy;
+    if (s.fg) fgExe = s.fg.exe || '';
     if (s.fg && s.fg.exe !== 'Masa' && !ctx.flags.locked && powerMonitor.getSystemIdleTime() < IDLE_LIMIT) {
       store.addUsage(data, s.fg.name, secs);
     }
@@ -68,6 +69,7 @@ function createSampler(ctx) {
     if (sig !== lastSig) { lastSig = sig; ctx.pushState(); }
   }
   let lastSig = '';
+  let fgExe = ''; // öndeki uygulamanın exe adı (Claude Code bildirimi: terminal öndeyse gösterilmez)
 
   // Kartlar penceresinin tutamacı dosyayla verilir: pencere yeniden kurulunca yardımcı yeniden başlatılmaz.
   // 2. satır Düzen modu ("edit": pencere öne gelebilir), sonraki satırlar kart alanları (ekran pikseli, "sol üst sağ
@@ -207,6 +209,7 @@ function createSampler(ctx) {
     pid: () => helper?.pid || 0,
     pollGpu,
     pingFresh,
+    fgExe: () => fgExe,
     writeRestore,
     applyWallpaper,
     resetCount: () => { lastCount = Date.now(); },

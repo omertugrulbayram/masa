@@ -101,6 +101,12 @@
     <div class="tiles" id="tiles"></div>
   </section>
   <section data-slot="limits" class="glass wide-plain limits" data-card="limits">
+    <div class="cc" id="cc" hidden>
+      <canvas id="ccBot" width="13" height="13" aria-hidden="true"></canvas>
+      <div class="cc-main"><b id="ccTitle"></b><small id="ccText"></small></div>
+      <span class="cc-time" id="ccTime"></span>
+      <ul class="cc-more" id="ccMore"></ul>
+    </div>
     <p class="label">Claude <b id="limitAge"></b></p>
     <div class="limit"><span>5 saatlik</span><b id="fiveV"></b><div><i id="five"></i></div><small id="fiveAt" class="dim"></small></div>
     <div class="limit"><span>Haftalık</span><b id="weekV"></b><div><i id="week"></i></div><small id="weekAt" class="dim"></small></div>

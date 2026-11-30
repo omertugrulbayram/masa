@@ -96,6 +96,29 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .limits { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: .45em 1.3em; }
 .limits .label, .limits .none { grid-column: 1 / -1; }
 .limits .none { color: var(--dim); }
+/* Claude Code: o an ne yaptığı (robot + durum). Seni beklerken kartın kenarı turuncu nabız atar. */
+.cc { grid-column: 1 / -1; display: grid; grid-template-columns: 2.5em minmax(0, 1fr) auto; gap: .15em .75em; align-items: center; padding-bottom: .6em; margin-bottom: .1em; border-bottom: 1px solid rgba(255,255,255,.09); }
+.cc[hidden] { display: none; }
+#ccBot { width: 2.5em; height: 2.5em; image-rendering: pixelated; }
+.cc-main { min-width: 0; }
+.cc-main b, .cc-main small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-main b { font-size: .95em; }
+.cc-main small { color: var(--dim); font-size: .8em; margin-top: .1em; }
+.cc[data-state="onay"] .cc-main b, .cc[data-state="soru"] .cc-main b { color: #ffb36b; }
+.cc[data-state="bitti"] .cc-main b { color: #9fe3a8; }
+.cc-time { color: var(--dim); font-size: .8em; font-variant-numeric: tabular-nums; align-self: start; padding-top: .2em; }
+.cc-more { grid-column: 1 / -1; list-style: none; margin: .2em 0 0; padding: 0; display: grid; gap: .15em; font-size: .78em; color: var(--dim); }
+.cc-more:empty { display: none; }
+.cc-more li { display: flex; gap: .5em; align-items: center; white-space: nowrap; overflow: hidden; }
+.cc-more li i { width: .5em; height: .5em; border-radius: 50%; background: #7fe3ff; flex: none; }
+.cc-more li.onay i, .cc-more li.soru i { background: #ffb36b; }
+.cc-more li.bitti i { background: #9fe3a8; }
+.cc-more li.durdu i { background: #8a8fa3; }
+.cc-more li span { overflow: hidden; text-overflow: ellipsis; }
+.limits { position: relative; }
+.limits.cc-wait::after { content: ''; position: absolute; inset: 0; border-radius: var(--gr, 1.6em); box-shadow: inset 0 0 0 1.5px rgba(255,170,90,.8); pointer-events: none; animation: ccPulse 1.6s ease-in-out infinite; }
+@keyframes ccPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .limits.cc-wait::after { animation: none; opacity: .8; } }
 .limits .none.warn { color: #ffb59f; }
 /* Ayara götüren ipuçları: tıklanabilir olduğu belli olsun. */
 .go { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: .25em; transition: color .15s; }

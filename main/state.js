@@ -39,6 +39,8 @@ function createState(ctx) {
       claude: ctx.claude.limits(),
       claudeProblem: ctx.claude.problem(),
       claudeLinked: !!data.settings.claudeLinked,
+      cc: ctx.claudeCode?.view() || [], // Claude Code'un o an ne yaptığı (main/claudecode.js)
+      ccHook: ctx.claudeCode?.hook() || null,
       live: ctx.sampler.live,
       settings: data.settings,
       looks: LOOKS_LIST,

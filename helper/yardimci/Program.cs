@@ -5,6 +5,13 @@ using System;
 using System.Text;
 
 public static class MasaHelper {
+    static int AppendStdin(string file) {
+        try {
+            string text = Console.In.ReadToEnd().Replace('\r', ' ').Replace('\n', ' ').Trim();
+            if (text.Length > 0 && text.Length < 100000) System.IO.File.AppendAllText(file, text + "\n", new UTF8Encoding(false));
+        } catch { }
+        return 0;
+    }
     public static int Main(string[] args) {
         try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
         long parent = 0, hwnd = 0;
@@ -24,6 +31,8 @@ public static class MasaHelper {
                 case "-mediacommand": command = next; i++; break;
                 case "-media": media = true; break;
                 case "-version": Console.WriteLine("masa-yardimci 1"); return 0;
+                // Claude Code kancasi: girdideki tek JSON olayini dosyanin sonuna bir satir olarak ekler, cikar.
+                case "-appendstdin": return AppendStdin(next);
             }
         }
         MasaSampler.Open();

@@ -151,6 +151,7 @@ function registerIpc(ctx) {
   });
   ipcMain.handle('claude:link', action((on) => ctx.claude.link(!!on)));
   ipcMain.on('claude:refresh', () => ctx.claude.refresh());
+  ipcMain.handle('claudecode:hook', action((on) => ctx.claudeCode.setHook(!!on)));
   ipcMain.handle('settings:set', (_e, key, value) => ctx.settings.set(key, value));
 
   // Klasör bulucu: sorgu metni gelir, sonuçta yol değil kimlik gider; açınca bulucu penceresi kapanır.

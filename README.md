@@ -522,7 +522,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 | 🎮 **Oyun fırsatları** | Epic bedava, Steam indirim, fiyat ≈ ₺. |
 | 📅 **Etkinlikler** | [etkinliktürkiye.com](https://etkinliktürkiye.com)'dan 14 günlük takvim ve yaklaşan etkinlikler; son başvuru yaklaşınca uyarı, tıklayınca etkinlik sayfası. |
 | 🍽️ **Yemekhane (KYK)** | Yurtta kalanlar için [kykyemek.com](https://kykyemek.com)'dan bugünün ve yarının kahvaltısı ve akşam yemeği; şehrini Ayarlar → Kartlar'dan seçersin. |
-| 🤖 **Claude limiti** | Claude Code kullanıyorsan 5 saatlik ve haftalık kullanım; 5 dakikada bir kendiliğinden yenilenir. |
+| 🤖 **Claude** | Claude Code'un o an ne yaptığı: pixel robot, proje, o anki iş, süre; soru sorunca ya da onayını bekleyince turuncu yanar, uzun iş bitince bildirim. Altında 5 saatlik ve haftalık kullanım (5 dakikada bir yenilenir). Oturum kayıtları yalnız bu bilgisayarda okunur, mesaj metni gösterilmez. |
 
 #### 🎓 Okul
 
@@ -762,6 +762,7 @@ main/              ana süreç, özellik başına bir modül
   matches.js       ESPN maçları, takım listesi      deals.js    Epic/Steam fırsatları
   feeds.js         hava, kur, sistem, internet
   shortcuts.js     kısayollar        claude.js   Claude Code limiti
+  claudecode.js    Claude Code'un o an ne yaptığı (oturum kayıtlarından), onay uyarısı kancası
   finder.js        klasör bulucu: klasör + dosya adları, açma     sources.js  dış servis adresleri
   focus.js         odak + mola       reminders.js tarih hatırlatmaları, yatma vakti
   poem.js          günün şiiri       postcard.js  gün sonu kartpostalı, günün şarkısı

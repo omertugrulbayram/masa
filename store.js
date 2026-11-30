@@ -1595,7 +1595,99 @@ function retryDelay(fails) {
   return Math.min(15 * 60000, 30000 * 2 ** Math.min(n - 1, 10));
 }
 
+// ── Claude Code canlı durumu ──
+// Claude Code her oturumu ~/.claude/projects/<proje>/<oturum>.jsonl dosyasına satır satır, anında yazar: kullanıcının
+// isteği (user, metin), modelin araç çağrıları (assistant, tool_use), araç sonuçları (user, tool_result) ve tur sonu
+// (system, turn_duration). Bu satırlardan oturumun o anki durumu çıkarılır. Mesaj metni hiçbir yerde gösterilmez;
+// kartta yalnız proje klasörünün adı ve araç özeti (Bash'te modelin yazdığı kısa açıklama, dosyada dosya adı) görünür.
+const CC_ASK = new Set(['AskUserQuestion', 'ExitPlanMode']); // sürerken senden cevap bekler
+const ccClip = (t, n = 38) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
+const ccBase = (p) => ccClip(String(p || '').split(/[\\/]/).pop(), 28);
+function ccLabel(name, input) {
+  const i = input && typeof input === 'object' ? input : {};
+  if (name === 'Bash' || name === 'PowerShell') return i.description ? ccClip(i.description) : 'Komut çalıştırıyor';
+  if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(name)) return `${ccBase(i.file_path || i.notebook_path) || 'Dosya'} düzenleniyor`;
+  if (name === 'Read') return `${ccBase(i.file_path) || 'Dosya'} okunuyor`;
+  if (name === 'Grep' || name === 'Glob') return 'Kodda arıyor';
+  if (name === 'WebSearch') return 'Webde arıyor';
+  if (name === 'WebFetch') return 'Web sayfası okuyor';
+  if (name === 'Agent' || name === 'Task') return i.description ? `Alt ajan: ${ccClip(i.description, 30)}` : 'Alt ajan çalışıyor';
+  if (name === 'AskUserQuestion') return 'Sana soru soruyor';
+  if (name === 'ExitPlanMode') return 'Planı onaylamanı bekliyor';
+  if (/^Todo|^Task(Create|Update)/.test(name)) return 'Plan yapıyor';
+  if (String(name).startsWith('mcp__')) return `${ccClip(String(name).split('__')[1], 20)} aracı`;
+  return `${ccClip(name, 20)} aracı`;
+}
+const ccSession = (id, project) => ({ id, project, state: 'bos', pending: {}, tools: 0, turnAt: 0, lastAt: 0, doneAt: 0, took: 0, waitAt: 0 });
+// Bir satırı oturuma uygular (yerinde değiştirir). now: satırda zaman yoksa.
+function ccApply(s, j, now = Date.now()) {
+  if (!j || typeof j !== 'object' || j.isSidechain) return s;
+  const at = Date.parse(j.timestamp) || now;
+  if (j.type === 'user') {
+    const c = j.message?.content;
+    const blocks = Array.isArray(c) ? c : [{ type: 'text', text: String(c ?? '') }];
+    const results = blocks.filter((b) => b?.type === 'tool_result');
+    if (results.length) {
+      for (const r of results) delete s.pending[r.tool_use_id];
+      s.lastAt = at;
+      return s;
+    }
+    if (j.isMeta) return s;
+    const text = blocks.filter((b) => b?.type === 'text').map((b) => b.text).join(' ').trim();
+    if (!text || /^<(command-|local-command)/.test(text)) return s; // eğik çizgi komutlarının çıktısı
+    if (/^\[Request interrupted/.test(text)) { Object.assign(s, { state: 'durdu', doneAt: at, lastAt: at, pending: {}, waitAt: 0 }); return s; }
+    Object.assign(s, { state: 'calisiyor', turnAt: at, lastAt: at, tools: 0, pending: {}, waitAt: 0, endTurn: false });
+    return s;
+  }
+  if (j.type === 'assistant') {
+    const c = j.message?.content;
+    if (s.state !== 'calisiyor') { s.state = 'calisiyor'; if (!s.turnAt || s.doneAt >= s.turnAt) s.turnAt = at; }
+    s.lastAt = at;
+    if (Array.isArray(c)) {
+      for (const b of c) {
+        if (b?.type !== 'tool_use' || !b.id) continue;
+        s.pending[b.id] = { name: String(b.name || ''), label: ccLabel(b.name, b.input), at, ask: CC_ASK.has(b.name) };
+        s.tools++;
+      }
+    }
+    // Tur sonu satırını (turn_duration) yazmayan sürümler için: araçsız "end_turn" cevabı da sonu gösterir (ccView).
+    s.endTurn = j.message?.stop_reason === 'end_turn' && !Object.keys(s.pending).length;
+    return s;
+  }
+  if (j.type === 'system' && j.subtype === 'turn_duration') {
+    Object.assign(s, { state: 'bitti', doneAt: at, lastAt: at, took: Number(j.durationMs) || Math.max(0, at - s.turnAt), pending: {}, waitAt: 0 });
+  }
+  return s;
+}
+// Kartın göreceği liste: sürenler ve son 15 dakikada bitenler, önce seni bekleyenler. Uzun süredir ses çıkmayan
+// "çalışıyor" oturum (Claude Code kapatıldı) gösterilmez: araç sürüyorsa 90 dk, sürmüyorsa 15 dk.
+const CC_SHOW_DONE_MS = 15 * 60000;
+function ccView(list, now = Date.now()) {
+  const out = [];
+  for (const s of list) {
+    const pend = Object.values(s.pending || {}).sort((a, b) => a.at - b.at);
+    const last = pend[pend.length - 1];
+    if (s.state === 'calisiyor' && s.endTurn && !pend.length && now - s.lastAt > 20000) {
+      if (now - s.lastAt < CC_SHOW_DONE_MS) out.push({ id: s.id, project: s.project, state: 'bitti', text: 'Bitti', since: s.lastAt, took: s.lastAt - s.turnAt, tools: s.tools });
+    } else if (s.state === 'calisiyor') {
+      if (now - s.lastAt > (pend.length ? 90 : 15) * 60000) continue;
+      const ask = pend.find((p) => p.ask);
+      const waiting = !ask && last && s.waitAt && s.waitAt >= last.at;
+      out.push({
+        id: s.id, project: s.project, state: ask ? 'soru' : waiting ? 'onay' : 'calisiyor',
+        text: ask ? ask.label : waiting ? `${last.name} için onayını bekliyor` : last ? last.label : 'Düşünüyor',
+        since: s.turnAt || s.lastAt, tools: s.tools,
+      });
+    } else if ((s.state === 'bitti' || s.state === 'durdu') && now - s.doneAt < CC_SHOW_DONE_MS) {
+      out.push({ id: s.id, project: s.project, state: s.state, text: s.state === 'bitti' ? 'Bitti' : 'Durduruldu', since: s.doneAt, took: s.took, tools: s.tools });
+    }
+  }
+  const rank = { soru: 0, onay: 0, calisiyor: 1, bitti: 2, durdu: 3 };
+  return out.sort((a, b) => rank[a.state] - rank[b.state] || b.since - a.since).slice(0, 3);
+}
+
 module.exports = {
+  ccLabel, ccSession, ccApply, ccView,
   toggleEtkStar, starEtkinlikler,
   focusStreak, focusRewards, REWARD_EVERY, setMood, yearPixels, MOOD_NAMES,
   PIXEL_WIDTHS, PIXEL_H, PIXEL_FRAMES, PIXEL_WALKERS, PIXEL_MOTIONS, MASCOTS, LITE_MODES, weakMachine, liteOn,
