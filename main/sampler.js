@@ -57,27 +57,38 @@ function createSampler(ctx) {
     if (s.fg && s.fg.exe !== 'Masa' && !ctx.flags.locked && powerMonitor.getSystemIdleTime() < IDLE_LIMIT) {
       store.addUsage(data, s.fg.name, secs);
     }
-    if (s.top) { live.top = s.top; live.cpuTotal = s.cpuTotal; }
+    if (s.top) live.top = s.top;
+    if ('cpuTotal' in s) live.cpuTotal = s.cpuTotal;
     if ('temp' in s) { live.temp = s.temp; checkHeat(); }
-    ctx.pushState();
+    ctx.visibility?.checkIdle();
+    // Durum yalnız kartlarda görünen bir şey değiştiyse dağıtılır: ekran süresi dakikası, sistem kartı açıksa işlemci
+    // ve en çok güç kullanan uygulama, sıcaklık (derece). Eskiden her ölçümde (2 sn) bütün pencerelere gidiyordu.
+    const usage = Math.floor(store.today(data).reduce((a, r) => a + r.secs, 0) / 60);
+    const sig = JSON.stringify([usage, live.status, panel.top ? [Math.round(live.cpuTotal), live.top[0]?.name, Math.round(live.top[0]?.cpu || 0)] : 0,
+      Math.round(live.temp?.value ?? -1), live.gpuTemp]);
+    if (sig !== lastSig) { lastSig = sig; ctx.pushState(); }
   }
+  let lastSig = '';
 
   // Kartlar penceresinin tutamacı dosyayla verilir: pencere yeniden kurulunca yardımcı yeniden başlatılmaz.
   // 2. satır Düzen modu ("edit": pencere öne gelebilir), sonraki satırlar kart alanları (ekran pikseli, "sol üst sağ
   // alt"): yardımcı masaüstü simgelerini bu alanların altından çeker (sampler.ps1 DesktopIcons).
   const hwndFile = () => ctx.userFile('pencere.txt');
-  const panel = { edit: false, cards: [] };
+  // Bayraklar (Sampler.cs ReadPanel): edit Düzen modu, icons simgeleri kartların altından çek, top sistem kartı
+  // görünüyor (süreç listesi + sık sıcaklık), quiet kartlar görünmüyor (ses seviyesi ölçülmez), lite hafif mod.
+  const panel = { edit: false, icons: false, top: true, quiet: false, lite: false, cards: [] };
   let written = '';
   function writeHwnd() {
     const win = ctx.win.panels;
     if (!win || win.isDestroyed()) return;
-    const text = [win.getNativeWindowHandle().readBigUInt64LE(0).toString(), panel.edit ? 'edit' : '',
+    const flags = ['edit', 'icons', 'top', 'quiet', 'lite'].filter((k) => panel[k]).join(' ');
+    const text = [win.getNativeWindowHandle().readBigUInt64LE(0).toString(), flags,
       ...panel.cards.map((r) => r.join(' '))].join('\n');
     if (text === written) return;
     try { fs.writeFileSync(hwndFile(), text); written = text; } catch (e) { ctx.log(`pencere tutamacı yazılamadı: ${e.message}`); }
   }
   function setPanel(info) {
-    if ('edit' in info) panel.edit = !!info.edit;
+    for (const k of ['edit', 'icons', 'top', 'quiet', 'lite']) if (k in info) panel[k] = !!info[k];
     if (Array.isArray(info.cards)) panel.cards = info.cards;
     writeHwnd();
   }
@@ -90,8 +101,11 @@ function createSampler(ctx) {
 
   function onLine(j) {
     if ('media' in j || 'lv' in j) ctx.media.onLine(j);
-    else onSample(j);
+    else if ('cover' in j) ctx.visibility?.setCovered(j.cover);
+    else if ('ping' in j) { pings = Date.now(); ctx.feeds.onPing(j.ping); } else onSample(j);
   }
+  let pings = 0; // yardımcı ping gönderiyorsa (exe ve yeni sampler.ps1) main.js ping.exe açmaz
+  const pingFresh = () => Date.now() - pings < 25000;
 
   function stop() {
     const old = helper;
@@ -123,6 +137,7 @@ function createSampler(ctx) {
     started = Date.now();
     helper = child;
     ctx.media.reset();
+    ctx.visibility?.resetCover();
     readline.createInterface({ input: child.stdout }).on('line', (line) => {
       if (!line.trim()) return;
       let j;
@@ -156,18 +171,30 @@ function createSampler(ctx) {
     });
   }
 
+  // Ekran kartı sıcaklığı (nvidia-smi): her sorgu ayrı bir süreç açar ve uyuyan harici ekran kartını uyandırabilir.
+  // Yalnız sistem kartı görünürken ya da bilgisayar yükteyken (işlemci %25+, tam ekran uygulama: ısınma uyarısı
+  // için) 30 sn'de bir; pilde ve hafif modda yükte değilse hiç.
+  let gpuMissing = false;
+  function gpuWanted() {
+    if (gpuMissing || ctx.flags.locked) return false;
+    const loaded = (live.cpuTotal || 0) >= 25 || [2, 3, 4].includes(busy.quns);
+    if (loaded) return true;
+    if (ctx.lite() || powerMonitor.isOnBatteryPower()) return false;
+    return panel.top && !panel.quiet;
+  }
   function pollGpu() {
     if (process.platform !== 'win32') return;
     const timer = setInterval(() => {
+      if (!gpuWanted()) { if (!panel.top) live.gpuTemp = null; return; }
       execFile('nvidia-smi', ['--query-gpu=temperature.gpu', '--format=csv,noheader,nounits'], { windowsHide: true, timeout: 3000 }, (err, out) => {
         if (err) {
-          if (err.code === 'ENOENT') clearInterval(timer);
+          if (err.code === 'ENOENT') { gpuMissing = true; clearInterval(timer); }
           return;
         }
         const v = Number.parseInt(out, 10);
         if (Number.isFinite(v)) { live.gpuTemp = v; checkHeat(); }
       });
-    }, 10000);
+    }, 30000);
   }
 
   return {
@@ -182,6 +209,7 @@ function createSampler(ctx) {
     native: () => !!helper?.native,
     pid: () => helper?.pid || 0,
     pollGpu,
+    pingFresh,
     writeRestore,
     applyWallpaper,
     resetCount: () => { lastCount = Date.now(); },

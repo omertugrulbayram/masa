@@ -2,6 +2,13 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.59.0
+
+- **Bilgisayarı neredeyse hiç yormuyor:** kartlar görünmüyorsa (tam ekran oyun, büyütülmüş bir pencere kartları örtüyor, ekran kilitli, uyku, 10 dakikadır kimse bilgisayarın başında değil) pixel sahne, ses göstergesi, şarkı sözü, şiir rulosu ve fare takibi tamamen durur; masaüstüne dönünce hemen kaldığı yerden sürer. Yalnız başka uygulamaya geçmek kartları durdurmaz: yan yana kullanırken görünen kartlar çalışır. Ölçüm (aynı bilgisayar, kartlar örtülü): işlemci kullanımı tek çekirdeğin %34'ünden %0,4'üne indi.
+- **Masaüstü görünürken de hafif:** bir ölçüm ya da müzik bilgisi değişince yalnız o kart yenilenir, bütün kartlar baştan yerleştirilmez; saat dakika başında, odak sayacı yalnız tur sürerken, şarkı sözleri bir sonraki satırın zamanında güncellenir. Pixel sahne her karede ekranı ölçmez. Aynı ölçüm masaüstü görünürken: %34 → %10.
+- **Hafif mod pildeyken kendiliğinden açılır;** açıkken pixel sahne durgun kalır (saniyede bir kare), üstüne gelince ya da tıklayınca birkaç saniye tam hızda canlanır (%5).
+- **Arka plan işleri seyreldi:** internet denetimi artık her 10 saniyede ping.exe açmıyor (yardımcının içinden tek ICMP); ekran kartı sıcaklığı (nvidia-smi) yalnız sistem kartı görünürken ya da bilgisayar yükteyken 30 saniyede bir, pilde hiç sorulmuyor (uyuyan harici ekran kartı uyanmasın). Süreç listesi yalnız sistem kartı görünürken taranıyor; müzik yardımcısı müzik çalmıyorken saniyede 20 yerine 4 kez uyanıyor; masaüstü simgeleri 2 yerine 10 saniyede bir denetleniyor. Veri dosyası yalnız değişince yazılıyor, klasör listesi arkada 10 dakikada bir değil, arama yapınca tazeleniyor.
+
 ## 3.58.0
 
 - **Yemekhane (KYK):** yurtta kalanlar için kykyemek.com'dan bugünün ve yarının kahvaltısı ve akşam yemeği, kalorisiyle; sol sütunda. Ayarlar → Kartlar → Yemekhane (KYK)'dan yurdunun şehrini seç (Kapalı = kart yok). Sıradaki öğün vurgulu, sabah 11'den sonra kahvaltı soluklaşır, saat 22'den sonra kart yarını gösterir; Bugün/Yarın düğmesiyle değişir. Liste 3 saatte bir ve gün değişince yenilenir.

@@ -31,7 +31,7 @@ test('kısayollar, ayara götüren ipuçları, ayarlarda arama, Claude hatası',
   ];
   fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: {}, shortcuts }));
   const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
-  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: files, CLAUDE_CONFIG_DIR: claudeDir } });
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_ALWAYS_VISIBLE: '1', MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: files, CLAUDE_CONFIG_DIR: claudeDir } });
   try {
     await app.evaluate(({ shell, BrowserWindow }) => {
       global.__opened = [];

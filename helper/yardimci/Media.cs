@@ -120,10 +120,7 @@ public static class MasaMedia {
         }
     }
 
-    static bool Alive(long pid) {
-        if (pid <= 0) return true;
-        try { return !System.Diagnostics.Process.GetProcessById((int)pid).HasExited; } catch { return false; }
-    }
+    static bool Alive(long pid) { return MasaSampler.ParentAlive(pid); }
 
     static void Loop(long parentPid, string command) {
         var mgr = Await(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
@@ -133,19 +130,23 @@ public static class MasaMedia {
         bool gotArt = false;
         int artTries = 0;
         double lastLv = -1;
+        // Zamanlar turdan bagimsiz: calarken ve kartlar gorunurken 50 ms'lik turlar (ses seviyesi; hafif modda 100 ms),
+        // yoksa 250 ms (yalniz komut dosyasi). Oturum calarken saniyede bir, duraklatilmis/bos iken 2 sn'de bir okunur.
+        DateTime nextPoll = DateTime.MinValue, nextAlive = DateTime.UtcNow.AddSeconds(2), nextCmd = DateTime.MinValue;
         for (long tick = 1; ; tick++) {
-            // Ses seviyesi: yalnizca calarken, her turda (50 ms).
-            if (lastStatus == "Playing") {
+            DateTime now = DateTime.UtcNow;
+            bool metering = lastStatus == "Playing" && !MasaSampler.Quiet;
+            if (metering) {
                 float v = Meter.Peak();
                 if (v >= 0) {
                     double lv = Math.Round(v, 3);
                     if (lv != lastLv) { MasaSampler.Line("{\"lv\":" + Num(lv) + "}"); lastLv = lv; }
                 }
-            }
-            if (tick % 40 == 0 && !Alive(parentPid)) return;
+            } else if (lastLv > 0) { MasaSampler.Line("{\"lv\":0}"); lastLv = 0; }
+            if (now >= nextAlive) { nextAlive = now.AddSeconds(2); if (!Alive(parentPid)) return; }
 
             bool force = false;
-            if (tick % 5 == 0 && !string.IsNullOrEmpty(command) && File.Exists(command)) {
+            if (now >= nextCmd && !string.IsNullOrEmpty(command) && File.Exists(command)) {
                 string cmd = null;
                 try { cmd = File.ReadAllText(command).Trim(); File.Delete(command); } catch { cmd = null; }
                 if (!string.IsNullOrEmpty(cmd)) {
@@ -161,7 +162,9 @@ public static class MasaMedia {
                 }
             }
 
-            if (force || tick % 20 == 1) {
+            if (now >= nextCmd) nextCmd = now.AddMilliseconds(240);
+            if (force || now >= nextPoll) {
+                nextPoll = now.AddMilliseconds(lastStatus == "Playing" ? 1000 : 2000);
                 try {
                     var s = Pick(mgr);
                     if (s == null) {
@@ -204,7 +207,7 @@ public static class MasaMedia {
                     }
                 } catch (Exception e) { Err("medya okunamadı: " + e.Message); }
             }
-            Thread.Sleep(50);
+            Thread.Sleep(lastStatus == "Playing" && !MasaSampler.Quiet ? (MasaSampler.Lite ? 100 : 50) : 250);
         }
     }
 

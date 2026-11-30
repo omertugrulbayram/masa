@@ -7,7 +7,7 @@ const LOOKS_LIST = store.looksList(); // görünüm seçeneklerinin adları (sab
 const DESK_ICONS = Object.entries(store.DESK_ICON_NAMES);
 
 function createState(ctx) {
-  return function pushState() {
+  function pushState() {
     const { data } = ctx;
     const state = {
       today: store.today(data),
@@ -61,8 +61,26 @@ function createState(ctx) {
     ctx.full.sync(); // tam ekran görünümündeyse siyah ekran
     ctx.windows.setFocusAway(ctx.focus.locked()); // odak sürerken kartlar çekilir
     ctx.windows.wallTick(state); // duvar kağıdı değişecekse çizim penceresi açılır
-    for (const name of ['wall', 'panels', 'control', 'clock', 'hang', 'full', 'chooser']) ctx.send(name, 'state', state);
-  };
+    ctx.windows.refreshCards(); // yardımcının bayrakları (sistem kartı açık mı, hafif mod); değişmediyse yazılmaz
+    // Aynı durum aynı pencereye bir daha gitmez. Kartlar görünmüyorsa (örtülü, kilitli…) kart sayfasına gönderilmez;
+    // görünür olunca son durum tek seferde gider (flushPanels).
+    const json = JSON.stringify(state);
+    for (const name of ['wall', 'panels', 'control', 'clock', 'hang', 'full', 'chooser']) {
+      const w = ctx.win[name];
+      if (!w || w.isDestroyed()) continue;
+      if (!hooked.has(w)) { hooked.add(w); w.webContents.on('did-start-loading', () => sent.delete(w)); }
+      if (sent.get(w) === json) continue;
+      if (name === 'panels' && ctx.visibility && !ctx.visibility.visible()) { pendingPanels = true; continue; }
+      sent.set(w, json);
+      w.webContents.send('state', state);
+    }
+  }
+  // Sayfa yeniden yüklenirse (çöktü, toparlandı) son gönderilen bilinmez sayılır.
+  const sent = new WeakMap();
+  const hooked = new WeakSet();
+  let pendingPanels = false;
+  pushState.flushPanels = () => { if (pendingPanels) { pendingPanels = false; pushState(); } };
+  return pushState;
 }
 
 module.exports = { createState };

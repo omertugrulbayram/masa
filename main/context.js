@@ -1,6 +1,6 @@
 // Ana süreç modüllerinin ortak bağlamı: veri, pencereler, günlük, bildirim, kayıt.
 // Modüller birbirini require etmez; birbirlerine ctx üzerinden (ctx.media, ctx.matches…) çalışma anında ulaşır.
-const { app, Notification, net } = require('electron');
+const { app, Notification, net, powerMonitor } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -11,7 +11,8 @@ const ROOT = path.join(__dirname, '..');
 function createContext({ dev }) {
   const userFile = (name) => path.join(app.getPath('userData'), name);
   const seen = new Map();
-  const shown = new Set(); // tıklanabilir bildirimler kapanana kadar tutulur (yoksa tıklama olayı kaybolur)
+  const shown = new Set();
+  let savedText = ''; // tıklanabilir bildirimler kapanana kadar tutulur (yoksa tıklama olayı kaybolur)
   const ctx = {
     ROOT,
     dev,
@@ -28,7 +29,8 @@ function createContext({ dev }) {
     wantsScene: () => ctx.data.settings.mode === 'scene',
     // Bilgisayarın belleği/çekirdeği ve hafif mod (store.liteOn).
     hw: { mem: os.totalmem(), cpus: os.cpus().length },
-    lite: () => store.liteOn(ctx.data?.settings, ctx.hw),
+    // Otomatik hafif mod zayıf bilgisayarda ve pildeyken açıktır.
+    lite: () => store.liteOn(ctx.data?.settings, ctx.hw, powerMonitor.isOnBatteryPower()),
     log(text) {
       try { fs.appendFileSync(userFile('yardimci.log'), `${new Date().toISOString()} ${text}\n`); } catch {}
     },
@@ -54,8 +56,14 @@ function createContext({ dev }) {
       }
       n.show();
     },
+    // Veri dosyası yalnız değiştiyse yazılır (geçici dosya + yeniden adlandırma: yarım kalan yazım eskisini bozmaz).
     persist() {
-      try { store.save(ctx.dataFile, ctx.data); } catch (e) { ctx.log(`kayıt hatası: ${e.message}`); }
+      try {
+        const text = JSON.stringify(ctx.data);
+        if (text === savedText) return;
+        store.saveText(ctx.dataFile, text);
+        savedText = text;
+      } catch (e) { ctx.log(`kayıt hatası: ${e.message}`); }
     },
     async fetchJson(url) {
       const res = await net.fetch(url);

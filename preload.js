@@ -93,6 +93,7 @@ contextBridge.exposeInMainWorld('masa', {
   photoRemove: () => ipcRenderer.invoke('photo:remove'),
   onControlOut: (cb) => ipcRenderer.on('control:out', () => cb()),
   onAway: (cb) => ipcRenderer.on('scene:away', (_e, on) => cb(!!on)),
+  onVisible: (cb) => ipcRenderer.on('scene:visible', (_e, on) => cb(!!on)),
   onRestore: (cb) => ipcRenderer.on('scene:restore', () => cb()),
   onHover: (cb) => ipcRenderer.on('scene:hover', (_e, on) => cb(!!on)),
 });

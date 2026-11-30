@@ -65,9 +65,9 @@ const MASCOTS = { ejderha: 'Bebek ejderha', hayalet: 'Fener hayaleti', yok: 'Yok
 // gizli pencereler daha çabuk kapanır. 'auto': zayıf bilgisayarda (≤4 GB bellek ya da ≤2 çekirdek) kendiliğinden açık.
 const LITE_MODES = ['auto', 'on', 'off'];
 const weakMachine = ({ mem, cpus }) => (mem > 0 && mem <= 4.5 * 1024 ** 3) || (cpus > 0 && cpus <= 2);
-function liteOn(settings, hw) {
+function liteOn(settings, hw, battery = false) {
   const m = LITE_MODES.includes(settings?.lite) ? settings.lite : 'auto';
-  return m === 'on' || (m === 'auto' && weakMachine(hw));
+  return m === 'on' || (m === 'auto' && (weakMachine(hw) || !!battery));
 }
 // Görünüm kodu ilk sürümde bu kadar anahtar taşıyordu; sonra eklenenler eski kodlarda yoksa varsayılan alır.
 const LOOKS_V1 = 10;
@@ -209,8 +209,11 @@ function load(file) {
 }
 
 function save(file, data) {
+  saveText(file, JSON.stringify(data));
+}
+function saveText(file, text) {
   const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data));
+  fs.writeFileSync(tmp, text);
   fs.renameSync(tmp, file);
 }
 
@@ -1595,7 +1598,7 @@ module.exports = {
   PIXEL_WIDTHS, PIXEL_H, PIXEL_FRAMES, PIXEL_WALKERS, MASCOTS, LITE_MODES, weakMachine, liteOn,
   claudeProblem, retryDelay,
   LAYOUT_SLOTS, DEFAULT_LAYOUT, cleanLayout,
-  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, dayKey, validDate,
+  DEFAULTS, DATA_VERSION, THEMES, THEME_NAMES, WALL_STYLE_NAMES, ROOM_VIEW_NAMES, ROOM_COLOR_NAMES, CAT_COAT_NAMES, PIXEL_SCENE_NAMES, TEXT_STYLE_NAMES, DESK_ICON_NAMES, LOOKS, CARD_ALPHA, looksList, encodeLook, decodeLook, migrate, load, save, saveText, dayKey, validDate,
   addUsage, pruneUsage, pruneSongs, KEEP_DAYS, today, week, lastDays,
   PHOTO_BLOCKS, PHOTO_PALETTES, PHOTO_COLORS, PHOTO_DEFAULTS, cleanPhoto,
   RECAP_PERIODS, recapRange, recap, recapDue,

@@ -47,7 +47,7 @@ const helpersOf = (parent) => helpers(parent);
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
 async function launch(dir, env = {}) {
-  return electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_DISPLAY_MS: String(SETTLE), MASA_WALL_CLOSE_MS: '600000', ...env } });
+  return electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_ALWAYS_VISIBLE: '1', MASA_DATA_DIR: dir, MASA_DISPLAY_MS: String(SETTLE), MASA_WALL_CLOSE_MS: '600000', ...env } });
 }
 
 async function shut(app) {

@@ -35,6 +35,7 @@ const { createSettings } = require('./main/settings');
 const { registerIpc } = require('./main/ipc');
 const { createGuard } = require('./main/guard');
 const { createUpdater } = require('./main/updater');
+const { createVisibility } = require('./main/visibility');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
@@ -60,6 +61,7 @@ const ctx = createContext({ dev: DEV || !!DATA_DIR });
 ctx.guard = createGuard(ctx);
 ctx.guard.install();
 ctx.windows = createWindows(ctx);
+ctx.visibility = createVisibility(ctx);
 ctx.sampler = createSampler(ctx);
 ctx.media = createMedia(ctx);
 ctx.lyrics = createLyrics(ctx);
@@ -88,6 +90,8 @@ ctx.settings = createSettings(ctx);
 ctx.updater = createUpdater(ctx);
 ctx.pushState = createState(ctx);
 registerIpc(ctx);
+// Testler (geçici veri klasörü) görünürlüğü elle değiştirebilir: test/e2e/sleep.test.js.
+if (DATA_DIR) global.masaVisibility = ctx.visibility;
 
 app.on('second-instance', (_e, argv) => {
   if (argv.includes('--saat-onizle')) return ctx.data && ctx.lockClock.open(true);
@@ -148,17 +152,36 @@ app.whenReady().then(() => {
   ctx.shortcuts.loadAll().then(ctx.pushState).catch((e) => ctx.log(`kısayol simgeleri: ${e.message}`));
   ctx.updater.start();
 
-  // Klasör listesi açılıştan biraz sonra çıkarılır (ilk saniyelerde diski meşgul etmesin), sonra 10 dk'da bir.
-  setTimeout(ctx.finder.refresh, 8000);
+  // Klasör listesi açılıştan bir dakika sonra bir kez çıkarılır (ilk dakikada diski meşgul etmesin). Sonra arka
+  // planda taranmaz: arama yapılınca liste 10 dakikadan eskiyse o an tazelenir (finder.query).
+  setTimeout(ctx.finder.refresh, 60000);
   ctx.postcard.start();
-  setInterval(ctx.finder.refresh, 10 * 60000);
   setInterval(claude.readLimits, 5000);
   setInterval(claude.fetchUsage, 5 * 60000);
   setInterval(feeds.updateWeather, 1800000);
   setInterval(feeds.updateSys, 5000);
-  // Fare kartların üstüne gelince pencere tıklama alır; hafif modda daha seyrek bakılır.
-  const track = () => { windows.trackCursor(); setTimeout(track, ctx.lite() ? 160 : 80); };
+  // Fare kartların üstüne gelince pencere tıklama alır. İmleç kartlara yakınken sık (hafif modda daha seyrek),
+  // uzaktayken 4 kez daha seyrek bakılır; kartlar görünmezken hiç bakılmaz (görünür olunca yeniden başlar).
+  let trackTimer = null;
+  const track = () => {
+    trackTimer = null;
+    if (!ctx.visibility.visible()) return;
+    const near = windows.trackCursor();
+    const base = ctx.lite() ? 160 : 80;
+    trackTimer = setTimeout(track, near ? base : base * 4);
+  };
   track();
+  ctx.visibility.onChange((v) => {
+    ctx.send('panels', 'scene:visible', v);
+    windows.refreshCards(); // yardımcıya: ses seviyesi ve süreç listesi gerekiyor mu
+    if (v) {
+      ctx.pushState.flushPanels();
+      if (!trackTimer) track();
+    } else {
+      clearTimeout(trackTimer); trackTimer = null;
+      windows.releaseCursor();
+    }
+  });
   setInterval(focus.tick, 1000);
   setInterval(feeds.pollNet, 10000);
   setInterval(feeds.updateRates, 900000);
@@ -174,7 +197,7 @@ app.whenReady().then(() => {
   setInterval(lockClock.check, 1000);
   setTimeout(reminders.run, 3000);
   setInterval(reminders.run, 3600000);
-  setInterval(ctx.persist, 30000);
+  setInterval(ctx.persist, 60000); // değişmediyse yazılmaz (context.js)
   setInterval(ctx.guard.rotateLog, 6 * 3600000);
   setInterval(prune, 6 * 3600000);
   setTimeout(ctx.recap.check, 20000);
@@ -184,15 +207,19 @@ app.whenReady().then(() => {
   const finderKey = DEV ? 'Control+Alt+Shift+Space' : 'Control+Alt+Space';
   if (!globalShortcut.register(finderKey, windows.toggleFinder)) ctx.log(`${finderKey} başka bir uygulamada kayıtlı; klasör bulucu yalnız masaüstü kartından açılır`);
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, windows.onDisplayChange);
-  powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; lockClock.onLock(); });
+  powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; ctx.visibility.refresh(); lockClock.onLock(); });
   powerMonitor.on('unlock-screen', () => {
     ctx.flags.locked = false;
+    ctx.visibility.refresh();
     sampler.resetCount();
     focus.resetRest();
     lockClock.close('kilit açıldı');
   });
-  powerMonitor.on('suspend', () => lockClock.close('uyku'));
+  powerMonitor.on('suspend', () => { ctx.visibility.setSuspended(true); lockClock.close('uyku'); });
+  // Pil/prize geçiş hafif modu (Otomatik) değiştirebilir.
+  for (const ev of ['on-battery', 'on-ac']) powerMonitor.on(ev, () => { windows.refreshCards(); ctx.pushState(); });
   powerMonitor.on('resume', () => {
+    ctx.visibility.setSuspended(false);
     sampler.resetCount();
     feeds.onResume();
     setTimeout(matches.find, 15000);

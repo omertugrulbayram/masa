@@ -26,6 +26,8 @@ function createMedia(ctx) {
     // Ses seviyesi saniyede 20 kez gelir: state'e girmez, doğrudan panele gider.
     if ('lv' in j) {
       // Hafif modda saniyede en çok 10 kez.
+      // Kartlar görünmüyorsa (örtülü, kilitli) sayfaya gitmez; yardımcı da ölçmeyi bırakır (quiet bayrağı).
+      if (ctx.visibility && !ctx.visibility.visible()) return;
       const now = Date.now();
       if (ctx.lite() && now - lastLevel < 95) return;
       lastLevel = now;

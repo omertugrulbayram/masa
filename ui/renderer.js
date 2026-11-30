@@ -120,8 +120,8 @@ function render() {
     const mode = state.settings.lite || 'auto';
     const now = state.lite ? 'şu an açık' : 'şu an kapalı';
     $('liteNote').textContent = mode === 'auto'
-      ? `Zayıf bilgisayarda kendiliğinden açılır. Bu bilgisayar: ${state.hw.gb} GB bellek, ${state.hw.cpus} çekirdek (${now}). Açıkken pixel sahne ve şarkı sözleri daha seyrek çizilir.`
-      : 'Açıkken pixel sahne ve şarkı sözleri daha seyrek çizilir, gizli pencereler çabuk kapanır.';
+      ? `Zayıf bilgisayarda ve pildeyken kendiliğinden açılır. Bu bilgisayar: ${state.hw.gb} GB bellek, ${state.hw.cpus} çekirdek (${now}). Açıkken pixel sahne sen dokunana kadar durgun kalır, şarkı sözleri daha seyrek çizilir.`
+      : 'Açıkken pixel sahne sen dokunana kadar durgun kalır, şarkı sözleri daha seyrek çizilir, gizli pencereler çabuk kapanır.';
   }
   $('notify').checked = state.settings.notify !== false;
   $('iconGuard').checked = state.settings.iconGuard !== false;

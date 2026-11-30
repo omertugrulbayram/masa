@@ -66,7 +66,10 @@ public static class MasaSampler {
     // yardimci yeniden baslatilmaz, yeni pencereyi yarim saniye icinde baglar.
     // Dosya: 1. satir tutamac; 2. satir "edit" (Duzen modu: pencere one gelir, alta itilmez); sonraki satirlar
     // "sol ust sag alt" kart alanlari (ekran pikseli). Alan varsa masaustu simgeleri kartlarin altindan cekilir.
-    public struct Panel { public IntPtr Hwnd; public bool Edit; public List<RECT> Cards; }
+    // 2. satir bosluklu bayraklar: "edit" Duzen modu; "icons" simgeler kartlarin altindan cekilir; "top" sistem karti
+    // gorunuyor (surec listesi ve sik sicaklik olcumu gerekir); "quiet" kartlar gorunmuyor (ses seviyesi olculmez);
+    // "lite" hafif mod (ses seviyesi saniyede 10 kez).
+    public struct Panel { public IntPtr Hwnd; public bool Edit, Icons, Top, Quiet, Lite; public List<RECT> Cards; }
     public static Panel ReadPanel(string file, IntPtr fallback) {
         var p = new Panel { Hwnd = fallback, Cards = new List<RECT>() };
         if (string.IsNullOrEmpty(file)) return p;
@@ -75,7 +78,11 @@ public static class MasaSampler {
             string[] lines = System.IO.File.ReadAllText(file).Split('\n');
             long v;
             if (lines.Length > 0 && long.TryParse(lines[0].Trim(), out v)) p.Hwnd = new IntPtr(v);
-            if (lines.Length > 1) p.Edit = lines[1].Trim() == "edit";
+            if (lines.Length > 1) {
+                var flags = new HashSet<string>(lines[1].Trim().Split(' '));
+                p.Edit = flags.Contains("edit"); p.Icons = flags.Contains("icons"); p.Top = flags.Contains("top");
+                p.Quiet = flags.Contains("quiet"); p.Lite = flags.Contains("lite");
+            }
             for (int i = 2; i < lines.Length; i++) {
                 string[] n = lines[i].Trim().Split(' ');
                 int l, t, r, b;
@@ -120,17 +127,94 @@ public static class MasaSampler {
         return false;
     }
 
-    static void AttachToDesktop(IntPtr first, string file) {
+    // Masa'nin bayraklari (kart penceresi dosyasindan): olcum ve muzik is parcaciklari okur.
+    public static volatile bool WantTop = true, Quiet = false, Lite = false;
+
+    delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc cb, uint pid, uint tid, uint flags);
+    [StructLayout(LayoutKind.Sequential)] struct MSG { public IntPtr Hwnd; public uint Message; public IntPtr W, L; public uint Time; public int X, Y; }
+    [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr hwnd, uint min, uint max);
+    [DllImport("user32.dll")] static extern bool TranslateMessage(ref MSG m);
+    [DllImport("user32.dll")] static extern IntPtr DispatchMessage(ref MSG m);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong32(IntPtr hWnd, int index);
+    static readonly AutoResetEvent wake = new AutoResetEvent(false);
+    static WinEventProc hookProc; // cop toplayici silmesin
+
+    // Pencere olaylari (on plana gecis, kucultme/geri getirme, tasima bitti, gorunme/gizlenme, sanal masaustu) kart
+    // penceresi dongusunu hemen uyandirir: kartlar ortulunce ya da yeniden gorununce beklemeden haber verilir.
+    // Olaylar yalniz kullanici bir sey yaptiginda gelir; arada dongu saniyede bir bakar.
+    static void HookEvents() {
+        hookProc = delegate(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time) {
+            if (idObject == 0 && idChild == 0) wake.Set();
+        };
+        const uint OUT_OF_CONTEXT = 0, SKIP_OWN = 2;
+        uint[,] ranges = { { 0x0003, 0x0003 }, { 0x000B, 0x000B }, { 0x0016, 0x0017 }, { 0x8002, 0x8003 }, { 0x8017, 0x8018 } };
+        for (int i = 0; i < ranges.GetLength(0); i++) SetWinEventHook(ranges[i, 0], ranges[i, 1], IntPtr.Zero, hookProc, 0, 0, OUT_OF_CONTEXT | SKIP_OWN);
+        MSG m;
+        while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { TranslateMessage(ref m); DispatchMessage(ref m); }
+    }
+
+    // Kartlar baska pencerelerin altinda mi: her kartin 3x3 noktasi kart penceresinin ustundeki gorunur uygulama
+    // pencerelerinden birinin icinde kaliyorsa ortulu sayilir. Tiklamayi gecirenler (WS_EX_TRANSPARENT: oyun ve ekran
+    // karti katmanlari), kucultulmus, gizli (cloaked) pencereler ve Masa'nin kendi pencereleri sayilmaz.
+    static readonly List<RECT> above = new List<RECT>();
+    public static bool Covered(IntPtr own, List<RECT> cards, uint ownPid) {
+        if (cards.Count == 0) return false;
+        above.Clear();
+        IntPtr w = own;
+        for (int i = 0; i < 4000; i++) {
+            w = GetWindow(w, 3); // GW_HWNDPREV: bir ustteki
+            if (w == IntPtr.Zero) break;
+            if (!IsWindowVisible(w) || IsIconic(w)) continue;
+            if ((GetWindowLong32(w, -20) & 0x20) != 0) continue; // WS_EX_TRANSPARENT
+            int cloaked = 0;
+            DwmGetWindowAttribute(w, 14, out cloaked, 4);
+            if (cloaked != 0) continue;
+            uint pid;
+            GetWindowThreadProcessId(w, out pid);
+            if (pid == ownPid) continue;
+            RECT r;
+            if (!GetWindowRect(w, out r) || r.Right - r.Left < 40 || r.Bottom - r.Top < 40) continue;
+            above.Add(r);
+        }
+        if (above.Count == 0) return false;
+        foreach (RECT c in cards) {
+            int cw = c.Right - c.Left, ch = c.Bottom - c.Top;
+            for (int ix = 0; ix < 3; ix++) for (int iy = 0; iy < 3; iy++) {
+                int x = c.Left + 6 + (cw - 12) * ix / 2, y = c.Top + 6 + (ch - 12) * iy / 2;
+                bool hit = false;
+                foreach (RECT a in above) if (x >= a.Left && x < a.Right && y >= a.Top && y < a.Bottom) { hit = true; break; }
+                if (!hit) return false;
+            }
+        }
+        return true;
+    }
+
+    static void AttachToDesktop(IntPtr first, string file, long parentPid) {
         // Ekran pikseliyle calisilir (kart alanlari ve simge konumlari olceklenmeden).
         try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch { }
+        try {
+            var hooks = new Thread(HookEvents);
+            hooks.IsBackground = true;
+            hooks.Start();
+        } catch { }
         IntPtr host = IntPtr.Zero, last = IntPtr.Zero;
+        DateTime seenAt = DateTime.MinValue, iconsAt = DateTime.MinValue;
+        Panel p = ReadPanel(file, first);
+        string cardsKey = "";
+        int cover = -1;
+        uint ownPid = 0;
         for (int i = 0; ; i++) {
             try {
-                Panel p = ReadPanel(file, first);
+                // Dosya yalniz degisince okunur.
+                DateTime t = string.IsNullOrEmpty(file) ? DateTime.MinValue : System.IO.File.GetLastWriteTimeUtc(file);
+                if (t != seenAt) { seenAt = t; p = ReadPanel(file, first); }
+                WantTop = p.Top; Quiet = p.Quiet; Lite = p.Lite;
                 IntPtr own = p.Hwnd;
-                if (own != last) { last = own; host = IntPtr.Zero; i = 0; }
+                if (own != last) { last = own; host = IntPtr.Zero; i = 0; ownPid = 0; }
                 if (own != IntPtr.Zero && IsWindow(own)) {
-                    if (i % 4 == 0) {
+                    if (ownPid == 0) GetWindowThreadProcessId(own, out ownPid);
+                    if (i % 2 == 0) {
                         IntPtr h = DesktopHost();
                         if (h != IntPtr.Zero && (h != host || GetWindowLongPtr(own, GWLP_HWNDPARENT) != h)) {
                             SetWindowPos(own, HWND_NOTOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
@@ -140,10 +224,20 @@ public static class MasaSampler {
                         }
                     }
                     if (host != IntPtr.Zero && !p.Edit) KeepBottom(own, host);
-                    if (i % 4 == 2 && !p.Edit && p.Cards.Count > 0) DesktopIcons.Clear(p.Cards, false);
+                    // Simgeler: kart alanlari degisince hemen, yoksa 10 sn'de bir (Explorer'a capraz surec mesajlari).
+                    var key = new StringBuilder();
+                    foreach (RECT c in p.Cards) key.Append(c.Left).Append(',').Append(c.Top).Append(',').Append(c.Right).Append(',').Append(c.Bottom).Append(';');
+                    string k = key.ToString();
+                    if (p.Icons && !p.Edit && p.Cards.Count > 0 && (k != cardsKey || (DateTime.UtcNow - iconsAt).TotalSeconds >= 10)) {
+                        cardsKey = k; iconsAt = DateTime.UtcNow;
+                        DesktopIcons.Clear(p.Cards, false);
+                    }
+                    int now = !p.Edit && Covered(own, p.Cards, ownPid) ? 1 : 0;
+                    if (now != cover) { cover = now; Line("{\"cover\":" + (now == 1 ? "true" : "false") + "}"); }
                 }
             } catch { }
-            Thread.Sleep(500);
+            // Olay gelirse beklemeden bakilir; art arda gelen olaylar (pencere acilisi) kisa bir aralikla birlesir.
+            if (wake.WaitOne(1000)) { Thread.Sleep(60); wake.Reset(); }
         }
     }
 
@@ -189,11 +283,21 @@ public static class MasaSampler {
         return label;
     }
 
+    // On plandaki pencere degismediyse son sonuc kullanilir (Process.GetProcessById butun surecleri tarar).
+    static IntPtr fgHwnd = IntPtr.Zero;
+    static uint fgPid = 0;
+    static string fgLast = null;
     static string Foreground(long ownHwnd) {
         IntPtr hwnd = GetForegroundWindow();
         if (hwnd == IntPtr.Zero) return null;
         uint pid;
         GetWindowThreadProcessId(hwnd, out pid);
+        if (hwnd == fgHwnd && pid == fgPid && fgLast != null) return fgLast;
+        string res = ForegroundOf(hwnd, pid);
+        if (res != null) { fgHwnd = hwnd; fgPid = pid; fgLast = res; }
+        return res;
+    }
+    static string ForegroundOf(IntPtr hwnd, uint pid) {
         Process p;
         try { p = Process.GetProcessById((int)pid); } catch { return null; }
         if (p.ProcessName == "ApplicationFrameHost") {
@@ -290,9 +394,46 @@ public static class MasaSampler {
         return "null";
     }
 
-    static bool ParentAlive(long pid) {
+    // Ust surec bir kez acilir; sonra yalniz tutamaci yoklanir (GetProcessById her seferinde butun surecleri tarar).
+    static Process parent;
+    static readonly object parentLock = new object();
+    public static bool ParentAlive(long pid) {
         if (pid <= 0) return true;
-        try { return !Process.GetProcessById((int)pid).HasExited; } catch { return false; }
+        try {
+            lock (parentLock) {
+                if (parent == null) parent = Process.GetProcessById((int)pid);
+                return !parent.HasExited;
+            }
+        } catch { return false; }
+    }
+
+    // Toplam islemci yuzdesi: surec listesi taranmadan (sistem karti gorunmezken de sicaklik uyarisi icin).
+    [StructLayout(LayoutKind.Sequential)] struct FILETIME { public uint Low, High; }
+    [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out FILETIME idle, out FILETIME kernel, out FILETIME user);
+    static ulong Ft(FILETIME f) { return ((ulong)f.High << 32) | f.Low; }
+    static ulong lastIdle, lastBusyTotal;
+    static double SystemCpu() {
+        FILETIME i, k, u;
+        if (!GetSystemTimes(out i, out k, out u)) return 0;
+        ulong idle = Ft(i), total = Ft(k) + Ft(u);
+        double res = 0;
+        if (lastBusyTotal != 0 && total > lastBusyTotal) res = 100.0 * (1 - (double)(idle - lastIdle) / (total - lastBusyTotal));
+        lastIdle = idle; lastBusyTotal = total;
+        return Math.Max(0, Math.Min(100, res));
+    }
+
+    // Internet: 10 sn'de bir tek ICMP (ping.exe acilmaz). {"ping": ms} ya da {"ping": null}.
+    static void PingLoop(long parentPid) {
+        var ping = new System.Net.NetworkInformation.Ping();
+        while (ParentAlive(parentPid)) {
+            string v = "null";
+            try {
+                var r = ping.Send("1.1.1.1", 2000);
+                if (r.Status == System.Net.NetworkInformation.IPStatus.Success) v = r.RoundtripTime.ToString(CultureInfo.InvariantCulture);
+            } catch { }
+            Line("{\"ping\":" + v + "}");
+            Thread.Sleep(10000);
+        }
     }
 
     const uint SPI_SETDESKWALLPAPER = 20, SPI_GETDESKWALLPAPER = 0x73, UPDATE_AND_NOTIFY = 3;
@@ -330,10 +471,13 @@ public static class MasaSampler {
         try {
             Line("{\"wallpaper\":" + Str(CurrentWallpaper()) + "}");
             if (pin == 1 && (hwnd != 0 || !string.IsNullOrEmpty(hwndFile))) {
-                var keeper = new Thread(delegate() { AttachToDesktop(new IntPtr(hwnd), hwndFile); });
+                var keeper = new Thread(delegate() { AttachToDesktop(new IntPtr(hwnd), hwndFile, parentPid); });
                 keeper.IsBackground = true;
                 keeper.Start();
             }
+            var pinger = new Thread(delegate() { PingLoop(parentPid); });
+            pinger.IsBackground = true;
+            pinger.Start();
             if (!string.IsNullOrEmpty(target)) {
                 var watcher = new Thread(delegate() { WatchTarget(target); });
                 watcher.IsBackground = true;
@@ -343,12 +487,20 @@ public static class MasaSampler {
                 var line = new StringBuilder("{");
                 line.Append("\"fg\":").Append(Foreground(0) ?? "null");
                 line.Append(",\"busy\":").Append(Busy());
+                // Surec listesi yalniz sistem karti gorunurken; yoksa toplam islemci GetSystemTimes'tan.
+                // Sicaklik (WMI) kart gorunurken 10 sn'de, degilse yalniz isi uyarisi icin 30 sn'de bir.
                 if (tick % 2 == 0) {
                     double total;
-                    string top = Top(out total);
-                    line.Append(",\"top\":").Append(top).Append(",\"cpuTotal\":").Append(Num(total));
+                    if (WantTop) {
+                        string top = Top(out total);
+                        line.Append(",\"top\":").Append(top);
+                    } else {
+                        lastCpuAt = DateTime.MinValue;
+                        total = SystemCpu();
+                    }
+                    line.Append(",\"cpuTotal\":").Append(Num(total));
                 }
-                if (tick % 5 == 0) line.Append(",\"temp\":").Append(Temperature());
+                if (tick % (WantTop ? 5 : 15) == 0) line.Append(",\"temp\":").Append(Temperature());
                 line.Append("}");
                 Line(line.ToString());
                 Thread.Sleep(2000);

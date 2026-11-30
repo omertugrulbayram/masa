@@ -228,9 +228,10 @@ function createWindows(ctx) {
   }
 
   // İmleç kartın üstündeyse pencere tıklama alır, değilse tıklama masaüstüne geçer.
+  // Dönüş: imleç kartlara yakın mı (main.js yakındayken sık, uzaktayken seyrek bakar).
   function trackCursor() {
     const win = ctx.win.panels;
-    if (!win || win.isDestroyed() || editing) return;
+    if (!win || win.isDestroyed() || editing) return false;
     const p = screen.getCursorScreenPoint();
     const b = win.getBounds();
     const x = p.x - b.x, y = p.y - b.y;
@@ -240,6 +241,16 @@ function createWindows(ctx) {
       win.setIgnoreMouseEvents(!inside);
       ctx.send('panels', 'scene:hover', inside);
     }
+    const m = 120;
+    return !away && rects.some((r) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m);
+  }
+  // Kartlar görünmez olunca tıklama masaüstüne geçer (imleç takibi durur).
+  function releaseCursor() {
+    const win = ctx.win.panels;
+    if (!catching || editing || !win || win.isDestroyed()) return;
+    catching = false;
+    win.setIgnoreMouseEvents(true);
+    ctx.send('panels', 'scene:hover', false);
   }
 
   // Düzen modu: ayarlar kapanır, panel tıklamayı geçirmeyi bırakır ve odağı alır (Esc, sürükleme). Odak turu
@@ -274,8 +285,10 @@ function createWindows(ctx) {
   function pushCards() {
     const win = ctx.win.panels;
     if (!win || win.isDestroyed()) return;
+    // Alanlar her zaman gider: yardımcı kartların örtülüp örtülmediğine de bunlarla bakar (Sampler.cs Covered).
+    // Odak turunda kartlar çekilmiştir, alan yoktur.
     let cards = [];
-    if (guardOn() && !away) {
+    if (!away) {
       const b = win.getBounds();
       const pad = 6;
       cards = rects.filter((r) => r.right - r.left > 4 && r.bottom - r.top > 4).slice(0, 40).map((r) => {
@@ -283,7 +296,13 @@ function createWindows(ctx) {
         return [s.x, s.y, s.x + s.width, s.y + s.height].map(Math.round);
       });
     }
-    ctx.sampler.setPanel({ cards });
+    const s = ctx.data.settings;
+    const sysShown = !(s.hidden || []).includes('sys');
+    ctx.sampler.setPanel({
+      cards, icons: guardOn(), lite: ctx.lite(),
+      top: sysShown && !away && (ctx.visibility ? ctx.visibility.visible() : true),
+      quiet: away || (ctx.visibility ? !ctx.visibility.visible() : false),
+    });
   }
 
   // Ekran değişince yalnız etkilenen pencere baştan kurulur: ekran boyutu/ölçeği değiştiyse duvar kağıdı da,
@@ -496,7 +515,7 @@ function createWindows(ctx) {
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray, appAction,
-    trackCursor, setRects, refreshCards: pushCards, rebuild, onDisplayChange, wallTick, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
+    trackCursor, releaseCursor, setRects, refreshCards: pushCards, rebuild, onDisplayChange, wallTick, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
   };
 }
 

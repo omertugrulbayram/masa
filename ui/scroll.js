@@ -402,8 +402,12 @@
     }
 
     new ResizeObserver(() => { built = ''; draw(); }).observe(card);
-    // Hafif modda (opts.lite()) yarı hızda.
-    const tick = () => { draw(); setTimeout(tick, opts.lite?.() ? 250 : 125); };
+    // Hafif modda (opts.lite()) yarı hızda. Kart kapalıyken ya da kartlar görünmezken (opts.sleeping()) çizilmez.
+    const tick = () => {
+      const off = !!opts.sleeping?.();
+      if (!off) draw();
+      setTimeout(tick, off ? 1000 : opts.lite?.() ? 250 : 125);
+    };
     setTimeout(tick, 125);
     return {
       // Her şiirde lekeler ve desen başka yerde.

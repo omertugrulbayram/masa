@@ -13,7 +13,14 @@ let state = null;
 let debug = null;
 // Çekilmiş kartlar: ayarlar açıkken hepsi.
 let away = false, swallowed = false; // swallowed: kartlar kara delikte, masaüstünde yalnız yıldız var
+// sleeping: ana süreç kartların görünmediğini bildirdi (başka pencereler örtüyor, ekran kilitli, uyku, uzun süre boşta).
+// dormant iken görsel iş yok: pixel sahne, ses göstergesi, şarkı sözü, saniyelik sayaçlar durur; dönüşte tek seferde.
+let sleeping = false;
+const dormant = () => sleeping || away || swallowed;
 const gone = () => away;
+// Müzik kartının vurgu rengi (kapaktan): her karede/ses seviyesinde stil okunmasın diye önbellekte.
+let accCache = null;
+const accNow = () => (accCache ??= getComputedStyle($('music')).getPropertyValue('--acc').trim());
 // Odak turu sürerken oda akşama döner, kedi masada uyur (sayaç ekranın üstünden sarkan ayrı pencerede).
 const focusMood = () => state?.focus?.phase === 'work';
 let bgKey = '';
@@ -38,6 +45,7 @@ function applyLooks() {
   b.classList.toggle('ga-low', ga < 0.7);
   b.style.setProperty('--gr', RADIUS[s.cardRadius] || RADIUS.orta);
   $('music').dataset.look = s.musicStyle || 'plak';
+  accCache = null;
   return true;
 }
 
@@ -134,6 +142,7 @@ coverImg.onload = () => {
   $('discLabel').hidden = false;
   $('coverPh').hidden = true;
   try { $('music').style.setProperty('--acc', accentOf(coverImg)); } catch {}
+  accCache = null;
   swap('coverBox');
   paintGlass();
 };
@@ -146,6 +155,7 @@ window.masa.onArt((a) => {
     $('cover').hidden = true;
     $('discLabel').hidden = true;
     $('music').style.removeProperty('--acc');
+    accCache = null;
     $('coverPh').hidden = false;
     paintGlass();
   }
@@ -581,15 +591,19 @@ function renderMusic() {
 // Tek bir seviye var; çubuklar ona kendi küçük rastgele yürüyüşleriyle eşlik eder.
 let level = 0;
 const walk = Array.from({ length: 7 }, () => Math.random());
+// Göstergenin boyu her seviyede ölçülmez: kart boyu değişince (ResizeObserver) yeniden.
+let eqBox = null;
+new ResizeObserver(() => { eqBox = null; }).observe($('eq'));
 function drawEq() {
   const c = $('eq');
-  const r = c.getBoundingClientRect();
+  if (!eqBox) { const b = c.getBoundingClientRect(); eqBox = { width: b.width, height: b.height }; }
+  const r = eqBox;
   if (!r.width) return;
   const dpr = devicePixelRatio;
   if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
   const x = c.getContext('2d');
   x.clearRect(0, 0, c.width, c.height);
-  const acc = getComputedStyle($('music')).getPropertyValue('--acc').trim() || '200, 210, 255';
+  const acc = accNow() || '200, 210, 255';
   const n = walk.length, gap = c.width * 0.07, w = (c.width - gap * (n - 1)) / n;
   for (let i = 0; i < n; i++) {
     const h = Math.max(w, c.height * Math.min(1, level * (0.3 + 0.7 * walk[i])));
@@ -600,7 +614,7 @@ function drawEq() {
   }
 }
 window.masa.onLevel((v) => {
-  if (state?.media?.status !== 'Playing') return;
+  if (state?.media?.status !== 'Playing' || dormant() || $('music').hidden) return;
   const target = Math.min(1, Math.sqrt(Math.max(0, v)) * 1.08);
   level = target > level ? level + (target - level) * 0.6 : level * 0.84 + target * 0.16;
   for (let i = 0; i < walk.length; i++) walk[i] = Math.min(1, Math.max(0.05, walk[i] + (Math.random() - 0.5) * 0.55));
@@ -715,8 +729,27 @@ function renderLyrics() {
     a.style.setProperty('--p', '100%');
   }
 }
-// Şarkı sözü akışı; hafif modda daha seyrek.
-const lyricTick = () => { if (!$('music').hidden) renderLyrics(); setTimeout(lyricTick, state?.lite ? 300 : 150); };
+// Şarkı sözü akışı: bir sonraki satırın başladığı ana göre kurulur (satır içi dolum CSS geçişiyle). Çalmıyorken ya
+// da söz yokken saniyede bir bakılır; kartlar görünmezken hiç. Şarkı değişimi, ileri sarma, duraklatma (durum
+// güncellemesi) ve görünür olunca kickLyrics yeniden eşitler.
+let lyricTimer = null;
+function lyricDelay() {
+  const m = window.masaShownMedia;
+  const lines = lyrics?.lines;
+  if (!lines?.length || !m || m.status !== 'Playing' || $('lyric').hidden || lyrics.key !== songKey(m)) return 1000;
+  const pos = Math.min(m.dur, m.pos + (Date.now() - m.at) / 1000) + LEAD;
+  const next = lines[lineAt(lines, pos) + 1];
+  if (!next) return 1000;
+  return Math.max(40, Math.min(1000, (next.t - pos) * 1000 + 25));
+}
+function lyricTick() {
+  clearTimeout(lyricTimer);
+  lyricTimer = null;
+  if (dormant()) return;
+  if (!$('music').hidden) renderLyrics();
+  lyricTimer = setTimeout(lyricTick, lyricDelay());
+}
+const kickLyrics = () => lyricTick();
 lyricTick();
 
 $('mPlay').addEventListener('click', () => mediaDo('toggle'));
@@ -742,14 +775,15 @@ function renderPixel() {
     moved = true;
   }
   if (moved) { fit(); paintGlass(); publishRects(); }
+  if (on) room?.wake();
 }
 
-window.PixelRoom.start($('pixCanvas'), () => {
-  const acc = getComputedStyle($('music')).getPropertyValue('--acc').trim();
+const room = window.PixelRoom.start($('pixCanvas'), () => {
+  const acc = accNow();
   const media = window.masaShownMedia;
   const cover = media && coverImg.naturalWidth ? coverImg : null;
   return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric, matchDay: matchDay(), cheer, focusScene: focusMood(), room: state?.room || null };
-}, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() });
+}, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() }, { sleeping: () => dormant() || $('pix').hidden });
 
 // Seçili takımların bugünkü maçları: ana süreç listeyi (logolarla) yalnızca değişince gönderir.
 let matchList = [];
@@ -1447,18 +1481,87 @@ for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinl
 const glassWatch = new ResizeObserver(() => { paintGlass(); publishRects(); });
 glassWatch.observe(document.querySelector('.stack'));
 glassWatch.observe($('aside'));
-setInterval(() => { renderClock(); renderMusic(); renderDeals(); renderEtkinlik(); renderKyk(); }, 1000);
-// Odak sayacı saniye sınırının hemen arkasında güncellenir (setInterval kayınca saniye atlıyordu).
-(function focusLoop() {
+// Saat (saat:dakika) ve gün/saat gösteren kartlar (oyun fırsatları, etkinlikler, yemekhane) dakika sınırında.
+// Müzik kartı yalnız açıkken: çalarken saniyede bir (ilerleme), duraklatılmışken 5 sn'de bir.
+// Odak sayacı yalnız tur sürerken, saniye sınırının hemen arkasında (setInterval kayınca saniye atlıyordu).
+// Kartlar görünmezken (dormant) hiçbiri çalışmaz; görünür olunca wakeAll hepsini tek seferde yeniler.
+let minuteTimer = null, musicTimer = null, focusTimer = null;
+function minuteTick() {
+  clearTimeout(minuteTimer);
+  minuteTimer = null;
+  if (dormant()) return;
+  renderClock();
+  if (state) { renderDeals(); renderEtkinlik(); renderKyk(); }
+  minuteTimer = setTimeout(minuteTick, 60000 - (Date.now() % 60000) + 40);
+}
+function musicTick() {
+  clearTimeout(musicTimer);
+  musicTimer = null;
+  if (dormant() || !state) return;
+  renderMusic();
+  const m = window.masaShownMedia;
+  if (!m) return; // kart kapandı; yeni şarkı durum güncellemesiyle gelir
+  musicTimer = setTimeout(musicTick, m.status === 'Paused' || m.status === 'Stopped' ? 5000 : 1000 - (Date.now() % 1000) + 20);
+}
+function focusTick() {
+  clearTimeout(focusTimer);
+  focusTimer = null;
   renderFocus();
   const f = state?.focus;
-  setTimeout(focusLoop, f?.running ? ((((f.endsAt - Date.now()) % 1000) + 1000) % 1000) + 15 : 500);
-})();
-setInterval(() => { if (state) refreshBackground(false); }, 60000);
+  if (dormant() || !f?.running || $('focusCard').hidden) return;
+  focusTimer = setTimeout(focusTick, ((((f.endsAt - Date.now()) % 1000) + 1000) % 1000) + 15);
+}
+function ensureTicks() {
+  if (dormant()) return;
+  if (!minuteTimer) minuteTick();
+  if (!musicTimer && window.masaShownMedia) musicTick();
+  if (!focusTimer && state?.focus?.running) focusTick();
+}
+function wakeAll() {
+  if (dormant()) return;
+  renderClock();
+  if (state) { renderMusic(); renderFocus(); }
+  room?.wake();
+  ensureTicks();
+  kickLyrics();
+}
+window.masa.onVisible?.((v) => {
+  if (sleeping === !v) return;
+  sleeping = !v;
+  wakeAll();
+});
+minuteTick();
+setInterval(() => { if (state && !dormant()) refreshBackground(false); }, 60000);
 window.sceneDebug = (v) => { debug = v; refreshBackground(true); };
 window.masa.onRedraw(() => refreshBackground(true));
+// Sık değişen bölümler (ölçümler, ekran süresi, müzik, odak): yalnız ilgili kart yenilenir; yerleşim, cam ve tıklama
+// alanları yeniden hesaplanmaz (kart gizlenip açılırsa ilgili çizici kendisi yerleştirir). Diğer her şey değişince
+// (ayarlar, dersler, yapılacaklar…) bütün kartlar ve yerleşim baştan.
+const LIGHT = ['sys', 'live', 'net', 'today', 'week', 'days', 'media', 'focus'];
+const minsOf = (rows) => Math.floor((rows || []).reduce((a, r) => a + r.secs, 0) / 60);
+const lightSig = (s, k) => {
+  if (k === 'today' || k === 'week') return JSON.stringify([minsOf(s[k]), (s[k] || []).slice(0, 3).map((r) => [r.name, Math.floor(r.secs / 60)])]);
+  if (k === 'days') return JSON.stringify((s.days || []).map((d) => Math.floor(d.secs / 60)));
+  return JSON.stringify(s[k] ?? null);
+};
+let restKey = null;
+const lightKeys = {};
 window.masa.onState((s) => {
+  const rest = { ...s };
+  for (const k of LIGHT) delete rest[k];
+  const restNow = JSON.stringify(rest);
+  const changed = LIGHT.filter((k) => { const v = lightSig(s, k); if (lightKeys[k] === v) return false; lightKeys[k] = v; return true; });
   state = s;
+  if (restNow === restKey) {
+    const has = (...ks) => ks.some((k) => changed.includes(k));
+    if (has('sys', 'live', 'net')) renderSystem();
+    if (has('today', 'week', 'days')) { renderUsage(); renderWeek(); }
+    if (has('media')) { renderMusic(); kickLyrics(); }
+    if (has('focus')) focusTick();
+    ensureTicks();
+    return;
+  }
+  restKey = restNow;
   window.MasaPhoto.sync(s);
   window.Mascot?.sync(s);
   const looked = applyLooks();
@@ -1469,6 +1572,8 @@ window.masa.onState((s) => {
   window.Layout.onState();
   refreshBackground(false);
   publishRects();
+  ensureTicks();
+  kickLyrics();
 });
 window.MasaPhoto.onChange(() => refreshBackground(false));
 renderClock();
@@ -1500,6 +1605,7 @@ function setAway(on) {
   document.body.classList.toggle('away', on);
   publishRects();
   settle();
+  if (!on) wakeAll();
 }
 if (window.masa.onAway) window.masa.onAway(setAway);
 
@@ -1651,7 +1757,7 @@ function emerge() {
   swallowed = false;
   document.body.classList.remove('swallowed');
   const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => Math.hypot(a.m.x - s.x, a.m.y - s.y) - Math.hypot(b.m.x - s.x, b.m.y - s.y));
-  const done = () => { STAR.hide(); holeBusy = false; paintGlass(); publishRects(); };
+  const done = () => { STAR.hide(); holeBusy = false; paintGlass(); publishRects(); wakeAll(); };
   const P = pixSize(), BITS = ['#fffaf0', '#fff1d6', '#ffd27a', '#ff9a3a', '#9ab0ff', '#c8b8ff'];
   if (calm()) { done(); return; }
   const STEP = 95, FLY = 620;
@@ -1691,7 +1797,7 @@ window.masa.onRestore?.(() => { if (swallowed) emerge(); else if (holeBusy) setT
 
 // ── Günün şiiri: Masa camı (varsayılan), pixel parşömen, ebru, defter, gece ──
 let poemKey = '';
-const parchment = window.PoemScroll.start($('poemScroll'), $('poem'), { lite: () => !!state?.lite });
+const parchment = window.PoemScroll.start($('poemScroll'), $('poem'), { lite: () => !!state?.lite, sleeping: () => dormant() || $('poem').hidden || $('poem').classList.contains('off') });
 function renderPoem() {
   const p = state?.poem;
   const card = $('poem');
@@ -1819,7 +1925,7 @@ $('poemTheme').addEventListener('click', (e) => {
   };
   document.addEventListener('pointermove', (e) => { last = e; if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
   document.documentElement.addEventListener('pointerleave', off);
-  window.masa.onHover?.((inside) => { if (!inside) off(); });
+  window.masa.onHover?.((inside) => { if (!inside) off(); else room?.poke(); });
 }
 
 // Kart görünür olunca yerine süzülür; kısa bir değer (derece, kur, gün sayısı) değişince yumuşakça yenilenir.

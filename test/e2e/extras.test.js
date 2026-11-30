@@ -24,7 +24,7 @@ test('özet, hata raporu, fotoğraf', { timeout: 180000 }, async () => {
     songLog: { [day(0)]: { 'Gece Yarısı Treni|Kuzey Işıkları': 900 } },
     settings: { ambient: { on: true, mix: { yagmur: 50 } }, musicViz: 'dalga', hidden: ['ambient', 'fx'] },
   }));
-  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_REPORT_DIR: reports } });
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_ALWAYS_VISIBLE: '1', MASA_DATA_DIR: dir, MASA_REPORT_DIR: reports } });
   try {
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive; BrowserWindow.prototype.focus = () => {}; });
     let panels;

@@ -1006,10 +1006,19 @@
       key = ''; // odaya dönülünce yeniden kurulsun
     }
 
+    // Tuvalin boyu ve yazı boyu her karede ölçülmez (yerleşim hesabı): yalnız boyut değişince (ResizeObserver).
+    let box = null;
+    if (!opt.once && window.ResizeObserver) new ResizeObserver(() => { box = null; }).observe(canvas);
+    function measure() {
+      if (box && !opt.once) return box;
+      const r = canvas.getBoundingClientRect();
+      box = { width: r.width, height: r.height, em: parseFloat(getComputedStyle(canvas).fontSize) || 16 };
+      return box;
+    }
     function frameDraw() {
       const card = canvas.parentElement;
       if (card?.hidden) return;
-      const rect = canvas.getBoundingClientRect();
+      const rect = measure();
       if (!rect.width || !rect.height) return;
       const input = read();
       const { state, level, acc, cover, lyric = '', matchDay = null, cheer = null, focusScene = false, room: events = null } = input;
@@ -1020,7 +1029,7 @@
       // Yüksek çözünürlüklü sahneler (PixelScenes.hd) kartı iki kat sık ızgarayla doldurur.
       const hd = look.scene !== 'oda' && !!window.PixelScenes?.hd?.has(look.scene);
       // Piksel boyu: kart 13em'den uzunsa sabit kalır, sahne yukarı doğru büyür (Yükseklik ayarı).
-      const em = parseFloat(getComputedStyle(canvas).fontSize) || 16;
+      const em = rect.em;
       S = Math.max(opt.once ? 1 : 2, Math.round((Math.min(rect.height, em * 13) * dpr) / (hd ? 120 : 60)));
       const sty = state.settings?.pixelFrame;
       frameStyle = FRAME_PIX[sty] ? sty : 'cam';
@@ -1272,14 +1281,30 @@
     });
 
     // Oda ve sahneler saniyede 10, oyunlar 30 kare.
+    // Kartlar görünmüyorsa (opt.sleeping: örtülü, kilitli, odakta çekilmiş) döngü durur, hiç kare çizilmez;
+    // wake() kaldığı yerden sürdürür (sahneler kaçan kareleri hesaplamaz: zaman adımları sınırlı).
+    // Hafif modda sahne durgun kalır (saniyede bir kare: saat, gök); üstüne gelince, tıklayınca ya da tuşa basınca
+    // birkaç saniye tam hızda canlanır.
+    let timer = null, liveUntil = 0;
+    const CALM_MS = 1000, LIVE_MS = 6000;
+    const poke = () => {
+      const calm = lite && Date.now() >= liveUntil;
+      liveUntil = Date.now() + LIVE_MS;
+      if (calm && timer) { clearTimeout(timer); timer = setTimeout(loop, 0); }
+    };
     const loop = () => {
+      timer = null;
+      if (opt.sleeping?.()) return;
       // Bir karedeki hata döngüyü durdurmasın. Günlüğe yığının ilk satırları gider: konsol satırı burayı gösterir,
       // asıl yer (hangi sahne, hangi satır) yığında.
       try { frameDraw(); } catch (e) { console.error(`${look.scene}: ${String(e?.stack || e).split('\n').slice(0, 4).map((x) => x.trim()).join(' | ')}`); }
-      // Hafif modda yarı hızda.
-      setTimeout(loop, (look.scene !== 'oda' && sc?.fps ? 1000 / sc.fps : 100) * (lite ? 2 : 1));
+      const step = look.scene !== 'oda' && sc?.fps ? 1000 / sc.fps : 100;
+      timer = setTimeout(loop, lite && Date.now() >= liveUntil ? Math.max(step, CALM_MS) : step);
     };
-    setTimeout(loop, 100); // ilk kare de bir sonraki turda: çağıran sayfa start()'tan sonra hazırlığını bitirsin
+    const wake = () => { if (!timer) timer = setTimeout(loop, 0); };
+    timer = setTimeout(loop, 100); // ilk kare de bir sonraki turda: çağıran sayfa start()'tan sonra hazırlığını bitirsin
+    for (const ev of ['pointerenter', 'pointermove', 'pointerdown']) canvas.addEventListener(ev, poke, { passive: true });
+    document.addEventListener('keydown', () => { if (look.scene !== 'oda') poke(); });
     // Oyunlar fareyi izleyebilir (tuğla kırmada raket).
     canvas.addEventListener('mousemove', (ev) => {
       if (look.scene === 'oda' || !sc?.move) return;
@@ -1300,7 +1325,7 @@
     // Basılı tutma (balık avında bölgeyi yükseltir).
     canvas.addEventListener('mousedown', () => { if (look.scene !== 'oda') sc?.press?.(true); });
     canvas.addEventListener('mouseup', () => { if (look.scene !== 'oda') sc?.press?.(false); });
-    return { redraw: () => { key = ''; } };
+    return { redraw: () => { key = ''; }, wake, poke, frames: () => frame };
   }
 
   window.PixelRoom = { start, kindOf, plantStage, views: VIEWS, colors: Object.keys(ROOM_COLORS), coats: Object.keys(CAT_COATS), scenes: SCENES, kit: KIT, coatOf: (id) => CAT_COATS[id] || CAT_COATS.kara, skyAt };

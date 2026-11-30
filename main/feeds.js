@@ -99,16 +99,23 @@ function createFeeds(ctx) {
     }
   }
 
+  // Bellek her çağrıda, disk dakikada bir; açık kalma süresi dakikaya yuvarlanır. Değişmediyse durum dağıtılmaz.
+  let diskAt = 0;
   async function updateSys() {
     const ram = Math.round((1 - os.freemem() / os.totalmem()) * 100);
     let disk = state.sys.disk;
-    try {
-      const root = process.platform === 'win32' ? `${process.env.SystemDrive || 'C:'}\\` : '/';
-      const st = await fs.promises.statfs(root);
-      disk = Math.round((1 - st.bavail / st.blocks) * 100);
-    } catch (e) { ctx.log(`disk okunamadı: ${e.message}`); }
-    state.sys = { ram, disk, uptime: Math.round(os.uptime()) };
-    ctx.pushState();
+    if (Date.now() - diskAt > 60000) {
+      diskAt = Date.now();
+      try {
+        const root = process.platform === 'win32' ? `${process.env.SystemDrive || 'C:'}\\` : '/';
+        const st = await fs.promises.statfs(root);
+        disk = Math.round((1 - st.bavail / st.blocks) * 100);
+      } catch (e) { ctx.log(`disk okunamadı: ${e.message}`); }
+    }
+    const uptime = Math.floor(os.uptime() / 60) * 60;
+    const old = state.sys;
+    state.sys = { ram, disk, uptime };
+    if (old.ram !== ram || old.disk !== disk || old.uptime !== uptime) ctx.pushState();
   }
 
   // İnternet: önce ping, ping engelliyse sayfa isteğiyle bağlantı denenir.
@@ -127,8 +134,19 @@ function createFeeds(ctx) {
     } catch { return false; }
   }
 
+  // Yardımcı (masa-yardimci.exe) 10 sn'de bir kendi içinde ping atar (onPing); o çalışmıyorsa ping.exe.
   async function pollNet() {
-    const ms = process.platform === 'win32' ? await pingOnce() : null;
+    if (ctx.sampler?.pingFresh?.()) return;
+    await netResult(process.platform === 'win32' ? await pingOnce() : null);
+  }
+  let netBusy = false;
+  async function onPing(ms) {
+    if (netBusy) return; // önceki sayfa isteği sürüyor: aynı denetim iki kez başlamasın
+    netBusy = true;
+    try { await netResult(Number.isFinite(ms) ? Math.round(ms) : null); } finally { netBusy = false; }
+  }
+  async function netResult(ms) {
+    const before = JSON.stringify(state.net);
     const ok = ms != null || await reachable();
     if (ok) {
       netFails = 0;
@@ -143,7 +161,7 @@ function createFeeds(ctx) {
       state.net = { online: false, ms: null, since: Date.now() };
       ctx.notify('İnternet koptu', 'Bağlantı gelince haber vereceğim.');
     }
-    ctx.pushState();
+    if (JSON.stringify(state.net) !== before) ctx.pushState();
   }
 
   // Uykudan dönüşte ağ birkaç saniye geç gelir: 30 sn kopma bildirimi verilmez.
@@ -153,7 +171,7 @@ function createFeeds(ctx) {
     refreshRemote();
   }
 
-  return { state, updateWeather, updateRates, updateSys, pollNet, findCity, onResume };
+  return { state, updateWeather, updateRates, updateSys, pollNet, onPing, findCity, onResume };
 }
 
 module.exports = { createFeeds };

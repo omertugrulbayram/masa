@@ -924,6 +924,9 @@ test('hafif mod: otomatikte zayıf bilgisayarda açık, elle seçim geçerli', (
   assert.equal(store.liteOn({ lite: 'off' }, weak), false);
   assert.equal(store.liteOn({ lite: 'garip' }, weak), true);
   assert.equal(store.liteOn(null, strong), false);
+  // Otomatik: pilde de açık; elle kapatılmışsa pilde de kapalı.
+  assert.equal(store.liteOn({ lite: 'auto' }, strong, true), true);
+  assert.equal(store.liteOn({ lite: 'off' }, strong, true), false);
 });
 
 test('özel gün süsü: öncelik ve tarihler', () => {
