@@ -783,7 +783,7 @@ const room = window.PixelRoom.start($('pixCanvas'), () => {
   const media = window.masaShownMedia;
   const cover = media && coverImg.naturalWidth ? coverImg : null;
   return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric, matchDay: matchDay(), cheer, focusScene: focusMood(), room: state?.room || null };
-}, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() }, { sleeping: () => dormant() || $('pix').hidden });
+}, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() }, { sleeping: () => dormant() || $('pix').hidden, motion: () => state?.settings?.pixelMotion || 'dongu' });
 
 // Seçili takımların bugünkü maçları: ana süreç listeyi (logolarla) yalnızca değişince gönderir.
 let matchList = [];

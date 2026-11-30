@@ -277,6 +277,7 @@
       C.cat = coat.base;
     }
     const native = document.createElement('canvas');
+    native.getContext('2d', { willReadFrequently: true }); // döngü kaydı her kareyi okur (getImageData)
     const outside = document.createElement('canvas');
     const room = document.createElement('canvas');
     const poster = document.createElement('canvas');
@@ -289,6 +290,8 @@
     let F = 0, OX = 0, OY = 0, frameStyle = 'cam'; // çerçeve kalınlığı (tampon pikseli) ve tamponun tuvaldeki yeri
     let frame = 0;
     let lite = false; // hafif mod: döngü yarı hızda
+    // Döngü modu: rec = kaydedilen kareler (sürerken), clip = oynatılan döngü, simNow = kayıtta ileri sarılan zaman.
+    let rec = null, clip = null, simNow = 0;
     const WK = !opt.once && window.PixelScenes?.walker ? window.PixelScenes.walker() : null;
     let rain = [], snow = [], clouds = [], stars = [], glass = [];
     let notes = [], hearts = [], sparks = [];
@@ -1043,8 +1046,9 @@
         canvas.width = Math.round(rect.width * dpr);
         canvas.height = Math.round(rect.height * dpr);
       }
-      const now = Date.now();
-      const d = new Date();
+      // Döngü kaydında zaman ileri sarılır (simNow); canlıda gerçek zaman.
+      const now = simNow || Date.now();
+      const d = new Date(now);
       const hour = d.getHours() + d.getMinutes() / 60;
       const sr = hourOf(state.weather?.sunrise, 6.75), ss = hourOf(state.weather?.sunset, 17.75);
       // Odak sahnesinde gündüz akşama döner (gece zaten gece).
@@ -1236,6 +1240,12 @@
     const frameCv = document.createElement('canvas');
     let frameKey = '';
     function present(W, H) {
+      // Döngü kaydının karesi (simNow: ileri sarılmış zaman) tuvale çizilmez, kayda girer; eski döngü bu sırada
+      // oynamaya devam eder (ilk döngü hazır olana kadar ilk kare gösterilir).
+      if (rec && simNow) {
+        rec.frames.push(native.getContext('2d').getImageData(0, 0, W, H));
+        if (clip || rec.frames.length > 1) return;
+      }
       const out = canvas.getContext('2d');
       out.clearRect(0, 0, canvas.width, canvas.height);
       out.imageSmoothingEnabled = false;
@@ -1250,7 +1260,10 @@
 
     // Mama kabına tıklayınca kedi doyar; başka yere tıklayınca uyanıp kalp çıkarır.
     if (opt.once) { frameDraw(); return { redraw: () => { key = ''; frameDraw(); } }; }
+    // Döngü modunda (Ayarlar → Kartlar → Pixel oda → Hareket) sahne tıklanmaz, fare ve tuşlar oyuna gitmez.
+    const live = () => (opt.motion?.() || 'canli') === 'canli';
     canvas.addEventListener('click', (ev) => {
+      if (!live()) return;
       const dpr = devicePixelRatio;
       const nx = Math.floor((ev.offsetX * dpr - OX) / S) - F, ny = Math.floor((ev.offsetY * dpr - OY) / S) - F;
       if (look.scene !== 'oda') {
@@ -1285,21 +1298,103 @@
     // wake() kaldığı yerden sürdürür (sahneler kaçan kareleri hesaplamaz: zaman adımları sınırlı).
     // Hafif modda sahne durgun kalır (saniyede bir kare: saat, gök); üstüne gelince, tıklayınca ya da tuşa basınca
     // birkaç saniye tam hızda canlanır.
-    let timer = null, liveUntil = 0;
+    let timer = null, liveUntil = 0, ticks = 0;
     const CALM_MS = 1000, LIVE_MS = 6000;
     const poke = () => {
+      if (!live()) return;
       const calm = lite && Date.now() >= liveUntil;
       liveUntil = Date.now() + LIVE_MS;
       if (calm && timer) { clearTimeout(timer); timer = setTimeout(loop, 0); }
     };
+    // Bir karedeki hata döngüyü durdurmasın. Günlüğe yığının ilk satırları gider: konsol satırı burayı gösterir,
+    // asıl yer (hangi sahne, hangi satır) yığında.
+    const safeDraw = () => {
+      try { frameDraw(); return true; } catch (e) { console.error(`${look.scene}: ${String(e?.stack || e).split('\n').slice(0, 4).map((x) => x.trim()).join(' | ')}`); return false; }
+    };
+
+    // ── Döngü (GIF gibi): sahne arka planda ileri sarılarak LOOP_S + FADE_S saniye kaydedilir (her turda ~8 ms'lik
+    // parçalar, sayfa takılmasın), sonra kayıt döner; son FADE_S saniye başa karışarak bağlanır (dikiş görünmez).
+    // Sahnenin görünüşünü değiştiren bir şey olunca (dakika: saat, hava, odak, müzik, süs, boyut, ayar) yeniden
+    // kaydedilir. Oynatırken sahne hiç hesaplanmaz: her kare yalnız hazır görüntünün tuvale büyütülmesi.
+    const LOOP_S = 5, FADE_S = 1, PLAY_FPS = 12, BUDGET_MS = 8;
+    function clipKey() {
+      const r = read();
+      const s = r.state;
+      const b = measure();
+      if (!s || !b.width || !b.height || canvas.parentElement?.hidden) return null;
+      const st = s.settings || {};
+      const d = new Date();
+      const cover = r.cover ? `${r.cover.naturalWidth}x${r.cover.naturalHeight}:${r.cover.src.length}` : '';
+      return JSON.stringify([b.width, b.height, devicePixelRatio, st.pixelScene, st.roomView, st.roomColor, st.catCoat, st.pixelFrame,
+        st.pixelWalker, st.arenaFighter, st.arenaStage, d.getHours(), d.getMinutes(), kindOf(s.weather), s.weather?.sunrise,
+        s.weather?.sunset, s.focus?.phase, !!s.focus?.running, s.focus?.week, s.media?.status === 'Playing', cover, r.acc, s.decor,
+        (s.dates || []).find((x) => x.left >= 0)?.left, s.room, s.rewards, s.focusTotal?.count, s.cat?.fedAt, s.classes?.weekEnd?.key,
+        r.matchDay, r.cheer?.key, r.focusScene, !!s.lite]);
+    }
+    function startRec(k) {
+      rec = { key: k, frames: [], t: Math.max(simNow, recEnd, Date.now()), step: 0, total: 0, tries: 0 };
+    }
+    let recEnd = 0; // kayıt zamanı geriye gitmesin (sahneler önceki kareden geçen süreye bakar)
+    let recFailAt = 0;
+    function recordSome() {
+      const end = performance.now() + BUDGET_MS;
+      while (rec && performance.now() < end) {
+        simNow = rec.t;
+        const ok = safeDraw();
+        simNow = 0;
+        if (!rec.step) {
+          const fps = look.scene !== 'oda' && sc?.fps ? sc.fps : 10;
+          rec.step = 1000 / Math.min(PLAY_FPS, fps);
+          rec.total = Math.round(((LOOP_S + FADE_S) * 1000) / rec.step);
+        }
+        rec.t += rec.step;
+        // Çizilemiyor (sahne hatası, kart gizli): kayıt bırakılır, 30 sn canlı çizilip sonra yeniden denenir.
+        if (!ok || ++rec.tries > rec.total * 2) { rec = null; recFailAt = Date.now(); return; }
+        if (rec.frames.length >= rec.total) finishRec();
+      }
+    }
+    function finishRec() {
+      const { frames, step, key: k } = rec;
+      recEnd = rec.t;
+      rec = null;
+      const w = frames[0].width, h = frames[0].height;
+      if (frames.some((f) => f.width !== w || f.height !== h)) return; // kayıt sırasında boyut değişti
+      const X = Math.round((FADE_S * 1000) / step), L = frames.length - X;
+      const out = frames.slice(0, L);
+      for (let i = 0; i < X; i++) {
+        const a = frames[L + i].data, b = frames[i].data, t = i / X;
+        const m = new ImageData(w, h), o = m.data;
+        for (let j = 0; j < o.length; j++) o[j] = a[j] + (b[j] - a[j]) * t;
+        out[i] = m;
+      }
+      clip = { key: k, frames: out, step, i: 0, W: w, H: h };
+    }
+    function playClip() {
+      const f = clip.frames[clip.i];
+      clip.i = (clip.i + (lite ? 2 : 1)) % clip.frames.length;
+      if (native.width !== f.width || native.height !== f.height) { native.width = f.width; native.height = f.height; }
+      native.getContext('2d').putImageData(f, 0, 0);
+      present(f.width, f.height);
+    }
+
     const loop = () => {
       timer = null;
       if (opt.sleeping?.()) return;
-      // Bir karedeki hata döngüyü durdurmasın. Günlüğe yığının ilk satırları gider: konsol satırı burayı gösterir,
-      // asıl yer (hangi sahne, hangi satır) yığında.
-      try { frameDraw(); } catch (e) { console.error(`${look.scene}: ${String(e?.stack || e).split('\n').slice(0, 4).map((x) => x.trim()).join(' | ')}`); }
-      const step = look.scene !== 'oda' && sc?.fps ? 1000 / sc.fps : 100;
-      timer = setTimeout(loop, lite && Date.now() >= liveUntil ? Math.max(step, CALM_MS) : step);
+      ticks++;
+      if (live() || Date.now() - recFailAt < 30000) {
+        rec = null; clip = null;
+        safeDraw();
+        const step = look.scene !== 'oda' && sc?.fps ? 1000 / sc.fps : 100;
+        timer = setTimeout(loop, lite && Date.now() >= liveUntil ? Math.max(step, CALM_MS) : step);
+        return;
+      }
+      const k = clipKey();
+      if (k == null) { timer = setTimeout(loop, 500); return; }
+      if (k !== clip?.key && k !== rec?.key) startRec(k);
+      if (rec) recordSome();
+      if (clip) playClip();
+      // Kayıt sürerken sık (parça parça), oynarken döngünün kare hızında (hafif modda yarısı, kare atlanır).
+      timer = setTimeout(loop, rec ? 16 : clip ? clip.step * (lite ? 2 : 1) : 500);
     };
     const wake = () => { if (!timer) timer = setTimeout(loop, 0); };
     timer = setTimeout(loop, 100); // ilk kare de bir sonraki turda: çağıran sayfa start()'tan sonra hazırlığını bitirsin
@@ -1307,7 +1402,7 @@
     document.addEventListener('keydown', () => { if (look.scene !== 'oda') poke(); });
     // Oyunlar fareyi izleyebilir (tuğla kırmada raket).
     canvas.addEventListener('mousemove', (ev) => {
-      if (look.scene === 'oda' || !sc?.move) return;
+      if (!live() || look.scene === 'oda' || !sc?.move) return;
       const dpr = devicePixelRatio;
       sc.move(Math.floor((ev.offsetX * dpr - OX) / S) - F, Math.floor((ev.offsetY * dpr - OY) / S) - F, Date.now());
     });
@@ -1318,14 +1413,15 @@
     for (const [type, down] of [['keydown', true], ['keyup', false]]) {
       document.addEventListener(type, (ev) => {
         const k = KEYMAP[ev.key];
-        if (!k || look.scene === 'oda' || !sc?.key || typing() || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+        if (!k || !live() || look.scene === 'oda' || !sc?.key || typing() || ev.ctrlKey || ev.altKey || ev.metaKey) return;
         if (sc.key(k, down, Date.now(), ev.repeat)) ev.preventDefault();
       });
     }
     // Basılı tutma (balık avında bölgeyi yükseltir).
-    canvas.addEventListener('mousedown', () => { if (look.scene !== 'oda') sc?.press?.(true); });
-    canvas.addEventListener('mouseup', () => { if (look.scene !== 'oda') sc?.press?.(false); });
-    return { redraw: () => { key = ''; }, wake, poke, frames: () => frame };
+    canvas.addEventListener('mousedown', () => { if (live() && look.scene !== 'oda') sc?.press?.(true); });
+    canvas.addEventListener('mouseup', () => { if (live() && look.scene !== 'oda') sc?.press?.(false); });
+    // frames: gösterilen kare sayısı (canlıda çizilen, döngüde oynatılan); recording: döngü kaydı sürüyor mu.
+    return { redraw: () => { key = ''; clip = null; }, wake, poke, frames: () => ticks, recording: () => !!rec, loopKey: () => [clipKey(), clip?.key || null, clip?.frames.length || 0] };
   }
 
   window.PixelRoom = { start, kindOf, plantStage, views: VIEWS, colors: Object.keys(ROOM_COLORS), coats: Object.keys(CAT_COATS), scenes: SCENES, kit: KIT, coatOf: (id) => CAT_COATS[id] || CAT_COATS.kara, skyAt };

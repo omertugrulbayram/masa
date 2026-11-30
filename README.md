@@ -594,7 +594,7 @@ Verin (`%APPDATA%\Masa`) silinmez; tamamen temizlemek için o klasörü de sil.
 | **Yönetici izni** | Gerekmez |
 | **Disk** | Kurulum dosyası yaklaşık 120 MB, kurulu hâli yaklaşık 370 MB |
 | **Bellek** | Yaklaşık 220 MB (hafif modda daha az işlemci) |
-| **İşlemci** | Kartlar başka pencerelerin altındayken (tam ekran oyun, büyütülmüş pencere) yaklaşık %0,4; masaüstü görünürken pixel sahneyle yaklaşık %10, hafif modda %5 (tek çekirdeğe göre) |
+| **İşlemci** | Kartlar başka pencerelerin altındayken (tam ekran oyun, büyütülmüş pencere) yaklaşık %0,4; masaüstü görünürken pixel sahne döngüde (GIF gibi, varsayılan) yaklaşık %5–7, canlıda %10 (tek çekirdeğe göre) |
 
 Bellek ve işlemci 16 çekirdekli bir Windows 11 bilgisayarda ölçüldü; senin bilgisayarında farklı olabilir.
 

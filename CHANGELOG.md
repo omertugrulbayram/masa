@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.60.0
+
+- **Pixel sahne GIF gibi döner:** sahne artık her kare yeniden hesaplanmıyor; birkaç saniyelik bir kayıt alınıp döngüde oynatılıyor (sonu başına yumuşakça bağlanır, dikiş görünmez). Saat, hava, odak, müzik, özel gün süsü ya da ayar değişince (en sık dakikada bir) arka planda yeniden kaydedilir, bu sırada eski döngü oynamaya devam eder. Sahne bu modda tıklanmaz, oyunlar fare ve tuşla oynanmaz. Ölçüm (aynı bilgisayar, masaüstü görünürken): tek çekirdeğin %10,9'u → %5–7. Eskisi gibi canlı ve tıklanabilir sahne için Ayarlar → Kartlar → Pixel oda → Hareket: Canlı.
+
 ## 3.59.0
 
 - **Bilgisayarı neredeyse hiç yormuyor:** kartlar görünmüyorsa (tam ekran oyun, büyütülmüş bir pencere kartları örtüyor, ekran kilitli, uyku, 10 dakikadır kimse bilgisayarın başında değil) pixel sahne, ses göstergesi, şarkı sözü, şiir rulosu ve fare takibi tamamen durur; masaüstüne dönünce hemen kaldığı yerden sürer. Yalnız başka uygulamaya geçmek kartları durdurmaz: yan yana kullanırken görünen kartlar çalışır. Ölçüm (aynı bilgisayar, kartlar örtülü): işlemci kullanımı tek çekirdeğin %34'ünden %0,4'üne indi.

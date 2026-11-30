@@ -139,6 +139,7 @@ function render() {
   $('pixelHOut').textContent = pixelHText($('pixelH').value);
   $('pixelFrame').value = state.settings.pixelFrame || 'cam';
   $('pixelWalker').value = state.settings.pixelWalker || 'kedi';
+  $('pixelMotion').value = state.settings.pixelMotion || 'dongu';
   $('mascot').value = state.settings.mascot || 'ejderha';
   $('decor').checked = state.settings.decor !== false;
   $('decorNote').textContent = `Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
@@ -682,6 +683,7 @@ $('pixelWidth').addEventListener('change', (e) => window.masa.setSetting('pixelW
 $('mascot').addEventListener('change', (e) => window.masa.setSetting('mascot', e.target.value));
 $('pixelFrame').addEventListener('change', (e) => window.masa.setSetting('pixelFrame', e.target.value));
 $('pixelWalker').addEventListener('change', (e) => window.masa.setSetting('pixelWalker', e.target.value));
+$('pixelMotion').addEventListener('change', (e) => window.masa.setSetting('pixelMotion', e.target.value));
 $('decor').addEventListener('change', (e) => window.masa.setSetting('decor', e.target.checked));
 // Yükseklik kaydırıcısı: sürüklerken masaüstündeki kart da canlı uzar (kısa aralıklarla gönderilir).
 function pixelHText(v) { v = Number(v); return v <= 11 ? 'Alçak' : v <= 14 ? 'Orta' : v <= 19 ? 'Yüksek' : 'Çok yüksek'; }

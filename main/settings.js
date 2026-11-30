@@ -59,6 +59,9 @@ function createSettings(ctx) {
     } else if (key === 'mascot') {
       if (!(value in store.MASCOTS)) return { ok: false, error: 'Bilinmeyen canavar.' };
       s.mascot = value;
+    } else if (key === 'pixelMotion') {
+      if (!(value in store.PIXEL_MOTIONS)) return { ok: false, error: 'Bilinmeyen seçim.' };
+      s.pixelMotion = value;
     } else if (key === 'pixelWalker') {
       if (!(value in store.PIXEL_WALKERS)) return { ok: false, error: 'Bilinmeyen gezgin.' };
       s.pixelWalker = value;
