@@ -384,6 +384,9 @@ function moveInd() {
   ind.style.setProperty('--c', getComputedStyle(nav).getPropertyValue('--c'));
   ind.style.transform = `translateY(${nav.offsetTop}px)`;
   ind.style.height = `${nav.offsetHeight}px`;
+  // Yatay konum da düğmeden: dar pencerede menü yalnız simge olunca vurgu sola kayıyordu.
+  ind.style.left = `${nav.offsetLeft}px`;
+  ind.style.width = `${nav.offsetWidth}px`;
   ind.classList.add('on');
 }
 new ResizeObserver(moveInd).observe(side);
@@ -411,24 +414,26 @@ tickSideClock();
 setInterval(tickSideClock, 1000);
 
 // Rozetler: en yakın tarih (gün), şu anki/sıradaki ders, açık iş sayısı, çalışan odak süresi.
-function badge(name, text, hot = false) {
+// short: dar pencerede (menü yalnız simge) rozetin köşede gösterilen kısa hâli ("11 gün" → "11").
+function badge(name, text, hot = false, short = text) {
   const b = $(`bdg-${name}`);
   if (!b) return;
   b.hidden = !text;
   if (b.textContent !== text) b.textContent = text || '';
+  b.dataset.short = short || '';
   b.classList.toggle('hot', !!text && hot);
 }
 function renderBadges() {
   const next = state.dates.filter((d) => d.left >= 0).sort((a, b) => a.left - b.left)[0];
-  badge('dates', next ? (next.left === 0 ? 'bugün' : `${next.left} gün`) : '', !!next && next.left <= 7);
+  badge('dates', next ? (next.left === 0 ? 'bugün' : `${next.left} gün`) : '', !!next && next.left <= 7, next ? String(next.left) : '');
   const cur = state.classes?.current;
-  badge('classes', cur ? 'şimdi' : '', !!cur);
+  badge('classes', cur ? 'şimdi' : '', !!cur, '•');
   const open = state.todos.filter((t) => !t.done).length;
   badge('todos', open ? String(open) : '');
   const f = state.focus;
   const running = f.phase === 'work' || f.phase === 'break';
   const left = f.running ? Math.max(0, Math.ceil((f.endsAt - Date.now()) / 1000)) : f.left;
-  badge('focus', running ? clock(left || 0) : '', running && f.running);
+  badge('focus', running ? clock(left || 0) : '', running && f.running, '•');
 }
 setInterval(() => { if (state && state.focus.running) renderBadges(); }, 1000);
 
