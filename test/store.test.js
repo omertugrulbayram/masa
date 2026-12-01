@@ -1197,3 +1197,15 @@ test('icoFromPngs: PNG gömülü .ico başlığı ve kayıtları doğru', () => 
   assert.equal(ico.readUInt32LE(6 + 16 + 8), b.length);
   assert.deepEqual(ico.subarray(off1), b);
 });
+
+test('icoFromPngs: küçük boy DIB olarak, alttan üste ve maskeli yazılır', () => {
+  const size = 2, bgra = Buffer.from([1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 128, 10, 11, 12, 0]); // üst satır: 1,4; alt satır: 7,10
+  const ico = store.icoFromPngs([{ size, bgra }]);
+  const off = ico.readUInt32LE(6 + 12), len = ico.readUInt32LE(6 + 8);
+  assert.equal(len, 40 + 16 + 4 * size, 'başlık + pikseller + AND maskesi');
+  assert.equal(ico.readUInt32LE(off), 40);
+  assert.equal(ico.readInt32LE(off + 8), size * 2, 'yükseklik iki katı');
+  assert.equal(ico.readUInt16LE(off + 14), 32);
+  assert.equal(ico[off + 40], 7, 'ilk satır görüntünün alt satırı');
+  assert.equal(ico[off + 40 + 8], 1);
+});

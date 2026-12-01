@@ -9,6 +9,15 @@ const { spawn } = require('node:child_process');
 const store = require('../store');
 
 const SIZES = [16, 24, 32, 48, 64, 256];
+// nativeImage.toBitmap() alfası önceden çarpılmış BGRA verir; .ico çarpılmamış ister.
+function unpremultiply(buf) {
+  const out = Buffer.from(buf);
+  for (let i = 0; i < out.length; i += 4) {
+    const a = out[i + 3];
+    if (a && a < 255) for (let k = 0; k < 3; k++) out[i + k] = Math.min(255, Math.round((out[i + k] * 255) / a));
+  }
+  return out;
+}
 
 function createLogoIcon(ctx) {
   const shortcutPaths = () => {
@@ -22,15 +31,16 @@ function createLogoIcon(ctx) {
   };
   const enabled = () => process.platform === 'win32' && ((app.isPackaged && !ctx.dev) || !!process.env.MASA_SHORTCUT_DIR);
 
-  // .ico: 16/32/256 hazır PNG'lerden, ara boylar 256'dan küçültülür (PNG gömülü ICO, Windows Vista ve sonrası).
+  // .ico: 256 px PNG olarak, küçük boylar klasik DIB (BGRA) olarak; 16/32 hazır dosyalardan, ara boylar 256'dan küçültülür.
   function icoFor(id) {
     const dir = ctx.userFile('logo-simge');
     const file = path.join(dir, `${id}.ico`); // her seferinde yeniden yazılır: yeni sürümde logo dosyası değişmiş olabilir
     fs.mkdirSync(dir, { recursive: true });
     const big = nativeImage.createFromPath(ctx.iconPath());
     const images = SIZES.map((size) => {
-      const ready = size === 256 ? ctx.iconPath() : size === 32 || size === 16 ? ctx.iconPath(size) : null;
-      return { size, png: ready ? fs.readFileSync(ready) : big.resize({ width: size, height: size, quality: 'best' }).toPNG() };
+      if (size === 256) return { size, png: fs.readFileSync(ctx.iconPath()) };
+      const img = size === 32 || size === 16 ? nativeImage.createFromPath(ctx.iconPath(size)) : big.resize({ width: size, height: size, quality: 'best' });
+      return { size, bgra: unpremultiply(img.toBitmap()) };
     });
     fs.writeFileSync(file, store.icoFromPngs(images));
     return file;

@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.73.1
+
+- **Düzeltme:** Logo değişince görev çubuğunda Masa'nın simgesi yanlış görünüyordu. Kısayol simgesinin küçük boyları artık Windows'un her yerde okuduğu biçimde yazılıyor.
+
 ## 3.73.0
 
 - **Kısayol simgesi de değişir:** Ayarlar → Logo'da seçtiğin logo artık masaüstündeki, Başlat menüsündeki ve görev çubuğuna sabitlediğin Masa kısayoluna da işlenir. Asıl logoya dönünce kısayol da eski simgesine döner. Güncellemeden sonra Masa açılınca seçtiğin logo kısayola yeniden konur.

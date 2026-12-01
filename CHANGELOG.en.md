@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.73.1
+
+- **Fix:** after changing the logo, Masa's icon on the taskbar showed up wrong. The small sizes of the shortcut icon are now written in a format Windows reads everywhere.
+
 ## 3.73.0
 
 - **Shortcut icon changes too:** the logo you pick in Settings → Logo now also goes on the Masa shortcut on your desktop, in the Start menu and pinned to the taskbar. Switching back to the original logo restores the shortcut. After an update, Masa puts your logo back on the shortcut when it starts.
