@@ -41,7 +41,8 @@ test('özet, hata raporu, fotoğraf', { timeout: 180000 }, async () => {
     assert.equal(r.persona, 'Code tutkunu');
     assert.equal(r.music.songs[0].title, 'Gece Yarısı Treni');
     await page.click('#rcpSave');
-    await page.waitForFunction(() => /Kaydedildi/.test(document.getElementById('rcpMsg').textContent));
+    await page.waitForFunction(() => /Kaydedildi/.test(document.getElementById('rcpMsg').textContent), null, { timeout: 30000 })
+      .catch(async (e) => { throw new Error(`özet kaydedilmedi: "${await page.textContent('#rcpMsg')}" (${e.message.split(/\r?\n/)[0]})`); });
     const saved = fs.readdirSync(path.join(dir, 'ozetler'));
     assert.equal(saved.length, 1);
     assert.ok(fs.statSync(path.join(dir, 'ozetler', saved[0])).size > 50000, 'kart çizilmiş');

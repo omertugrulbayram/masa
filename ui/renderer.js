@@ -1724,30 +1724,35 @@ $('repBuild').addEventListener('click', async () => {
 });
 
 // ── Özet: dönem seç, kart çizilir; kopyala ya da kaydet.
-let recapPeriod = 'week', recapData = null, recapSeq = 0;
-async function loadRecap() {
-  if (!state) return;
+let recapPeriod = 'week', recapData = null, recapSeq = 0, recapDrawing = null;
+// Çizim sürerken Kaydet/Kopyala basılırsa bitmesi beklenir (yazı tipleri yüklenirken yarım kart kaydediliyordu).
+function loadRecap() {
+  if (!state) return Promise.resolve();
   const seq = ++recapSeq;
-  const data = await window.masa.recapGet(recapPeriod);
-  if (seq !== recapSeq) return;
-  recapData = data;
-  await window.MasaRecap.draw($('rcpCanvas'), data, state);
+  recapDrawing = (async () => {
+    const data = await window.masa.recapGet(recapPeriod);
+    if (seq !== recapSeq) return;
+    await window.MasaRecap.draw($('rcpCanvas'), data, state);
+    if (seq === recapSeq) recapData = data;
+  })();
+  return recapDrawing;
 }
+const recapReady = async () => { if (recapDrawing) await recapDrawing; if (!recapData) await loadRecap(); return !!recapData; };
 document.querySelectorAll('.rcp-seg button').forEach((b) => b.addEventListener('click', () => {
   recapPeriod = b.dataset.period;
+  recapData = null;
   document.querySelectorAll('.rcp-seg button').forEach((x) => x.classList.toggle('on', x === b));
   $('rcpMsg').textContent = "Kopyalayıp WhatsApp'a ya da hikâyene yapıştırabilirsin.";
   loadRecap();
 }));
 const recapBytes = () => new Promise((resolve) => $('rcpCanvas').toBlob(async (b) => resolve(new Uint8Array(await b.arrayBuffer())), 'image/png'));
 $('rcpCopy').addEventListener('click', async () => {
-  if (!recapData) await loadRecap();
+  if (!(await recapReady())) return;
   const res = await window.masa.recapCopy(await recapBytes());
   $('rcpMsg').textContent = res.ok ? 'Panoya kopyalandı. Ctrl+V ile yapıştır.' : res.error;
 });
 $('rcpSave').addEventListener('click', async () => {
-  if (!recapData) await loadRecap(); // kart çizilmeden basıldıysa önce çizilir (eskiden hiçbir şey olmuyordu)
-  if (!recapData) return;
+  if (!(await recapReady())) return; // kart çizilmeden basıldıysa önce çizilir (eskiden hiçbir şey olmuyordu)
   const res = await window.masa.recapSave(recapData.key, await recapBytes());
   $('rcpMsg').textContent = res.ok ? `Kaydedildi: ${res.name}` : res.error;
 });
