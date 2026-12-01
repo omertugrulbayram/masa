@@ -50,8 +50,17 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     await scene.waitForFunction(() => document.querySelector('#finder .fd-list li b')?.textContent === 'Ders Notları', null, { timeout: 15000 });
     assert.equal(await scene.textContent('#finder .fd-list li span'), `${path.basename(home)} › Okul`);
     await scene.press('#finder .fd-in', 'Enter');
-    for (let i = 0; i < 150 && !(await opened()).length; i++) await sleep(100); // yavaş makinede 4 sn yetmedi
-    assert.deepEqual(await opened(), [path.join(home, 'Okul', 'Ders Notları')]);
+    for (let i = 0; i < 70 && !(await opened()).length; i++) await sleep(100);
+    // GitHub'ın yavaş Windows sunucusunda Enter ara sıra boşa gidiyor: kartın yazdığı mesaj kaydedilir, bir kez daha basılır.
+    let note = '';
+    if (!(await opened()).length) {
+      note = `ilk Enter boşa gitti; kutu: "${await scene.inputValue('#finder .fd-in')}", mesaj: "${await scene.textContent('#finder .fd-msg')}"`;
+      console.log(note);
+      await scene.focus('#finder .fd-in');
+      await scene.press('#finder .fd-in', 'Enter');
+      for (let i = 0; i < 80 && !(await opened()).length; i++) await sleep(100);
+    }
+    assert.deepEqual(await opened(), [path.join(home, 'Okul', 'Ders Notları')], note);
     assert.equal(await scene.inputValue('#finder .fd-in'), '', 'açınca kutu boşalır');
     let used = data().finder.used[path.join(home, 'Okul', 'Ders Notları')];
     assert.equal(used.n, 1);

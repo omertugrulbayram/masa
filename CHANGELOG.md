@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.71.2
+
+- 3.71.0 ile aynı: 16 yeni logo (yayın hattındaki klasör bulucu testi sağlamlaştırıldı).
+
 ## 3.71.1
 
 - 3.71.0 ile aynı: 16 yeni logo (yayın hattındaki açılış testi sağlamlaştırıldı).

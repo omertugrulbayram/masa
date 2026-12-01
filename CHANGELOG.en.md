@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.71.2
+
+- Same as 3.71.0: 16 new logos (made the folder finder test in the release pipeline sturdier).
+
 ## 3.71.1
 
 - Same as 3.71.0: 16 new logos (made the opening animation test in the release pipeline sturdier).
