@@ -54,9 +54,16 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     const winOf = (page) => app.windows().find((w) => w.url().includes(page));
     const waitWin = async (page, on = true) => { for (let i = 0; i < 60 && !!winOf(page) !== on; i++) await sleep(150); return winOf(page); };
     // Test odak çalmaz (seçim penceresi başka yere tıklanınca kapanır; testte odak başka pencerede olabilir).
+    // Seçim penceresi odak kaybında kendini kapatır; GitHub'ın makinesinde odak başka pencereye kayınca test tıklamadan
+    // kapanıyordu ("Target page … has been closed"). Testte o pencerenin blur dinleyicisi eklenmez.
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive;
       BrowserWindow.prototype.focus = () => {};
+      const on = BrowserWindow.prototype.on;
+      BrowserWindow.prototype.on = function (ev, fn) {
+        if (ev === 'blur' && this.getTitle().includes('odak seçimi')) return this;
+        return on.call(this, ev, fn);
+      };
     });
     await scene.evaluate(() => window.masa.focus('start'));
     const chooser = await waitWin('chooser.html');
