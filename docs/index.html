@@ -3,100 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Masa</title>
-<meta name="description" content="Windows masaüstün için cam kartlar, saate ve havaya göre değişen duvar kağıtları ve kedili bir pixel oda. Ücretsiz, açık kaynak, hesap gerekmez.">
+<title>Masa · Windows masaüstün canlansın</title>
+<meta name="description" content="Windows masaüstün için cam kartlar, saate ve havaya göre kendini yeniden çizen duvar kağıtları ve kedili bir pixel oda. Ücretsiz, açık kaynak, hesap gerekmez.">
 <meta property="og:title" content="Masa">
-<meta property="og:description" content="Windows masaüstün için cam kartlar ve yaşayan duvar kağıtları.">
+<meta property="og:description" content="Windows masaüstün için cam kartlar, yaşayan duvar kağıtları ve kedili bir pixel oda.">
 <meta property="og:image" content="https://omertugrulbayram.github.io/masa/img/sosyal.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="img/ikon.png">
-<style>
-@font-face { font-family: Outfit; font-weight: 300; font-display: swap; src: url(fonts/outfit-latin-300-normal.woff2) format("woff2"); }
-@font-face { font-family: Outfit; font-weight: 300; font-display: swap; src: url(fonts/outfit-latin-ext-300-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
-@font-face { font-family: Outfit; font-weight: 400; font-display: swap; src: url(fonts/outfit-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: Outfit; font-weight: 400; font-display: swap; src: url(fonts/outfit-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
-@font-face { font-family: Outfit; font-weight: 600; font-display: swap; src: url(fonts/outfit-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: Outfit; font-weight: 600; font-display: swap; src: url(fonts/outfit-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA; }
-
-:root {
-  --bg: #0b0d16; --ink: #f3f4fa; --dim: #b3b5c9; --line: rgba(255, 255, 255, .11);
-  --glass: rgba(255, 255, 255, .055); --lilac: #b9b6ff; --warm: #ffc09a; color-scheme: dark;
-}
-* { box-sizing: border-box; margin: 0; }
-html { scroll-behavior: smooth; }
-body { background: var(--bg); color: var(--ink); font: 300 18px/1.6 Outfit, "Segoe UI", system-ui, sans-serif; overflow-x: hidden; }
-img { display: block; max-width: 100%; height: auto; }
-a { color: inherit; }
-.wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
-
-.hero { position: relative; padding: 96px 0 56px; text-align: center; isolation: isolate; }
-.hero::before {
-  content: ""; position: absolute; inset: 0 0 auto; height: 720px; z-index: -1;
-  background: radial-gradient(60% 70% at 50% 0, rgba(108, 111, 184, .38), transparent 72%), radial-gradient(34% 44% at 80% 26%, rgba(255, 159, 127, .13), transparent 74%);
-}
-h1 { font-size: clamp(72px, 15vw, 136px); font-weight: 600; letter-spacing: -.03em; line-height: 1; }
-.lead { font-size: clamp(21px, 3vw, 28px); line-height: 1.35; max-width: 660px; margin: 20px auto 0; color: #dfe0f0; }
-.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 34px; }
-.btn { display: inline-block; padding: 14px 28px; border-radius: 13px; font-weight: 400; text-decoration: none; border: 1px solid var(--line); background: var(--glass); transition: background .18s, transform .18s; }
-.btn:hover { background: rgba(255, 255, 255, .11); transform: translateY(-1px); }
-.btn:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; }
-.btn.go { background: var(--lilac); border-color: transparent; color: #15152a; font-weight: 600; }
-.btn.go:hover { background: #cfccff; }
-.note { margin-top: 14px; font-size: 15px; color: var(--dim); }
-.shot { margin-top: 56px; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 34px 90px rgba(0, 0, 0, .58); }
-
-.row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; padding: 56px 0; }
-.row:nth-of-type(even) > img { order: 2; }
-.row img { border-radius: 14px; border: 1px solid var(--line); }
-h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 600; letter-spacing: -.01em; line-height: 1.16; }
-.row p { margin-top: 12px; color: var(--dim); }
-
-.trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 40px 0 64px; }
-.trust div { padding: 24px; border: 1px solid var(--line); border-radius: 15px; background: var(--glass); }
-.trust b { display: block; font-size: 20px; font-weight: 600; color: var(--warm); }
-.trust span { display: block; margin-top: 6px; color: var(--dim); font-size: 16px; }
-
-.faq { padding-bottom: 72px; max-width: 760px; }
-.faq h2 { margin-bottom: 18px; }
-details { border-top: 1px solid var(--line); padding: 15px 0; }
-details:last-child { border-bottom: 1px solid var(--line); }
-summary { cursor: pointer; font-weight: 400; }
-details p { margin-top: 9px; color: var(--dim); }
-
-.end { text-align: center; padding: 20px 0 80px; }
-footer { border-top: 1px solid var(--line); padding: 26px 0 38px; font-size: 15px; color: var(--dim); }
-footer .wrap { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-footer a { margin-left: 16px; }
-footer a:first-child { margin-left: 0; }
-
-.news { padding: 24px 0 64px; }
-.news h2 { margin-bottom: 8px; }
-.news > p { color: var(--dim); margin-bottom: 22px; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.grid div { padding: 22px; border: 1px solid var(--line); border-radius: 15px; background: var(--glass); }
-.grid b { display: block; font-size: 19px; font-weight: 600; }
-.grid span { display: block; margin-top: 6px; color: var(--dim); font-size: 16px; line-height: 1.5; }
-.grid i { font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--lilac); text-transform: uppercase; }
-
-.shared { position: sticky; top: 0; z-index: 5; background: rgba(20, 22, 40, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.shared[hidden] { display: none; }
-.shared .wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 0; }
-.shared p { flex: 1; min-width: 240px; font-size: 16px; color: #dfe0f0; }
-.shared code { font: 600 14px "Cascadia Mono", Consolas, monospace; letter-spacing: .04em; padding: 3px 8px; border-radius: 7px; background: rgba(0,0,0,.3); }
-.shared .btn { padding: 10px 18px; font-size: 16px; }
-
-@media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr; }
-  body { font-size: 17px; }
-  .hero { padding-top: 60px; }
-  .row { grid-template-columns: 1fr; gap: 20px; padding: 34px 0; }
-  .row:nth-of-type(even) > img { order: 0; }
-  .trust { grid-template-columns: 1fr; padding-bottom: 44px; }
-}
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } .btn:hover { transform: none; } }
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 <!-- Masa'da "Bağlantı" ile paylaşılan görünüm: …/masa/#g=MASA-…. "Masa'da aç" masa://gorunum/<kod> adresini açar;
@@ -108,73 +24,152 @@ footer a:first-child { margin-left: 0; }
     <a class="btn" href="https://github.com/omertugrulbayram/masa/releases/latest">Masa yok mu? İndir</a>
   </div>
 </div>
-<header class="hero">
+
+<nav class="top" id="top" aria-label="Site">
   <div class="wrap">
-    <h1>Masa</h1>
-    <p class="lead">Windows masaüstün için cam kartlar, kendini yeniden çizen duvar kağıtları ve kedili bir pixel oda.</p>
-    <div class="cta">
-      <a class="btn go" href="https://github.com/omertugrulbayram/masa/releases/latest">Windows için indir</a>
-      <a class="btn" href="https://github.com/omertugrulbayram/masa">Kaynak kod</a>
-    </div>
-    <p class="note">Ücretsiz · Açık kaynak · Hesap gerekmez</p>
-    <img class="shot" src="img/masaustu.jpg" width="1920" height="1080" alt="Masa çalışırken: sağda cam kartlar, solda duvar kağıdı">
+    <a class="brand" href="#"><img src="img/ikon.png" width="26" height="26" alt="">Masa</a>
+    <div class="links"><a href="#oda">Pixel oda</a><a href="#duvar">Duvar kağıtları</a><a href="#neler">Neler var</a><a href="#sss">SSS</a></div>
+    <a class="btn go sm" href="https://github.com/omertugrulbayram/masa/releases/latest">İndir</a>
   </div>
+</nav>
+
+<!-- Kahraman: arkada Masa'nın gerçek duvar kağıdı (app/flow.js) gün boyunca akar; sağda kartlar fareyle derinlik kazanır. -->
+<header class="hero" id="hero">
+  <div class="sky" aria-hidden="true"><canvas id="wallA"></canvas><canvas id="wallB"></canvas><i class="fade"></i></div>
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow rv">Windows için · ücretsiz · açık kaynak</p>
+      <h1 class="rv" aria-label="Masa"><span>M</span><span>a</span><span>s</span><span>a</span></h1>
+      <p class="lead rv">Masaüstün canlansın: cam kartlar, saate ve havaya göre kendini yeniden çizen duvar kağıtları ve seninle yaşayan kedili bir pixel oda.</p>
+      <div class="cta rv">
+        <a class="btn go big" href="https://github.com/omertugrulbayram/masa/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Windows için indir</a>
+        <a class="btn big" href="#oda">Canlı dene</a>
+      </div>
+      <p class="note rv">Hesap yok · reklam yok · verilerin bilgisayarında kalır</p>
+    </div>
+    <div class="desk" id="desk" aria-label="Masa kartları örneği">
+      <div class="card c-room" data-depth="1.1"><canvas id="heroRoom" aria-label="Canlı pixel oda"></canvas></div>
+      <div class="card c-clock" data-depth="1.6"><b id="hClock">--:--</b><span id="hDate"></span></div>
+      <div class="card c-music" data-depth="1.3">
+        <i class="cover" aria-hidden="true"></i>
+        <div class="mt"><small>ŞİMDİ ÇALIYOR</small><b>Gece Yarısı Treni</b><span>Kuzey Işıkları</span><i class="bar"><i></i></i></div>
+        <p class="lyric" id="hLyric">Şehir uyurken yollara düştük</p>
+      </div>
+      <div class="card c-wx" data-depth="1.9"><b id="hTemp">14°</b><span id="hWx">Açık</span><small>İstanbul</small></div>
+      <div class="card c-count" data-depth="1.5"><b>12</b><span>gün</span><small>Vize haftası</small></div>
+      <div class="card c-cc" data-depth="2.1"><i class="bot" aria-hidden="true"></i><div><b>Çalışıyor · masa</b><small id="hCc">Testleri çalıştırıyor</small></div></div>
+    </div>
+  </div>
+  <button class="clock-chip" id="dayChip" type="button" aria-label="Gün akışını durdur ya da sürdür"><i></i><span id="dayText">08:00 · sabah</span></button>
+  <a class="scroll-cue" href="#oda" aria-label="Aşağı kaydır"><i></i></a>
 </header>
 
-<main class="wrap">
-  <section class="row">
-    <img src="img/oda-muzik.gif" loading="lazy" alt="Pixel oda ve senkron şarkı sözleriyle çalan müzik kartı">
-    <div><h2>Kedin müziğe eşlik eder</h2><p>Penceredeki gökyüzü gerçek saate ve havaya göre değişir. Çalan şarkı kapağıyla görünür, sözler saniyesi saniyesine akar, kedi ritme göre baş sallar.</p></div>
-  </section>
-  <section class="row">
-    <img src="img/duvar-kagitlari.gif" loading="lazy" alt="Masa'nın 8 duvar kağıdı teması">
-    <div><h2>Duvar kağıdın bir resim değil</h2><p>Ekranının çözünürlüğünde kodla çizilir. Sabah aydınlanır, akşam mora döner, yağmur yağınca camda damlalar belirir. 15 tarz ve 12 renk arasından sen seçersin.</p></div>
-  </section>
-  <section class="row">
-    <img src="img/kartlar.png" loading="lazy" alt="Maçlar, oyun fırsatları, hava ve günün dersleri kartları">
-    <div><h2>Günün tek bakışta</h2><p>Takımının maçı, bugünkü derslerin, sınavına kalan gün, hava, Epic'te bedava oyunlar. Bir pencere açmadan, masaüstünde.</p></div>
-  </section>
-  <section class="row">
-    <img src="img/klasor-ac.gif" loading="lazy" alt="Klasör aç kutusuna 'ders notlarım klasörünü aç' yazılıyor">
-    <div><h2>Yaz, klasör açılsın</h2><p>Ctrl+Alt+Boşluk, "ders notlarım aç", Enter. Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır.</p></div>
-  </section>
+<div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
 
-  <section class="news" aria-labelledby="yeniH">
-    <h2 id="yeniH">Son eklenenler</h2>
-    <p>Masa her hafta büyüyor. Güncellemeler kendiliğinden gelir, yenilikler ilk açılışta gösterilir.</p>
-    <div class="grid">
-      <div><i>3.64</i><b>Claude Code odada</b><span>Claude Code çalışırken pixel odadaki dizüstünde kod akar, sana soru sorunca turuncu yanar, iş bitince ekran yeşile döner.</span></div>
-      <div><i>3.64</i><b>İkinci ekran</b><span>İki ekranın varsa öbürünün köşesine pixel sahnen ve büyük bir saat gelir.</span></div>
-      <div><i>3.64</i><b>Görünümünü paylaş</b><span>Tek bağlantı: arkadaşın tıklayınca Masa senin duvar kağıdın, sahnen ve kart tarzınla açılır.</span></div>
-      <div><i>3.63</i><b>Ses kartı</b><span>Çalan her uygulamanın kendi ses kaydırıcısı: Spotify'ı kıs, Discord'u aç, hoparlörle kulaklık arasında geç.</span></div>
-      <div><i>3.63</i><b>Abonelikler</b><span>Spotify, Netflix, Claude… ne zaman yenileniyor, ayda kaça geliyor. Bir gün önce haber verir.</span></div>
-      <div><i>3.63</i><b>Pencere yerleştirici</b><span>Ctrl+Alt+Y: öndeki pencere yarıya, üçte bire, çeyreğe; birkaç pencere yan yana.</span></div>
-      <div><i>3.62</i><b>Claude Code kartı</b><span>Küçük bir robot Claude Code'un o an ne yaptığını gösterir; soru sorunca ya da uzun iş bitince bildirim gelir.</span></div>
-      <div><i>3.59–3.61</i><b>Neredeyse hiç yormaz</b><span>Kartlar örtülünce her şey durur. Pixel sahne GIF gibi döner, fareyle dokununca canlanır.</span></div>
-      <div><i>3.64</i><b>English</b><span>Ayarlar → Genel → Dil. Windows dili Türkçe değilse Masa kendiliğinden İngilizce açılır.</span></div>
+<main>
+  <!-- Canlı pixel oda: app/pixel.js + app/scenes*.js, Masa'daki kodun aynısı. -->
+  <section class="play wrap" id="oda">
+    <div class="head rv">
+      <p class="eyebrow">Tarayıcında, gerçek kodla</p>
+      <h2>Pixel odan, canlı</h2>
+      <p>Bu sahne bir video değil: Masa'nın kendi çizim kodu şu an tarayıcında çalışıyor. Sahneyi, havayı ve saati değiştir; kediye, saate, pencereye tıkla. Oyun sahnelerinde klavyeyle oyna.</p>
+    </div>
+    <div class="stage rv">
+      <div class="screen" id="screen"><canvas id="playRoom" tabindex="0" aria-label="Canlı pixel sahne"></canvas><p class="hint" id="playHint"></p></div>
+      <div class="controls">
+        <div class="group"><span class="glabel">Sahne</span><div class="chips" id="cScene"></div></div>
+        <div class="group" id="gView"><span class="glabel">Pencereden</span><div class="chips" id="cView"></div></div>
+        <div class="group"><span class="glabel">Hava</span><div class="chips" id="cWx"></div></div>
+        <div class="group"><span class="glabel">Saat <b id="tOut"></b></span><input type="range" id="tIn" min="0" max="1435" step="5" aria-label="Sahnenin saati"></div>
+        <div class="group"><span class="glabel">Kedi</span><div class="chips" id="cCat"></div></div>
+        <div class="group"><span class="glabel">Claude Code</span><div class="chips" id="cCc"></div><small class="gnote">Odadaki dizüstü Claude Code'un o anki hâlini gösterir.</small></div>
+      </div>
     </div>
   </section>
 
-  <section class="trust" aria-label="Gizlilik">
-    <div><b>Hesap yok</b><span>Kurar, üç kısa soruyu cevaplar, kullanırsın.</span></div>
-    <div><b>Takip yok</b><span>Reklam yok, verilerin bilgisayarında kalır.</span></div>
-    <div><b>Kodu açık</b><span>MIT lisansı. Ne yaptığını okuyabilirsin.</span></div>
+  <section class="stats wrap" aria-label="Sayılarla Masa">
+    <div class="rv"><b data-count="scenes">0</b><span>pixel sahne</span></div>
+    <div class="rv"><b data-count="games">0</b><span>oyun</span></div>
+    <div class="rv"><b data-count="walls">0</b><span>duvar kağıdı tarzı</span></div>
+    <div class="rv"><b data-count="themes">0</b><span>renk teması</span></div>
+    <div class="rv"><b data-count="cards">0</b><span>kart tarzı</span></div>
+    <div class="rv"><b data-count="fonts">0</b><span>yazı tipi</span></div>
   </section>
 
-  <section class="faq">
-    <h2>Sık sorulanlar</h2>
-    <details><summary>Windows neden "bilgisayarınızı korudu" diyor?</summary><p>Kurulum dosyası dijital olarak imzalı değil, Windows yayıncıyı tanımıyor. Ek bilgi → Yine de çalıştır ile devam edebilirsin.</p></details>
-    <details><summary>Duvar kağıdım ne olur?</summary><p>Masa eskisini hatırlar. Kapatınca ya da kaldırınca geri gelir.</p></details>
-    <details><summary>Öğrenci değilim, işime yarar mı?</summary><p>Ders kartları kapalı kalır. Kalan her kart Düzen modundaki raftan tek tıkla eklenir ya da kaldırılır.</p></details>
-    <details><summary>Arkadaşımın görünümünü nasıl alırım?</summary><p>Arkadaşın Ayarlar → Görünüm'deki "Bağlantı" düğmesiyle bağlantıyı kopyalar. Sen tıklayınca bu sayfada "Masa'da aç" çıkar; Masa görünümü önizler, Uygula'ya basınca masaüstüne geçer. Kodu Görünüm'deki kutuya yapıştırmak da olur.</p></details>
-    <details><summary>Masa çökerse ne olur?</summary><p>Açılırken üst üste iki kez kapanırsa bir sonraki açılışta kart yerleşimini ve görünümü varsayılana alır; tarihlerin, işlerin ve notların kalır. Eski ayarlar veri-guvenli.json'da saklanır.</p></details>
-    <details><summary>Is Masa available in English?</summary><p>Yes. Settings → General → Language. If your Windows isn't in Turkish, Masa starts in English.</p></details>
-    <details><summary>Hangi sistemlerde çalışır?</summary><p>Yalnızca Windows. Masa şimdiye kadar çoğunlukla Windows 11'de kullanıldı.</p></details>
+  <!-- Duvar kağıdı galerisi: her kutu app/flow.js ile çizilir; üstüne gelince gün akar. -->
+  <section class="walls wrap" id="duvar">
+    <div class="head rv">
+      <p class="eyebrow">Ekranının çözünürlüğünde, kodla</p>
+      <h2>Duvar kağıdın bir resim değil</h2>
+      <p>Sabah aydınlanır, akşam mora döner, gece yıldızlanır; yağmur yağınca camda damlalar belirir. Bir kutunun üstüne gel, gününü izle.</p>
+    </div>
+    <div class="wall-ctl rv"><div class="chips" id="cTheme"></div><label class="mini">Saat <b id="wOut"></b><input type="range" id="wHour" min="0" max="23.75" step=".25" aria-label="Duvar kağıdının saati"></label></div>
+    <div class="wall-grid" id="wallGrid"></div>
   </section>
 
-  <section class="end">
-    <h2>Masaüstün boş kalmasın</h2>
-    <div class="cta"><a class="btn go" href="https://github.com/omertugrulbayram/masa/releases/latest">Windows için indir</a></div>
+  <!-- Hikâye: soldaki çerçeve yapışık kalır, sağdaki adımlar kaydıkça görsel değişir. -->
+  <section class="story wrap" id="neler">
+    <div class="frame" aria-hidden="true">
+      <div class="shots" id="shots">
+        <img src="img/oda-muzik.gif" alt="" class="on" width="760" height="576">
+        <img src="img/kartlar.png" alt="" width="1340" height="520" loading="lazy">
+        <img src="img/klasor-ac.gif" alt="" width="680" height="360" loading="lazy">
+        <img src="img/kilit-saati.jpg" alt="" loading="lazy">
+        <img src="img/pixel-oyunlar.png" alt="" width="1184" height="572" loading="lazy">
+        <img src="img/kart-tarzlari.png" alt="" width="1600" height="1336" loading="lazy">
+      </div>
+      <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="steps">
+      <article class="step on" data-i="0"><span class="num">01</span><h3>Kedin müziğe eşlik eder</h3><p>Çalan şarkı kapağıyla görünür, sözler saniyesi saniyesine akar, kedi ritme göre baş sallar. Spotify, YouTube Music ve tarayıcı.</p></article>
+      <article class="step" data-i="1"><span class="num">02</span><h3>Günün tek bakışta</h3><p>Takımının maçı ve canlı skor, bugünkü derslerin, sınavına kalan gün, hava, bedava oyunlar, abonelikler, ses. Bir pencere açmadan.</p></article>
+      <article class="step" data-i="2"><span class="num">03</span><h3>Yaz, klasör açılsın</h3><p>Ctrl+Alt+Boşluk, "ders notlarım aç", Enter. Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır.</p></article>
+      <article class="step" data-i="3"><span class="num">04</span><h3>Bilgisayar boşken sade bir saat</h3><p>Dokunmayınca kilit saati açılır; saatin yüzünü sen seçersin. Odak turunda saat ekranın üstünden sarkar.</p></article>
+      <article class="step" data-i="4"><span class="num">05</span><h3>Molada bir oyun</h3><p>Kedi koşusu, yılan, tuğla kırma, 2048, dövüş arenası. Odak turu bitirdikçe dövüşçün seviye atlar.</p></article>
+      <article class="step" data-i="5"><span class="num">06</span><h3>Senin tarzın</h3><p>Kart tarzı, köşeler, yazı tipi, saat yüzü, saydamlık. Görünümünü tek bağlantıyla arkadaşınla paylaş.</p></article>
+    </div>
+  </section>
+
+  <section class="news wrap" aria-labelledby="yeniH">
+    <div class="head rv"><p class="eyebrow">Her hafta büyüyor</p><h2 id="yeniH">Son eklenenler</h2><p>Güncellemeler kendiliğinden gelir, yenilikler ilk açılışta gösterilir.</p></div>
+    <div class="grid">
+      <div class="glow rv"><i>3.64</i><b>Claude Code odada</b><span>Claude Code çalışırken odadaki dizüstünde kod akar, sana soru sorunca turuncu yanar, iş bitince ekran yeşile döner.</span></div>
+      <div class="glow rv"><i>3.64</i><b>İkinci ekran</b><span>İki ekranın varsa öbürünün köşesine pixel sahnen ve büyük bir saat gelir.</span></div>
+      <div class="glow rv"><i>3.64</i><b>Görünümünü paylaş</b><span>Tek bağlantı: arkadaşın tıklayınca Masa senin duvar kağıdın, sahnen ve kart tarzınla açılır.</span></div>
+      <div class="glow rv"><i>3.63</i><b>Ses kartı</b><span>Çalan her uygulamanın kendi ses kaydırıcısı: Spotify'ı kıs, Discord'u aç, hoparlörle kulaklık arasında geç.</span></div>
+      <div class="glow rv"><i>3.63</i><b>Abonelikler</b><span>Spotify, Netflix, Claude… ne zaman yenileniyor, ayda kaça geliyor. Bir gün önce haber verir.</span></div>
+      <div class="glow rv"><i>3.63</i><b>Pencere yerleştirici</b><span>Ctrl+Alt+Y: öndeki pencere yarıya, üçte bire, çeyreğe; birkaç pencere yan yana.</span></div>
+      <div class="glow rv"><i>3.62</i><b>Claude Code kartı</b><span>Küçük bir robot Claude Code'un o an ne yaptığını gösterir; soru sorunca ya da uzun iş bitince bildirim gelir.</span></div>
+      <div class="glow rv"><i>3.59–3.61</i><b>Neredeyse hiç yormaz</b><span>Kartlar örtülünce her şey durur. Pixel sahne GIF gibi döner, fareyle dokununca canlanır.</span></div>
+      <div class="glow rv"><i>3.64</i><b>English</b><span>Ayarlar → Genel → Dil. Windows dili Türkçe değilse Masa kendiliğinden İngilizce açılır.</span></div>
+    </div>
+  </section>
+
+  <section class="trust wrap" aria-label="Gizlilik">
+    <div class="glow rv"><b>Hesap yok</b><span>Kurar, üç kısa soruyu cevaplar, kullanırsın.</span></div>
+    <div class="glow rv"><b>Takip yok</b><span>Reklam yok, verilerin bilgisayarında kalır.</span></div>
+    <div class="glow rv"><b>Kodu açık</b><span>MIT lisansı. Ne yaptığını okuyabilirsin.</span></div>
+  </section>
+
+  <section class="faq wrap" id="sss">
+    <h2 class="rv">Sık sorulanlar</h2>
+    <details class="rv"><summary>Windows neden "bilgisayarınızı korudu" diyor?</summary><p>Kurulum dosyası dijital olarak imzalı değil, Windows yayıncıyı tanımıyor. Ek bilgi → Yine de çalıştır ile devam edebilirsin.</p></details>
+    <details class="rv"><summary>Duvar kağıdım ne olur?</summary><p>Masa eskisini hatırlar. Kapatınca ya da kaldırınca geri gelir.</p></details>
+    <details class="rv"><summary>Bilgisayarımı yavaşlatır mı?</summary><p>Kartlar başka pencerelerin altında kalınca çizim tamamen durur. Masaüstü görünürken pixel sahne GIF gibi döngüde döner; zayıf bilgisayarda ve pildeyken hafif mod kendiliğinden açılır.</p></details>
+    <details class="rv"><summary>Öğrenci değilim, işime yarar mı?</summary><p>Ders kartları kapalı kalır. Kalan her kart Düzen modundaki raftan tek tıkla eklenir ya da kaldırılır.</p></details>
+    <details class="rv"><summary>Arkadaşımın görünümünü nasıl alırım?</summary><p>Arkadaşın Ayarlar → Görünüm'deki "Bağlantı" düğmesiyle bağlantıyı kopyalar. Sen tıklayınca bu sayfada "Masa'da aç" çıkar; Masa görünümü önizler, Uygula'ya basınca masaüstüne geçer.</p></details>
+    <details class="rv"><summary>Masa çökerse ne olur?</summary><p>Açılırken üst üste iki kez kapanırsa bir sonraki açılışta kart yerleşimini ve görünümü varsayılana alır; tarihlerin, işlerin ve notların kalır.</p></details>
+    <details class="rv"><summary>Is Masa available in English?</summary><p>Yes. Settings → General → Language. If your Windows isn't in Turkish, Masa starts in English.</p></details>
+    <details class="rv"><summary>Hangi sistemlerde çalışır?</summary><p>Yalnızca Windows (10 ve 11).</p></details>
+  </section>
+
+  <section class="end" aria-labelledby="endH">
+    <canvas id="endWall" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <h2 id="endH" class="rv">Masaüstün boş kalmasın</h2>
+      <p class="rv">Bir dakikada kurulur. Kapatınca eski duvar kağıdın geri gelir.</p>
+      <div class="cta rv"><a class="btn go big" href="https://github.com/omertugrulbayram/masa/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Windows için indir</a></div>
+    </div>
   </section>
 </main>
 
@@ -184,15 +179,21 @@ footer a:first-child { margin-left: 0; }
     <nav><a href="https://github.com/omertugrulbayram/masa">GitHub</a><a href="https://github.com/omertugrulbayram/masa#gizlilik">Gizlilik</a><a href="https://github.com/omertugrulbayram/masa/issues">Sorun bildir</a></nav>
   </div>
 </footer>
-<script>
-  (function () {
-    var m = location.hash.match(/^#g=(MASA[-0-9A-Za-z]{4,40})$/i);
-    if (!m) return;
-    var code = m[1].toUpperCase();
-    document.getElementById('sharedCode').textContent = code;
-    document.getElementById('sharedOpen').href = 'masa://gorunum/' + code;
-    document.getElementById('shared').hidden = false;
-  })();
-</script>
+
+<!-- Sahne saati kaydırıcısı için Date'e kayma eklenir (yalnız bu sayfada); uygulama kodundan önce yüklenmeli. -->
+<script src="site-clock.js"></script>
+<script>window.masa = {};</script>
+<script src="app/counts.js"></script>
+<script src="app/photo.js"></script>
+<script src="app/flow.js"></script>
+<script src="app/scenes.js"></script>
+<script src="app/scenes2.js"></script>
+<script src="app/scenes3.js"></script>
+<script src="app/scenes4.js"></script>
+<script src="app/games.js"></script>
+<script src="app/arena.js"></script>
+<script src="app/decor.js"></script>
+<script src="app/pixel.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

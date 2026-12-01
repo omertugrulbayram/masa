@@ -3,7 +3,7 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 module.exports = [
-  { ignores: ['node_modules/', 'dist/', 'ui/arena.js', 'tools/arena/pixelfx/'] }, // arena.js derlenmiş çıktı (kaynağı tools/arena/arena.js)
+  { ignores: ['node_modules/', 'dist/', 'ui/arena.js', 'tools/arena/pixelfx/', 'docs/app/'] }, // arena.js derlenmiş çıktı (kaynağı tools/arena/arena.js)
   js.configs.recommended,
   {
     files: ['**/*.js'],
@@ -29,7 +29,7 @@ module.exports = [
     languageOptions: { sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
   },
   {
-    files: ['ui/**/*.js'],
+    files: ['ui/**/*.js', 'docs/*.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
   },
 ];
