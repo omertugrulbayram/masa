@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.73.0
+
+- **Kısayol simgesi de değişir:** Ayarlar → Logo'da seçtiğin logo artık masaüstündeki, Başlat menüsündeki ve görev çubuğuna sabitlediğin Masa kısayoluna da işlenir. Asıl logoya dönünce kısayol da eski simgesine döner. Güncellemeden sonra Masa açılınca seçtiğin logo kısayola yeniden konur.
+- **Düzeltme:** İngilizce kilit saatinde "gece berrak" ve "her yer bembeyaz" Türkçe kalıyordu.
+
 ## 3.72.0
 
 - **10 logo daha:** Ayarlar → Logo'ya Buz, Korsan, Çay, Taraftar, Astronot, Kamp, Karakalem, Lav, Pamuk şeker ve Jöle eklendi. Artık altı rengin yanında 26 özel tasarım var.

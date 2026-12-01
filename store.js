@@ -1880,8 +1880,24 @@ function lookFromArg(arg) {
   return m ? m[1].toUpperCase() : null;
 }
 
+// PNG'lerden .ico (PNG gömülü biçim): [{ size, png: Buffer }] → Buffer. Kısayol simgesi için (main/logoicon.js).
+function icoFromPngs(images) {
+  const head = Buffer.alloc(6 + 16 * images.length);
+  head.writeUInt16LE(0, 0); head.writeUInt16LE(1, 2); head.writeUInt16LE(images.length, 4);
+  let offset = head.length;
+  images.forEach(({ size, png }, i) => {
+    const e = 6 + 16 * i;
+    head.writeUInt8(size >= 256 ? 0 : size, e); head.writeUInt8(size >= 256 ? 0 : size, e + 1);
+    head.writeUInt8(0, e + 2); head.writeUInt8(0, e + 3);
+    head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6);
+    head.writeUInt32LE(png.length, e + 8); head.writeUInt32LE(offset, e + 12);
+    offset += png.length;
+  });
+  return Buffer.concat([head, ...images.map((x) => x.png)]);
+}
+
 module.exports = {
-  LOGO_NAMES, cmpVersion, parseChangelog, newsFor, SAFE_KEYS, safeReset, LOOK_SITE, lookLink, lookFromArg,
+  LOGO_NAMES, icoFromPngs, cmpVersion, parseChangelog, newsFor, SAFE_KEYS, safeReset, LOOK_SITE, lookLink, lookFromArg,
   ARRANGE_ONE, ARRANGE_MANY, arrangePlan,
   SUB_CURS, SUB_CYCLES, SUB_PRESETS, subClean, subNext, subsView, addSub, removeSub, dueSubs,
   ccLabel, ccSession, ccApply, ccView,

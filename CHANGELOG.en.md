@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.73.0
+
+- **Shortcut icon changes too:** the logo you pick in Settings → Logo now also goes on the Masa shortcut on your desktop, in the Start menu and pinned to the taskbar. Switching back to the original logo restores the shortcut. After an update, Masa puts your logo back on the shortcut when it starts.
+- **Fix:** two lines on the English lock screen clock were still in Turkish.
+
 ## 3.72.0
 
 - **10 more logos:** Settings → Logo now also has Ice, Pirate, Tea, Football fan, Astronaut, Camping, Pencil sketch, Lava, Cotton candy and Jelly. That makes 26 special designs next to the six colors.

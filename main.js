@@ -42,6 +42,7 @@ const { createArrange } = require('./main/arrange');
 const { createNews } = require('./main/news');
 const { createScreen2 } = require('./main/screen2');
 const { createIntro } = require('./main/intro');
+const { createLogoIcon } = require('./main/logoicon');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
@@ -68,6 +69,7 @@ ctx.guard = createGuard(ctx);
 ctx.guard.install();
 ctx.windows = createWindows(ctx);
 ctx.intro = createIntro(ctx);
+ctx.logoIcon = createLogoIcon(ctx);
 ctx.visibility = createVisibility(ctx);
 ctx.sampler = createSampler(ctx);
 ctx.media = createMedia(ctx);
@@ -197,6 +199,7 @@ app.whenReady().then(() => {
   ctx.updater.start();
   ctx.news.start();
   ctx.screen2.sync();
+  setTimeout(() => ctx.logoIcon.apply(), 8000); // kurulum/güncelleme kısayolları exe simgesiyle yazar: seçili logo yeniden işlenir
   { const look = lookArg(process.argv); if (look) setTimeout(() => ctx.settings.offerLook(look), 1500); }
 
   // Klasör listesi açılıştan bir dakika sonra bir kez çıkarılır (ilk dakikada diski meşgul etmesin). Sonra arka

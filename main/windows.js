@@ -492,10 +492,11 @@ function createWindows(ctx) {
     img.addRepresentation({ scaleFactor: 2, buffer: fs.readFileSync(ctx.iconPath(32)) });
     return img;
   }
-  // Logo değişti (Ayarlar → Logo): tepsi, açık pencereler (görev çubuğu) hemen yeni simgeyi alır.
+  // Logo değişti (Ayarlar → Logo): tepsi, açık pencereler (görev çubuğu) ve Masa kısayolları hemen yeni simgeyi alır.
   function applyLogo() {
     if (tray) tray.setImage(trayImage());
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.setIcon(ctx.iconPath());
+    ctx.logoIcon?.apply();
   }
 
   // Tepsi menüsü; indirilmiş bir güncelleme varsa en üstte "Yeniden başlat ve güncelle".

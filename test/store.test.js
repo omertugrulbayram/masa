@@ -1182,3 +1182,18 @@ test('lookFromArg: bağlantıdan bayrak ya da yol sızdırılamaz', () => {
     assert.equal(store.lookFromArg(bad), null, bad);
   }
 });
+
+test('icoFromPngs: PNG gömülü .ico başlığı ve kayıtları doğru', () => {
+  const a = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2]), b = Buffer.from([0x89, 0x50, 0x4e, 0x47, 3, 4, 5]);
+  const ico = store.icoFromPngs([{ size: 16, png: a }, { size: 256, png: b }]);
+  assert.equal(ico.readUInt16LE(2), 1, 'tür: simge');
+  assert.equal(ico.readUInt16LE(4), 2, 'iki görüntü');
+  assert.equal(ico.readUInt8(6), 16);
+  assert.equal(ico.readUInt8(6 + 16), 0, '256 px 0 yazılır');
+  assert.equal(ico.readUInt16LE(6 + 6), 32, '32 bit');
+  const off0 = ico.readUInt32LE(6 + 12), off1 = ico.readUInt32LE(6 + 16 + 12);
+  assert.equal(off0, 6 + 32);
+  assert.deepEqual(ico.subarray(off0, off0 + a.length), a);
+  assert.equal(ico.readUInt32LE(6 + 16 + 8), b.length);
+  assert.deepEqual(ico.subarray(off1), b);
+});
