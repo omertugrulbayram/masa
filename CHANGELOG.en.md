@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.72.0
+
+- **10 more logos:** Settings → Logo now also has Ice, Pirate, Tea, Football fan, Astronaut, Camping, Pencil sketch, Lava, Cotton candy and Jelly. That makes 26 special designs next to the six colors.
+
 ## 3.71.2
 
 - Same as 3.71.0: 16 new logos (made the folder finder test in the release pipeline sturdier).

@@ -64,7 +64,8 @@ const PIXEL_MOTIONS = { dongu: 'Döngü, dokununca canlı', canli: 'Hep canlı' 
 // Canavar: kartların altında yaşayan pixel arkadaş (ui/mascot.js; kareler PixelLab ile üretildi, ui/mascot-data.js).
 // Uygulama logosu (Ayarlar → Logo): tepsi, pencere ve görev çubuğu simgesi, bildirimler. Dosyalar assets/logo/<id>.png.
 const LOGO_NAMES = { masa: 'Masa', turkuaz: 'Turkuaz', lavanta: 'Lavanta camı', gunbatimi: 'Gün batımı', adacayi: 'Mat adaçayı', gece: 'Gece mavisi',
-  pixel: 'Pixel', kulaklik: 'Kulaklıklı', akvaryum: 'Akvaryum', samuray: 'Samuray', iskelet: 'Yarım iskelet', hilal: 'Hilal', kece: 'Keçe', tablo: 'Tablo', kedi: 'Kedili', yilbasi: 'Yılbaşı', galata: 'Galata', kaset: 'Kaset', blok: 'Çimen blok', yagmur: 'Yağmur', fes: 'Fes', bilgisayar: 'Eski bilgisayar' };
+  pixel: 'Pixel', kulaklik: 'Kulaklıklı', akvaryum: 'Akvaryum', samuray: 'Samuray', iskelet: 'Yarım iskelet', hilal: 'Hilal', kece: 'Keçe', tablo: 'Tablo', kedi: 'Kedili', yilbasi: 'Yılbaşı', galata: 'Galata', kaset: 'Kaset', blok: 'Çimen blok', yagmur: 'Yağmur', fes: 'Fes', bilgisayar: 'Eski bilgisayar',
+  buz: 'Buz', korsan: 'Korsan', cay: 'Çay', taraftar: 'Taraftar', astronot: 'Astronot', kamp: 'Kamp', karakalem: 'Karakalem', lav: 'Lav', pamuk: 'Pamuk şeker', jole: 'Jöle' };
 const MASCOTS = { ejderha: 'Bebek ejderha', hayalet: 'Fener hayaleti', yok: 'Yok' };
 
 // Hafif mod: kart sayfası daha seyrek çizer (pixel sahne yarı hızda, şarkı sözü ve fare takibi daha seyrek),

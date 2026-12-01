@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.72.0
+
+- **10 logo daha:** Ayarlar → Logo'ya Buz, Korsan, Çay, Taraftar, Astronot, Kamp, Karakalem, Lav, Pamuk şeker ve Jöle eklendi. Artık altı rengin yanında 26 özel tasarım var.
+
 ## 3.71.2
 
 - 3.71.0 ile aynı: 16 yeni logo (yayın hattındaki klasör bulucu testi sağlamlaştırıldı).
