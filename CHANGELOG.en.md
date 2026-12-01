@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.73.2
+
+- Same as 3.73.1: fix for the wrong taskbar icon after changing the logo (made a release pipeline test sturdier).
+
 ## 3.73.1
 
 - **Fix:** after changing the logo, Masa's icon on the taskbar showed up wrong. The small sizes of the shortcut icon are now written in a format Windows reads everywhere.

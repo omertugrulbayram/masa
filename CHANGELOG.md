@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.73.2
+
+- 3.73.1 ile aynı: logo değişince görev çubuğundaki yanlış simge düzeltmesi (yayın hattındaki bir test sağlamlaştırıldı).
+
 ## 3.73.1
 
 - **Düzeltme:** Logo değişince görev çubuğunda Masa'nın simgesi yanlış görünüyordu. Kısayol simgesinin küçük boyları artık Windows'un her yerde okuduğu biçimde yazılıyor.

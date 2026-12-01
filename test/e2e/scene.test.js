@@ -88,8 +88,10 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     let hang = null;
     for (let i = 0; i < 60 && !hang; i++) { hang = hangWin(); if (!hang) await sleep(250); }
     assert.ok(hang, 'sarkan saat açılmadı');
-    await hang.waitForFunction(() => /^\d\d:\d\d$/.test(document.getElementById('time').textContent), null, opts);
-    await scene.waitForFunction(() => document.body.classList.contains('away'), null, opts);
+    // GitHub'ın makinesinde sarkan saatin ilk çizimi 15 sn'yi geçebiliyor: daha uzun beklenir.
+    const slow = { ...opts, timeout: 45000 };
+    await hang.waitForFunction(() => /^\d\d:\d\d$/.test(document.getElementById('time').textContent), null, slow);
+    await scene.waitForFunction(() => document.body.classList.contains('away'), null, slow);
     assert.equal(await scene.evaluate(() => window.getComputedStyle(document.getElementById('poem')).pointerEvents), 'none', 'odakta kartlar çekilir');
     // Saniyeler atlamadan ilerler: değişen her değer bir öncekinden tam 1 sn az.
     // Değerler sayfanın içinde 100 ms'de bir okunur: Playwright'ın her okuması yük altında 1 sn'yi geçebiliyor, o zaman
