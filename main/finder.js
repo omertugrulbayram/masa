@@ -1,5 +1,6 @@
 // Klasör bulucu: "ders notlarım klasörünü aç" ya da "vize pdf" yazınca klasörü Gezgin'de, dosyayı kendi programında
-// açar. Masaüstü, Belgeler, İndirilenler, Resimler, Videolar, Müzik ve OneDrive'daki klasör ve dosya ADLARININ listesi
+// açar. İki liste var: asıl liste (aşağıda) bulanık eşleşir; geniş liste (3.66, wideBuild) bütün kullanıcı klasörünü ve
+// diğer diskleri her dosya türüyle tutar, yalnız adı yazılan sözcükleri içerenler aday olur, sonra aynı puanlamadan geçer. Masaüstü, Belgeler, İndirilenler, Resimler, Videolar, Müzik ve OneDrive'daki klasör ve dosya ADLARININ listesi
 // tutulur (dosya içi okunmaz, hiçbir yere gönderilmez); dosyalardan yalnız belge/slayt/tablo/resim/video/ses/arşiv
 // türleri (store.FILE_KINDS). 10 dakikada bir arka planda tazelenir. Eşleştirme store.rankFolders'ta. Sayfa yol görmez:
 // sonuçlarda kimlik gider, yol buradan bulunur.
@@ -15,15 +16,23 @@ const MAX_FILES = 40000;
 const STALE_MS = 10 * 60000;
 const MAX_ROOTS = 10;
 // İçine girilmeyen klasörler (kendileri listede kalır): geliştirme ve sistem kalabalığı.
-const NO_DESCEND = /^(node_modules|\.git|\.svn|__pycache__|\.venv|venv|env|site-packages|\.cache|cache|caches|temp|tmp|appdata|bin|obj|dist|build|target|vendor|packages|\.idea|\.vscode)$/i;
+const NO_DESCEND = /^(node_modules|packagecache|\.git|\.svn|__pycache__|\.venv|venv|env|site-packages|\.cache|cache|caches|temp|tmp|appdata|bin|obj|dist|build|target|vendor|packages|\.idea|\.vscode)$/i;
 // Hiç listelenmeyenler: gizli/sistem adları.
 const SKIP = /^(\.|\$|~\$)|^(desktop\.ini|thumbs\.db|system volume information)$/i;
 // Başlat menüsündeki uygulama dışı kısayollar.
 const NOT_APP = /uninstall|kald[ıi]r|readme|beni oku|help\b|yard[ıi]m|website|web sitesi|on facebook|manual|kılavuz/i;
+// Geniş liste sınırları ve disklerin kökünde girilmeyen sistem klasörleri (Program Files ayrıca, yalnız 2 kat klasör).
+const WIDE_MAX = 300000;
+const WIDE_DEPTH = 14;
+const WIDE_STALE_MS = 30 * 60000;
+const WIDE_CANDIDATES = 400;
+const WIDE_IDLE_MS = 20 * 60000;
+const SYS_TOP = /^(windows|windows\.old|program files|program files \(x86\)|programdata|users|documents and settings|\$recycle\.bin|\$windows\.~bt|\$windows\.~ws|\$winreagent|recovery|perflogs|system volume information|msocache|config\.msi|onedrivetemp|boot|efi)$/i;
 
 function createFinder(ctx) {
   let entries = [];
   let known = new Map(); // kimlik → yol
+  let rich = new Set(); // asıl listedeki kimlikler
   let builtAt = 0;
   let building = null;
 
@@ -89,6 +98,7 @@ function createFinder(ctx) {
     }
     entries = next;
     known = new Map(next.map((e) => [idOf(e.path), e.path]));
+    rich = new Set(known.keys());
     builtAt = Date.now();
   }
 
@@ -104,8 +114,13 @@ function createFinder(ctx) {
   async function query(text) {
     if (!builtAt) await refresh();
     else if (Date.now() - builtAt > STALE_MS) refresh();
+    wideWarm(); // arkada; hazır olunca sonraki aramalara katılır
     const used = ctx.data.finder?.used || {};
-    return store.rankFolders(entries, String(text || '').slice(0, 200), used)
+    const q = String(text || '').slice(0, 200);
+    // Asıl listede olanlar geniş listeden yeniden gelmesin (aynı yol iki kez).
+    const extra = wideCandidates(q).filter((e) => !rich.has(idOf(e.path)));
+    for (const e of extra) known.set(idOf(e.path), e.path);
+    return store.rankFolders(extra.length ? entries.concat(extra) : entries, q, used)
       .map((e) => ({ id: idOf(e.path), name: e.kind === 'app' ? e.name.replace(/\.(lnk|url|appref-ms)$/i, '') : e.name, where: e.where, ...(e.file ? { file: true, kind: e.kind } : {}) }));
   }
 
@@ -153,7 +168,100 @@ function createFinder(ctx) {
     return { ok: true };
   }
 
-  return { refresh, query, open, addRoot, removeRoot };
+  // ── Geniş liste: kullanıcı klasörünün tamamı (AppData hariç), diğer disklerin tamamı, C:\ kökündeki kullanıcı
+  // klasörleri, Program Files'ta uygulama klasörleri. Dizi dizi tutulur (girdi başına nesne yok): ~300 bin ad ~25 MB.
+  let wide = null, wideAt = 0, wideBuilding = null;
+  function wideRoots() {
+    if (process.env.MASA_FINDER_ROOTS) return []; // testler yalnız kendi geçici klasörlerinde arar
+    const out = [];
+    try { out.push({ path: app.getPath('home'), depth: WIDE_DEPTH, files: true }); } catch {}
+    if (process.platform === 'win32') {
+      const sys = (process.env.SystemDrive || 'C:').toUpperCase();
+      for (const L of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+        const root = `${L}:\\`;
+        try { fs.accessSync(root); } catch { continue; }
+        out.push({ path: root, depth: WIDE_DEPTH, files: true, top: true });
+        if (`${L}:` === sys) for (const pf of [process.env.ProgramFiles, process.env['ProgramFiles(x86)']]) if (pf) out.push({ path: pf, depth: 2, files: false });
+      }
+    }
+    return out;
+  }
+  async function wideBuild() {
+    const names = [], folds = [], dirOf = [], isFile = [], dirs = [];
+    const seen = new Set();
+    const queue = [];
+    for (const r of wideRoots()) {
+      if (seen.has(r.path.toLowerCase())) continue;
+      seen.add(r.path.toLowerCase());
+      dirs.push({ path: r.path, where: r.path.replace(/[\\/]+$/, ''), depth: 0 });
+      queue.push({ d: dirs.length - 1, depth: 0, root: r });
+    }
+    let steps = 0;
+    while (queue.length && names.length < WIDE_MAX) {
+      const { d, depth, root } = queue.shift();
+      const dir = dirs[d];
+      let list;
+      try { list = await fs.promises.readdir(dir.path, { withFileTypes: true }); } catch { continue; }
+      for (const e of list) {
+        if (e.isSymbolicLink() || SKIP.test(e.name)) continue;
+        const isDir = e.isDirectory();
+        if (!isDir && !(root.files && e.isFile())) continue;
+        if (isDir && depth === 0 && root.top && SYS_TOP.test(e.name)) continue;
+        const p = path.join(dir.path, e.name);
+        if (isDir) {
+          if (seen.has(p.toLowerCase())) continue;
+          seen.add(p.toLowerCase());
+        }
+        names.push(e.name); folds.push(store.foldText(e.name)); dirOf.push(d); isFile.push(!isDir);
+        if (isDir && depth + 1 < root.depth && !NO_DESCEND.test(e.name)) {
+          dirs.push({ path: p, where: `${dir.where} › ${e.name}`, depth: dir.depth + 1 });
+          queue.push({ d: dirs.length - 1, depth: depth + 1, root });
+        }
+        if (names.length >= WIDE_MAX) break;
+      }
+      if (++steps % 100 === 0) await new Promise((r) => setImmediate(r));
+    }
+    wide = { names, folds, dirOf, isFile, dirs };
+    wideAt = Date.now();
+    ctx.log(`klasör aç geniş liste: ${names.length} ad, ${dirs.length} klasör`);
+  }
+  // Bellek: 20 dakika arama yapılmazsa geniş liste bırakılır, klasör aç yeniden açılınca kurulur (~3 sn).
+  let wideUsed = 0, wideDrop = null;
+  function wideTouch() {
+    wideUsed = Date.now();
+    clearTimeout(wideDrop);
+    wideDrop = setTimeout(() => { if (Date.now() - wideUsed >= WIDE_IDLE_MS && !wideBuilding) { wide = null; wideAt = 0; } }, WIDE_IDLE_MS);
+  }
+  // Klasör aç penceresi açılınca çağrılır: liste eskiyse ya da bırakıldıysa kurulmaya başlar (yazarken hazır olur).
+  function wideWarm() { wideTouch(); if (!wideAt || Date.now() - wideAt > WIDE_STALE_MS) wideRefresh(); }
+  function wideRefresh() {
+    if (!wideBuilding) {
+      wideBuilding = wideBuild()
+        .catch((e) => ctx.log(`geniş liste çıkarılamadı: ${e.message}`))
+        .finally(() => { wideBuilding = null; });
+    }
+    return wideBuilding;
+  }
+  // Geniş listeden aday girdiler: önce her sözcüğü sözcük başında tutanlar, yer kalırsa içinde geçenler.
+  function wideCandidates(text) {
+    if (!wide) return [];
+    const terms = store.finderTerms(text);
+    if (!terms.length) return [];
+    const best = [], rest = [];
+    const { names, folds, dirOf, isFile, dirs } = wide;
+    for (let i = 0; i < names.length && best.length < WIDE_CANDIDATES; i++) {
+      const kind = isFile[i] ? store.fileKind(names[i]) || 'file' : null;
+      const lv = store.wideHit(folds[i], kind, terms);
+      if (lv === 2) best.push(i); else if (lv === 1 && rest.length < WIDE_CANDIDATES) rest.push(i);
+    }
+    return [...best, ...rest].slice(0, WIDE_CANDIDATES).map((i) => {
+      const dir = dirs[dirOf[i]];
+      const file = isFile[i];
+      return { path: path.join(dir.path, names[i]), name: names[i], parent: path.basename(dir.path) || dir.path, depth: dir.depth + 1, where: dir.where, ...(file ? { file: true, kind: store.fileKind(names[i]) || 'file' } : {}) };
+    });
+  }
+
+  return { refresh, query, open, addRoot, removeRoot, wideRefresh, wideWarm };
 }
 
 module.exports = { createFinder };

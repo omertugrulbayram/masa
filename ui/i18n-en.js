@@ -1081,6 +1081,8 @@
     [/^günde (.+)$/, (m, t) => `${t(m[1])} a day`],
     [/^(Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi|Pazar) (sabahı|öğlesi|akşamı|gecesi), (-?\d+)°, (.+)\.$/, (m, t) => `${t(m[1])} ${({ sabahı: 'morning', öğlesi: 'afternoon', akşamı: 'evening', gecesi: 'night' })[m[2]]}, ${m[3]}°, ${t(m[4])}.`],
     [/^(Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi|Pazar) (sabahı|öğlesi|akşamı|gecesi), (.+)\.$/, (m, t) => `${t(m[1])} ${({ sabahı: 'morning', öğlesi: 'afternoon', akşamı: 'evening', gecesi: 'night' })[m[2]]}, ${t(m[3])}.`],
+    [/^([\d.]+) indirildi\. Masa yeniden başlayınca kurulur; Ayarlar → Genel'den ya da tepsi simgesinden hemen de kurabilirsin\.$/, '$1 is downloaded. It installs when Masa restarts; you can also install it now from Settings → General or the tray icon.'],
+    [/^En fazla (\d+) ek yer eklenebilir\.$/, 'You can add at most $1 extra places.'],
     [/^Masa ([\d.]+) ile gelenler$/, "What's new in Masa $1"],
     [/^ve (\d+) değişiklik daha$/, 'and $1 more changes'],
     [/^(\d+) sürümün yenilikleri$/, "What's new in $1 versions"],

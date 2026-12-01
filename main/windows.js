@@ -454,6 +454,7 @@ function createWindows(ctx) {
   let finderLeaving = null;
   function toggleFinder() {
     if (ctx.win.finder?.isVisible() && !finderLeaving) return hideFinder();
+    ctx.finder?.wideWarm?.(); // geniş liste yazarken hazır olsun
     whenReady('finder', createFinder, (win) => {
       clearTimeout(finderLeaving);
       finderLeaving = null;

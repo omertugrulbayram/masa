@@ -1657,7 +1657,14 @@ for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinl
   });
 }
 
-const glassWatch = new ResizeObserver(() => { paintGlass(); publishRects(); });
+// Bir kart sonradan büyüyünce (şarkı sözü belirdi, ses kartına uygulama eklendi, hava yüklendi) sütun ekranın altından
+// taşabiliyordu: taşma görülünce kartlar yeniden sığdırılır (fit aynı ölçeği verirse boy değişmez, döngü olmaz).
+let refitRaf = 0;
+const overflowing = () => document.querySelector('.stack').getBoundingClientRect().bottom > innerHeight - 4;
+const glassWatch = new ResizeObserver(() => {
+  paintGlass(); publishRects();
+  if (!refitRaf && overflowing()) refitRaf = requestAnimationFrame(() => { refitRaf = 0; if (overflowing()) { fit(); paintGlass(); publishRects(); } });
+});
 glassWatch.observe(document.querySelector('.stack'));
 glassWatch.observe($('aside'));
 // Saat (saat:dakika) ve gün/saat gösteren kartlar (oyun fırsatları, etkinlikler, yemekhane) dakika sınırında.

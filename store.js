@@ -1228,7 +1228,9 @@ function termMatch(q, t) {
 // her tuşta binlerce adı yeniden sadeleştirmeye gerek yok. Dosyada uzantı ada sayılmaz.
 function finderTokens(e) {
   if (!e.tok) {
-    const base = e.file ? String(e.name).replace(/\.[^.]+$/, '') : e.name;
+    // Tanınan türlerde uzantı ada sayılmaz ("vize.pdf" → vize; tür sözcüğü ayrıca tutar); diğerlerinde ("package.json",
+    // "notlar.md") uzantı da adın parçasıdır.
+    const base = e.file && fileKind(e.name) ? String(e.name).replace(/\.[^.]+$/, '') : e.name;
     e.tok = foldText(base).split(' ').filter(Boolean);
     if (e.alias) e.tok.push(...foldText(e.alias).split(' '));
     e.ptok = foldText(e.parent).split(' ').filter(Boolean);
@@ -1295,6 +1297,24 @@ function rankFolders(entries, text, used = {}, now = Date.now(), limit = 7) {
     out.push({ e, s });
   }
   return out.sort((a, b) => b.s - a.s || a.e.name.length - b.e.name.length).slice(0, limit).map((x) => x.e);
+}
+
+// Geniş liste (3.66, main/finder.js): bütün kullanıcı klasörü ve diğer diskler, her dosya türü. Burada bulanık eşleşme
+// yok: adın sadeleşmiş hâli (foldText) her sözcüğü içermeli; tür sözcüğü ("pdf") başka sözcük varken şart değil,
+// yalnızsa dosyanın türü tutmalı. 2: her sözcük bir sözcüğün başında, 1: yalnız içinde geçiyor, 0: tutmuyor.
+function wideHit(fold, kind, terms) {
+  const named = terms.filter((q) => !TYPE_WORDS.has(q));
+  const need = named.length ? named : terms;
+  if (!need.length) return 0;
+  let level = 2;
+  const padded = ` ${fold}`;
+  for (const q of need) {
+    if (padded.includes(` ${q}`)) continue;
+    if (fold.includes(q) && q.length >= 3) { level = 1; continue; }
+    if (TYPE_WORDS.get(q) === kind) continue;
+    return 0;
+  }
+  return level;
 }
 
 // Açılan klasörü say ve hangi cümleyle açıldığını hatırla; en eski kayıtlar 300'ü geçince düşer.
@@ -1881,7 +1901,7 @@ module.exports = {
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather, ETK_CATS, parseEtkinlikler,
   KYK_CITIES, parseKykMenu, kykView,
-  foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder,
+  foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder, wideHit,
   poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind, decorOf, DECOR_NAMES, RAMADAN,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,
   academicView, termOf, termFor, holidayOn,

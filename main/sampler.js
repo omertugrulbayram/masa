@@ -79,6 +79,7 @@ function createSampler(ctx) {
   // görünüyor (süreç listesi + sık sıcaklık), quiet kartlar görünmüyor (ses seviyesi ölçülmez), lite hafif mod.
   const panel = { edit: false, icons: false, top: true, quiet: false, lite: false, cards: [] };
   let written = '';
+  let hwndRetry = null;
   function writeHwnd() {
     const win = ctx.win.panels;
     if (!win || win.isDestroyed()) return;
@@ -93,7 +94,10 @@ function createSampler(ctx) {
       fs.writeFileSync(tmp, text);
       try { fs.renameSync(tmp, hwndFile()); } catch { fs.writeFileSync(hwndFile(), text); } // okunurken yer değişemezse
       written = text;
-    } catch (e) { ctx.log(`pencere tutamacı yazılamadı: ${e.message}`); }
+    } catch (e) {
+      // Yardımcı o an dosyayı okuyorsa (EBUSY) kısa süre sonra yeniden denenir; günlüğe yalnız başka hatalar yazılır.
+      if (e.code === 'EBUSY' || e.code === 'EPERM') { clearTimeout(hwndRetry); hwndRetry = setTimeout(writeHwnd, 300); } else ctx.log(`pencere tutamacı yazılamadı: ${e.message}`);
+    }
   }
   // Masaüstüne bağlanacak başka pencereler (ikinci ekran, main/screen2.js): "x <tutamaç>" satırları.
   let extra = [];

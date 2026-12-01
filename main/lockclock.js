@@ -105,6 +105,7 @@ function createLockClock(ctx) {
     // İlk açılış sorusu cevaplanmadan Windows'un kilit ekranına ve Spotlight'a dokunulmaz.
     if (ctx.dev || !ctx.data.onboarded || ctx.data.settings.lockImage === false || process.platform !== 'win32' || !ctx.wantsScene()) return;
     if (!force && Date.now() - imgAt < 2 * 3600000) return;
+    if (ctx.visibility?.suspended()) return; // uykuya girerken PowerShell yarıda kalıyordu; uyanınca yeniden denenir
     const src = ctx.windows.wallFile();
     if (!fs.existsSync(src)) return;
     imgAt = Date.now();
@@ -113,7 +114,12 @@ function createLockClock(ctx) {
     try { fs.writeFileSync(dst, nativeImage.createFromPath(src).toJPEG(92)); } catch (e) { return ctx.log(`kilit resmi yazılamadı: ${e.message}`); }
     execFile('powershell.exe', [...PS, '-File', ctx.helper('lockscreen.ps1'), '-Image', dst, '-Undo', ctx.userFile('kilit-geri-al.ps1')],
       { windowsHide: true, timeout: 60000 }, (err, _out, errOut) => {
-        if (err) ctx.log(`kilit ekranı resmi ayarlanamadı: ${String(errOut || err.message).trim().slice(0, 300)}`);
+        if (err) {
+          imgAt = 0; // bir sonraki duvar kağıdında yeniden denenir
+          if (ctx.visibility?.suspended()) return; // uyku sırasında kesildi, hata değil
+          const why = String(errOut || '').trim() || (err.killed ? 'zaman aşımı' : `çıkış kodu ${err.code}`);
+          ctx.log(`kilit ekranı resmi ayarlanamadı: ${why.slice(0, 300)}`);
+        }
         else ctx.log('kilit ekranı resmi güncellendi');
       });
   }

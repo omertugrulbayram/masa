@@ -2,6 +2,16 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.66.0
+
+- **Open folder finds everything:** not just Desktop, Documents and Downloads anymore; your whole user folder, the other drives, folders at the root of C:\ and app folders in Program Files are searched. Every file type is found ("package json", "notes md", "setup exe"). The list builds in the background when Open folder opens (about 1 s here) and is released from memory after 20 minutes of no use; Windows and system folders are skipped.
+- **Desktop shortcut:** the installer puts a Masa shortcut with the new logo on your desktop; the Start menu and desktop icons show the new logo right after installing.
+- **Sound card fixed:** with the music indicator on, the Sound card was sometimes empty (the helper defined the same Windows audio object under two names, and the second use failed).
+- **Cards don't overflow:** when lyrics appeared or an app was added to the Sound card, cards could slip below the screen; they're refitted as soon as that happens.
+- **Hanging clock:** briefly showed a wrong "25:00" while opening.
+- **Lock screen picture:** it was cut off and logged an error when the computer went to sleep; it no longer tries during sleep and retries after waking.
+- **Fewer log errors:** if the card window handle file is locked at that moment, it's rewritten shortly after.
+
 ## 3.65.0
 
 - **New logo:** Masa's new face: two stacked glass cards and a smiling face. The app icon, installer and Start menu use it.

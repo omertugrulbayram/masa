@@ -85,8 +85,12 @@ test('şiir kartı, sarkan saat, kartpostal', { timeout: 120000 }, async () => {
     await scene.waitForFunction(() => document.body.classList.contains('away'), null, opts);
     assert.equal(await scene.evaluate(() => window.getComputedStyle(document.getElementById('poem')).pointerEvents), 'none', 'odakta kartlar çekilir');
     // Saniyeler atlamadan ilerler: değişen her değer bir öncekinden tam 1 sn az.
-    const ticks = [];
-    for (let i = 0; i < 26; i++) { ticks.push(await hang.textContent('#time')); await sleep(100); }
+    // Değerler sayfanın içinde 100 ms'de bir okunur: Playwright'ın her okuması yük altında 1 sn'yi geçebiliyor, o zaman
+    // sayaç doğru çalışırken de "saniye atladı" görünüyordu.
+    const ticks = await hang.evaluate(() => new Promise((done) => {
+      const out = [];
+      const t = setInterval(() => { out.push(document.getElementById('time').textContent); if (out.length >= 26) { clearInterval(t); done(out); } }, 100);
+    }));
     const secs = ticks.filter((t, i) => t !== ticks[i - 1]).map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
     assert.ok(secs.length >= 2, `sayaç ilerlemedi: ${ticks.join(' ')}`);
     for (let i = 1; i < secs.length; i++) assert.equal(secs[i - 1] - secs[i], 1, `saniye atladı: ${ticks.join(' ')}`);

@@ -19,6 +19,7 @@ function createVisibility(ctx) {
 
   return {
     visible: () => visible,
+    suspended: () => suspended,
     onChange: (fn) => listeners.push(fn),
     setSuspended(on) { suspended = !!on; update(); },
     // Kilit/kilit açma ctx.flags.locked'ı değiştirir; ardından bu çağrılır.

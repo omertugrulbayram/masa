@@ -84,7 +84,7 @@
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh",
       "shortcutName": "Masa",
-      "createDesktopShortcut": false,
+      "createDesktopShortcut": true,
       "runAfterFinish": true,
       "artifactName": "Masa-Setup-${version}.${ext}"
     },

@@ -2,6 +2,16 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.66.0
+
+- **Klasör aç her şeyi bulur:** artık yalnız Masaüstü, Belgeler ve İndirilenler değil; kullanıcı klasörünün tamamı, bilgisayardaki diğer diskler, C:\ kökündeki klasörler ve Program Files'taki uygulama klasörleri aranır. Dosyaların her türü bulunur ("package json", "notlar md", "kurulum exe"). Liste klasör aç açılınca arkada kurulur (bu bilgisayarda ~1 sn), 20 dakika kullanılmazsa bellekten bırakılır; Windows ve sistem klasörlerine girilmez.
+- **Masaüstünde kısayol:** kurulum masaüstüne yeni logolu Masa kısayolunu koyar; Başlat menüsü ve masaüstü simgesi kurulumdan hemen sonra yeni logoyu gösterir.
+- **Ses kartı düzeldi:** müzik göstergesi açıkken Ses kartı ara ara boş kalıyordu (yardımcıda aynı Windows ses nesnesi iki adla tanımlıydı, ikinci kullanım hata veriyordu).
+- **Kartlar taşmıyor:** şarkı sözü belirince ya da ses kartına uygulama eklenince kartlar ekranın altından taşabiliyordu; taşma görülünce kartlar hemen yeniden sığdırılıyor.
+- **Sarkan saat:** açılırken bir an yanlış "25:00" görünüyordu.
+- **Kilit ekranı resmi:** bilgisayar uykuya girerken yarıda kesilip hata yazıyordu; uykudayken denenmiyor, uyanınca yeniden deneniyor.
+- **Daha az hata kaydı:** kart penceresi tutamacı dosyası o an kilitliyse kısa süre sonra yeniden yazılıyor.
+
 ## 3.65.0
 
 - **Yeni logo:** Masa'nın yeni yüzü: üst üste iki cam kart ve gülümseyen bir yüz. Uygulama simgesi, kurulum dosyası ve Başlat menüsü bu logoyu kullanır.

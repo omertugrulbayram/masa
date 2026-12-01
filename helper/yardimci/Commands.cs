@@ -14,7 +14,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorA {}
+// Aygit listeleyici CLSID ile olusturulur: Media.cs ayni CLSID icin baska bir ComImport sinifi tanimliyor; iki sinif
+// ayni surecte olunca ikinci olusturulan "MMDeviceEnumeratorCom turundeki nesne MMDeviceEnumeratorA turune atilamadi" veriyordu.
 [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMMDeviceEnumeratorA {
     [PreserveSig] int EnumAudioEndpoints(int dataFlow, int mask, out IMMDeviceCollectionA devices);
@@ -136,7 +137,7 @@ public static class MasaCommands {
         return procs[pid] = new string[] { name, path };
     }
     static IMMDeviceA DefaultDevice() {
-        var en = (IMMDeviceEnumeratorA)new MMDeviceEnumeratorA();
+        var en = (IMMDeviceEnumeratorA)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")));
         IMMDeviceA dev;
         return en.GetDefaultAudioEndpoint(0, 1, out dev) == 0 ? dev : null;
     }
@@ -201,7 +202,7 @@ public static class MasaCommands {
         }
         b.Append("\"devs\":[");
         try {
-            var en = (IMMDeviceEnumeratorA)new MMDeviceEnumeratorA();
+            var en = (IMMDeviceEnumeratorA)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")));
             IMMDeviceCollectionA col;
             if (en.EnumAudioEndpoints(0, 1, out col) == 0) {
                 int n; col.GetCount(out n);

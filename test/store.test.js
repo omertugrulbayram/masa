@@ -1153,3 +1153,25 @@ test('lookFromArg: masa:// ve site bağlantısından görünüm kodu', () => {
   assert.equal(store.lookFromArg('masa://baska/MASA-1'), null);
   assert.deepEqual(store.decodeLook(store.lookFromArg(store.lookLink(code))), store.decodeLook(code));
 });
+
+// ── 3.66: klasör aç geniş liste ──
+test('wideHit: sözcük başı 2, içinde 1, tür sözcüğü, tutmayan 0', () => {
+  const f = store.foldText;
+  assert.equal(store.wideHit(f('Masa-Setup-3.65.0.exe'), 'file', store.finderTerms('masa setup')), 2);
+  assert.equal(store.wideHit(f('Claude Beyin.md'), 'file', store.finderTerms('beyin')), 2);
+  assert.equal(store.wideHit(f('Sınav Notları'), null, store.finderTerms('sinav notlari')), 2);
+  assert.equal(store.wideHit(f('ProjeRaporu'), null, store.finderTerms('rapor')), 2); // büyük harf sözcük ayırır
+  assert.equal(store.wideHit(f('ödevraporu'), null, store.finderTerms('rapor')), 1);
+  assert.equal(store.wideHit(f('vize.pdf'), 'pdf', store.finderTerms('vize pdf')), 2);
+  assert.equal(store.wideHit(f('final.docx'), 'word', store.finderTerms('pdf')), 0);
+  assert.equal(store.wideHit(f('tatil'), null, store.finderTerms('vize')), 0);
+});
+
+test('rankFolders: bilinmeyen uzantı adın parçası ("package json" → package.json)', () => {
+  const entries = [
+    { path: 'a/package.json', name: 'package.json', parent: 'a', depth: 1, file: true, kind: 'file' },
+    { path: 'a/package-lock.json', name: 'package-lock.json', parent: 'a', depth: 1, file: true, kind: 'file' },
+    { path: 'b/package.json.meta', name: 'package.json.meta', parent: 'b', depth: 6, file: true, kind: 'file' },
+  ];
+  assert.equal(store.rankFolders(entries, 'package json')[0].name, 'package.json');
+});

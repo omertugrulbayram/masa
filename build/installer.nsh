@@ -24,3 +24,10 @@
   Pop $0
   Sleep 300
 !macroend
+
+; Kurulum/güncelleme bitince Windows'un simge önbelleği yenilenir: masaüstü ve Başlat menüsü kısayolu yeni logoyu
+; hemen gösterir (yoksa eski simge bir süre kalabiliyordu).
+!macro customInstall
+  nsExec::Exec 'ie4uinit.exe -show'
+  Pop $0
+!macroend
