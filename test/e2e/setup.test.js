@@ -143,7 +143,10 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     });
     const ctlRight = lay.ctl.x + lay.ctl.width;
     assert.ok(ctlRight <= lay.a.x + lay.a.width / 2 + 1 || lay.ctl.width <= 641, `ayar penceresi ortayı geçiyor: ${JSON.stringify(lay)}`);
-    assert.ok(lay.lefts.every((l) => lay.sx + l >= ctlRight), `ayar penceresi bir kartın üstüne biniyor: ${JSON.stringify(lay)}`);
+    // Kartların solunda yer varsa pencere kartlara binmez; yoksa (küçük ekran, ör. 1024 px) en küçük boyuta (640) iner.
+    const room = lay.sx + Math.min(...lay.lefts) - lay.a.x;
+    if (room >= 640 + 28) assert.ok(lay.lefts.every((l) => lay.sx + l >= ctlRight), `ayar penceresi bir kartın üstüne biniyor: ${JSON.stringify(lay)}`);
+    else assert.ok(lay.ctl.width <= 641, `yer yokken pencere küçülmedi: ${JSON.stringify(lay)}`);
     await page.waitForSelector('.nav.on');
 
     // Görünüm: soldaki menüden Görünüm → kutucuk; kaydedilir. Bilinmeyen seçenek reddedilir.
