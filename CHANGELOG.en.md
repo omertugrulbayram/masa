@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.71.1
+
+- Same as 3.71.0: 16 new logos (made the opening animation test in the release pipeline sturdier).
+
 ## 3.71.0
 
 - **16 new logos:** Settings → Logo now has special designs next to the six colors: Pixel, Headphones, Aquarium, Samurai, Half skeleton, Crescent, Felt, Painting, With a cat, New Year, Galata, Cassette, Grass block, Rain, Fez and Old computer. The logo you pick shows in the tray, the taskbar, notifications and the opening animation.

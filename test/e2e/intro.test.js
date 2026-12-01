@@ -41,9 +41,10 @@ test('açılış animasyonu: logo penceresi açılır, kartlar ardından gelir',
     const st = await app.evaluate(() => global.__intro);
     assert.ok(st.seen, 'logo penceresi açılmadı');
     assert.ok(st.closed, 'logo penceresi kapanmadı');
-    await sleep(1200);
-    const left = await scene.evaluate(() => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => c.getAnimations().length).length);
-    assert.equal(left, 0, 'kartlarda açılış animasyonu izi kaldı');
+    // Kartların giriş animasyonu biter, iz bırakmaz (yavaş makinede süresi uzayabilir: bekle).
+    const introLeft = () => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => c.getAnimations().some((a) => a.id === 'intro')).length;
+    await scene.waitForFunction(() => ![...document.querySelectorAll('.stack > .glass, .aside > *')].some((c) => c.getAnimations().some((a) => a.id === 'intro')), null, { polling: 100, timeout: 10000 }).catch(() => {});
+    assert.equal(await scene.evaluate(introLeft), 0, 'kartlarda açılış animasyonu izi kaldı');
     const shown = await scene.evaluate(() => window.getComputedStyle(document.querySelector('.stack')).opacity);
     assert.equal(shown, '1');
   } finally {

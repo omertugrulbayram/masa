@@ -1988,7 +1988,7 @@ function playIntro() {
   cards.forEach(({ c, m }, i) => c.animate([
     { transform: `translate(${px(o.x - m.x)}, ${px(o.y - m.y)}) scale(.1)`, opacity: 0 },
     { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
-  ], { duration: 540, delay: i * 60, easing: 'cubic-bezier(.2,.75,.3,1.35)', fill: 'backwards' }));
+  ], { id: 'intro', duration: 540, delay: i * 60, easing: 'cubic-bezier(.2,.75,.3,1.35)', fill: 'backwards' }));
 }
 window.masa.onIntro?.(playIntro);
 $('star').addEventListener('click', emerge);
