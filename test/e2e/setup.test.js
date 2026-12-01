@@ -29,7 +29,8 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
       const b = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).getBounds();
       return { b, a: screen.getPrimaryDisplay().workArea };
     });
-    assert.ok(ctl.b.width >= 700 && ctl.b.height >= Math.min(560, ctl.a.height - 40), `ayar penceresi küçük: ${JSON.stringify(ctl)}`);
+    // Küçük ekranda (GitHub'ın Windows makinesi 1024×720) pencere en az CONTROL_MIN_W = 640 px olur.
+    assert.ok(ctl.b.width >= 640 && ctl.b.height >= Math.min(560, ctl.a.height - 40), `ayar penceresi küçük: ${JSON.stringify(ctl)}`);
     assert.ok(ctl.b.x >= ctl.a.x && ctl.b.y >= ctl.a.y && ctl.b.x + ctl.b.width <= ctl.a.x + ctl.a.width && ctl.b.y + ctl.b.height <= ctl.a.y + ctl.a.height, `ekrandan taşıyor: ${JSON.stringify(ctl)}`);
     await page.waitForSelector('#setup:not([hidden])', { timeout: 20000 });
     // Karşılama: canlı pixel sahne + şehir.

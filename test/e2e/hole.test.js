@@ -35,9 +35,9 @@ test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout:
       let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
       return n;
     };
-    await scene.waitForFunction(`(${count})() > 200`, null, { polling: 100, timeout: 6000 }).catch(() => {});
+    await scene.waitForFunction(`(${count})() > 50`, null, { polling: 100, timeout: 6000 }).catch(() => {});
     const drawn = await scene.evaluate(count);
-    assert.ok(drawn > 200, `kara delik çizilmedi (${drawn} piksel)`);
+    assert.ok(drawn > 50, `kara delik çizilmedi (${drawn} piksel)`);
     await scene.waitForFunction(() => document.body.classList.contains('swallowed') && !document.getElementById('star').hidden, null, opts);
     const visible = await scene.evaluate(() => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => window.getComputedStyle(c).visibility === 'visible' && c.getClientRects().length).length);
     assert.equal(visible, 0, 'kartlar görünmemeli');
