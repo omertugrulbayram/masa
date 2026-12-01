@@ -10,6 +10,7 @@ const EVERY_MS = 6 * 3600000;
 function createUpdater(ctx) {
   let updater = null;
   let ready = null; // indirilmiş, kurulmayı bekleyen sürüm
+  let downloading = false;
 
   const enabled = () => app.isPackaged && !ctx.dev && process.platform === 'win32';
 
@@ -29,10 +30,14 @@ function createUpdater(ctx) {
     }
     if (n) ctx.log(`eski güncelleme dosyaları silindi: ${n}`);
   }
+  // Güncellemeden hemen sonra kurulum programı dosyayı birkaç saniye daha tutabiliyor: 2 dk sonra bir kez daha
+  // (o sırada yeni bir indirme yoksa).
+  const cleanLater = () => setTimeout(() => { if (!downloading && !ready) cleanCache(); }, 2 * 60000);
 
   function start() {
     if (!enabled()) return;
     cleanCache();
+    cleanLater();
     try {
       ({ autoUpdater: updater } = require('electron-updater'));
     } catch (e) { return ctx.log(`güncelleyici yüklenemedi: ${e.message}`); }
@@ -43,17 +48,19 @@ function createUpdater(ctx) {
       error: () => {}, // 'error' olayı aynı hatayı aşağıda tek satır yazar
     };
     updater.autoDownload = true;
+    updater.disableWebInstaller = true; // yalnız tam kurulum dosyası kullanılır
     updater.autoInstallOnAppQuit = true;
-    updater.on('update-available', (info) => ctx.log(`yeni sürüm bulundu, iniyor: ${info.version}`));
+    updater.on('update-available', (info) => { downloading = true; ctx.log(`yeni sürüm bulundu, iniyor: ${info.version}`); });
     updater.on('update-downloaded', (info) => {
       ready = info.version;
+      downloading = false;
       ctx.log(`güncelleme indi: ${info.version}`);
       // Bildirime tıklayınca hemen kurulur ve Masa yeniden açılır; tıklanmazsa Masa kapanınca kendiliğinden kurulur.
       ctx.notify('Masa güncellemesi hazır', `${info.version} indirildi. Kurmak için tıkla; tıklamazsan Masa yeniden başlayınca kurulur.`, installNow);
       ctx.windows.refreshTray();
       ctx.pushState(); // ayar penceresinin Genel bölümünde "Şimdi kur" görünür
     });
-    updater.on('error', (e) => ctx.logOnce(`güncelleme denetlenemedi: ${String(e?.message || e).split('\n')[0].trim()}`));
+    updater.on('error', (e) => { downloading = false; ctx.logOnce(`güncelleme denetlenemedi: ${String(e?.message || e).split('\n')[0].trim()}`); });
     check();
     setInterval(check, EVERY_MS);
   }
