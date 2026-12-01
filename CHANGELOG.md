@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.71.0
+
+- **16 yeni logo:** Ayarlar → Logo'da altı rengin yanında artık özel tasarımlar da var: Pixel, Kulaklıklı, Akvaryum, Samuray, Yarım iskelet, Hilal, Keçe, Tablo, Kedili, Yılbaşı, Galata, Kaset, Çimen blok, Yağmur, Fes ve Eski bilgisayar. Seçtiğin logo tepside, görev çubuğunda, bildirimlerde ve açılış animasyonunda görünür.
+
 ## 3.70.1
 
 - 3.70.0 ile aynı: açılış animasyonu ve gizle düğmesinin yeni tarzları (yayın hattındaki test düzeltildi).
