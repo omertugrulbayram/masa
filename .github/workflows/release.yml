@@ -9,7 +9,7 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
-    timeout-minutes: 20 # asılı kalan bir test 6 saat Windows dakikası yakmasın
+    timeout-minutes: 35 # asılı kalan bir test 6 saat Windows dakikası yakmasın
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,7 +20,7 @@ jobs:
       - run: node tools/helper/build.js # masa-yardimci.exe (csc, Windows'ta hazır)
       - run: npm run lint
       - run: npm test
-      - run: npm run test:e2e
+      - run: npm run test:e2e:ci # sırayla (paralelde 3.68.2/3.68.3 zamanlamadan düştü)
       # Sürüm yokken electron-builder dosyaları paralel yüklerken aynı etikete iki sürüm açıyor (3.21.0'da oldu):
       # sürüm önceden açılır, electron-builder dosyaları ona ekler.
       - name: Sürümü aç

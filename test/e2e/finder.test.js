@@ -50,7 +50,7 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     await scene.waitForFunction(() => document.querySelector('#finder .fd-list li b')?.textContent === 'Ders Notları', null, { timeout: 15000 });
     assert.equal(await scene.textContent('#finder .fd-list li span'), `${path.basename(home)} › Okul`);
     await scene.press('#finder .fd-in', 'Enter');
-    for (let i = 0; i < 40 && !(await opened()).length; i++) await sleep(100);
+    for (let i = 0; i < 150 && !(await opened()).length; i++) await sleep(100); // yavaş makinede 4 sn yetmedi
     assert.deepEqual(await opened(), [path.join(home, 'Okul', 'Ders Notları')]);
     assert.equal(await scene.inputValue('#finder .fd-in'), '', 'açınca kutu boşalır');
     let used = data().finder.used[path.join(home, 'Okul', 'Ders Notları')];

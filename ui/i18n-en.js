@@ -630,6 +630,7 @@
     ["Fotoğrafın hazır; duvar kağıdı başka bir tarzda.", "Your photo is ready; the wallpaper uses another style."],
     ["Rapor hazırlanamadı.", "Couldn't prepare the report."],
     ["Panoya kopyalandı. Ctrl+V ile yapıştır.", "Copied to the clipboard. Paste with Ctrl+V."],
+    ["Özet hazırlanamadı, biraz sonra yeniden dene.", "Couldn't prepare the recap, try again in a moment."],
     // ── Masaüstü kartları
     ["İlk tarihini (sınav, doğum günü…) eklemek için tıkla.", "Click to add your first date (an exam, a birthday…)."],
     ["Bellek", "Memory"],

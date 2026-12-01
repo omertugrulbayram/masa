@@ -1742,7 +1742,17 @@ function loadRecap() {
   })();
   return recapDrawing;
 }
-const recapReady = async () => { if (recapDrawing) await recapDrawing; if (!recapData) await loadRecap(); return !!recapData; };
+// Durum henüz gelmediyse (sayfa erken açıldı) ya da çizim yenisiyle yarıda kaldıysa birkaç kez yeniden denenir;
+// eskiden bu durumda Kaydet/Kopyala sessizce hiçbir şey yapmıyordu.
+async function recapReady() {
+  for (let i = 0; i < 40 && !recapData; i++) {
+    if (!state) { await new Promise((r) => setTimeout(r, 250)); continue; }
+    try { await (recapDrawing || loadRecap()); } catch { /* çizim düştü: yeniden dene */ }
+    if (!recapData) { try { await loadRecap(); } catch { /* yeniden dene */ } }
+  }
+  if (!recapData) $('rcpMsg').textContent = 'Özet hazırlanamadı, biraz sonra yeniden dene.';
+  return !!recapData;
+}
 document.querySelectorAll('.rcp-seg button').forEach((b) => b.addEventListener('click', () => {
   recapPeriod = b.dataset.period;
   recapData = null;

@@ -78,8 +78,8 @@ test('kısayollar, ayara götüren ipuçları, ayarlarda arama, Claude hatası',
       const list = [...document.querySelectorAll('#tiles .tile[data-id]')].map((t) => t.dataset.id);
       return list.indexOf(first) === 2;
     }, ids[0], opts);
-    for (let i = 0; i < 40 && data().shortcuts[2].id !== ids[0]; i++) await sleep(100);
-    assert.deepEqual(data().shortcuts.slice(0, 3).map((s) => s.id), [ids[1], ids[2], ids[0]], 'yeni sıra kaydedilmedi');
+    for (let i = 0; i < 150 && data().shortcuts[2].id !== ids[0]; i++) await sleep(100); // kayıt gecikmeli yazılır; yükte 4 sn yetmedi
+    assert.deepEqual(data().shortcuts.slice(0, 3).map((s) => s.id), [ids[1], ids[2], ids[0]], `yeni sıra kaydedilmedi; önce ${ids.slice(0, 4)} ekran ${await scene.evaluate(() => [...document.querySelectorAll('#tiles .tile[data-id]')].slice(0, 4).map((t) => t.dataset.id))} veri ${data().shortcuts.slice(0, 4).map((x) => x.id)}`);
     assert.deepEqual(await app.evaluate(() => global.__opened), [], 'sürükleme kısayolu açmamalı');
     // Tıklama açar: kısayolun kendisi (.url), hedefi değil.
     await sleep(300); // bırakmanın ardından gelen tıklama yutulur (linkMoved): gerçek kullanıcı gibi biraz bekle

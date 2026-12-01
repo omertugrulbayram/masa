@@ -22,7 +22,7 @@ jobs:
       - run: npm test
   e2e:
     runs-on: windows-latest
-    timeout-minutes: 25 # asılı kalan bir test 6 saat Windows dakikası yakmasın
+    timeout-minutes: 35 # asılı kalan bir test 6 saat Windows dakikası yakmasın
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +30,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run test:e2e
+      - run: npm run test:e2e:ci # GitHub'ın makinesi yavaş: paralelde testler zamanlamadan düşüyordu, sırayla
       # Genel hata ayıklayıcı (tools/debug.js): bütün pencereleri ve görünüm seçeneklerini gezer.
       # Rapor ve ekran görüntüleri her durumda işin "Artifacts" kısmına konur.
       # GitHub'ın makinesinin ekranı küçük (1024×720): bütün kartlar açıkken taşma bulabilir; iş düşmez, rapor kalır.
