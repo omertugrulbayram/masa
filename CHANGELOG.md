@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.73.3
+
+- **Düzeltme:** Görev çubuğunda Masa'nın yerine Electron'un atom simgesi görünebiliyordu. Geliştirme kopyası artık Windows'a ayrı bir uygulama olarak tanıtılıyor.
+
 ## 3.73.2
 
 - 3.73.1 ile aynı: logo değişince görev çubuğundaki yanlış simge düzeltmesi (yayın hattındaki bir test sağlamlaştırıldı).

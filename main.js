@@ -48,7 +48,9 @@ const { createLogoIcon } = require('./main/logoicon');
 app.disableHardwareAcceleration();
 // Sayfalarda V8 bellek öncelikli çalışır: ölçümde kartlar sayfası ~25 MB az tuttu, işlemci kullanımı değişmedi.
 app.commandLine.appendSwitch('js-flags', '--optimize-for-size');
-app.setAppUserModelId('com.omerbayram.masa');
+// Geliştirme/test kopyası (electron.exe) ayrı kimlikle: aynı kimlik kullanınca Windows görev çubuğu kurulu Masa'nın
+// düğmesine electron.exe'nin atom simgesini bağlıyordu.
+app.setAppUserModelId(app.isPackaged ? 'com.omerbayram.masa' : 'com.omerbayram.masa.dev');
 // Bütün istekler açık bir kimlikle gider. Electron'un varsayılanı ("… Chrome/x Electron/y") bazı servislerde
 // (ESPN) bot sayılıp 403 alıyor.
 app.userAgentFallback = `Masa/${app.getVersion()} (+https://github.com/omertugrulbayram/masa)`;

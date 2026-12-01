@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.73.3
+
+- **Fix:** the taskbar could show Electron's atom icon instead of Masa's. The development copy now registers with Windows as a separate app.
+
 ## 3.73.2
 
 - Same as 3.73.1: fix for the wrong taskbar icon after changing the logo (made a release pipeline test sturdier).
