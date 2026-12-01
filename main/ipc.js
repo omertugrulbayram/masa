@@ -1,10 +1,28 @@
 // Pencerelerden gelen istekler (preload.js'deki window.masa). Sayfalar sandbox'ta: her girdi burada doğrulanır,
 // dosya yolu ya da adres hiçbir zaman sayfadan alınmaz (yalnızca id).
-const { ipcMain } = require('electron');
+const { ipcMain: rawIpc } = require('electron');
 const crypto = require('crypto');
+const path = require('path');
+const { pathToFileURL } = require('url');
 const store = require('../store');
 
+// Güvenlik (3.67): istek yalnız uygulamanın kendi dosyalarından (file://…/ui/…) açılmış bir sayfadan gelirse işlenir.
+// Bütün sayfalar yerel ve CSP'li; bu ikinci bir kilit: bir gün bir pencere dış bir adrese giderse bile ana sürece
+// ulaşamaz. Ana süreç içinden yayılan olaylar (ipcMain.emit, gönderen yok) geçer.
+const UI_URL = pathToFileURL(path.join(__dirname, '..', 'ui')).href.toLowerCase() + '/';
+function trusted(e) {
+  if (!e || !e.sender) return true;
+  const url = String(e.senderFrame?.url || '').toLowerCase();
+  return url.startsWith(UI_URL);
+}
+let rejected = 0;
+const ipcMain = {
+  handle: (ch, fn) => rawIpc.handle(ch, (e, ...a) => (trusted(e) ? fn(e, ...a) : (rejected++, null))),
+  on: (ch, fn) => rawIpc.on(ch, (e, ...a) => { if (trusted(e)) fn(e, ...a); else rejected++; }),
+};
+
 function registerIpc(ctx) {
+  ctx.ipcRejected = () => rejected; // güvenlik testi (test/e2e/security.test.js)
   // Veriyi değiştiren işlem: kaydet, pencereleri güncelle, hatayı sayfaya mesaj olarak döndür.
   const action = (fn) => (_e, ...args) => {
     try {

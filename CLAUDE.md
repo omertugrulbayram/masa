@@ -10,6 +10,7 @@ Yapı ve komutlar: README.md. Proje geçmişi ve kararlar: `Downloads\Claude-Bey
 - İngilizce (3.64): arayüze yeni yazı eklersen İngilizcesini `ui/i18n-en.js`'e ekle (tam yazı → PAIRS; sayılı/adlı yazı → PATTERNS). `node tools/i18n/extract.js` çevrilmemişleri listeler; `npm run debug`'ın english oturumu ekranda Türkçe kalan yazıyı raporlar. Yeni sürümün notu hem `CHANGELOG.md`'ye hem `CHANGELOG.en.md`'ye (Yenilikler penceresi bunlardan okur; yama sürümünde not yoksa pencere açılmaz).
 - Tanıtım sitesi `docs/` (GitHub Pages): Masa'nın çizim kodunu tarayıcıda çalıştırır (`docs/app/`, `npm run site` ui/'dan kopyalar + sayıları yazar). flow.js, pixel.js ya da sahneler değişince `npm run site`.
 - e2e makine yükteyken (oyun başlatıcıları açık vb.) zamanlamadan düşebilir; o zaman `node --test --test-force-exit --test-concurrency=1 "test/e2e/*.test.js"` ile sırayla çalıştır (değişikliksiz kodda da düşüyorsa sebep yüktür).
+- Güvenlik (3.67): IPC yalnız ui/ dosyalarından açılmış sayfalardan işlenir (main/ipc.js trusted); izin istekleri ve yeni pencere/gezinme main.js'te genel olarak kapalı. Yeni pencere ya da IPC kanalı eklerken `test/e2e/security.test.js` geçmeli; yan etkili yeni çağrıyı oradaki SKIP listesine ekle.
 - Görsel kontrol: Playwright ile sahte `window.masa` + ekran görüntüsü, ya da gerçek pencereye `PrintWindow`.
 - Ömer'in müziğine (oynat/duraklat/ileri) ve PC'sini kilitleyecek akışlara sormadan komut gönderme.
 - Kart/yerleşim isteğinde "nereye" dediyse tam oraya koy; başka yer icat etme, önce sor.

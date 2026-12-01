@@ -2,6 +2,12 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.67.0
+
+- **Update notifications:** when a new version comes out, Masa downloads it in the background and shows a "Masa update ready" notification; click it to install right away and restart Masa, otherwise it installs the next time Masa starts. The old version is removed in place (only one Masa stays), and old downloaded installers are deleted when the new version starts.
+- **Security:** only Masa's own pages can reach its main process; no window can open new windows or go to outside addresses; camera, microphone, location and notification permission requests are denied; text in a masa:// link can't be read as a command-line flag. A security test now checks all of this on every release (406 broken and malicious inputs, requests from a foreign page, path traversal, inline scripts).
+- **Fix:** in Recap, pressing Save or Copy before the card was drawn did nothing.
+
 ## 3.66.0
 
 - **Open folder finds everything:** not just Desktop, Documents and Downloads anymore; your whole user folder, the other drives, folders at the root of C:\ and app folders in Program Files are searched. Every file type is found ("package json", "notes md", "setup exe"). The list builds in the background when Open folder opens (about 1 s here) and is released from memory after 20 minutes of no use; Windows and system folders are skipped.

@@ -1738,10 +1738,12 @@ document.querySelectorAll('.rcp-seg button').forEach((b) => b.addEventListener('
 }));
 const recapBytes = () => new Promise((resolve) => $('rcpCanvas').toBlob(async (b) => resolve(new Uint8Array(await b.arrayBuffer())), 'image/png'));
 $('rcpCopy').addEventListener('click', async () => {
+  if (!recapData) await loadRecap();
   const res = await window.masa.recapCopy(await recapBytes());
   $('rcpMsg').textContent = res.ok ? 'Panoya kopyalandı. Ctrl+V ile yapıştır.' : res.error;
 });
 $('rcpSave').addEventListener('click', async () => {
+  if (!recapData) await loadRecap(); // kart çizilmeden basıldıysa önce çizilir (eskiden hiçbir şey olmuyordu)
   if (!recapData) return;
   const res = await window.masa.recapSave(recapData.key, await recapBytes());
   $('rcpMsg').textContent = res.ok ? `Kaydedildi: ${res.name}` : res.error;

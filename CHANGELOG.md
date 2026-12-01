@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.67.0
+
+- **Güncelleme bildirimi:** yeni sürüm çıkınca Masa arkada indirir ve "Masa güncellemesi hazır" bildirimi gösterir; bildirime tıklayınca hemen kurulur ve Masa yeniden açılır, tıklanmazsa Masa bir dahaki açılışta kendiliğinden kurar. Eski sürüm kurulumda yerinde kaldırılır (tek Masa kalır), indirilen eski kurulum dosyaları yeni sürüm açılınca silinir.
+- **Güvenlik:** Masa'nın ana sürecine yalnız kendi sayfalarından gelen istekler ulaşır; hiçbir pencere yeni pencere açamaz, dış adrese gidemez; kamera, mikrofon, konum ve bildirim izni istekleri reddedilir; masa:// bağlantısındaki metin komut satırı bayrağı olarak okunamaz. Bunları her sürümde denetleyen bir güvenlik testi eklendi (406 bozuk ve kötü niyetli girdi, yabancı sayfadan istek, yol atlatma, satır içi betik).
+- **Düzeltme:** Özet'te kart çizilmeden Kaydet ya da Kopyala'ya basınca hiçbir şey olmuyordu.
+
 ## 3.66.0
 
 - **Klasör aç her şeyi bulur:** artık yalnız Masaüstü, Belgeler ve İndirilenler değil; kullanıcı klasörünün tamamı, bilgisayardaki diğer diskler, C:\ kökündeki klasörler ve Program Files'taki uygulama klasörleri aranır. Dosyaların her türü bulunur ("package json", "notlar md", "kurulum exe"). Liste klasör aç açılınca arkada kurulur (bu bilgisayarda ~1 sn), 20 dakika kullanılmazsa bellekten bırakılır; Windows ve sistem klasörlerine girilmez.

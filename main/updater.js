@@ -2,6 +2,8 @@
 // yeni sürüm arka planda iner; Masa kapanınca (ya da tepsiden "Yeniden başlat ve güncelle") kurulur.
 // Yalnızca kurulum dosyasıyla kurulmuş Masa'da çalışır; geliştirme kopyasında ve testte kapalı.
 const { app } = require('electron');
+const fs = require('fs');
+const path = require('path');
 
 const EVERY_MS = 6 * 3600000;
 
@@ -16,8 +18,21 @@ function createUpdater(ctx) {
     updater.checkForUpdates().catch(() => {}); // hata 'error' olayında yazılır
   }
 
+  // Önceki güncellemelerden kalan kurulum dosyaları (%LOCALAPPDATA%\masa-updater\pending): yeni sürüm açılınca, denetim
+  // başlamadan silinir (indirme sürmüyorken). Eski sürümün kendisi kurulumda yerinde kaldırılır (aynı klasör, tek kayıt).
+  function cleanCache() {
+    const dir = path.join(process.env.LOCALAPPDATA || '', 'masa-updater', 'pending');
+    if (!process.env.LOCALAPPDATA || !fs.existsSync(dir)) return;
+    let n = 0;
+    for (const f of fs.readdirSync(dir)) {
+      try { fs.rmSync(path.join(dir, f), { recursive: true, force: true }); n++; } catch {}
+    }
+    if (n) ctx.log(`eski güncelleme dosyaları silindi: ${n}`);
+  }
+
   function start() {
     if (!enabled()) return;
+    cleanCache();
     try {
       ({ autoUpdater: updater } = require('electron-updater'));
     } catch (e) { return ctx.log(`güncelleyici yüklenemedi: ${e.message}`); }
@@ -29,10 +44,12 @@ function createUpdater(ctx) {
     };
     updater.autoDownload = true;
     updater.autoInstallOnAppQuit = true;
+    updater.on('update-available', (info) => ctx.log(`yeni sürüm bulundu, iniyor: ${info.version}`));
     updater.on('update-downloaded', (info) => {
       ready = info.version;
       ctx.log(`güncelleme indi: ${info.version}`);
-      ctx.notify('Masa güncellemesi hazır', `${info.version} indirildi. Masa yeniden başlayınca kurulur; Ayarlar → Genel'den ya da tepsi simgesinden hemen de kurabilirsin.`);
+      // Bildirime tıklayınca hemen kurulur ve Masa yeniden açılır; tıklanmazsa Masa kapanınca kendiliğinden kurulur.
+      ctx.notify('Masa güncellemesi hazır', `${info.version} indirildi. Kurmak için tıkla; tıklamazsan Masa yeniden başlayınca kurulur.`, installNow);
       ctx.windows.refreshTray();
       ctx.pushState(); // ayar penceresinin Genel bölümünde "Şimdi kur" görünür
     });

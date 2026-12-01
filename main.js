@@ -1,6 +1,6 @@
 // Masa: giriş noktası. Uygulama yaşam döngüsü, modüllerin kurulumu ve zamanlayıcılar.
 // Her özellik main/ altında kendi dosyasında; saf veri mantığı store.js'de (test/ altında testleri var).
-const { app, globalShortcut, powerMonitor, screen } = require('electron');
+const { app, globalShortcut, powerMonitor, screen, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const store = require('./store');
@@ -105,7 +105,18 @@ registerIpc(ctx);
 if (DATA_DIR) { global.masaVisibility = ctx.visibility; global.masaArrange = ctx.arrange; global.masaCtx = ctx; }
 
 // Görünüm paylaşma bağlantısı (masa://gorunum/MASA-…): yalnız kurulu Masa kendini bu adres için kaydeder.
-if (!DEV && !DATA_DIR) { try { app.setAsDefaultProtocolClient('masa'); } catch {} }
+// "--": bağlantıdaki metin komut satırı bayrağı (--inspect gibi) olarak okunamaz, yalnız sıradan argüman olur.
+if (!DEV && !DATA_DIR) { try { app.setAsDefaultProtocolClient('masa', process.execPath, ['--']); } catch {} }
+
+// Güvenlik (3.67): her web içeriği (bugün ve ileride açılacak her pencere) yeni pencere açamaz, başka adrese gidemez,
+// webview ekleyemez. Kamera, mikrofon, konum, bildirim gibi izin istekleri reddedilir; yalnız panoya yazma serbest
+// (Görünüm kodu "Kopyala").
+const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write']);
+app.on('web-contents-created', (_e, wc) => {
+  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+  wc.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) e.preventDefault(); });
+  wc.on('will-attach-webview', (e) => e.preventDefault());
+});
 const lookArg = (argv) => argv.map(store.lookFromArg).find(Boolean) || null;
 
 app.on('second-instance', (_e, argv) => {
@@ -142,6 +153,8 @@ function prune() {
 app.whenReady().then(() => {
   // Masa zaten açıksa bu kopya kapanıyor: başlangıç kaydına kendi yolunu yazmasın, veriye ve pencerelere dokunmasın.
   if (!primary) return;
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(ALLOWED_PERMISSIONS.has(permission)));
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => ALLOWED_PERMISSIONS.has(permission));
   ctx.guard.rotateLog();
   loadData();
   // Güvenli açılış: önceki iki açılış ilk 45 sn içinde düzgün kapanmadan bittiyse görünüm ve yerleşim varsayılana döner.

@@ -27,14 +27,16 @@ test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout:
 
     await scene.evaluate(() => document.getElementById('hole').click());
     // Kara delik gerçekten çizilir (rAF zamanı başlangıçtan önce gelince NaN olup boş kalıyordu).
-    await sleep(700);
-    const drawn = await scene.evaluate(() => {
+    // Sabit bekleme yerine çizilene kadar (yük altında animasyon birkaç yüz ms geç başlayabiliyor).
+    const count = () => {
       const c = document.getElementById('bh');
       if (c.hidden) return -1;
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
       return n;
-    });
+    };
+    await scene.waitForFunction(`(${count})() > 200`, null, { polling: 100, timeout: 6000 }).catch(() => {});
+    const drawn = await scene.evaluate(count);
     assert.ok(drawn > 200, `kara delik çizilmedi (${drawn} piksel)`);
     await scene.waitForFunction(() => document.body.classList.contains('swallowed') && !document.getElementById('star').hidden, null, opts);
     const visible = await scene.evaluate(() => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => window.getComputedStyle(c).visibility === 'visible' && c.getClientRects().length).length);

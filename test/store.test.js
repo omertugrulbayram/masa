@@ -1175,3 +1175,10 @@ test('rankFolders: bilinmeyen uzantı adın parçası ("package json" → packag
   ];
   assert.equal(store.rankFolders(entries, 'package json')[0].name, 'package.json');
 });
+
+test('lookFromArg: bağlantıdan bayrak ya da yol sızdırılamaz', () => {
+  for (const bad of ['masa://gorunum/MASA-1ABC" --inspect=9229', 'masa://gorunum/MASA-1ABC --remote-debugging-port=1', 'masa://gorunum/../../veri.json',
+    'masa://gorunum/MASA-1ABC/../x', 'masa://gorunum/', '--inspect', 'MASA-1ABC', 'https://evil.example/masa/#g=MASA-1ABC']) {
+    assert.equal(store.lookFromArg(bad), null, bad);
+  }
+});
