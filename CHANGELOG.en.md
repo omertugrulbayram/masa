@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.70.1
+
+- Same as 3.70.0: opening animation and new hide button styles (fixed a test in the release pipeline).
+
 ## 3.70.0
 
 - **Opening animation:** when Masa starts, the logo bounces in at the middle of the screen, then shrinks and flies to the top of your cards; the cards come out from there one by one. Turn it off in Settings → Cards → Opening animation. It doesn't play when Windows animations are off.

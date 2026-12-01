@@ -11,7 +11,8 @@ function createIntro(ctx) {
 
   function wanted() {
     if (ctx.data.settings.intro === false || !ctx.data.onboarded) return false;
-    if (process.env.MASA_DATA_DIR && process.env.MASA_INTRO !== '1') return false;
+    if (process.env.MASA_INTRO === '1') return true; // test: animasyonları kapalı makinede de (GitHub Windows sunucusu)
+    if (process.env.MASA_DATA_DIR) return false;
     try { if (systemPreferences.getAnimationSettings?.().shouldRenderRichAnimation === false) return false; } catch {}
     return true;
   }

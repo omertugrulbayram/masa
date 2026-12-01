@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.70.1
+
+- 3.70.0 ile aynı: açılış animasyonu ve gizle düğmesinin yeni tarzları (yayın hattındaki test düzeltildi).
+
 ## 3.70.0
 
 - **Açılış animasyonu:** Masa açılınca logo ekranın ortasında zıplayarak belirir, sonra küçülüp kartların tepesine uçar; kartlar oradan sırayla yerine gelir. İstemezsen Ayarlar → Kartlar → Açılış animasyonu'ndan kapat. Windows'ta animasyonlar kapalıysa oynamaz.
