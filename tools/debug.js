@@ -257,20 +257,23 @@ async function session(name, data, steps, { env = {}, files = {} } = {}) {
 }
 
 // ── Adımlar ──
-async function controlTour(c, label) {
-  c.phase('ayarlar ekranı');
+// narrow: ayar penceresi küçük ekrandaki en küçük boyuta (640×692, ör. 1024×720 ekran) getirilir.
+async function controlTour(c, label, narrow = false) {
+  c.phase(narrow ? 'ayarlar ekranı (dar)' : 'ayarlar ekranı');
   await c.app.evaluate(({ ipcMain }) => ipcMain.emit('control:toggle', {}));
   const ctl = await c.win('index.html');
   if (!ctl) return report(label, 'ayarlar ekranı (index.html) açılmadı');
   await ctl.waitForLoadState();
+  if (narrow) await c.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html'))?.setBounds({ width: 640, height: 692 }));
   await sleep(1200);
   const cats = await ctl.evaluate(() => [...document.querySelectorAll('.nav[data-cat]')].map((b) => b.dataset.cat));
   for (const cat of cats) {
-    c.phase(`ayarlar › ${cat}`);
+    const tag = narrow ? `ayarlar (dar) › ${cat}` : `ayarlar › ${cat}`;
+    c.phase(tag);
     await ctl.evaluate((k) => document.querySelector(`.nav[data-cat="${k}"]`).click(), cat);
     await sleep(700);
-    await c.checkPage(ctl, `ayarlar › ${cat}`);
-    await c.shot(ctl, `ayarlar-${cat}`);
+    await c.checkPage(ctl, tag);
+    await c.shot(ctl, `ayarlar-${narrow ? 'dar-' : ''}${cat}`);
   }
   await c.app.evaluate(({ ipcMain }) => ipcMain.emit('control:hide', {}));
   await sleep(500);
@@ -432,6 +435,7 @@ const BEN_LAYOUT = {
     c.phase('kartlar'); await c.checkScene('kartlar'); await c.shot(c.scene, 'kartlar');
     await editTour(c, 'hepsi');
     await controlTour(c, 'hepsi');
+    await controlTour(c, 'hepsi', true);
     await windowsTour(c);
     await looksSweep(c);
   }, { env: { MASA_SCREEN2_ANY: '1' } });
@@ -462,6 +466,7 @@ const BEN_LAYOUT = {
     c.phase('kartlar'); await sleep(1500); await c.checkScene('kartlar'); await c.shot(c.scene, 'kartlar');
     await editTour(c, 'english');
     await controlTour(c, 'english');
+    await controlTour(c, 'english', true);
     await windowsTour(c);
   }, { env: { MASA_SCREEN2_ANY: '1' } });
   // 5) Güvenli açılış: önceki iki açılış erken kapanmış (acilis.txt = 2) → görünüm ve yerleşim varsayılana döner.

@@ -57,7 +57,7 @@
   async function draw(canvas, r, state) {
     try { await Promise.all([document.fonts.load(`600 40px Outfit`), document.fonts.load(`400 40px Outfit`), document.fonts.load(`500 40px Outfit`)]); } catch {}
     canvas.width = W; canvas.height = H;
-    const g = canvas.getContext('2d');
+    const g = canvas.getContext('2d', { willReadFrequently: true }); // Flow.render okur (getImageData)
     // Arka plan: seçili duvar kağıdı, üstü koyulaşan bir perde.
     const view = { ...window.Flow.viewFrom(state), wx: 'none' };
     window.Flow.render(g, W, H, view);

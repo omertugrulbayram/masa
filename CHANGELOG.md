@@ -2,6 +2,13 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.68.0
+
+- **Küçük ekranlar:** 1366×768 ya da 1024×720 gibi küçük ekranlarda ayar penceresi dar açılınca sol menü yalnız simgelere iner (üstüne gelince adı görünür), iki sütunlu bölümler alt alta dizilir; kapat düğmesi, ruh hâli düğmeleri, açıklamalar ve görünüm kodu kutusu artık taşmıyor.
+- **Düzen modu:** bütün yan kartlar açıkken küçük ekranda Yemekhane kartı ekranın altına düşüyordu.
+- **Görünüm bağlantısı:** Masa arka plandayken açılan bağlantının kodu bazen kutuya yazılmıyordu.
+- **Güncellemeler GitHub'dan:** her sürüm GitHub'da yayınlanıyor (kurulum dosyası + güncelleme bilgisi); kurulu Masa'lar yeni sürümü buradan bulur, indirir ve bildirim gösterir.
+
 ## 3.67.0
 
 - **Güncelleme bildirimi:** yeni sürüm çıkınca Masa arkada indirir ve "Masa güncellemesi hazır" bildirimi gösterir; bildirime tıklayınca hemen kurulur ve Masa yeniden açılır, tıklanmazsa Masa bir dahaki açılışta kendiliğinden kurar. Eski sürüm kurulumda yerinde kaldırılır (tek Masa kalır), indirilen eski kurulum dosyaları yeni sürüm açılınca silinir.

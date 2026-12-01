@@ -2,6 +2,13 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.68.0
+
+- **Small screens:** on small screens like 1366×768 or 1024×720 the settings window opens narrow; the left menu then shows only icons (hover for the name) and two-column sections stack; the close button, mood buttons, descriptions and the look code box no longer overflow.
+- **Layout mode:** with every side card on, the Dorm meals card slipped below small screens.
+- **Look link:** when Masa was in the background, an opened link's code sometimes wasn't filled in.
+- **Updates from GitHub:** every version is published on GitHub (installer + update info); installed Masas find it there, download it and show a notification.
+
 ## 3.67.0
 
 - **Update notifications:** when a new version comes out, Masa downloads it in the background and shows a "Masa update ready" notification; click it to install right away and restart Masa, otherwise it installs the next time Masa starts. The old version is removed in place (only one Masa stays), and old downloaded installers are deleted when the new version starts.

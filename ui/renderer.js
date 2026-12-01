@@ -447,6 +447,8 @@ function drawSideBg() {
     c.classList.add('on');
   } catch { c.classList.remove('on'); }
 }
+// Dar pencerede menüde yalnız simgeler görünür: üstüne gelince bölümün adı ipucu olarak çıkar.
+document.querySelectorAll('.nav').forEach((b) => { if (!b.title) b.title = b.querySelector('span')?.textContent || ''; });
 // Klavye: menüde yukarı/aşağı ok bir sonraki bölüme geçer.
 document.querySelector('.side').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -464,7 +466,8 @@ window.masa.onControlCat?.((name) => { if ($('setup').hidden) goTarget(name); })
 window.masa.onLookIncoming?.((x) => {
   if (!x?.code || !$('setup').hidden) return;
   setCat('looks');
-  requestAnimationFrame(() => {
+  // rAF arka plandaki/örtülü pencerede çalışmayabiliyor (GitHub'ın makinesinde kod kutuya yazılmıyordu): zamanlayıcı.
+  setTimeout(() => {
     const input = $('lookCodeIn');
     if (!input) return;
     input.value = x.code;
@@ -474,7 +477,7 @@ window.masa.onLookIncoming?.((x) => {
     if (x.look) previewWith(x.look);
     goTo('looks', input.closest('form'), input.form?.querySelector('button[type=submit]'));
     setTimeout(() => input.form?.querySelector('button[type=submit]')?.focus({ preventScroll: true }), 300);
-  });
+  }, 30);
 });
 // ── Ayarlarda ara: bütün bölümlerdeki ayar satırları (başlık + açıklama) ve menü bölümleri. Türkçe harfler
 // sadeleştirilerek eşleşir ("sicaklik" → Sıcaklık). Sonuca tıklayınca (ya da Enter) bölüm açılır, ayar vurgulanır.

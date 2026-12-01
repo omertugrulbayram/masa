@@ -1603,7 +1603,8 @@ function fitAside() {
   const a = $('aside');
   if (!a) return;
   const room = innerHeight - 8;
-  const min = document.body.classList.contains('editing') ? 0.5 : 0.7;
+  // Düzen modunda bütün yan kartlar açıkken (yemekhane, etkinlikler, dersler…) küçük ekranda %50 yetmiyordu.
+  const min = document.body.classList.contains('editing') ? 0.4 : 0.7;
   let s = 1;
   a.style.setProperty('--as', '1');
   for (let i = 0; i < 6; i++) {
