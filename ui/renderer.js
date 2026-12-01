@@ -1609,6 +1609,7 @@ window.masa.onState((s) => {
   if (!s.onboarded && !setup.started) openSetup();
   renderNews();
   renderLogos();
+  renderHoles();
 });
 window.masa.ready();
 
@@ -1631,6 +1632,34 @@ function renderLogos() {
     b.addEventListener('click', () => window.masa.setSetting('logo', id));
     return b;
   }));
+}
+
+// ── Gizle düğmesi tarzı (ui/holes.js): her seçenekte o tarzın masaüstünde kalan pixel işareti oynar.
+let holesKey = '', holesTimer = 0, holesTick = 0;
+function renderHoles() {
+  const H = window.MasaHoles, cur = H.pick(state.settings.holeStyle);
+  if (cur === holesKey) return;
+  holesKey = cur;
+  $('holeGrid').replaceChildren(...H.STYLES.map(([id, name, desc]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `hole-opt${id === cur ? ' on' : ''}`;
+    b.dataset.style = id;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(id === cur));
+    const cv = Object.assign(document.createElement('canvas'), { width: 11, height: 11 });
+    H.paint(cv.getContext('2d'), id, 0);
+    b.append(cv, tag('b', '', name), tag('small', '', desc));
+    b.addEventListener('click', () => window.masa.setSetting('holeStyle', id));
+    return b;
+  }));
+  if (!holesTimer) {
+    holesTimer = setInterval(() => {
+      if (!$('holeGrid').offsetParent || document.hidden) return; // bölüm açık değilken çizilmez
+      holesTick++;
+      for (const cv of $('holeGrid').querySelectorAll('canvas')) H.paint(cv.getContext('2d'), cv.parentElement.dataset.style, holesTick);
+    }, 170);
+  }
 }
 
 // ── Yenilikler: güncellemeden sonra (state.news, main/news.js). "Harika" ya da Esc kapatır, bir daha gösterilmez.

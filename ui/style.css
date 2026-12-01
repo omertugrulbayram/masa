@@ -700,6 +700,15 @@ textarea { width: 100%; min-height: 56vh; resize: none; padding: 12px; border: 0
 .logo-opt b { font-size: 14.5px; }
 .logo-opt small { min-height: 1.3em; color: var(--muted); font-size: 12.5px; }
 .logo-note { display: block; margin-top: 14px; }
+/* Gizle düğmesi tarzları: pixel işaret + ad + kısa açıklama. */
+.hole-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+.hole-opt { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 14px 10px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: var(--sink); color: var(--text); font: inherit; text-align: center; cursor: pointer; transition: background .15s, border-color .15s; }
+.hole-opt canvas { width: 55px; height: 55px; margin-bottom: 6px; image-rendering: pixelated; transition: transform .35s cubic-bezier(.32, 1.4, .5, 1); }
+.hole-opt:hover { background: rgba(255,255,255,.08); }
+.hole-opt:hover canvas { transform: translateY(-3px) scale(1.08); }
+.hole-opt.on { border-color: var(--bar); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bar) 45%, transparent); }
+.hole-opt b { font-size: 14px; }
+.hole-opt small { color: var(--muted); font-size: 12px; line-height: 1.35; }
 
 /* ── Küçük ekran (3.67.4): ayar penceresi en küçük boyutta (640 px, ör. 1024×720 ekran). Sol menü yalnız simgeler
    (yazılar ekran okuyucu için kalır, üstüne gelince ipucu), iki sütunlu alanlar alt alta. ── */

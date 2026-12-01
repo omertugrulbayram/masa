@@ -6,6 +6,7 @@ const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'w
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik', 'yemek', 'abone', 'ses'];
 const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
+const HOLE_STYLES = ['karadelik', 'toz', 'deste', 'tv', 'kopuk', 'domino']; // ui/holes.js ile aynı sıra
 
 // Sayı ayarları: [en az, en çok].
 const RANGES = { cardAlpha: store.CARD_ALPHA, pixelH: store.PIXEL_H, tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };
@@ -46,6 +47,9 @@ function createSettings(ctx) {
     } else if (key === 'focusView') {
       if (!FOCUS_VIEWS.includes(value)) return { ok: false, error: 'Bilinmeyen görünüm.' };
       s.focusView = value;
+    } else if (key === 'holeStyle') {
+      if (!HOLE_STYLES.includes(value)) return { ok: false, error: 'Bilinmeyen tarz.' };
+      s.holeStyle = value;
     } else if (key === 'poemTheme') {
       if (!POEM_THEMES.includes(value)) return { ok: false, error: 'Bilinmeyen tema.' };
       s.poemTheme = value;

@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.69.0
+
+- **6 styles for the hide button:** the hide button on the cards isn't just a black hole anymore. Pick one in Settings → Cards → Hide button: **Black hole**, **Dust** (cards turn to pixel dust and blow away), **Deck of cards** (gathered into a deck, dealt back face up), **Old TV** (switch off like a tube screen), **Bubbles** (float away as bubbles, pop back) and **Dominoes** (topple one by one, stand back up). Each style has its own button icon and pixel sign left on the desktop.
+- **Fix:** when the Recap page opened early, Save and Copy did nothing.
+
 ## 3.68.0
 
 - **Small screens:** on small screens like 1366×768 or 1024×720 the settings window opens narrow; the left menu then shows only icons (hover for the name) and two-column sections stack; the close button, mood buttons, descriptions and the look code box no longer overflow.

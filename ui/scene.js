@@ -1532,6 +1532,7 @@ function renderWords() {
   renderNote();
   renderRates();
   renderLinks();
+  renderHoleStyle();
   renderMusic();
   renderMatches();
   renderDeals();
@@ -1868,42 +1869,297 @@ const BH = (() => {
     stop() { cancelAnimationFrame(raf); cv.hidden = true; },
   };
 })();
-// Yıldız (11×11 pixel): büyük, orta, küçük ve çapraz pırıltılı kareler sırayla.
+// Gizliyken kalan işaret (11×11 pixel, tarza göre: yıldız, toz, deste, televizyon, köpük, domino); tıklayınca kartlar gelir.
+const holeStyle = () => window.MasaHoles.pick(state?.settings.holeStyle);
 const STAR = (() => {
-  const cv = $('starCv'), g = cv.getContext('2d');
-  const P = { o: '#ff9a3a', y: '#ffd27a', W: '#fffaf0', w: '#fff1d6', d: '#8a7ac8' };
-  const F = [
-    ['.....o.....', '.....y.....', '.....y.....', '....yWy....', '...yWWWy...', 'oyyWWWWWyyo', '...yWWWy...', '....yWy....', '.....y.....', '.....y.....', '.....o.....'],
-    ['...........', '.....o.....', '.....y.....', '....yWy....', '...ywWwy...', '.oyWWWWWyo.', '...ywWwy...', '....yWy....', '.....y.....', '.....o.....', '...........'],
-    ['...........', '...........', '.....o.....', '.....y.....', '....yWy....', '..oyWWWyo..', '....yWy....', '.....y.....', '.....o.....', '...........', '...........'],
-    ['...........', '..d.....d..', '.....o.....', '.....y.....', '....yWy....', '..oyWWWyo..', '....yWy....', '.....y.....', '.....o.....', '..d.....d..', '...........'],
-  ];
-  const SEQ = [0, 0, 0, 1, 2, 3, 2, 1];
+  const g = $('starCv').getContext('2d');
   let timer = 0, n = 0;
-  function paint(f) {
-    g.clearRect(0, 0, 11, 11);
-    F[f].forEach((row, y) => [...row].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } }));
-  }
   return {
-    show(p) {
+    show(p, style) {
       const btn = $('star'), S = pixSize() * 11;
       btn.style.width = `${S}px`; btn.style.height = `${S}px`;
       btn.style.marginLeft = `${-S / 2}px`; btn.style.marginTop = `${-S / 2}px`;
       for (const a of btn.getAnimations()) a.cancel(); // önceki çıkışın scale 0'da kalan izi (fill: forwards) silinsin
       place(btn, p); btn.hidden = false;
-      paint(0); clearInterval(timer);
-      timer = setInterval(() => paint(SEQ[++n % SEQ.length]), 170);
+      n = 0; window.MasaHoles.paint(g, style, 0); clearInterval(timer);
+      timer = setInterval(() => window.MasaHoles.paint(g, style, ++n), 170);
     },
     hide() { clearInterval(timer); const btn = $('star'); btn.hidden = true; for (const a of btn.getAnimations()) a.cancel(); },
   };
 })();
+// Düğmenin simgesi ve ipucu seçili tarza göre.
+let holeIconKey = '';
+function renderHoleStyle() {
+  const style = holeStyle();
+  if (style === holeIconKey) return;
+  holeIconKey = style;
+  const b = $('hole');
+  b.querySelector('svg').innerHTML = window.MasaHoles.ICONS[style];
+  b.title = window.MasaHoles.TITLES[style];
+  b.setAttribute('aria-label', b.title);
+}
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const holeCards = () => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => !c.hidden && !c.classList.contains('off') && c.getClientRects().length);
 const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
 const place = (el, p) => { el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; };
+// Uçuşan pixel parçası (#bhBits içinde, animasyon bitince silinir).
+function holeBit(x, y, color, sz) {
+  const el = document.createElement('i');
+  el.className = 'bh-bit';
+  el.style.width = el.style.height = `${sz}px`; el.style.marginLeft = el.style.marginTop = `${-sz / 2}px`;
+  el.style.background = color;
+  place(el, { x, y });
+  $('bhBits').append(el);
+  return el;
+}
+const bitAnim = (el, frames, opts) => { el.animate(frames, { fill: 'both', ...opts }).onfinish = () => el.remove(); };
+// İşaret (yıldız vb.) kartlar dönerken büyüyüp söner.
+const tokenOut = (star, dur) => star.animate([{ scale: 1 }, { scale: 1.6, offset: 0.3 }, { scale: 0 }], { duration: dur, easing: 'steps(6, end)', fill: 'forwards' });
+const GLASS_BITS = ['#ffffff', '#e9e4ff', '#c8b8ff', '#9ab0ff', '#fff1d6'];
+const px = (v) => `${v.toFixed(1)}px`;
+
+// Her tarz: out(kartlar, delik) gizler, in(kartlar, işaret, işaret düğmesi) geri getirir; ikisi de toplam süreyi (ms) döner.
+// Kartlar yakından uzağa sıralı gelir. Gizleyen animasyonlar fill: forwards (bitince done() iptal eder, kartlar zaten gizli),
+// getirenler fill: backwards (sırası gelene kadar görünmez).
+const HOLE_FX = {
+  karadelik: {
+    out(cards, h) {
+      const STEP = 55, DUR = 820, OPEN = 260;
+      const total = OPEN + (cards.length - 1) * STEP + DUR;
+      const t0 = performance.now(), end = total + 380;
+      BH.start(h, t0, (now) => {
+        const e = Math.max(0, now - t0);
+        if (e >= end) return -1;
+        if (e < OPEN) return (e / OPEN) ** 0.7;
+        if (e > total) return 1.1 * (1 - (e - total) / 380);
+        return 1 + 0.1 * Math.min(1, (e - OPEN) / (total - OPEN));
+      });
+      cards.forEach(({ c, m }, i) => {
+        const vx = m.x - h.x, vy = m.y - h.y, spin = vx < 0 ? -1 : 1, frames = [];
+        for (let k = 0; k <= 10; k++) {
+          const t = k / 10, a = t * 1.7 * Math.PI * spin, rr = (1 - t) ** 1.5;
+          const x = (vx * Math.cos(a) - vy * Math.sin(a)) * rr, y = (vx * Math.sin(a) + vy * Math.cos(a)) * rr;
+          frames.push({ transform: `translate(${px(x - vx)}, ${px(y - vy)}) rotate(${(a * 40).toFixed(1)}deg) scale(${Math.max(0.02, (1 - t) ** 1.2).toFixed(3)})`, opacity: t > 0.8 ? (1 - t) / 0.2 : 1 });
+        }
+        c.animate(frames, { duration: DUR, delay: OPEN + i * STEP, easing: 'cubic-bezier(.45,0,.8,.3)', fill: 'forwards' });
+      });
+      return end;
+    },
+    in(cards, s, star) {
+      const P = pixSize(), BITS = ['#fffaf0', '#fff1d6', '#ffd27a', '#ff9a3a', '#9ab0ff', '#c8b8ff'];
+      const STEP = 95, FLY = 620;
+      star.animate([{ scale: 1 }, { scale: 2, offset: 0.25 }, { scale: 1.5, offset: 0.8 }, { scale: 0 }], { duration: 300 + cards.length * STEP + FLY, easing: 'steps(12, end)', fill: 'forwards' });
+      cards.forEach(({ c, m }, i) => {
+        const at = 220 + i * STEP;
+        const n = Math.max(6, Math.min(16, Math.round((m.r.width * m.r.height) / 5200)));
+        for (let b = 0; b < n; b++) {
+          const el = holeBit(s.x, s.y, BITS[(b + i) % BITS.length], P * (b % 4 === 0 ? 3 : 2));
+          const tx = m.r.left + m.r.width * (0.1 + Math.random() * 0.8) - s.x, ty = m.r.top + m.r.height * (0.1 + Math.random() * 0.8) - s.y;
+          bitAnim(el, [
+            { transform: 'translate(0, 0) scale(.34)', opacity: 0 },
+            { opacity: 1, offset: 0.12 },
+            { transform: `translate(${px(tx)}, ${px(ty)}) scale(1)`, opacity: 1, offset: 0.78 },
+            { transform: `translate(${px(tx)}, ${px(ty)}) scale(1.5)`, opacity: 0 },
+          ], { duration: FLY, delay: at + b * 16, easing: 'steps(14, end)' });
+        }
+        c.animate([
+          { opacity: 0, transform: 'scale(.82)', filter: 'brightness(1.8)' },
+          { opacity: 0, transform: 'scale(.82)', filter: 'brightness(1.8)', offset: 0.42 },
+          { opacity: 1, transform: 'scale(1.03)', filter: 'brightness(1.25)', offset: 0.8 },
+          { opacity: 1, transform: 'none', filter: 'none' },
+        ], { duration: FLY + 160, delay: at, easing: 'ease-out', fill: 'backwards' });
+      });
+      return 220 + cards.length * STEP + FLY + 200;
+    },
+  },
+
+  // Toz: kart soldan sağa silinirken silinen yerden pixel toz kalkar, rüzgârla sağa yukarı dağılır; dönüşte tersi.
+  toz: {
+    out(cards) {
+      const P = pixSize(), STEP = 90, D = 760;
+      let end = 0;
+      cards.forEach(({ c, m }, i) => {
+        const at = i * STEP, r = m.r;
+        c.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], { duration: D, delay: at, easing: 'steps(12, end)', fill: 'forwards' });
+        const n = Math.max(16, Math.min(45, Math.round((r.width * r.height) / 2500)));
+        for (let b = 0; b < n; b++) {
+          const u = Math.random(), x = r.left + u * r.width, y = r.top + Math.random() * r.height;
+          const life = 650 + Math.random() * 500, dx = 50 + Math.random() * 170, dy = -(15 + Math.random() * 100), at2 = at + u * D;
+          bitAnim(holeBit(x, y, GLASS_BITS[b % GLASS_BITS.length], P * (b % 3 === 0 ? 2 : 1)), [
+            { transform: 'translate(0, 0)', opacity: 0 },
+            { transform: 'translate(0, 0)', opacity: 1, offset: 0.05 },
+            { transform: `translate(${px(dx * 0.4)}, ${px(dy * 0.3)})`, opacity: 1, offset: 0.4 },
+            { transform: `translate(${px(dx)}, ${px(dy)})`, opacity: 0 },
+          ], { duration: life, delay: at2, easing: 'steps(9, end)' });
+          end = Math.max(end, at2 + life);
+        }
+      });
+      return Math.max(end, (cards.length - 1) * STEP + D) + 60;
+    },
+    in(cards, s, star) {
+      const P = pixSize(), STEP = 90, D = 760, BEGIN = 200;
+      tokenOut(star, 360);
+      cards.forEach(({ c, m }, i) => {
+        const at = BEGIN + i * STEP, r = m.r;
+        c.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: D, delay: at, easing: 'steps(12, end)', fill: 'backwards' });
+        const n = Math.max(16, Math.min(45, Math.round((r.width * r.height) / 2500)));
+        for (let b = 0; b < n; b++) {
+          const u = Math.random(), x = r.left + u * r.width, y = r.top + Math.random() * r.height;
+          const life = 560, dx = 50 + Math.random() * 170, dy = -(15 + Math.random() * 100);
+          bitAnim(holeBit(x, y, GLASS_BITS[b % GLASS_BITS.length], P * (b % 3 === 0 ? 2 : 1)), [
+            { transform: `translate(${px(dx)}, ${px(dy)})`, opacity: 0 },
+            { opacity: 1, offset: 0.3 },
+            { transform: 'translate(0, 0)', opacity: 1, offset: 0.85 },
+            { transform: 'translate(0, 0)', opacity: 0 },
+          ], { duration: life, delay: Math.max(0, at + u * D - life * 0.85), easing: 'steps(9, end)' });
+        }
+      });
+      return BEGIN + (cards.length - 1) * STEP + D + 150;
+    },
+  },
+
+  // İskambil: kartlar küçülüp dönerek düğmenin yerinde desteye dizilir; dönüşte desteden arkası dönük çıkıp çevrilir.
+  deste: {
+    out(cards, h) {
+      const STEP = 70, D = 620;
+      cards.forEach(({ c, m }, i) => {
+        const tx = h.x - m.x, ty = h.y - m.y, sc = Math.min(0.16, 40 / m.r.width), rot = (Math.random() - 0.5) * 30;
+        c.animate([
+          { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 1 },
+          { transform: `translate(${px(tx)}, ${px(ty - 6)}) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`, opacity: 1, offset: 0.82 },
+          { transform: `translate(${px(tx)}, ${px(ty)}) rotate(${(rot * 0.3).toFixed(1)}deg) scale(${(sc * 0.8).toFixed(3)})`, opacity: 0 },
+        ], { duration: D, delay: i * STEP, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' });
+      });
+      return (cards.length - 1) * STEP + D + 80;
+    },
+    in(cards, s, star) {
+      const STEP = 110, D = 720, BEGIN = 180;
+      tokenOut(star, 300);
+      cards.forEach(({ c, m }, i) => {
+        const tx = s.x - m.x, ty = s.y - m.y, sc = Math.min(0.16, 40 / m.r.width);
+        c.animate([
+          { transform: `perspective(900px) translate(${px(tx)}, ${px(ty)}) rotateY(180deg) scale(${sc.toFixed(3)})`, filter: 'brightness(.35)' },
+          { transform: 'perspective(900px) translate(0px, 0px) rotateY(90deg) scale(.8)', filter: 'brightness(.6)', offset: 0.55 },
+          { transform: 'perspective(900px) translate(0px, 0px) rotateY(-8deg) scale(1.03)', filter: 'brightness(1.2)', offset: 0.82 },
+          { transform: 'perspective(900px) translate(0px, 0px) rotateY(0deg) scale(1)', filter: 'brightness(1)' },
+        ], { duration: D, delay: BEGIN + i * STEP, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+      });
+      return BEGIN + (cards.length - 1) * STEP + D + 120;
+    },
+  },
+
+  // Eski televizyon: kart parlayarak yatay çizgiye, çizgi noktaya iner, nokta biraz yanıp söner; dönüşte tersi.
+  tv: {
+    out(cards) {
+      const P = pixSize(), STEP = 45, D = 480;
+      cards.forEach(({ c, m }, i) => {
+        c.animate([
+          { transform: 'scale(1, 1)', filter: 'brightness(1)', opacity: 1 },
+          { transform: 'scale(1.02, .03)', filter: 'brightness(2.6)', opacity: 1, offset: 0.5 },
+          { transform: 'scale(0, .03)', filter: 'brightness(3)', opacity: 1, offset: 0.82 },
+          { transform: 'scale(0, 0)', filter: 'brightness(3)', opacity: 0 },
+        ], { duration: D, delay: i * STEP, easing: 'ease-in', fill: 'forwards' });
+        bitAnim(holeBit(m.x, m.y, '#fffaf0', P * 2), [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1, offset: 0.62 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }],
+          { duration: D + 300, delay: i * STEP, easing: 'steps(8, end)' });
+      });
+      return (cards.length - 1) * STEP + D + 320;
+    },
+    in(cards, s, star) {
+      const STEP = 60, D = 560, BEGIN = 150;
+      tokenOut(star, 300);
+      cards.forEach(({ c }, i) => {
+        c.animate([
+          { transform: 'scale(0, .03)', filter: 'brightness(3)' },
+          { transform: 'scale(1.02, .03)', filter: 'brightness(2.6)', offset: 0.4 },
+          { transform: 'scale(1, 1.03)', filter: 'brightness(1.4)', offset: 0.75 },
+          { transform: 'scale(1, 1)', filter: 'brightness(1)' },
+        ], { duration: D, delay: BEGIN + i * STEP, easing: 'ease-out', fill: 'backwards' });
+      });
+      return BEGIN + (cards.length - 1) * STEP + D + 120;
+    },
+  },
+
+  // Köpük: kart yuvarlak bir baloncuğa büzülür, sallanarak ekranın üstüne süzülür; dönüşte işaretten süzülüp yerinde patlar.
+  kopuk: {
+    out(cards) {
+      const STEP = 80, D = 1500, B = 46;
+      cards.forEach(({ c, m }, i) => {
+        const r0 = getComputedStyle(c).borderRadius || '0px', sx = B / m.r.width, sy = B / m.r.height, rise = m.y + 140, frames = [];
+        for (let k = 0; k <= 14; k++) {
+          const t = k / 14, sh = Math.min(1, t / 0.3), q = t < 0.3 ? 0 : ((t - 0.3) / 0.7) ** 1.6;
+          const x = Math.sin(t * Math.PI * 4 + i) * 22 * t, y = -q * rise;
+          frames.push({
+            transform: `translate(${px(x)}, ${px(y)}) scale(${(1 + (sx - 1) * sh).toFixed(3)}, ${(1 + (sy - 1) * sh).toFixed(3)})`,
+            borderRadius: k === 0 ? r0 : `${Math.round(50 * sh)}%`,
+            filter: `saturate(${(1 + 0.4 * sh).toFixed(2)}) brightness(${(1 + 0.15 * sh).toFixed(2)})`,
+            opacity: t > 0.9 ? (1 - t) / 0.1 : 1,
+          });
+        }
+        c.animate(frames, { duration: D, delay: i * STEP, easing: 'linear', fill: 'forwards' });
+      });
+      return (cards.length - 1) * STEP + D + 50;
+    },
+    in(cards, s, star) {
+      const P = pixSize(), STEP = 110, D = 1100, BEGIN = 150, B = 30;
+      tokenOut(star, 320);
+      cards.forEach(({ c, m }, i) => {
+        const at = BEGIN + i * STEP, r0 = getComputedStyle(c).borderRadius || '0px', sx = B / m.r.width, sy = B / m.r.height, frames = [];
+        for (let k = 0; k <= 10; k++) {
+          const p = k / 10, e = 1 - (1 - p) ** 2, w = Math.sin(p * Math.PI * 3) * 18 * (1 - p);
+          frames.push({ offset: p * 0.7, transform: `translate(${px((s.x - m.x) * (1 - e) + w)}, ${px((s.y - m.y) * (1 - e))}) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`, borderRadius: '50%', filter: 'saturate(1.4) brightness(1.15)' });
+        }
+        frames.push({ offset: 0.78, transform: 'translate(0px, 0px) scale(1.06, 1.06)', borderRadius: r0, filter: 'saturate(1) brightness(1.3)' });
+        frames.push({ offset: 1, transform: 'translate(0px, 0px) scale(1, 1)', borderRadius: r0, filter: 'saturate(1) brightness(1)' });
+        c.animate(frames, { duration: D, delay: at, easing: 'linear', fill: 'backwards' });
+        // Patlama: kartın ortasından kenarlarına pixel damlacıklar.
+        for (let b = 0; b < 12; b++) {
+          const a = (b / 12) * Math.PI * 2, tx = Math.cos(a) * m.r.width * 0.55, ty = Math.sin(a) * m.r.height * 0.55;
+          bitAnim(holeBit(m.x, m.y, GLASS_BITS[b % GLASS_BITS.length], P * 2), [
+            { transform: 'translate(0, 0)', opacity: 0 },
+            { transform: 'translate(0, 0)', opacity: 1, offset: 0.1 },
+            { transform: `translate(${px(tx)}, ${px(ty)})`, opacity: 0 },
+          ], { duration: 380, delay: at + D * 0.72, easing: 'steps(6, end)' });
+        }
+      });
+      return BEGIN + (cards.length - 1) * STEP + D + 100;
+    },
+  },
+
+  // Domino: en uzaktaki karttan düğmeye doğru sırayla öne devrilir (alt kenar menteşe), yere vurup sekip söner;
+  // dönüşte düğmeye en yakından başlayıp dikilir.
+  domino: {
+    out(cards) {
+      const STEP = 75, D = 620, o = '50% 100%';
+      [...cards].reverse().forEach(({ c }, i) => {
+        c.animate([
+          { transform: 'perspective(1000px) rotateX(0deg)', transformOrigin: o, opacity: 1, easing: 'cubic-bezier(.5,0,1,.6)' },
+          { transform: 'perspective(1000px) rotateX(-90deg)', transformOrigin: o, opacity: 1, offset: 0.72, easing: 'ease-out' },
+          { transform: 'perspective(1000px) rotateX(-74deg)', transformOrigin: o, opacity: 1, offset: 0.84, easing: 'ease-in' },
+          { transform: 'perspective(1000px) rotateX(-90deg)', transformOrigin: o, opacity: 0 },
+        ], { duration: D, delay: i * STEP, fill: 'forwards' });
+      });
+      return (cards.length - 1) * STEP + D + 60;
+    },
+    in(cards, s, star) {
+      const STEP = 80, D = 560, BEGIN = 150, o = '50% 100%';
+      tokenOut(star, 300);
+      cards.forEach(({ c }, i) => {
+        c.animate([
+          { transform: 'perspective(1000px) rotateX(-90deg)', transformOrigin: o, opacity: 0 },
+          { transform: 'perspective(1000px) rotateX(-90deg)', transformOrigin: o, opacity: 1, offset: 0.05, easing: 'ease-out' },
+          { transform: 'perspective(1000px) rotateX(8deg)', transformOrigin: o, opacity: 1, offset: 0.7, easing: 'ease-in-out' },
+          { transform: 'perspective(1000px) rotateX(0deg)', transformOrigin: o, opacity: 1 },
+        ], { duration: D, delay: BEGIN + i * STEP, fill: 'backwards' });
+      });
+      return BEGIN + (cards.length - 1) * STEP + D + 100;
+    },
+  },
+};
+
 function swallow() {
   if (swallowed || holeBusy || away) return;
   holeBusy = true;
+  const style = holeStyle();
   const h = mid($('hole')), star = $('star');
   { const P = pixSize(); h.x = Math.max(h.x, 31 * P); h.y = Math.max(h.y, 15 * P); } // delik pencerenin kenarından taşmasın
   const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => Math.hypot(a.m.x - h.x, a.m.y - h.y) - Math.hypot(b.m.x - h.x, b.m.y - h.y));
@@ -1912,72 +2168,24 @@ function swallow() {
     document.body.classList.add('swallowed');
     for (const { c } of cards) for (const a of c.getAnimations()) a.cancel();
     BH.stop();
-    STAR.show(h);
+    STAR.show(h, style);
     if (!calm()) star.animate([{ scale: 0 }, { scale: 2, offset: 0.4 }, { scale: 1 }], { duration: 700, easing: 'steps(7, end)' });
     holeBusy = false;
     publishRects();
   };
-  if (calm()) { done(); return; }
-  const STEP = 55, DUR = 820, OPEN = 260;
-  const total = OPEN + (cards.length - 1) * STEP + DUR;
-  const t0 = performance.now(), end = total + 380;
-  BH.start(h, t0, (now) => {
-    const e = Math.max(0, now - t0);
-    if (e >= end) return -1;
-    if (e < OPEN) return (e / OPEN) ** 0.7;
-    if (e > total) return 1.1 * (1 - (e - total) / 380);
-    return 1 + 0.1 * Math.min(1, (e - OPEN) / (total - OPEN));
-  });
-  cards.forEach(({ c, m }, i) => {
-    const vx = m.x - h.x, vy = m.y - h.y, spin = vx < 0 ? -1 : 1, frames = [];
-    for (let k = 0; k <= 10; k++) {
-      const t = k / 10, a = t * 1.7 * Math.PI * spin, rr = (1 - t) ** 1.5;
-      const px = (vx * Math.cos(a) - vy * Math.sin(a)) * rr, py = (vx * Math.sin(a) + vy * Math.cos(a)) * rr;
-      frames.push({ transform: `translate(${(px - vx).toFixed(1)}px, ${(py - vy).toFixed(1)}px) rotate(${(a * 40).toFixed(1)}deg) scale(${Math.max(0.02, (1 - t) ** 1.2).toFixed(3)})`, opacity: t > 0.8 ? (1 - t) / 0.2 : 1 });
-    }
-    c.animate(frames, { duration: DUR, delay: OPEN + i * STEP, easing: 'cubic-bezier(.45,0,.8,.3)', fill: 'forwards' });
-  });
-  setTimeout(done, total + 380);
+  if (calm() || !cards.length) { done(); return; }
+  setTimeout(done, HOLE_FX[style].out(cards, h));
 }
 function emerge() {
   if (!swallowed || holeBusy || away) return;
   holeBusy = true;
-  const star = $('star'), s = mid(star), bits = $('bhBits');
+  const star = $('star'), s = mid(star);
   swallowed = false;
   document.body.classList.remove('swallowed');
   const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => Math.hypot(a.m.x - s.x, a.m.y - s.y) - Math.hypot(b.m.x - s.x, b.m.y - s.y));
   const done = () => { STAR.hide(); holeBusy = false; paintGlass(); publishRects(); wakeAll(); };
-  const P = pixSize(), BITS = ['#fffaf0', '#fff1d6', '#ffd27a', '#ff9a3a', '#9ab0ff', '#c8b8ff'];
-  if (calm()) { done(); return; }
-  const STEP = 95, FLY = 620;
-  star.animate([{ scale: 1 }, { scale: 2, offset: 0.25 }, { scale: 1.5, offset: 0.8 }, { scale: 0 }], { duration: 300 + cards.length * STEP + FLY, easing: 'steps(12, end)', fill: 'forwards' });
-  cards.forEach(({ c, m }, i) => {
-    const at = 220 + i * STEP;
-    const n = Math.max(6, Math.min(16, Math.round((m.r.width * m.r.height) / 5200)));
-    for (let b = 0; b < n; b++) {
-      const el = document.createElement('i');
-      el.className = 'bh-bit';
-      const sz = P * (b % 4 === 0 ? 3 : 2);
-      el.style.width = el.style.height = `${sz}px`; el.style.marginLeft = el.style.marginTop = `${-sz / 2}px`;
-      el.style.background = BITS[(b + i) % BITS.length];
-      place(el, s);
-      const tx = m.r.left + m.r.width * (0.1 + Math.random() * 0.8) - s.x, ty = m.r.top + m.r.height * (0.1 + Math.random() * 0.8) - s.y;
-      el.animate([
-        { transform: 'translate(0, 0) scale(.34)', opacity: 0 },
-        { opacity: 1, offset: 0.12 },
-        { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1)`, opacity: 1, offset: 0.78 },
-        { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1.5)`, opacity: 0 },
-      ], { duration: FLY, delay: at + b * 16, easing: 'steps(14, end)', fill: 'both' }).onfinish = () => el.remove();
-      bits.append(el);
-    }
-    c.animate([
-      { opacity: 0, transform: 'scale(.82)', filter: 'brightness(1.8)' },
-      { opacity: 0, transform: 'scale(.82)', filter: 'brightness(1.8)', offset: 0.42 },
-      { opacity: 1, transform: 'scale(1.03)', filter: 'brightness(1.25)', offset: 0.8 },
-      { opacity: 1, transform: 'none', filter: 'none' },
-    ], { duration: FLY + 160, delay: at, easing: 'ease-out', fill: 'backwards' });
-  });
-  setTimeout(done, 220 + cards.length * STEP + FLY + 200);
+  if (calm() || !cards.length) { done(); return; }
+  setTimeout(done, HOLE_FX[holeStyle()].in(cards, s, star));
 }
 $('hole').addEventListener('click', swallow);
 $('star').addEventListener('click', emerge);

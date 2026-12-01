@@ -10,7 +10,7 @@ const { _electron: electron } = require('playwright');
 const ROOT = path.join(__dirname, '..', '..');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout: 90000 }, async () => {
+test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout: 150000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
   fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: { hidden: ['limits'] } }));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: dir } });
@@ -62,6 +62,26 @@ test('kara delik: kartlar yıldıza girer, yıldızdan geri çıkar', { timeout:
     assert.ok((await starSize()) > 10, `ikinci turda yıldız görünmüyor (genişlik ${await starSize()})`);
     await scene.evaluate(() => window.masa.toggleControl());
     await scene.waitForFunction(() => !document.body.classList.contains('swallowed') && document.getElementById('star').hidden, null, opts);
+
+    // Diğer tarzlar: seçilince düğmenin ipucu değişir; her biri kartları gizler (yalnız işaret tıklanır) ve geri getirir.
+    await scene.evaluate(() => window.masa.toggleControl());
+    await scene.waitForFunction(() => !document.body.classList.contains('away'), null, opts);
+    for (const style of ['toz', 'deste', 'tv', 'kopuk', 'domino']) {
+      assert.equal((await scene.evaluate((st) => window.masa.setSetting('holeStyle', st), style)).ok, true);
+      await scene.waitForFunction((st) => document.getElementById('hole').title === window.MasaHoles.TITLES[st], style, opts);
+      await scene.evaluate(() => document.getElementById('hole').click());
+      await scene.waitForFunction(() => document.body.classList.contains('swallowed') && !document.getElementById('star').hidden, null, opts);
+      await sleep(300);
+      assert.equal((await app.evaluate(() => global.__rects)).length, 1, `${style}: gizliyken tek tıklama alanı olmalı`);
+      await scene.evaluate(() => document.getElementById('star').click());
+      await scene.waitForFunction(() => !document.body.classList.contains('swallowed') && document.getElementById('star').hidden, null, opts);
+      // Kartlarda animasyon izi kalmaz (fill: forwards ile gizli/yamuk kalmasın).
+      await sleep(300);
+      const stuck = await scene.evaluate(() => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => c.getAnimations().length || window.getComputedStyle(c).visibility !== 'visible').length);
+      assert.equal(stuck, 0, `${style}: geri gelen kartta iz kaldı`);
+      assert.equal((await app.evaluate(() => global.__rects)).length, before.length, `${style}: kart alanları geri gelmeli`);
+    }
+    assert.equal((await scene.evaluate(() => window.masa.setSetting('holeStyle', 'neon'))).ok, false, 'bilinmeyen tarz reddedilir');
   } finally {
     await app.close().catch(() => {});
   }

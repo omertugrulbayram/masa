@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.69.0
+
+- **Gizle düğmesine 6 tarz:** kartların üstündeki gizle düğmesi artık yalnız kara delik değil. Ayarlar → Kartlar → Gizle düğmesi'nden seç: **Kara delik**, **Toz** (kartlar pixel toza dönüşüp rüzgârla dağılır), **İskambil** (desteye toplanır, ters dönerek dağıtılır), **Eski televizyon** (tüplü ekran gibi kapanır), **Köpük** (baloncuk olup süzülür, dönüşte patlar) ve **Domino** (sırayla devrilir, tek tek dikilir). Her tarzın düğme simgesi ve masaüstünde kalan pixel işareti kendine özel.
+- **Düzeltme:** Özet sayfası erken açılınca Kaydet ve Kopyala hiçbir şey yapmıyordu.
+
 ## 3.68.0
 
 - **Küçük ekranlar:** 1366×768 ya da 1024×720 gibi küçük ekranlarda ayar penceresi dar açılınca sol menü yalnız simgelere iner (üstüne gelince adı görünür), iki sütunlu bölümler alt alta dizilir; kapat düğmesi, ruh hâli düğmeleri, açıklamalar ve görünüm kodu kutusu artık taşmıyor.
