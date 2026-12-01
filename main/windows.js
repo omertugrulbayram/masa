@@ -208,12 +208,14 @@ function createWindows(ctx) {
         u: u.toFixed(2),
         x: String(b.x - display.bounds.x), y: String(b.y - display.bounds.y),
         sw: String(display.bounds.width), sh: String(display.bounds.height),
+        intro: ctx.intro?.pending() ? '1' : '0',
       },
     });
     win.webContents.on('did-finish-load', () => ctx.mixer?.resend()); // ses kartı: son durum ve simgeler
     win.webContents.once('did-finish-load', () => {
       ctx.sampler.attach(); // yardımcı çalışıyorsa yalnız yeni pencereyi masaüstüne bağlar
       if (away) ctx.send('panels', 'scene:away', true); // odak sürerken yeniden kurulduysa
+      ctx.intro?.panelsReady(); // açılış animasyonu (main/intro.js)
     });
   }
 
@@ -405,7 +407,7 @@ function createWindows(ctx) {
   // then(win): pencerenin sayfası hazır olunca (bölüm seçildikten sonra) çalışır: görünüm bağlantısı.
   function showControl(inactive = false, cat = '', then = null) {
     if (ctx.focus.locked()) return ctx.focus.nudge();
-    ctx.send('panels', 'scene:restore'); // kartlar kara delikteyse ayar açılınca geri gelir
+    ctx.send('panels', 'scene:restore'); // kartlar gizliyse ayar açılınca geri gelir
     whenReady('control', createControl, (win) => {
       const wasLeaving = !!controlLeaving;
       clearTimeout(controlLeaving);

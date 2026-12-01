@@ -292,6 +292,7 @@
     const room = document.createElement('canvas');
     const poster = document.createElement('canvas');
     poster.width = poster.height = 9;
+    poster.getContext('2d', { willReadFrequently: true }); // sahneler posterin pixellerini okur (getImageData)
     let posterSrc = null;
     let key = '';
     let G = null;

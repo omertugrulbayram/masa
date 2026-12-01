@@ -128,6 +128,7 @@ function render() {
   }
   $('notify').checked = state.settings.notify !== false;
   $('iconGuard').checked = state.settings.iconGuard !== false;
+  $('introAnim').checked = state.settings.intro !== false;
   $('poemTheme').value = state.settings.poemTheme || 'parsomen';
   $('kykCity').value = state.settings.kyk || '';
   $('postcards').checked = state.settings.postcards !== false;
@@ -491,7 +492,7 @@ const fold = (t) => String(t || '').toLocaleLowerCase('tr-TR').replace(/[çğı�
 // Arayanın kullanabileceği başka kelimeler (ayar metninde geçmeyen).
 const SEARCH_EXTRA = {
   claudeLink: 'claude limit kullanim code token', iconGuard: 'geri donusum cop kutusu simge alt', city: 'hava sehir konum',
-  deskGather: 'klasor topla masaustu', notify: 'bildirim sessiz', startup: 'acilis baslangic windows', lockClock: 'ekran koruyucu',
+  deskGather: 'klasor topla masaustu', notify: 'bildirim sessiz', startup: 'acilis baslangic windows', lockClock: 'ekran koruyucu', introAnim: 'logo baslangic acilis animasyonu splash',
   todoText: 'yapilacaklar is gorev todo', dateTitle: 'sinav vize geri sayim dogum gunu', limit: 'sicaklik isi cpu', fdAdd: 'arama dosya bul',
 };
 let searchIndex = null;
@@ -643,6 +644,7 @@ $('focusView').addEventListener('change', (e) => window.masa.setSetting('focusVi
 $('lite').addEventListener('change', (e) => window.masa.setSetting('lite', e.target.value));
 $('notify').addEventListener('change', (e) => window.masa.setSetting('notify', e.target.checked));
 $('iconGuard').addEventListener('change', (e) => window.masa.setSetting('iconGuard', e.target.checked));
+$('introAnim').addEventListener('change', (e) => window.masa.setSetting('intro', e.target.checked));
 $('poemTheme').addEventListener('change', (e) => window.masa.setSetting('poemTheme', e.target.value));
 $('kykCity').addEventListener('change', (e) => window.masa.setSetting('kyk', e.target.value));
 $('postcards').addEventListener('change', (e) => window.masa.setSetting('postcards', e.target.checked));

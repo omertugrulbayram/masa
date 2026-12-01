@@ -41,6 +41,7 @@ const { createMixer } = require('./main/mixer');
 const { createArrange } = require('./main/arrange');
 const { createNews } = require('./main/news');
 const { createScreen2 } = require('./main/screen2');
+const { createIntro } = require('./main/intro');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
@@ -66,6 +67,7 @@ const ctx = createContext({ dev: DEV || !!DATA_DIR });
 ctx.guard = createGuard(ctx);
 ctx.guard.install();
 ctx.windows = createWindows(ctx);
+ctx.intro = createIntro(ctx);
 ctx.visibility = createVisibility(ctx);
 ctx.sampler = createSampler(ctx);
 ctx.media = createMedia(ctx);
@@ -176,6 +178,7 @@ app.whenReady().then(() => {
   // Geliştirme/test kopyasında odak alınmaz: o sırada başka yerde yazılan tuşları yakalamasın.
   if (!ctx.data.onboarded) windows.toggleControl(ctx.dev);
   windows.createTray();
+  ctx.intro.prepare(); // açılış animasyonu varsa kartlar gizli başlar, logo uçup gelince çıkar
   windows.createPanels();
   sampler.pollGpu();
 

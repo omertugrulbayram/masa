@@ -1,0 +1,6 @@
+/* Açılış animasyonu penceresi (main/intro.js): saydam, tıklamayı geçirir; logo ortada belirip kart sütununa uçar. */
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+.intro { position: fixed; left: 50%; top: 50%; width: 0; height: 0; }
+.logo { position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; opacity: 0; }
+.shadow { position: absolute; left: -70px; top: 92px; width: 140px; height: 18px; border-radius: 50%; background: rgba(10, 12, 30, .28); opacity: 0; }
+.bit { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; }

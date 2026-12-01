@@ -3,76 +3,51 @@
 // Animasyonların kendisi scene.js'te (HOLE_FX).
 (() => {
   const STYLES = [
-    ['karadelik', 'Kara delik', 'Kartlar sarmalla kara deliğe çekilir, geriye bir yıldız kalır'],
-    ['toz', 'Toz', 'Kartlar pixel toza dönüşüp rüzgârla dağılır, dönünce tozdan kurulur'],
-    ['deste', 'İskambil', 'Kartlar desteye toplanır, tıklayınca ters dönerek dağıtılır'],
-    ['tv', 'Eski televizyon', 'Kartlar kapanan tüplü ekran gibi çizgiye, sonra noktaya iner'],
-    ['kopuk', 'Köpük', 'Kartlar baloncuk olup yukarı süzülür, dönüşte yerinde patlar'],
-    ['domino', 'Domino', 'Kartlar sırayla devrilir, dönüşte tek tek dikilir'],
+    ['cekmece', 'Çekmece', 'Kartlar düğmeye kayıp çekilir, dönüşte yaylanarak çıkar'],
+    ['dither', 'Dither', 'Kartlar damalı pixel desenle olduğu yerde erir, dönüşte aynı desenle belirir'],
+    ['ucak', 'Kâğıt uçak', 'Her kart katlanıp kâğıt uçak olur, düğmeye süzülür; dönüşte inip açılır'],
   ];
   const TITLES = {
-    karadelik: 'Masaüstünü kara deliğe al',
-    toz: 'Kartları toza çevir',
-    deste: 'Kartları desteye topla',
-    tv: 'Kartları televizyon gibi kapat',
-    kopuk: 'Kartları köpüğe çevir',
-    domino: 'Kartları domino gibi devir',
+    cekmece: 'Kartları çekmeceye kaldır',
+    dither: 'Kartları pixel pixel erit',
+    ucak: 'Kartları kâğıt uçak yap',
   };
   const ICONS = {
-    karadelik: '<circle class="fill" cx="12" cy="12" r="3.2"/><path d="M12 5.6a6.4 6.4 0 0 1 6.4 6.4M12 18.4A6.4 6.4 0 0 1 5.6 12M18.6 6.2a9 9 0 0 1 1.9 7.6M5.4 17.8a9 9 0 0 1-1.9-7.6"/>',
-    toz: '<rect class="fill" x="4" y="10" width="4.4" height="4.4"/><rect class="fill" x="10.6" y="7" width="3.2" height="3.2"/><rect class="fill" x="11" y="14" width="2.8" height="2.8"/><rect class="fill" x="16" y="10.4" width="2.2" height="2.2"/><rect class="fill" x="19" y="15" width="1.6" height="1.6"/><rect class="fill" x="17.4" y="5.6" width="1.6" height="1.6"/>',
-    deste: '<rect x="9" y="3.5" width="10" height="13.5" rx="2"/><rect x="5" y="7" width="10" height="13.5" rx="2"/><path d="M10 11.6l-1.6 1.8 1.6 1.8 1.6-1.8z"/>',
-    tv: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M8.5 3.5l3.5 4 3.5-4"/><path d="M8 13.5h8"/>',
-    kopuk: '<circle cx="10" cy="13.5" r="6"/><circle cx="18.2" cy="6.2" r="2.6"/><path d="M7.4 11.6a3.2 3.2 0 0 1 2.4-2"/>',
-    domino: '<rect x="3.5" y="6" width="6.5" height="13" rx="1.4"/><rect x="13" y="6" width="6.5" height="13" rx="1.4" transform="rotate(20 16.25 19)"/><circle class="fill" cx="6.75" cy="9.4" r="1"/><circle class="fill" cx="6.75" cy="15.6" r="1"/>',
+    cekmece: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 12h16M10 8h4M10 16h4"/>',
+    dither: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><rect class="fill" x="7" y="7" width="3" height="3"/><rect class="fill" x="14" y="7" width="3" height="3"/><rect class="fill" x="10.5" y="10.5" width="3" height="3"/><rect class="fill" x="7" y="14" width="3" height="3"/><rect class="fill" x="14" y="14" width="3" height="3"/>',
+    ucak: '<path d="M3.5 11.5L20.5 4l-5 16-4.2-6.3z"/><path d="M11.3 13.7L20.5 4"/>',
   };
   const up = (rows) => [...rows.slice(1), '...........'];
-  const BUBBLE = ['...........', '...cccc....', '..c....c...', '.c.WW...c..', '.c.W....c..', '.c......c..', '.c......c..', '..c....c...', '...cccc..b.', '........b.b', '.........b.'];
-  const DOMINO = ['...ddddd...', '...dWWWd...', '...dkWkd...', '...dWWWd...', '...dkWkd...', '...ddddd...', '...dWWWd...', '...dWkWd...', '...dWWWd...', '...dWWWd...', '...ddddd...'];
-  const DECK = ['...lllllll.', '...ldddddl.', '.WWWWWWWdl.', '.WwwrwwWdl.', '.WwrrrwWdl.', '.WrrrrrWdl.', '.WwrrrwWdl.', '.WwwrwwWdl.', '.WwwwwwWll.', '.WwwwwwW...', '.WWWWWWW...'];
-  const TV = ['...........', '...a...a...', '....a.a....', '.bbbbbbbbb.', '.bsssssbkb.', '.bssWssbbb.', '.bsssssbkb.', '.bsssssbbb.', '.bbbbbbbbb.', '..b.....b..', '...........'];
+  const DRAWER = ['...........', '.ddddddddd.', '.dwwwwwwwd.', '.dwwwkwwwd.', '.dwwwwwwwd.', '.ddddddddd.', '.dwwwwwwwd.', '.dwwwkwwwd.', '.dwwwwwwwd.', '.ddddddddd.', '..d.....d..'];
+  const DRAWER_OPEN = ['...........', '.ddddddddd.', '.dwwwwwwwd.', '.dwwwkwwwd.', '.dwwwwwwwd.', '.ddddddddd.', 'dddddddddd.', 'dwwwwwwwwd.', 'dwwwwkwwwd.', 'dddddddddd.', '..d.....d..'];
+  // Dither işareti: sol yarısı dolu kart, sağ yarısı damalı; kareler arasında dama kayar.
+  const ditherCard = (shift) => [...Array(11)].map((_, y) => [...Array(11)].map((__, x) => {
+    if (y < 1 || y > 9 || x < 1 || x > 9) return '.';
+    if (y === 1 && x <= 4) return 'o';
+    if (x <= 4) return 'W';
+    if (x <= 6) return (x + y + shift) % 2 ? 'W' : 'w';
+    return (x + y + shift) % 2 ? 'w' : '.';
+  }).join(''));
+  const PLANE = ['...........', '.........W.', '.......WWW.', '.....WWwW..', '...WWwwW...', '.WWwwwW....', '...ddwW....', '....dW.....', '....d......', '..l........', 'l..........'];
   const TOKENS = {
-    karadelik: {
-      pal: { o: '#ff9a3a', y: '#ffd27a', W: '#fffaf0', w: '#fff1d6', d: '#8a7ac8' },
-      frames: [
-        ['.....o.....', '.....y.....', '.....y.....', '....yWy....', '...yWWWy...', 'oyyWWWWWyyo', '...yWWWy...', '....yWy....', '.....y.....', '.....y.....', '.....o.....'],
-        ['...........', '.....o.....', '.....y.....', '....yWy....', '...ywWwy...', '.oyWWWWWyo.', '...ywWwy...', '....yWy....', '.....y.....', '.....o.....', '...........'],
-        ['...........', '...........', '.....o.....', '.....y.....', '....yWy....', '..oyWWWyo..', '....yWy....', '.....y.....', '.....o.....', '...........', '...........'],
-        ['...........', '..d.....d..', '.....o.....', '.....y.....', '....yWy....', '..oyWWWyo..', '....yWy....', '.....y.....', '.....o.....', '..d.....d..', '...........'],
-      ],
-      seq: [0, 0, 0, 1, 2, 3, 2, 1],
+    cekmece: {
+      pal: { d: '#8a7ac8', w: '#fffaf0', k: '#ff9a3a' },
+      frames: [DRAWER, DRAWER_OPEN],
+      seq: [0, 0, 0, 0, 1, 1],
     },
-    toz: {
-      pal: { a: '#ffffff', W: '#fffaf0', d: '#c8b8ff', b: '#9ab0ff', c: '#e9e4ff' },
-      frames: [
-        ['...........', '.....b.....', '..a.....a..', '....dad....', '.b.daWad...', '...aWWWa.c.', '....daWd...', '..c..d...b.', '.......a...', '...b.......', '...........'],
-        ['...........', '........b..', '.a.........', '....dad..a.', '...daWad...', '.c.aWWWa...', '...daWad.b.', '....dad....', '.b.....c...', '.....a.....', '...........'],
-      ],
+    dither: {
+      pal: { W: '#fffaf0', w: '#c8b8ff', o: '#ff9a3a' },
+      frames: [ditherCard(0), ditherCard(1)],
       seq: [0, 0, 1, 1],
     },
-    deste: {
-      pal: { W: '#fffaf0', w: '#f1ecff', r: '#e8603a', o: '#ff9a3a', l: '#c8b8ff', d: '#8a7ac8' },
-      frames: [DECK, DECK.map((r) => r.replace(/r/g, 'o'))],
-      seq: [0, 0, 0, 1],
-    },
-    tv: {
-      pal: { a: '#c8b8ff', b: '#8a7ac8', s: '#1a1630', k: '#ffd27a', W: '#fffaf0' },
-      frames: [TV, TV.map((r) => r.replace('W', 's'))],
-      seq: [0, 0, 0, 1, 0, 1],
-    },
-    kopuk: {
-      pal: { c: '#9ab0ff', W: '#ffffff', b: '#c8b8ff' },
-      frames: [BUBBLE, up(BUBBLE)],
+    ucak: {
+      pal: { W: '#fffaf0', w: '#e9e4ff', d: '#8a7ac8', l: '#c8b8ff' },
+      frames: [PLANE, up(PLANE)],
       seq: [0, 0, 1, 1],
-    },
-    domino: {
-      pal: { d: '#8a7ac8', W: '#fffaf0', k: '#1a1630' },
-      frames: [DOMINO, DOMINO.map((r, i) => (i < 3 ? `.${r.slice(0, 10)}` : r))],
-      seq: [0, 0, 0, 1],
     },
   };
   const ids = STYLES.map(([id]) => id);
-  const pick = (id) => (ids.includes(id) ? id : 'karadelik');
+  const pick = (id) => (ids.includes(id) ? id : 'cekmece');
   // İşareti 11×11 tuvale çizer (kare sırası `n`).
   function paint(g, id, n) {
     const t = TOKENS[pick(id)], f = t.frames[t.seq[n % t.seq.length]];

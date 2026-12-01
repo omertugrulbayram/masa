@@ -4,9 +4,9 @@ const store = require('../store');
 
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik', 'yemek', 'abone', 'ses'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify', 'intro'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
-const HOLE_STYLES = ['karadelik', 'toz', 'deste', 'tv', 'kopuk', 'domino']; // ui/holes.js ile aynı sıra
+const HOLE_STYLES = ['cekmece', 'dither', 'ucak']; // ui/holes.js ile aynı sıra
 
 // Sayı ayarları: [en az, en çok].
 const RANGES = { cardAlpha: store.CARD_ALPHA, pixelH: store.PIXEL_H, tempLimit: [50, 105], lockClockMin: [1, 120], focusMin: [1, 180], breakMin: [1, 180], breakEvery: [0, 240] };

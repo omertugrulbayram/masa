@@ -12,7 +12,7 @@ document.documentElement.style.setProperty('--u0', `${U}px`);
 let state = null;
 let debug = null;
 // Çekilmiş kartlar: ayarlar açıkken hepsi.
-let away = false, swallowed = false; // swallowed: kartlar kara delikte, masaüstünde yalnız yıldız var
+let away = false, swallowed = false; // swallowed: kartlar gizli, masaüstünde yalnız işaret var
 // sleeping: ana süreç ekranın kilitli ya da bilgisayarın uykuda olduğunu bildirdi (kartlar başka pencerelerin altında
 // kalınca uyumaz). dormant iken görsel iş yok: pixel sahne, ses göstergesi, şarkı sözü, saniyelik sayaçlar durur;
 // dönüşte tek seferde.
@@ -1799,77 +1799,13 @@ function setAway(on) {
 }
 if (window.masa.onAway) window.masa.onAway(setAway);
 
-// ── Kara delik: düğmeye basınca kartlar sarmalla düğmenin yerindeki kara deliğe çekilir, geriye küçük bir yıldız kalır.
-// Yıldıza basınca yıldızdan saçılan bloklar kartların yerine uçar, kartlar onlarla kurulur. Yıldızken tıklama alanı yalnız yıldız.
+// ── Gizle düğmesi: basınca kartlar seçili tarzla (çekmece, dither, kâğıt uçak) düğmeye gider, geriye küçük bir pixel işaret
+// kalır. İşarete basınca kartlar aynı tarzla geri gelir. Gizliyken tıklama alanı yalnız işaret.
 let holeBusy = false;
 // Pixel boyu: düğmenin dokuzda biri kadar, cihaz pikseline tam oturur (bulanık kenar olmasın).
 const pixSize = () => { const d = devicePixelRatio || 1; return Math.max(2, Math.round(($('hole').offsetWidth || 28) / 9 * d)) / d; };
-const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-// Kara delik (64×44 pixel): siyah çekirdek, foton halkası, çekirdeğin üstüne ve altına bükülen ışık (arka disk),
-// eğik dönen sıcak disk (sol yarısı bize yaklaştığı için parlak), içine düşen kıvılcımlar. k: 0..1 büyüklük.
-const BH = (() => {
-  const W = 64, H = 44, cv = $('bh'), g = cv.getContext('2d'), img = g.createImageData(W, H);
-  const DISK = ['#ffffff', '#fff1d6', '#ffd27a', '#ff9a3a', '#e8603a', '#b8406a', '#6a3dc8'].map(hexRGB);
-  const HALO = ['#ffe8c0', '#ffc070', '#ff8a4a', '#c8507a'].map(hexRGB);
-  const RING = ['#fffaf0', '#ffe2b0'].map(hexRGB);
-  let raf = 0, kOf = null;
-  cv.width = W; cv.height = H;
-  function draw(k, now) {
-    const d = img.data, t = now / 1000, cx = W / 2, cy = H / 2;
-    d.fill(0);
-    if (k <= 0.02) { g.putImageData(img, 0, 0); return; }
-    const R0 = 6.4 * k, din = 9 * k, dout = 27 * k, flick = Math.floor(now / 140) % 2;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.hypot(dx, dy), e = Math.hypot(dx, dy / 0.3);
-      const th = BAYER[y & 3][x & 3] / 16;
-      let c = null;
-      // Arka diskin bükülen ışığı: çekirdeğin üstünde kalın, altında ince yay.
-      const hw = dy < 0 ? 4.2 * k : 1.8 * k;
-      if (r >= R0 + 1 && r < R0 + 1 + hw) {
-        const u = (r - R0 - 1) / hw, a = Math.atan2(dy, dx) + t * 1.6;
-        const i = Math.floor(u * 3 + (Math.sin(a * 4) * 0.5 + 0.5) * 0.9 + (dx < 0 ? -0.6 : 0.3));
-        if (u < 0.8 || th > (u - 0.8) * 5) c = HALO[Math.max(0, Math.min(3, i))];
-      }
-      // Arka disk (çekirdeğin arkasından geçer).
-      const inDisk = e >= din && e <= dout;
-      const diskC = () => {
-        const heat = (e - din) / (dout - din), a = Math.atan2(dy / 0.3, dx) - t * 2.4;
-        if (heat > 0.7 && th < (heat - 0.7) * 3.3) return null; // dış kenar seyrek
-        const i = Math.floor(heat * 5.2 + (Math.sin(a * 3 + e * 0.45) * 0.5 + 0.5) * 1.5 + (dx < 0 ? -0.9 : 0.4) + (th - 0.5) * 0.6);
-        return DISK[Math.max(0, Math.min(6, i))];
-      };
-      if (inDisk && dy < 0 && r >= R0 + 1) c = diskC() || c;
-      if (r < R0) c = [0, 0, 0];
-      else if (r < R0 + 1) c = RING[flick ^ ((x + y) & 1)];
-      if (inDisk && dy >= 0) c = diskC() || c; // ön disk çekirdeğin önünden geçer
-      if (!c) continue;
-      const o = (y * W + x) * 4;
-      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
-    }
-    // İçine düşen kıvılcımlar: sarmalla çekirdeğe iner.
-    for (let i = 0; i < 7; i++) {
-      const p = ((t * 0.45 + i / 7) % 1), a = i * 0.9 + p * 7, rr = (1 - p) * dout * 1.15 + R0;
-      const x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr * 0.3);
-      if (x < 0 || y < 0 || x >= W || y >= H || Math.hypot(x - cx, y - cy) < R0 + 1) continue;
-      const o = (y * W + x) * 4; d[o] = 255; d[o + 1] = 246; d[o + 2] = 220; d[o + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-  }
-  // rAF'ın verdiği kare zamanı başlangıçtan önce olabilir (negatif süre → NaN → döngü ilk karede durur); saat performance.now'dan.
-  function loop() { const now = performance.now(), k = kOf(now); draw(Number.isFinite(k) ? Math.max(0, k) : 0, now); if (!(k < 0)) raf = requestAnimationFrame(loop); }
-  return {
-    start(p, at, kFn) {
-      const P = pixSize();
-      cv.style.width = `${W * P}px`; cv.style.height = `${H * P}px`;
-      cv.style.left = `${p.x - (W * P) / 2}px`; cv.style.top = `${p.y - (H * P) / 2}px`;
-      cv.hidden = false; kOf = kFn; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
-      void at;
-    },
-    stop() { cancelAnimationFrame(raf); cv.hidden = true; },
-  };
-})();
-// Gizliyken kalan işaret (11×11 pixel, tarza göre: yıldız, toz, deste, televizyon, köpük, domino); tıklayınca kartlar gelir.
+// Gizliyken kalan işaret (11×11 pixel, tarza göre: çekmece, dither kart, kâğıt uçak); tıklayınca kartlar gelir.
 const holeStyle = () => window.MasaHoles.pick(state?.settings.holeStyle);
 const STAR = (() => {
   const g = $('starCv').getContext('2d');
@@ -1902,256 +1838,107 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const holeCards = () => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => !c.hidden && !c.classList.contains('off') && c.getClientRects().length);
 const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
 const place = (el, p) => { el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; };
-// Uçuşan pixel parçası (#bhBits içinde, animasyon bitince silinir).
-function holeBit(x, y, color, sz) {
-  const el = document.createElement('i');
-  el.className = 'bh-bit';
-  el.style.width = el.style.height = `${sz}px`; el.style.marginLeft = el.style.marginTop = `${-sz / 2}px`;
-  el.style.background = color;
-  place(el, { x, y });
-  $('bhBits').append(el);
-  return el;
-}
-const bitAnim = (el, frames, opts) => { el.animate(frames, { fill: 'both', ...opts }).onfinish = () => el.remove(); };
 // İşaret (yıldız vb.) kartlar dönerken büyüyüp söner.
 const tokenOut = (star, dur) => star.animate([{ scale: 1 }, { scale: 1.6, offset: 0.3 }, { scale: 0 }], { duration: dur, easing: 'steps(6, end)', fill: 'forwards' });
-const GLASS_BITS = ['#ffffff', '#e9e4ff', '#c8b8ff', '#9ab0ff', '#fff1d6'];
 const px = (v) => `${v.toFixed(1)}px`;
 
-// Her tarz: out(kartlar, delik) gizler, in(kartlar, işaret, işaret düğmesi) geri getirir; ikisi de toplam süreyi (ms) döner.
+// Her tarz: out(kartlar, düğme) gizler, in(kartlar, işaret, işaret düğmesi) geri getirir; ikisi de toplam süreyi (ms) döner.
 // Kartlar yakından uzağa sıralı gelir. Gizleyen animasyonlar fill: forwards (bitince done() iptal eder, kartlar zaten gizli),
 // getirenler fill: backwards (sırası gelene kadar görünmez).
+// Dither maskeleri: 4×4 Bayer deseninin 17 eşiği, kenarı 4 pixel olan küçük karo (mask-repeat ile kartı kaplar).
+const DITHER = (() => {
+  let size = 0, list = [];
+  return () => {
+    const P = pixSize();
+    if (P === size) return list;
+    size = P;
+    const cv = document.createElement('canvas'), d = Math.round(P * devicePixelRatio) || 2;
+    cv.width = cv.height = 4 * d;
+    const g = cv.getContext('2d');
+    list = [];
+    for (let lv = 0; lv <= 16; lv++) {
+      g.clearRect(0, 0, 4 * d, 4 * d);
+      g.fillStyle = '#000';
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (BAYER[y][x] >= lv) g.fillRect(x * d, y * d, d, d);
+      list.push(`url(${cv.toDataURL()})`);
+    }
+    return list;
+  };
+})();
+const ditherFrames = (from, to) => {
+  const m = DITHER(), sz = `${4 * pixSize()}px ${4 * pixSize()}px`, out = [];
+  const n = Math.abs(to - from), dir = Math.sign(to - from);
+  for (let k = 0; k <= n; k++) out.push({ maskImage: m[from + k * dir], webkitMaskImage: m[from + k * dir], maskSize: sz, webkitMaskSize: sz, maskRepeat: 'repeat', webkitMaskRepeat: 'repeat' });
+  return out;
+};
+// Kâğıt uçak: dikdörtgen önce sivri uçlu uçak biçimine katlanır, sonra kavisle hedefe süzülür.
+const PLANE_R = 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)', PLANE_P = 'polygon(0% 0%, 100% 50%, 0% 100%, 28% 50%)';
+function planeFrames(m, t) {
+  const dx = t.x - m.x, dy = t.y - m.y, sc = Math.min(0.5, 70 / m.r.width), side = dx < 0 ? 1 : -1;
+  const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return [
+    { clipPath: PLANE_R, transform: 'translate(0px, 0px) rotate(0deg) scale(1, 1)', opacity: 1 },
+    { clipPath: PLANE_P, transform: `translate(0px, 0px) rotate(0deg) scale(${sc.toFixed(3)}, ${(sc * 0.8).toFixed(3)})`, opacity: 1, offset: 0.3 },
+    { clipPath: PLANE_P, transform: `translate(${px(dx * 0.3 + side * 40)}, ${px(dy * 0.3 + 30)}) rotate(${(ang * 0.4).toFixed(1)}deg) scale(${(sc * 0.75).toFixed(3)}, ${(sc * 0.6).toFixed(3)})`, opacity: 1, offset: 0.62 },
+    { clipPath: PLANE_P, transform: `translate(${px(dx)}, ${px(dy)}) rotate(${ang.toFixed(1)}deg) scale(${(sc * 0.2).toFixed(3)}, ${(sc * 0.16).toFixed(3)})`, opacity: 0 },
+  ];
+}
 const HOLE_FX = {
-  karadelik: {
+  // Çekmece: kartlar sırayla düğmeye kayıp çekilir (önce hafif geri esner); dönüşte düğmeden yaylanarak çıkar.
+  cekmece: {
     out(cards, h) {
-      const STEP = 55, DUR = 820, OPEN = 260;
-      const total = OPEN + (cards.length - 1) * STEP + DUR;
-      const t0 = performance.now(), end = total + 380;
-      BH.start(h, t0, (now) => {
-        const e = Math.max(0, now - t0);
-        if (e >= end) return -1;
-        if (e < OPEN) return (e / OPEN) ** 0.7;
-        if (e > total) return 1.1 * (1 - (e - total) / 380);
-        return 1 + 0.1 * Math.min(1, (e - OPEN) / (total - OPEN));
-      });
-      cards.forEach(({ c, m }, i) => {
-        const vx = m.x - h.x, vy = m.y - h.y, spin = vx < 0 ? -1 : 1, frames = [];
-        for (let k = 0; k <= 10; k++) {
-          const t = k / 10, a = t * 1.7 * Math.PI * spin, rr = (1 - t) ** 1.5;
-          const x = (vx * Math.cos(a) - vy * Math.sin(a)) * rr, y = (vx * Math.sin(a) + vy * Math.cos(a)) * rr;
-          frames.push({ transform: `translate(${px(x - vx)}, ${px(y - vy)}) rotate(${(a * 40).toFixed(1)}deg) scale(${Math.max(0.02, (1 - t) ** 1.2).toFixed(3)})`, opacity: t > 0.8 ? (1 - t) / 0.2 : 1 });
-        }
-        c.animate(frames, { duration: DUR, delay: OPEN + i * STEP, easing: 'cubic-bezier(.45,0,.8,.3)', fill: 'forwards' });
-      });
-      return end;
-    },
-    in(cards, s, star) {
-      const P = pixSize(), BITS = ['#fffaf0', '#fff1d6', '#ffd27a', '#ff9a3a', '#9ab0ff', '#c8b8ff'];
-      const STEP = 95, FLY = 620;
-      star.animate([{ scale: 1 }, { scale: 2, offset: 0.25 }, { scale: 1.5, offset: 0.8 }, { scale: 0 }], { duration: 300 + cards.length * STEP + FLY, easing: 'steps(12, end)', fill: 'forwards' });
-      cards.forEach(({ c, m }, i) => {
-        const at = 220 + i * STEP;
-        const n = Math.max(6, Math.min(16, Math.round((m.r.width * m.r.height) / 5200)));
-        for (let b = 0; b < n; b++) {
-          const el = holeBit(s.x, s.y, BITS[(b + i) % BITS.length], P * (b % 4 === 0 ? 3 : 2));
-          const tx = m.r.left + m.r.width * (0.1 + Math.random() * 0.8) - s.x, ty = m.r.top + m.r.height * (0.1 + Math.random() * 0.8) - s.y;
-          bitAnim(el, [
-            { transform: 'translate(0, 0) scale(.34)', opacity: 0 },
-            { opacity: 1, offset: 0.12 },
-            { transform: `translate(${px(tx)}, ${px(ty)}) scale(1)`, opacity: 1, offset: 0.78 },
-            { transform: `translate(${px(tx)}, ${px(ty)}) scale(1.5)`, opacity: 0 },
-          ], { duration: FLY, delay: at + b * 16, easing: 'steps(14, end)' });
-        }
+      const STEP = 55, D = 420;
+      [...cards].reverse().forEach(({ c, m }, i) => {
         c.animate([
-          { opacity: 0, transform: 'scale(.82)', filter: 'brightness(1.8)' },
-          { opacity: 0, transform: 'scale(.82)', filter: 'brightness(1.8)', offset: 0.42 },
-          { opacity: 1, transform: 'scale(1.03)', filter: 'brightness(1.25)', offset: 0.8 },
-          { opacity: 1, transform: 'none', filter: 'none' },
-        ], { duration: FLY + 160, delay: at, easing: 'ease-out', fill: 'backwards' });
+          { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+          { transform: `translate(${px(h.x - m.x)}, ${px(h.y - m.y)}) scale(.12)`, opacity: 0 },
+        ], { duration: D, delay: i * STEP, easing: 'cubic-bezier(.55,-0.35,.8,.45)', fill: 'forwards' });
       });
-      return 220 + cards.length * STEP + FLY + 200;
-    },
-  },
-
-  // Toz: kart soldan sağa silinirken silinen yerden pixel toz kalkar, rüzgârla sağa yukarı dağılır; dönüşte tersi.
-  toz: {
-    out(cards) {
-      const P = pixSize(), STEP = 90, D = 760;
-      let end = 0;
-      cards.forEach(({ c, m }, i) => {
-        const at = i * STEP, r = m.r;
-        c.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], { duration: D, delay: at, easing: 'steps(12, end)', fill: 'forwards' });
-        const n = Math.max(16, Math.min(45, Math.round((r.width * r.height) / 2500)));
-        for (let b = 0; b < n; b++) {
-          const u = Math.random(), x = r.left + u * r.width, y = r.top + Math.random() * r.height;
-          const life = 650 + Math.random() * 500, dx = 50 + Math.random() * 170, dy = -(15 + Math.random() * 100), at2 = at + u * D;
-          bitAnim(holeBit(x, y, GLASS_BITS[b % GLASS_BITS.length], P * (b % 3 === 0 ? 2 : 1)), [
-            { transform: 'translate(0, 0)', opacity: 0 },
-            { transform: 'translate(0, 0)', opacity: 1, offset: 0.05 },
-            { transform: `translate(${px(dx * 0.4)}, ${px(dy * 0.3)})`, opacity: 1, offset: 0.4 },
-            { transform: `translate(${px(dx)}, ${px(dy)})`, opacity: 0 },
-          ], { duration: life, delay: at2, easing: 'steps(9, end)' });
-          end = Math.max(end, at2 + life);
-        }
-      });
-      return Math.max(end, (cards.length - 1) * STEP + D) + 60;
+      return (cards.length - 1) * STEP + D + 40;
     },
     in(cards, s, star) {
-      const P = pixSize(), STEP = 90, D = 760, BEGIN = 200;
-      tokenOut(star, 360);
+      const STEP = 55, D = 480, BEGIN = 120;
+      tokenOut(star, 260);
       cards.forEach(({ c, m }, i) => {
-        const at = BEGIN + i * STEP, r = m.r;
-        c.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: D, delay: at, easing: 'steps(12, end)', fill: 'backwards' });
-        const n = Math.max(16, Math.min(45, Math.round((r.width * r.height) / 2500)));
-        for (let b = 0; b < n; b++) {
-          const u = Math.random(), x = r.left + u * r.width, y = r.top + Math.random() * r.height;
-          const life = 560, dx = 50 + Math.random() * 170, dy = -(15 + Math.random() * 100);
-          bitAnim(holeBit(x, y, GLASS_BITS[b % GLASS_BITS.length], P * (b % 3 === 0 ? 2 : 1)), [
-            { transform: `translate(${px(dx)}, ${px(dy)})`, opacity: 0 },
-            { opacity: 1, offset: 0.3 },
-            { transform: 'translate(0, 0)', opacity: 1, offset: 0.85 },
-            { transform: 'translate(0, 0)', opacity: 0 },
-          ], { duration: life, delay: Math.max(0, at + u * D - life * 0.85), easing: 'steps(9, end)' });
-        }
+        c.animate([
+          { transform: `translate(${px(s.x - m.x)}, ${px(s.y - m.y)}) scale(.12)`, opacity: 0 },
+          { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+        ], { duration: D, delay: BEGIN + i * STEP, easing: 'cubic-bezier(.2,.75,.3,1.4)', fill: 'backwards' });
       });
-      return BEGIN + (cards.length - 1) * STEP + D + 150;
+      return BEGIN + (cards.length - 1) * STEP + D + 60;
     },
   },
 
-  // İskambil: kartlar küçülüp dönerek düğmenin yerinde desteye dizilir; dönüşte desteden arkası dönük çıkıp çevrilir.
-  deste: {
+  // Dither: kart eski oyunlardaki gibi damalı pixel desenle olduğu yerde erir; dönüşte aynı desenle belirir.
+  dither: {
+    out(cards) {
+      const STEP = 70, D = 560;
+      cards.forEach(({ c }, i) => c.animate(ditherFrames(0, 16), { duration: D, delay: i * STEP, easing: 'linear', fill: 'forwards' }));
+      return (cards.length - 1) * STEP + D + 40;
+    },
+    in(cards, s, star) {
+      const STEP = 70, D = 560, BEGIN = 120;
+      tokenOut(star, 260);
+      cards.forEach(({ c }, i) => c.animate(ditherFrames(16, 0), { duration: D, delay: BEGIN + i * STEP, easing: 'linear', fill: 'backwards' }));
+      return BEGIN + (cards.length - 1) * STEP + D + 60;
+    },
+  },
+
+  // Kâğıt uçak: her kart katlanıp uçak olur, kavis çizerek düğmeye süzülür; dönüşte işaretten uçup yerine inip açılır.
+  ucak: {
     out(cards, h) {
-      const STEP = 70, D = 620;
-      cards.forEach(({ c, m }, i) => {
-        const tx = h.x - m.x, ty = h.y - m.y, sc = Math.min(0.16, 40 / m.r.width), rot = (Math.random() - 0.5) * 30;
-        c.animate([
-          { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 1 },
-          { transform: `translate(${px(tx)}, ${px(ty - 6)}) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`, opacity: 1, offset: 0.82 },
-          { transform: `translate(${px(tx)}, ${px(ty)}) rotate(${(rot * 0.3).toFixed(1)}deg) scale(${(sc * 0.8).toFixed(3)})`, opacity: 0 },
-        ], { duration: D, delay: i * STEP, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' });
-      });
-      return (cards.length - 1) * STEP + D + 80;
+      const STEP = 110, D = 900;
+      cards.forEach(({ c, m }, i) => c.animate(planeFrames(m, h), { duration: D, delay: i * STEP, easing: 'ease-in-out', fill: 'forwards' }));
+      return (cards.length - 1) * STEP + D + 40;
     },
     in(cards, s, star) {
-      const STEP = 110, D = 720, BEGIN = 180;
-      tokenOut(star, 300);
+      const STEP = 110, D = 900, BEGIN = 120;
+      tokenOut(star, 260);
       cards.forEach(({ c, m }, i) => {
-        const tx = s.x - m.x, ty = s.y - m.y, sc = Math.min(0.16, 40 / m.r.width);
-        c.animate([
-          { transform: `perspective(900px) translate(${px(tx)}, ${px(ty)}) rotateY(180deg) scale(${sc.toFixed(3)})`, filter: 'brightness(.35)' },
-          { transform: 'perspective(900px) translate(0px, 0px) rotateY(90deg) scale(.8)', filter: 'brightness(.6)', offset: 0.55 },
-          { transform: 'perspective(900px) translate(0px, 0px) rotateY(-8deg) scale(1.03)', filter: 'brightness(1.2)', offset: 0.82 },
-          { transform: 'perspective(900px) translate(0px, 0px) rotateY(0deg) scale(1)', filter: 'brightness(1)' },
-        ], { duration: D, delay: BEGIN + i * STEP, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+        const f = planeFrames(m, s).reverse().map((k, j, a) => ({ ...k, offset: j === 0 ? 0 : j === a.length - 1 ? 1 : 1 - k.offset }));
+        c.animate(f, { duration: D, delay: BEGIN + i * STEP, easing: 'ease-in-out', fill: 'backwards' });
       });
-      return BEGIN + (cards.length - 1) * STEP + D + 120;
-    },
-  },
-
-  // Eski televizyon: kart parlayarak yatay çizgiye, çizgi noktaya iner, nokta biraz yanıp söner; dönüşte tersi.
-  tv: {
-    out(cards) {
-      const P = pixSize(), STEP = 45, D = 480;
-      cards.forEach(({ c, m }, i) => {
-        c.animate([
-          { transform: 'scale(1, 1)', filter: 'brightness(1)', opacity: 1 },
-          { transform: 'scale(1.02, .03)', filter: 'brightness(2.6)', opacity: 1, offset: 0.5 },
-          { transform: 'scale(0, .03)', filter: 'brightness(3)', opacity: 1, offset: 0.82 },
-          { transform: 'scale(0, 0)', filter: 'brightness(3)', opacity: 0 },
-        ], { duration: D, delay: i * STEP, easing: 'ease-in', fill: 'forwards' });
-        bitAnim(holeBit(m.x, m.y, '#fffaf0', P * 2), [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1, offset: 0.62 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }],
-          { duration: D + 300, delay: i * STEP, easing: 'steps(8, end)' });
-      });
-      return (cards.length - 1) * STEP + D + 320;
-    },
-    in(cards, s, star) {
-      const STEP = 60, D = 560, BEGIN = 150;
-      tokenOut(star, 300);
-      cards.forEach(({ c }, i) => {
-        c.animate([
-          { transform: 'scale(0, .03)', filter: 'brightness(3)' },
-          { transform: 'scale(1.02, .03)', filter: 'brightness(2.6)', offset: 0.4 },
-          { transform: 'scale(1, 1.03)', filter: 'brightness(1.4)', offset: 0.75 },
-          { transform: 'scale(1, 1)', filter: 'brightness(1)' },
-        ], { duration: D, delay: BEGIN + i * STEP, easing: 'ease-out', fill: 'backwards' });
-      });
-      return BEGIN + (cards.length - 1) * STEP + D + 120;
-    },
-  },
-
-  // Köpük: kart yuvarlak bir baloncuğa büzülür, sallanarak ekranın üstüne süzülür; dönüşte işaretten süzülüp yerinde patlar.
-  kopuk: {
-    out(cards) {
-      const STEP = 80, D = 1500, B = 46;
-      cards.forEach(({ c, m }, i) => {
-        const r0 = getComputedStyle(c).borderRadius || '0px', sx = B / m.r.width, sy = B / m.r.height, rise = m.y + 140, frames = [];
-        for (let k = 0; k <= 14; k++) {
-          const t = k / 14, sh = Math.min(1, t / 0.3), q = t < 0.3 ? 0 : ((t - 0.3) / 0.7) ** 1.6;
-          const x = Math.sin(t * Math.PI * 4 + i) * 22 * t, y = -q * rise;
-          frames.push({
-            transform: `translate(${px(x)}, ${px(y)}) scale(${(1 + (sx - 1) * sh).toFixed(3)}, ${(1 + (sy - 1) * sh).toFixed(3)})`,
-            borderRadius: k === 0 ? r0 : `${Math.round(50 * sh)}%`,
-            filter: `saturate(${(1 + 0.4 * sh).toFixed(2)}) brightness(${(1 + 0.15 * sh).toFixed(2)})`,
-            opacity: t > 0.9 ? (1 - t) / 0.1 : 1,
-          });
-        }
-        c.animate(frames, { duration: D, delay: i * STEP, easing: 'linear', fill: 'forwards' });
-      });
-      return (cards.length - 1) * STEP + D + 50;
-    },
-    in(cards, s, star) {
-      const P = pixSize(), STEP = 110, D = 1100, BEGIN = 150, B = 30;
-      tokenOut(star, 320);
-      cards.forEach(({ c, m }, i) => {
-        const at = BEGIN + i * STEP, r0 = getComputedStyle(c).borderRadius || '0px', sx = B / m.r.width, sy = B / m.r.height, frames = [];
-        for (let k = 0; k <= 10; k++) {
-          const p = k / 10, e = 1 - (1 - p) ** 2, w = Math.sin(p * Math.PI * 3) * 18 * (1 - p);
-          frames.push({ offset: p * 0.7, transform: `translate(${px((s.x - m.x) * (1 - e) + w)}, ${px((s.y - m.y) * (1 - e))}) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`, borderRadius: '50%', filter: 'saturate(1.4) brightness(1.15)' });
-        }
-        frames.push({ offset: 0.78, transform: 'translate(0px, 0px) scale(1.06, 1.06)', borderRadius: r0, filter: 'saturate(1) brightness(1.3)' });
-        frames.push({ offset: 1, transform: 'translate(0px, 0px) scale(1, 1)', borderRadius: r0, filter: 'saturate(1) brightness(1)' });
-        c.animate(frames, { duration: D, delay: at, easing: 'linear', fill: 'backwards' });
-        // Patlama: kartın ortasından kenarlarına pixel damlacıklar.
-        for (let b = 0; b < 12; b++) {
-          const a = (b / 12) * Math.PI * 2, tx = Math.cos(a) * m.r.width * 0.55, ty = Math.sin(a) * m.r.height * 0.55;
-          bitAnim(holeBit(m.x, m.y, GLASS_BITS[b % GLASS_BITS.length], P * 2), [
-            { transform: 'translate(0, 0)', opacity: 0 },
-            { transform: 'translate(0, 0)', opacity: 1, offset: 0.1 },
-            { transform: `translate(${px(tx)}, ${px(ty)})`, opacity: 0 },
-          ], { duration: 380, delay: at + D * 0.72, easing: 'steps(6, end)' });
-        }
-      });
-      return BEGIN + (cards.length - 1) * STEP + D + 100;
-    },
-  },
-
-  // Domino: en uzaktaki karttan düğmeye doğru sırayla öne devrilir (alt kenar menteşe), yere vurup sekip söner;
-  // dönüşte düğmeye en yakından başlayıp dikilir.
-  domino: {
-    out(cards) {
-      const STEP = 75, D = 620, o = '50% 100%';
-      [...cards].reverse().forEach(({ c }, i) => {
-        c.animate([
-          { transform: 'perspective(1000px) rotateX(0deg)', transformOrigin: o, opacity: 1, easing: 'cubic-bezier(.5,0,1,.6)' },
-          { transform: 'perspective(1000px) rotateX(-90deg)', transformOrigin: o, opacity: 1, offset: 0.72, easing: 'ease-out' },
-          { transform: 'perspective(1000px) rotateX(-74deg)', transformOrigin: o, opacity: 1, offset: 0.84, easing: 'ease-in' },
-          { transform: 'perspective(1000px) rotateX(-90deg)', transformOrigin: o, opacity: 0 },
-        ], { duration: D, delay: i * STEP, fill: 'forwards' });
-      });
-      return (cards.length - 1) * STEP + D + 60;
-    },
-    in(cards, s, star) {
-      const STEP = 80, D = 560, BEGIN = 150, o = '50% 100%';
-      tokenOut(star, 300);
-      cards.forEach(({ c }, i) => {
-        c.animate([
-          { transform: 'perspective(1000px) rotateX(-90deg)', transformOrigin: o, opacity: 0 },
-          { transform: 'perspective(1000px) rotateX(-90deg)', transformOrigin: o, opacity: 1, offset: 0.05, easing: 'ease-out' },
-          { transform: 'perspective(1000px) rotateX(8deg)', transformOrigin: o, opacity: 1, offset: 0.7, easing: 'ease-in-out' },
-          { transform: 'perspective(1000px) rotateX(0deg)', transformOrigin: o, opacity: 1 },
-        ], { duration: D, delay: BEGIN + i * STEP, fill: 'backwards' });
-      });
-      return BEGIN + (cards.length - 1) * STEP + D + 100;
+      return BEGIN + (cards.length - 1) * STEP + D + 60;
     },
   },
 };
@@ -2167,7 +1954,6 @@ function swallow() {
     swallowed = true;
     document.body.classList.add('swallowed');
     for (const { c } of cards) for (const a of c.getAnimations()) a.cancel();
-    BH.stop();
     STAR.show(h, style);
     if (!calm()) star.animate([{ scale: 0 }, { scale: 2, offset: 0.4 }, { scale: 1 }], { duration: 700, easing: 'steps(7, end)' });
     holeBusy = false;
@@ -2188,6 +1974,23 @@ function emerge() {
   setTimeout(done, HOLE_FX[holeStyle()].in(cards, s, star));
 }
 $('hole').addEventListener('click', swallow);
+// ── Açılış: main/intro.js logo penceresini oynatırken kartlar gizli bekler (?intro=1); logo sütunun tepesine varınca
+// kartlar o noktadan yukarıdan aşağı sırayla yaylanarak yerine gelir. Haber gelmezse 6 sn sonra kendiliğinden görünür.
+let introDone = new URLSearchParams(location.search).get('intro') !== '1';
+if (!introDone) { document.body.classList.add('intro-wait'); setTimeout(playIntro, 6000); }
+function playIntro() {
+  if (introDone) return;
+  introDone = true;
+  const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => a.m.r.top - b.m.r.top || a.m.x - b.m.x);
+  document.body.classList.remove('intro-wait');
+  if (calm() || !cards.length) return;
+  const st = document.querySelector('.stack').getBoundingClientRect(), o = { x: st.left + st.width / 2, y: cards[0].m.r.top + 20 };
+  cards.forEach(({ c, m }, i) => c.animate([
+    { transform: `translate(${px(o.x - m.x)}, ${px(o.y - m.y)}) scale(.1)`, opacity: 0 },
+    { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+  ], { duration: 540, delay: i * 60, easing: 'cubic-bezier(.2,.75,.3,1.35)', fill: 'backwards' }));
+}
+window.masa.onIntro?.(playIntro);
 $('star').addEventListener('click', emerge);
 // Güvenlik ağı: yıldızken ayarlar açılırsa (tepsi, Ctrl+Alt+M) kartlar geri gelir; yutma sürerken açılırsa bitince gelir.
 window.masa.onRestore?.(() => { if (swallowed) emerge(); else if (holeBusy) setTimeout(() => { if (swallowed) emerge(); }, 3200); });

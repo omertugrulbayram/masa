@@ -163,7 +163,7 @@ const DEFAULTS = () => ({
     // kurulumdaki seçime göre). Diğerleri Düzen modundaki raftan ya da Ayarlar → Kartlar'dan eklenir.
     hidden: ['limits', 'sys', 'fx', 'links', 'note', 'poem', 'etkinlik', 'deals', 'classes', 'abone', 'ses'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
-    focusView: 'ask', postcards: true, poemTheme: 'parsomen', holeStyle: 'karadelik', notify: true,
+    focusView: 'ask', postcards: true, poemTheme: 'parsomen', holeStyle: 'cekmece', intro: true, notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
     pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', pixelMotion: 'dongu', lite: 'auto', mascot: 'ejderha',
     kyk: '', // KYK yemekhanesi: kykyemek.com şehri; boşsa Yemekhane kartı kapalı

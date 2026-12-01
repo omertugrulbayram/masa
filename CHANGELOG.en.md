@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.70.0
+
+- **Opening animation:** when Masa starts, the logo bounces in at the middle of the screen, then shrinks and flies to the top of your cards; the cards come out from there one by one. Turn it off in Settings → Cards → Opening animation. It doesn't play when Windows animations are off.
+- **New hide button styles:** there are now three: **Drawer** (cards slide into the button and spring back out), **Dither** (cards dissolve in place in a checkered pixel pattern) and **Paper plane** (each card folds up and glides to the button). If you had picked one of the old styles, you're switched to Drawer.
+
 ## 3.69.0
 
 - **6 styles for the hide button:** the hide button on the cards isn't just a black hole anymore. Pick one in Settings → Cards → Hide button: **Black hole**, **Dust** (cards turn to pixel dust and blow away), **Deck of cards** (gathered into a deck, dealt back face up), **Old TV** (switch off like a tube screen), **Bubbles** (float away as bubbles, pop back) and **Dominoes** (topple one by one, stand back up). Each style has its own button icon and pixel sign left on the desktop.

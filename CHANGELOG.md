@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.70.0
+
+- **Açılış animasyonu:** Masa açılınca logo ekranın ortasında zıplayarak belirir, sonra küçülüp kartların tepesine uçar; kartlar oradan sırayla yerine gelir. İstemezsen Ayarlar → Kartlar → Açılış animasyonu'ndan kapat. Windows'ta animasyonlar kapalıysa oynamaz.
+- **Gizle düğmesinin tarzları yenilendi:** artık üç tarz var: **Çekmece** (kartlar düğmeye kayıp çekilir, yaylanarak çıkar), **Dither** (kartlar damalı pixel desenle olduğu yerde erir) ve **Kâğıt uçak** (her kart katlanıp düğmeye süzülür). Eski tarzlardan birini seçtiysen Çekmece'ye geçer.
+
 ## 3.69.0
 
 - **Gizle düğmesine 6 tarz:** kartların üstündeki gizle düğmesi artık yalnız kara delik değil. Ayarlar → Kartlar → Gizle düğmesi'nden seç: **Kara delik**, **Toz** (kartlar pixel toza dönüşüp rüzgârla dağılır), **İskambil** (desteye toplanır, ters dönerek dağıtılır), **Eski televizyon** (tüplü ekran gibi kapanır), **Köpük** (baloncuk olup süzülür, dönüşte patlar) ve **Domino** (sırayla devrilir, tek tek dikilir). Her tarzın düğme simgesi ve masaüstünde kalan pixel işareti kendine özel.
