@@ -34,8 +34,10 @@ function createLogoIcon(ctx) {
   // .ico: 256 px PNG olarak, küçük boylar klasik DIB (BGRA) olarak; 16/32 hazır dosyalardan, ara boylar 256'dan küçültülür.
   function icoFor(id) {
     const dir = ctx.userFile('logo-simge');
-    const file = path.join(dir, `${id}.ico`); // her seferinde yeniden yazılır: yeni sürümde logo dosyası değişmiş olabilir
+    // Ad sürümlü: Windows simgeyi dosya yoluna göre önbelleğe alır, yeni sürümde değişen simge eski adla görünmeyebilir.
+    const name = `${id}-${app.getVersion()}.ico`, file = path.join(dir, name);
     fs.mkdirSync(dir, { recursive: true });
+    for (const f of fs.readdirSync(dir)) if (f !== name && f.endsWith('.ico')) fs.rmSync(path.join(dir, f), { force: true });
     const big = nativeImage.createFromPath(ctx.iconPath());
     const images = SIZES.map((size) => {
       if (size === 256) return { size, png: fs.readFileSync(ctx.iconPath()) };

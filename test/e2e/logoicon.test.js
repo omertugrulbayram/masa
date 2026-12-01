@@ -25,7 +25,7 @@ test('logo kısayol simgesi: seçilen logo kısayola işlenir', { skip: process.
 
     assert.equal((await scene.evaluate(() => window.masa.setSetting('logo', 'kedi'))).ok, true);
     const link = await read();
-    assert.equal(path.basename(link.icon), 'kedi.ico', link.icon);
+    assert.match(path.basename(link.icon), /^kedi-[\d.]+\.ico$/, link.icon);
     assert.equal(path.basename(path.dirname(link.icon)), 'logo-simge', link.icon);
     const ico = fs.readFileSync(link.icon);
     assert.equal(ico.readUInt16LE(2), 1, '.ico başlığı');
