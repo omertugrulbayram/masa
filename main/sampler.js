@@ -84,7 +84,8 @@ function createSampler(ctx) {
     if (!win || win.isDestroyed()) return;
     const flags = ['edit', 'icons', 'top', 'quiet', 'lite'].filter((k) => panel[k]).join(' ');
     const text = [win.getNativeWindowHandle().readBigUInt64LE(0).toString(), flags,
-      ...panel.cards.map((r) => r.join(' '))].join('\n');
+      ...panel.cards.map((r) => r.join(' ')),
+      ...extra.filter((w) => !w.isDestroyed()).map((w) => `x ${w.getNativeWindowHandle().readBigUInt64LE(0)}`)].join('\n');
     if (text === written) return;
     // Önce geçici dosya, sonra yer değiştirme: yardımcı (ve testler) yarım yazılmış dosyayı okumasın.
     try {
@@ -94,6 +95,9 @@ function createSampler(ctx) {
       written = text;
     } catch (e) { ctx.log(`pencere tutamacı yazılamadı: ${e.message}`); }
   }
+  // Masaüstüne bağlanacak başka pencereler (ikinci ekran, main/screen2.js): "x <tutamaç>" satırları.
+  let extra = [];
+  function setExtra(list) { extra = Array.isArray(list) ? list : []; writeHwnd(); }
   function setPanel(info) {
     for (const k of ['edit', 'icons', 'top', 'quiet', 'lite']) if (k in info) panel[k] = !!info[k];
     if (Array.isArray(info.cards)) panel.cards = info.cards;
@@ -228,6 +232,7 @@ function createSampler(ctx) {
     stop,
     attach,
     setPanel,
+    setExtra,
     restart: () => { if (helper) start(); },
     running: () => !!helper,
     native: () => !!helper?.native,

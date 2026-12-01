@@ -1,6 +1,7 @@
 // Ana süreç modüllerinin ortak bağlamı: veri, pencereler, günlük, bildirim, kayıt.
 // Modüller birbirini require etmez; birbirlerine ctx üzerinden (ctx.media, ctx.matches…) çalışma anında ulaşır.
 const { app, Notification, net, powerMonitor } = require('electron');
+const EN = require('../ui/i18n-en');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -43,7 +44,13 @@ function createContext({ dev }) {
       ctx.log(text);
     },
     // Bildirim: geliştirme/test kopyasında (MASA_NOTIFY=1 değilse) ve Ayarlar'da kapalıysa gösterilmez, günlüğe yazılır.
+    // Ana süreçteki yazılar (bildirim, tepsi menüsü): English seçiliyse ui/i18n-en.js sözlüğüyle çevrilir.
+    t(text) {
+      if (ctx.data?.settings?.lang !== 'en') return text;
+      return EN.translate(text) ?? text;
+    },
     notify(title, body, onClick) {
+      title = ctx.t(title); body = ctx.t(body);
       const quiet = (dev && process.env.MASA_NOTIFY !== '1') || ctx.data?.settings?.notify === false;
       if (quiet) return ctx.log(`bildirim gösterilmedi: ${title} · ${body}`);
       if (!Notification.isSupported()) return;

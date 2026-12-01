@@ -5,7 +5,10 @@
 //  - ayarlar ekranı: her bölümde yatay taşma, pencereden dışarı çıkan öğe, kesilen yazı
 //  - Düzen modu, ilk kurulum (4 adım), odak (seçim → tam ekran → sarkan saat), kilit saati, klasör bulucu, yerleştirici
 //  - bütün görünüm seçenekleri (duvar kağıdı, tema, sahne, kart tarzı, yazı tipi, saat, müzik…) ve pixel kart ayarları
-// Kullanım: node tools/debug.js [çıktı-klasörü] [--hizli]   (--hizli: görünüm taraması yalnız ilk 2 seçenek)
+//  - erişilebilirlik: adı olmayan düğme / kutu / seçim (ekran okuyucu ne olduğunu söyleyemez)
+//  - Yenilikler penceresi, görünüm bağlantısı, ikinci ekran kartı, güvenli açılış (3.64)
+// Kullanım: node tools/debug.js [çıktı-klasörü] [--hizli] [--tr]   (--hizli: görünüm taraması yalnız ilk 2 seçenek;
+// --tr: English oturumu atlanır)
 // Çıktı: rapor.txt + ekran görüntüleri. Çıkış kodu: sorun varsa 1.
 const fs = require('node:fs');
 const os = require('node:os');
@@ -16,6 +19,9 @@ const store = require('../store.js');
 const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const QUICK = args.includes('--hizli');
+// --oturum=english,ben: yalnız bu oturumlar (kurulum, hepsi, ben, english, guvenli).
+const ONLY = (args.find((a) => a.startsWith('--oturum=')) || '').slice(9).split(',').filter(Boolean);
+const want = (n) => !ONLY.length || ONLY.includes(n);
 const OUT = args.find((a) => !a.startsWith('--')) || fs.mkdtempSync(path.join(os.tmpdir(), 'masa-debug-'));
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,6 +31,8 @@ function report(where, text) {
   if (!issues.has(k)) issues.set(k, new Set());
   issues.get(k).add(where);
 }
+// İnternet kesintisi Masa'nın hatası değil (günlükteki ağ hataları sayılmaz).
+const NET_FLAKE = /net::ERR_|socket hang up|ENOTFOUND|ETIMEDOUT|ECONNRESET|EAI_AGAIN/;
 const IGNORE = [
   /Electron Security Warning/, // geliştirme uyarısı, paketli sürümde çıkmaz
   /DevTools/,
@@ -86,6 +94,46 @@ function sceneCheck() {
   return out;
 }
 
+// Erişilebilirlik: görünen her düğme, yazı kutusu, seçim ve kaydırıcının okunabilir bir adı olmalı.
+function a11yCheck() {
+  const out = [];
+  const vis = (e) => e.getClientRects().length > 0 && !e.closest('[hidden], [aria-hidden="true"]') && getComputedStyle(e).visibility !== 'hidden';
+  const t = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  const named = (e) => {
+    if (t(e.getAttribute('aria-label'))) return true;
+    const by = e.getAttribute('aria-labelledby');
+    if (by && by.split(' ').some((id) => t(document.getElementById(id)?.textContent))) return true;
+    if (t(e.title)) return true;
+    if ((e.tagName === 'BUTTON' || e.getAttribute('role') === 'button') && t(e.textContent)) return true;
+    if (e.labels && [...e.labels].some((l) => t(l.textContent))) return true;
+    if (e.tagName === 'INPUT' && t(e.placeholder)) return true;
+    return false;
+  };
+  for (const e of document.querySelectorAll('button, input:not([type=hidden]), select, textarea, [role=button]')) {
+    if (!vis(e) || named(e)) continue;
+    out.push(`adı olmayan ${e.tagName.toLowerCase()}${e.tagName === 'INPUT' ? `[${e.type}]` : ''}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className ? '.' + e.className.split(' ')[0] : ''} (ekran okuyucu ne olduğunu söyleyemez)`);
+  }
+  return out;
+}
+
+// English modunda ekranda kalan Türkçe yazılar (özel adlar, şiir, şarkı, etkinlik adları sayılmaz).
+function trCheck() {
+  const TR_SKIP = '.poem, #poem, .etk-txt b, .mx-team, .mx-name, .crest, #mTitle, #mArtist, .lyric, .lyrics, #noteText, #taskList, #todoList, .news-list, .fd-list, .fd-recent, #dateList, #heroTitle, .hero-title, #city, .city, #wxCity, .lc-mine, #lookCode, .kyk-meal, .kyk li, .deals li, .subs-list, #subsList, .cc-main small, .tiles, .search-list, select, option, #sSchool, .teams, .pick-more, .ar-target';
+  const out = new Set();
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const t = n.nodeValue.replace(/\s+/g, ' ').trim();
+    // Özel adlar çevrilmez: bunlar çıkarıldıktan sonra Türkçe harf kalıyorsa çevrilmemiştir.
+    if (!/[çğıöşüÇĞİÖŞÜ]/.test(t.replace(/Süper Lig|İstanbul|etkinliktürkiye\.com|Fenerbahçe|Beşiktaş|Türkiye|Çaykur Rizespor|Türkçe|Kul Himmet/g, ''))) continue;
+    const e = n.parentElement;
+    if (!e || e.closest('[hidden], [aria-hidden="true"], script, style') || e.closest(TR_SKIP) || !e.getClientRects().length) continue;
+    if (/^(İstanbul|Masa|Türkiye)(\s|$)/.test(t)) continue;
+    out.add(t.slice(0, 90));
+    if (out.size >= 60) break;
+  }
+  return [...out].map((t) => `çevrilmemiş: "${t}"`);
+}
+
 function pageCheck() {
   const out = [];
   const W = innerWidth;
@@ -123,10 +171,11 @@ function pageCheck() {
 }
 
 // ── Oturum ──
-async function session(name, data, steps) {
+async function session(name, data, steps, { env = {}, files = {} } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-dbg-'));
   fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify(data));
-  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: dir } });
+  for (const [f, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), text);
+  const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: dir, ...env } });
   let phase = 'açılış';
   const tag = () => `${name}/${phase}`;
   const page = (w) => w.url().split('/').pop().split('?')[0];
@@ -175,8 +224,9 @@ async function session(name, data, steps) {
     const ctx = {
       app, scene, win, gone, shot, sleep,
       phase: (p) => { phase = p; },
-      checkScene: async (label) => { for (const t of await ctx.scene.evaluate(sceneCheck)) report(`${name}/${label}`, t); },
-      checkPage: async (w, label) => { for (const t of await w.evaluate(pageCheck)) report(`${name}/${label}`, `[${page(w)}] ${t}`); },
+      dir,
+      checkScene: async (label) => { for (const t of [...await ctx.scene.evaluate(sceneCheck), ...await ctx.scene.evaluate(a11yCheck), ...(data.settings?.lang === 'en' ? await ctx.scene.evaluate(trCheck) : [])]) report(`${name}/${label}`, t); },
+      checkPage: async (w, label) => { for (const t of [...await w.evaluate(pageCheck), ...await w.evaluate(a11yCheck), ...(data.settings?.lang === 'en' ? await w.evaluate(trCheck) : [])]) report(`${name}/${label}`, `[${page(w)}] ${t}`); },
       set: (k, v) => ctx.scene.evaluate(([a, b]) => window.masa.setSetting(a, b), [k, v]),
       // Bazı ayarlar (pixel kart genişliği) kartlar penceresini yeniden kurar: yeni sayfayı bul.
       refresh: async () => {
@@ -201,7 +251,7 @@ async function session(name, data, steps) {
     await app.close().catch(() => {});
     try {
       const log = fs.readFileSync(path.join(dir, 'yardimci.log'), 'utf8');
-      for (const line of log.split('\n')) if (/hata|error|başarısız|failed|exception|çöktü/i.test(line) && !/bildirim gösterilmedi/.test(line)) report(`${name}/yardimci.log`, line.replace(/^\S+ /, '').slice(0, 300));
+      for (const line of log.split('\n')) if (/hata|error|başarısız|failed|exception|çöktü/i.test(line) && !/bildirim gösterilmedi/.test(line) && !NET_FLAKE.test(line)) report(`${name}/yardimci.log`, line.replace(/^\S+ /, '').slice(0, 300));
     } catch {}
   }
 }
@@ -279,6 +329,34 @@ async function windowsTour(c) {
   }
   await sleep(600);
 
+  c.phase('görünüm bağlantısı');
+  {
+    const code = store.encodeLook({ pixelScene: 'kamp', theme: 'dark' });
+    await c.app.evaluate((_e, k) => global.masaCtx.settings.offerLook(k), code);
+    const ctl = await c.win('index.html', 6000);
+    if (!ctl) report('görünüm bağlantısı', 'ayarlar ekranı açılmadı');
+    else {
+      const ok = await ctl.waitForFunction((k) => document.getElementById('lookCodeIn')?.value === k && !document.getElementById('lookIncoming').hidden, code, { timeout: 6000 }).then(() => true, () => false);
+      if (!ok) report('görünüm bağlantısı', 'kod Görünüm bölümündeki kutuya yazılmadı');
+      await sleep(600); await c.checkPage(ctl, 'görünüm bağlantısı'); await c.shot(ctl, 'gorunum-baglantisi');
+      await c.app.evaluate(({ ipcMain }) => ipcMain.emit('control:hide', {}));
+    }
+    await sleep(500);
+  }
+
+  c.phase('ikinci ekran');
+  await c.set('screen2', 'oda');
+  const s2 = await c.win('screen2.html', 6000);
+  if (!s2) report('ikinci ekran', 'ikinci ekran penceresi açılmadı (MASA_SCREEN2_ANY=1)');
+  else {
+    await sleep(2500);
+    await c.checkPage(s2, 'ikinci ekran'); await c.shot(s2, 'ikinci-ekran');
+    const drawn = await s2.evaluate(() => { const cv = document.getElementById('s2Room'); return cv.width > 10 && cv.height > 10; });
+    if (!drawn) report('ikinci ekran', 'pixel sahne çizilmedi');
+  }
+  await c.set('screen2', 'yok');
+  if (!(await c.gone('screen2.html'))) report('ikinci ekran', 'kapatınca pencere kapanmadı');
+
   c.phase('pencere yerleştirici');
   await c.app.evaluate(() => global.masaArrange.toggle());
   const arr = await c.win('arrange.html', 6000);
@@ -319,7 +397,7 @@ const BEN_LAYOUT = {
 (async () => {
   const t0 = Date.now();
   // 1) İlk kurulum: 4 adım, sonra sade başlangıç kartları
-  await session('kurulum', { v: 3 }, async (c) => {
+  if (want('kurulum')) await session('kurulum', { v: 3 }, async (c) => {
     c.phase('kurulum');
     const ctl = await c.win('index.html');
     if (!ctl) return report('kurulum', 'ilk açılışta kurulum ekranı açılmadı');
@@ -338,18 +416,50 @@ const BEN_LAYOUT = {
     await editTour(c, 'kurulum');
   });
   // 2) Bütün kartlar açık: kartlar, düzen modu, ayarlar ekranı, bütün pencereler, bütün görünüm seçenekleri
-  await session('hepsi', { v: 3, onboarded: true, settings: { hidden: [] } }, async (c) => {
+  if (want('hepsi')) await session('hepsi', { v: 3, onboarded: true, seenVersion: '99.0.0', settings: { hidden: [] } }, async (c) => {
     c.phase('kartlar'); await c.checkScene('kartlar'); await c.shot(c.scene, 'kartlar');
     await editTour(c, 'hepsi');
     await controlTour(c, 'hepsi');
     await windowsTour(c);
     await looksSweep(c);
-  });
+  }, { env: { MASA_SCREEN2_ANY: '1' } });
   // 3) Ömer'in düzeni
-  await session('ben', { v: 3, onboarded: true, settings: { hidden: ['poem', 'fx', 'weather', 'links'], pixelWidth: 'kart', layout: BEN_LAYOUT } }, async (c) => {
+  // Güncellemeden gelmiş gibi (seenVersion eski): Yenilikler penceresi kendiliğinden açılmalı.
+  if (want('ben')) await session('ben', { v: 3, onboarded: true, seenVersion: '3.62.0', settings: { hidden: ['poem', 'fx', 'weather', 'links'], pixelWidth: 'kart', layout: BEN_LAYOUT } }, async (c) => {
     c.phase('kartlar'); await c.checkScene('kartlar'); await c.shot(c.scene, 'kartlar');
+    c.phase('yenilikler');
+    const ctl = await c.win('index.html', 14000);
+    if (!ctl) report('yenilikler', 'güncellemeden sonra ayarlar ekranı kendiliğinden açılmadı');
+    else {
+      const shown = await ctl.waitForFunction(() => !document.getElementById('news').hidden && document.querySelectorAll('#newsList li').length > 0, null, { timeout: 6000 }).then(() => true, () => false);
+      if (!shown) report('yenilikler', 'Yenilikler penceresi görünmedi');
+      else {
+        await sleep(1200); await c.checkPage(ctl, 'yenilikler'); await c.shot(ctl, 'yenilikler');
+        await ctl.evaluate(() => document.getElementById('newsOk').click());
+        await sleep(500);
+        const seen = await c.app.evaluate(({ app }) => global.masaCtx.data.seenVersion === app.getVersion());
+        if (!seen) report('yenilikler', 'kapatınca seenVersion yazılmadı');
+      }
+      await c.app.evaluate(({ ipcMain }) => ipcMain.emit('control:hide', {}));
+      await sleep(400);
+    }
     await editTour(c, 'ben');
-  });
+  }, { env: { MASA_NEWS: '1' } });
+  // 4) English: bütün kartlar ve ayarlar İngilizce; ekranda Türkçe kalan yazılar raporlanır.
+  if (want('english') && !args.includes('--tr')) await session('english', { v: 3, onboarded: true, seenVersion: '99.0.0', settings: { hidden: [], lang: 'en' } }, async (c) => {
+    c.phase('kartlar'); await sleep(1500); await c.checkScene('kartlar'); await c.shot(c.scene, 'kartlar');
+    await editTour(c, 'english');
+    await controlTour(c, 'english');
+    await windowsTour(c);
+  }, { env: { MASA_SCREEN2_ANY: '1' } });
+  // 5) Güvenli açılış: önceki iki açılış erken kapanmış (acilis.txt = 2) → görünüm ve yerleşim varsayılana döner.
+  if (want('guvenli')) await session('guvenli', { v: 3, onboarded: true, seenVersion: '99.0.0', settings: { pixelScene: 'kamp', pixelH: 26, layout: BEN_LAYOUT } }, async (c) => {
+    c.phase('güvenli açılış');
+    const s = await c.app.evaluate(() => global.masaCtx.data.settings);
+    if (s.pixelScene !== 'oda' || s.pixelH !== 13 || s.layout) report('güvenli açılış', `ayarlar varsayılana dönmedi: ${JSON.stringify({ pixelScene: s.pixelScene, pixelH: s.pixelH, layout: !!s.layout })}`);
+    if (!fs.existsSync(path.join(c.dir, 'veri-guvenli.json'))) report('güvenli açılış', 'eski ayarların yedeği (veri-guvenli.json) yazılmadı');
+    await c.checkScene('güvenli açılış');
+  }, { files: { 'acilis.txt': '2' } });
 
   const lines = [`Masa hata ayıklama raporu · ${new Date().toLocaleString('tr-TR')} · ${Math.round((Date.now() - t0) / 1000)} sn`, `Ekran görüntüleri: ${OUT}`, ''];
   if (!issues.size) lines.push('✓ Sorun bulunmadı.');

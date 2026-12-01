@@ -2,6 +2,18 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.64.0
+
+- **Claude Code odada:** Claude Code çalışırken pixel odadaki masada küçük bir dizüstü belirir: ekranında kod akar, Claude sana soru sorunca ya da onay bekleyince turuncu "?" yanıp söner, iş bitince ekran yeşil yanar ve tik çıkar (3 dakika kalır).
+- **Yenilikler:** Masa güncellenince ayar penceresi bir kez açılır ve yeni sürümde neler değiştiğini senin pixel sahnenle birlikte gösterir. "Harika" deyince bir daha çıkmaz.
+- **Görünümünü paylaş:** Ayarlar → Görünüm → "Bağlantı" düğmesi paylaşma bağlantısını kopyalar. Arkadaşın tıklayınca Masa açılır, görünümü önizler; Uygula'ya basınca duvar kağıdın, sahnen, kart tarzın ve saatlerin onun masaüstüne geçer. Kod kutusuna bağlantı da yapıştırılabilir.
+- **İkinci ekran:** iki ekranın varsa Ayarlar → Kartlar → Pixel oda → İkinci ekran: öbür ekranın sağ altına pixel sahnen ve büyük bir saat gelir (tarih, hava, sıradaki geri sayım). Uygulamaların arkasında kalır, tıklamayı engellemez.
+- **English:** Ayarlar → Genel → Dil. Kartlar, ayarlar, ilk açılış, bildirimler ve tepsi menüsü İngilizce olur; Windows dili Türkçe değilse yeni kurulum kendiliğinden İngilizce başlar.
+- **Güvenli açılış:** Masa açılırken üst üste iki kez kapanırsa bir sonraki açılışta kart yerleşimini ve görünümü varsayılana alır, bildirimle haber verir. Tarihlerin, işlerin, notların ve ekran süren kalır; eski ayarlar veri-guvenli.json'da saklanır.
+- **Klavye ve ekran okuyucu:** ayarlarda Ctrl+1…9 menüdeki bölümlere geçer, Ctrl+F aramaya gider; masaüstü kartlarında odaktaki düğme belirgin halkayla görünür; adı olmayan düğme ve kutular ekran okuyucu için adlandırıldı.
+- **Daha küçük kurulum dosyası:** yalnız Türkçe ve İngilizce dil dosyaları gelir, sıkıştırma en yüksek.
+- **Düzeltmeler:** Düzen modunda köşedeki ⤢ × düğmeleri artık kart başlığındaki yazının (kısayol, işlemci %) üstüne binmiyor. Ses kartına çalan bir uygulama eklenince kartlar yeniden sığdırılıyor (Ses kartı ekranın altına taşıyordu).
+
 ## 3.63.0
 
 - **Yeni ilk açılış:** karşılamada canlı pixel sahne, sonra yalnız üç kısa soru: şehrin; öğrenci misin, maç takip eder misin, müzik dinler misin (büyük seçim kartları); dört hazır görünümden biri (Şehir odası, Kamp gecesi, Akvaryum, Sade), tıklayınca masaüstüne hemen uygulanır. Sonunda "Masan hazır" ekranı ve üç kısayol. Sekiz onay kutulu adım kalktı: kilit saati, kilit ekranı resmi ve masaüstünü toplama sorulmadan açılmaz, Ayarlar'dan açılır.

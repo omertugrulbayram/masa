@@ -69,9 +69,9 @@ public static class MasaSampler {
     // 2. satir bosluklu bayraklar: "edit" Duzen modu; "icons" simgeler kartlarin altindan cekilir; "top" sistem karti
     // gorunuyor (surec listesi ve sik sicaklik olcumu gerekir); "quiet" kartlar gorunmuyor (ses seviyesi olculmez);
     // "lite" hafif mod (ses seviyesi saniyede 10 kez).
-    public struct Panel { public IntPtr Hwnd; public bool Edit, Icons, Top, Quiet, Lite; public List<RECT> Cards; }
+    public struct Panel { public IntPtr Hwnd; public bool Edit, Icons, Top, Quiet, Lite; public List<RECT> Cards; public List<IntPtr> Extra; }
     public static Panel ReadPanel(string file, IntPtr fallback) {
-        var p = new Panel { Hwnd = fallback, Cards = new List<RECT>() };
+        var p = new Panel { Hwnd = fallback, Cards = new List<RECT>(), Extra = new List<IntPtr>() };
         if (string.IsNullOrEmpty(file)) return p;
         try {
             if (!System.IO.File.Exists(file)) return p;
@@ -85,6 +85,8 @@ public static class MasaSampler {
             }
             for (int i = 2; i < lines.Length; i++) {
                 string[] n = lines[i].Trim().Split(' ');
+                // "x <tutamac>": masaustune baglanacak baska bir Masa penceresi (ikinci ekran).
+                if (n.Length == 2 && n[0] == "x" && long.TryParse(n[1], out v)) { p.Extra.Add(new IntPtr(v)); continue; }
                 int l, t, r, b;
                 if (n.Length == 4 && int.TryParse(n[0], out l) && int.TryParse(n[1], out t) && int.TryParse(n[2], out r) && int.TryParse(n[3], out b) && r > l && b > t)
                     p.Cards.Add(new RECT { Left = l, Top = t, Right = r, Bottom = b });
@@ -184,6 +186,16 @@ public static class MasaSampler {
                         }
                     }
                     if (host != IntPtr.Zero && !p.Edit) KeepBottom(own, host);
+                    // Ek pencereler (ikinci ekran): ayni sahiplik, ayni alta itme.
+                    if (host != IntPtr.Zero) foreach (IntPtr x in p.Extra) {
+                        if (!IsWindow(x)) continue;
+                        if (GetWindowLongPtr(x, GWLP_HWNDPARENT) != host) {
+                            SetWindowPos(x, HWND_NOTOPMOST, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+                            SetWindowLongPtr(x, GWLP_HWNDPARENT, host);
+                            SetWindowPos(x, HWND_BOTTOM, 0, 0, 0, 0, NO_MOVE_SIZE_ACTIVATE);
+                        }
+                        KeepBottom(x, host);
+                    }
                     // Simgeler: kart alanlari degisince hemen, yoksa 10 sn'de bir (Explorer'a capraz surec mesajlari).
                     var key = new StringBuilder();
                     foreach (RECT c in p.Cards) key.Append(c.Left).Append(',').Append(c.Top).Append(',').Append(c.Right).Append(',').Append(c.Bottom).Append(';');

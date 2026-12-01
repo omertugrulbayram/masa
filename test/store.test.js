@@ -1100,3 +1100,56 @@ test('Pencere yerleştirici: düzen planı', () => {
   assert.deepEqual(store.arrangePlan('sol', []), []);
   for (const [, , r] of store.ARRANGE_ONE) assert.ok(r[0] + r[2] <= 1.0001 && r[1] + r[3] <= 1.0001);
 });
+
+// ── 3.64: yenilikler, güvenli açılış, görünüm bağlantısı ──
+test('cmpVersion: sürümleri sayıyla karşılaştırır', () => {
+  assert.ok(store.cmpVersion('3.64.0', '3.63.2') > 0);
+  assert.ok(store.cmpVersion('3.10.0', '3.9.9') > 0);
+  assert.equal(store.cmpVersion('3.64.0', '3.64.0'), 0);
+  assert.ok(store.cmpVersion('3.63.2', '3.64.0') < 0);
+});
+
+test('parseChangelog + newsFor: yeni sürümlerin maddeleri, en yeni önce', () => {
+  const md = '# Sürüm notları\n\nGiriş.\n\n## 3.64.0\n\n- **Yenilikler:** güncellemeden sonra `bir kez`.\n- Düz madde\n  devamı\n\n## 3.63.2\n\n- **Hata:** düzeldi.\n\n## 3.63.0\n\n- **Ses kartı:** yeni.\n';
+  const list = store.parseChangelog(md);
+  assert.deepEqual(list.map((v) => v.version), ['3.64.0', '3.63.2', '3.63.0']);
+  assert.deepEqual(list[0].items[0], { title: 'Yenilikler', text: 'Güncellemeden sonra bir kez.' });
+  assert.deepEqual(list[0].items[1], { title: '', text: 'Düz madde devamı' });
+  assert.deepEqual(store.newsFor(list, '3.63.0', '3.64.0').map((v) => v.version), ['3.64.0', '3.63.2']);
+  assert.deepEqual(store.newsFor(list, undefined, '3.64.0').map((v) => v.version), ['3.64.0']); // özellikten önceki kurulum
+  assert.deepEqual(store.newsFor(list, '3.64.0', '3.64.0'), []);
+  assert.deepEqual(store.newsFor(list, '3.65.0', '3.64.0'), []); // geri dönülmüş sürüm
+});
+
+test('gerçek CHANGELOG.md ayrıştırılır, şu anki sürümün notu var', () => {
+  const list = store.parseChangelog(require('fs').readFileSync(require('path').join(__dirname, '..', 'CHANGELOG.md'), 'utf8'));
+  const v = require('../package.json').version;
+  // Yenilikler penceresi sürümün notunu gösterir; yama sürümünün (x.y.1) notu yoksa pencere açılmaz, x.y.0'ınki yeter.
+  const cur = list.find((x) => x.version === v) || list.find((x) => x.version === v.replace(/\.\d+$/, '.0'));
+  assert.ok(cur, `CHANGELOG.md'de ## ${v} yok`);
+  assert.ok(cur.items.length > 0);
+});
+
+test('safeReset: görünüm ve yerleşim varsayılana döner, kişisel veri kalır', () => {
+  const data = store.DEFAULTS();
+  data.todos = [{ id: 'a', text: 'ödev' }];
+  Object.assign(data.settings, { pixelScene: 'kamp', pixelH: 26, layout: { main: [], side: [] }, city: { name: 'Ankara' }, cardAlpha: 40 });
+  const changed = store.safeReset(data);
+  assert.deepEqual(changed.sort(), ['cardAlpha', 'layout', 'pixelH', 'pixelScene']);
+  assert.equal(data.settings.pixelScene, 'oda');
+  assert.equal(data.settings.pixelH, 13);
+  assert.equal('layout' in data.settings, false);
+  assert.equal(data.settings.city.name, 'Ankara');
+  assert.equal(data.todos.length, 1);
+  assert.deepEqual(store.safeReset(data), []);
+});
+
+test('lookFromArg: masa:// ve site bağlantısından görünüm kodu', () => {
+  const code = store.encodeLook({ pixelScene: 'kamp' });
+  assert.equal(store.lookFromArg(`masa://gorunum/${code}`), code);
+  assert.equal(store.lookFromArg(`masa://gorunum/${code}/`), code); // Windows sona / ekleyebilir
+  assert.equal(store.lookFromArg(store.lookLink(code)), code);
+  assert.equal(store.lookFromArg('--klasor-ac'), null);
+  assert.equal(store.lookFromArg('masa://baska/MASA-1'), null);
+  assert.deepEqual(store.decodeLook(store.lookFromArg(store.lookLink(code))), store.decodeLook(code));
+});

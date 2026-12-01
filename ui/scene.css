@@ -594,6 +594,8 @@ body.editing .stack > .glass:hover, body.editing .aside > .glass:hover { outline
 .ed-tools button { width: 2em; height: 2em; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(10,12,22,.88); color: #fff; font: 500 .82em/1 var(--font); cursor: pointer; display: grid; place-items: center; }
 .ed-tools button:hover { background: rgba(40,44,70,.95); }
 .ed-tools .ed-x:hover { background: rgba(120,30,40,.95); }
+/* Düzen modunda başlığın sağındaki değer (kısayol, işlemci %, toplam…) köşe düğmelerinin altında kalmasın. */
+body.editing .glass > .label > :is(b, select) { visibility: hidden; }
 .glass.dragging { position: fixed !important; z-index: 90; margin: 0; pointer-events: none; cursor: grabbing; outline: 0; scale: 1.04; box-shadow: 0 30px 60px -14px rgba(0,0,0,.7); transition: scale .35s cubic-bezier(.32, .72, 0, 1), opacity .3s ease, box-shadow .35s ease !important; animation: lift .35s cubic-bezier(.32, .72, 0, 1); }
 @keyframes lift { from { scale: 1; box-shadow: 0 0 0 rgba(0,0,0,0); } }
 .glass.dragging.to-shelf { scale: .5; opacity: .65; }
@@ -702,3 +704,7 @@ body.txt-renkli .date b, body.txt-renkli #nextDays, body.txt-renkli .wx-top b { 
 /* Canavar: kartların altında (ui/mascot.js yerleştirir). Kartlar çekilince, kara delikte ve düzen modunda gizlenir. */
 .mascot { position: fixed; z-index: 5; image-rendering: pixelated; cursor: pointer; transition: opacity .35s ease, translate .5s ease; }
 body.away .mascot, body.swallowed .mascot, body.editing .mascot { opacity: 0; translate: 0 1.5em; pointer-events: none; }
+
+/* Klavyeyle gezinme (3.64): odaktaki düğme ve kutu belirgin halkayla görünür. */
+:focus-visible { outline: 2px solid rgba(255,255,255,.85); outline-offset: 2px; }
+.glass :focus-visible { border-radius: 6px; }

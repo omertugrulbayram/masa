@@ -143,6 +143,10 @@ function render() {
   $('pixelFrame').value = state.settings.pixelFrame || 'cam';
   $('pixelWalker').value = state.settings.pixelWalker || 'kedi';
   $('pixelMotion').value = state.settings.pixelMotion || 'dongu';
+  $('screen2').value = state.settings.screen2 || 'yok';
+  $('lang').value = state.settings.lang || 'tr';
+  $('sLang').value = state.settings.lang || 'tr';
+  $('screen2Note').textContent = state.displays > 1 ? 'Öbür ekranın sağ altında pixel sahnen ve büyük bir saat' : 'Şu an tek ekran takılı. İkinci ekranı takınca öbür ekranın sağ altında pixel sahnen ve büyük bir saat';
   $('mascot').value = state.settings.mascot || 'ejderha';
   $('decor').checked = state.settings.decor !== false;
   $('decorNote').textContent = `Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
@@ -454,6 +458,23 @@ document.querySelector('.side').addEventListener('keydown', (e) => {
   setCat(next.dataset.cat);
 });
 window.masa.onControlCat?.((name) => { if ($('setup').hidden) goTarget(name); });
+// Görünüm bağlantısı (masa://gorunum/…, main/settings.js offerLook): kod kutuya yazılır, önizlemede denenir;
+// masaüstüne ancak "Uygula"ya basınca geçer.
+window.masa.onLookIncoming?.((x) => {
+  if (!x?.code || !$('setup').hidden) return;
+  setCat('looks');
+  requestAnimationFrame(() => {
+    const input = $('lookCodeIn');
+    if (!input) return;
+    input.value = x.code;
+    const note = $('lookIncoming');
+    note.hidden = false;
+    note.textContent = 'Paylaşılan bir görünüm açıldı. Önizlemede görüyorsun; masaüstüne geçirmek için Uygula.';
+    if (x.look) previewWith(x.look);
+    goTo('looks', input.closest('form'), input.form?.querySelector('button[type=submit]'));
+    setTimeout(() => input.form?.querySelector('button[type=submit]')?.focus({ preventScroll: true }), 300);
+  });
+});
 // ── Ayarlarda ara: bütün bölümlerdeki ayar satırları (başlık + açıklama) ve menü bölümleri. Türkçe harfler
 // sadeleştirilerek eşleşir ("sicaklik" → Sıcaklık). Sonuca tıklayınca (ya da Enter) bölüm açılır, ayar vurgulanır.
 // Kartlardaki "buradan ekle" bağlantıları da aynı yolu kullanır: control:cat "bölüm#öğe".
@@ -571,6 +592,11 @@ function goTarget(spec) {
   });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && $('setup').hidden) { e.preventDefault(); input.focus(); input.select(); }
+    // Ctrl+1…9: menüdeki bölümler sırayla (klavyeyle hızlı geçiş).
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[1-9]$/.test(e.key) && $('setup').hidden && $('news').hidden) {
+      const nav = [...document.querySelectorAll('.nav')].filter((b) => !b.hidden)[Number(e.key) - 1];
+      if (nav) { e.preventDefault(); setCat(nav.dataset.cat); nav.focus(); }
+    }
   });
 }
 
@@ -697,6 +723,8 @@ $('mascot').addEventListener('change', (e) => window.masa.setSetting('mascot', e
 $('pixelFrame').addEventListener('change', (e) => window.masa.setSetting('pixelFrame', e.target.value));
 $('pixelWalker').addEventListener('change', (e) => window.masa.setSetting('pixelWalker', e.target.value));
 $('pixelMotion').addEventListener('change', (e) => window.masa.setSetting('pixelMotion', e.target.value));
+$('screen2').addEventListener('change', (e) => window.masa.setSetting('screen2', e.target.value));
+for (const id of ['lang', 'sLang']) $(id).addEventListener('change', (e) => window.masa.setSetting('lang', e.target.value));
 $('decor').addEventListener('change', (e) => window.masa.setSetting('decor', e.target.checked));
 // Yükseklik kaydırıcısı: sürüklerken masaüstündeki kart da canlı uzar (kısa aralıklarla gönderilir).
 function pixelHText(v) { v = Number(v); return v <= 11 ? 'Alçak' : v <= 14 ? 'Orta' : v <= 19 ? 'Yüksek' : 'Çok yüksek'; }
@@ -1197,9 +1225,19 @@ function buildCodeBox() {
     copy.textContent = 'Kopyalandı';
     setTimeout(() => { copy.textContent = 'Kopyala'; }, 1600);
   });
-  mine.append(tag('span', 'lc-label', 'Görünüm kodun'), code, copy);
+  const link = Object.assign(tag('button', 'try', 'Bağlantı'), { type: 'button', id: 'lookLinkCopy', title: 'Paylaşma bağlantısını kopyala: arkadaşın tıklayınca Masa bu görünümle açılır' });
+  link.addEventListener('click', async () => {
+    const text = state?.lookLink || '';
+    try { await navigator.clipboard.writeText(text); } catch {
+      const t = Object.assign(tag('textarea'), { value: text });
+      document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    link.textContent = 'Kopyalandı';
+    setTimeout(() => { link.textContent = 'Bağlantı'; }, 1600);
+  });
+  mine.append(tag('span', 'lc-label', 'Görünüm kodun'), code, copy, link);
   const form = Object.assign(tag('form', 'lc-row'), { id: 'lookCodeForm' });
-  const input = Object.assign(tag('input'), { id: 'lookCodeIn', type: 'text', maxLength: 40, placeholder: 'Bir kodu yapıştır: MASA-…', spellcheck: false });
+  const input = Object.assign(tag('input'), { id: 'lookCodeIn', type: 'text', maxLength: 120, placeholder: 'Bir kod ya da bağlantı yapıştır: MASA-…', spellcheck: false });
   const apply = Object.assign(tag('button', 'try', 'Uygula'), { type: 'submit' });
   const err = Object.assign(tag('p', 'err'), { id: 'lookCodeErr', hidden: true, role: 'alert' });
   form.append(input, apply);
@@ -1210,7 +1248,9 @@ function buildCodeBox() {
     err.textContent = res.error || '';
     if (res.ok) input.value = '';
   });
-  box.append(mine, form, err, tag('small', 'empty', 'Kod duvar kağıdını, pixel sahneyi, kartları, yazıyı ve saatleri taşır; kişisel bilgi içermez.'));
+  const incoming = Object.assign(tag('p', 'lc-in'), { id: 'lookIncoming', hidden: true });
+  incoming.setAttribute('role', 'status');
+  box.append(mine, incoming, form, err, tag('small', 'empty', 'Kod ya da bağlantı duvar kağıdını, pixel sahneyi, kartları, yazıyı ve saatleri taşır; kişisel bilgi içermez.'));
   return box;
 }
 
@@ -1558,8 +1598,43 @@ window.masa.onState((s) => {
     setCat(saved);
   }
   if (!s.onboarded && !setup.started) openSetup();
+  renderNews();
 });
 window.masa.ready();
+
+// ── Yenilikler: güncellemeden sonra (state.news, main/news.js). "Harika" ya da Esc kapatır, bir daha gösterilmez.
+let newsRoom = null, newsShown = '';
+function renderNews() {
+  const list = state?.news;
+  const box = $('news');
+  if (!list?.length || !$('setup').hidden) { if (!box.hidden && !list?.length) box.hidden = true; return; }
+  const key = list.map((v) => v.version).join(',');
+  if (newsShown === key) return;
+  newsShown = key;
+  const [first] = list;
+  $('newsTitle').textContent = `Masa ${first.version.replace(/\.0$/, '')} ile gelenler`;
+  $('newsTag').textContent = `${state.version}`;
+  const items = list.flatMap((v) => v.items).slice(0, 12);
+  $('newsList').replaceChildren(...items.map((it, i) => {
+    const li = document.createElement('li');
+    li.style.setProperty('--i', String(i));
+    if (it.title) li.append(tag('b', '', it.title));
+    li.append(tag('span', '', it.text));
+    return li;
+  }));
+  const rest = list.flatMap((v) => v.items).length - items.length;
+  $('newsMore').textContent = rest > 0 ? `ve ${rest} değişiklik daha` : list.length > 1 ? `${list.length} sürümün yenilikleri` : '';
+  box.hidden = false;
+  if (!newsRoom) newsRoom = window.PixelRoom.start($('newsScene'), () => ({ state: state && { ...state, media: null } }), {}, { sleeping: () => $('news').hidden });
+  setTimeout(() => $('newsOk').focus(), 60);
+}
+function closeNews() {
+  if ($('news').hidden) return;
+  $('news').hidden = true;
+  window.masa.newsSeen();
+}
+$('newsOk').addEventListener('click', closeNews);
+$('news').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeNews(); } });
 
 // ── Kendi fotoğrafın (Görünüm): seç, kaldır, pixel seçenekleri, küçük önizleme.
 function photoKey() {

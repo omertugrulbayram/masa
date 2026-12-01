@@ -165,6 +165,7 @@ const DEFAULTS = () => ({
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
     pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', pixelMotion: 'dongu', lite: 'auto', mascot: 'ejderha',
     kyk: '', // KYK yemekhanesi: kykyemek.com şehri; boşsa Yemekhane kartı kapalı
+    screen2: 'yok', // ikinci ekran: 'yok' ya da 'oda' (pixel sahne + saat, main/screen2.js)
   },
   bounds: null,
 });
@@ -1793,7 +1794,69 @@ function dueSubs(data, rates, now = new Date()) {
   return out;
 }
 
+
+// ── Yenilikler (3.64): güncellemeden sonra ayar penceresinde CHANGELOG.md'nin yeni sürüm(ler)i gösterilir. ──
+// "1.2.3" karşılaştırması: a > b ise pozitif.
+function cmpVersion(a, b) {
+  const pa = String(a || '').split('.').map((n) => parseInt(n, 10) || 0), pb = String(b || '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  return 0;
+}
+// "## 3.63.0" başlıkları ve altındaki "- **Başlık:** metin" maddeleri → [{ version, items: [{ title, text }] }].
+function parseChangelog(text) {
+  const out = [];
+  let cur = null;
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const h = raw.match(/^##\s+(\d+\.\d+\.\d+)\s*$/);
+    if (h) { cur = { version: h[1], items: [] }; out.push(cur); continue; }
+    if (!cur) continue;
+    const m = raw.match(/^-\s+(.*)$/);
+    if (m) {
+      const b = m[1].match(/^\*\*(.+?)\*\*\s*(.*)$/);
+      cur.items.push(b ? { title: b[1].replace(/:$/, ''), text: b[2] } : { title: '', text: m[1] });
+    } else if (/^\s{2,}\S/.test(raw) && cur.items.length) {
+      cur.items[cur.items.length - 1].text += ` ${raw.trim()}`; // alt satıra taşan madde
+    }
+  }
+  for (const v of out) for (const it of v.items) it.text = it.text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').trim();
+  // Başlıklı maddenin metni büyük harfle başlar (Türkçe i → İ; İngilizce notlarda i → I).
+  const upper = (t) => (t[0] === 'i' && !/[çğıöşüÇĞİÖŞÜ]/.test(t) ? 'I' : t[0].toLocaleUpperCase('tr-TR')) + t.slice(1);
+  for (const v of out) for (const it of v.items) if (it.title && it.text) it.text = upper(it.text);
+  return out.filter((v) => v.items.length);
+}
+// Görülmemiş sürümler (en yeni önce, en çok 3): seen yoksa yalnız şu anki sürüm. Aynıysa ya da ilk kurulumsa boş.
+function newsFor(list, seen, current) {
+  if (!current || (seen && cmpVersion(current, seen) <= 0)) return [];
+  const want = (v) => cmpVersion(v, current) <= 0 && (seen ? cmpVersion(v, seen) > 0 : cmpVersion(v, current) === 0);
+  return (list || []).filter((v) => want(v.version)).sort((a, b) => cmpVersion(b.version, a.version)).slice(0, 3);
+}
+
+// ── Güvenli açılış (3.64): Masa açılışın hemen ardından üst üste iki kez kapanırsa görünüm ve kart yerleşimi
+// varsayılana döner (kişisel veriler: tarihler, işler, notlar, ekran süresi kalır). Dönüş: değişen ayar adları.
+const SAFE_KEYS = ['layout', 'pixelWidth', 'pixelH', 'pixelFrame', 'pixelWalker', 'pixelMotion', 'cardAlpha', 'mascot', 'screen2', ...Object.keys(LOOKS)];
+function safeReset(data) {
+  const base = DEFAULTS().settings;
+  const s = data.settings || (data.settings = {});
+  const changed = [];
+  for (const k of SAFE_KEYS) {
+    if (JSON.stringify(s[k]) === JSON.stringify(base[k])) continue;
+    changed.push(k);
+    if (base[k] === undefined) delete s[k]; else s[k] = JSON.parse(JSON.stringify(base[k]));
+  }
+  return changed;
+}
+
+// ── Görünüm paylaşma bağlantısı (3.64): "masa://gorunum/MASA-…" ya da tanıtım sitesindeki "…#g=MASA-…".
+const LOOK_SITE = 'https://omertugrulbayram.github.io/masa/';
+const lookLink = (code) => `${LOOK_SITE}#g=${code}`;
+// Bir komut satırı argümanından ya da bağlantıdan görünüm kodu; yoksa null (kodun geçerliliğine decodeLook bakar).
+function lookFromArg(arg) {
+  const m = String(arg || '').match(/^(?:masa:\/\/gorunum\/|https:\/\/omertugrulbayram\.github\.io\/masa\/?#g=)(MASA[-0-9A-Za-z]{4,40})\/?$/i);
+  return m ? m[1].toUpperCase() : null;
+}
+
 module.exports = {
+  cmpVersion, parseChangelog, newsFor, SAFE_KEYS, safeReset, LOOK_SITE, lookLink, lookFromArg,
   ARRANGE_ONE, ARRANGE_MANY, arrangePlan,
   SUB_CURS, SUB_CYCLES, SUB_PRESETS, subClean, subNext, subsView, addSub, removeSub, dueSubs,
   ccLabel, ccSession, ccApply, ccView,

@@ -39,6 +39,8 @@ const { createVisibility } = require('./main/visibility');
 const { createClaudeCode } = require('./main/claudecode');
 const { createMixer } = require('./main/mixer');
 const { createArrange } = require('./main/arrange');
+const { createNews } = require('./main/news');
+const { createScreen2 } = require('./main/screen2');
 
 // Duvar kağıdı görünmeyen pencerede çizilir, ekran kartı gerekmez.
 app.disableHardwareAcceleration();
@@ -84,6 +86,8 @@ ctx.claude = createClaude(ctx);
 ctx.claudeCode = createClaudeCode(ctx);
 ctx.mixer = createMixer(ctx);
 ctx.arrange = createArrange(ctx);
+ctx.news = createNews(ctx);
+ctx.screen2 = createScreen2(ctx);
 ctx.focus = createFocus(ctx);
 ctx.hang = createHang(ctx);
 ctx.full = createFull(ctx);
@@ -100,14 +104,20 @@ registerIpc(ctx);
 // tools/debug.js bütün pencereleri açmak için ctx'e de erişir (yalnız geçici veri klasörüyle).
 if (DATA_DIR) { global.masaVisibility = ctx.visibility; global.masaArrange = ctx.arrange; global.masaCtx = ctx; }
 
+// Görünüm paylaşma bağlantısı (masa://gorunum/MASA-…): yalnız kurulu Masa kendini bu adres için kaydeder.
+if (!DEV && !DATA_DIR) { try { app.setAsDefaultProtocolClient('masa'); } catch {} }
+const lookArg = (argv) => argv.map(store.lookFromArg).find(Boolean) || null;
+
 app.on('second-instance', (_e, argv) => {
   if (argv.includes('--saat-onizle')) return ctx.data && ctx.lockClock.open(true);
   if (!ctx.data) return;
+  const look = lookArg(argv);
+  if (look) return ctx.settings.offerLook(look);
   if (argv.includes('--klasor-ac')) return ctx.windows.toggleFinder();
   ctx.windows.toggleControl();
 });
 // Yardımcı burada öldürülmez: Masa kapanınca eski duvar kağıdını kendisi geri koyup çıkar.
-app.on('before-quit', () => { ctx.flags.quitting = true; ctx.persist(); });
+app.on('before-quit', () => { ctx.flags.quitting = true; ctx.persist(); ctx.guard.bootDone(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', (e) => e?.preventDefault?.());
 
@@ -118,6 +128,8 @@ function loadData() {
     try { fs.mkdirSync(path.dirname(ctx.dataFile), { recursive: true }); fs.copyFileSync(path.join(PROD_DATA, 'veri.json'), ctx.dataFile); } catch {}
   }
   ctx.data = store.load(ctx.dataFile);
+  // Dil: eski kurulumlar Türkçe kalır; yeni kurulumda Windows dili Türkçe değilse English başlar (Ayarlar → Genel → Dil).
+  if (!ctx.data.settings.lang) ctx.data.settings.lang = ctx.data.onboarded || /^tr/i.test(app.getLocale() || 'tr') || DATA_DIR ? 'tr' : 'en';
   prune();
 }
 // Eski günler: ekran süresi, odak ve şarkı geçmişi (Masa özeti) bir yıldan biraz fazla tutulur.
@@ -132,6 +144,14 @@ app.whenReady().then(() => {
   if (!primary) return;
   ctx.guard.rotateLog();
   loadData();
+  // Güvenli açılış: önceki iki açılış ilk 45 sn içinde düzgün kapanmadan bittiyse görünüm ve yerleşim varsayılana döner.
+  if (ctx.guard.bootStart() >= 2) {
+    try { fs.copyFileSync(ctx.dataFile, ctx.userFile('veri-guvenli.json')); } catch {}
+    const changed = store.safeReset(ctx.data);
+    ctx.log(`güvenli açılış: üst üste iki kez açılışta kapandı, varsayılana dönenler: ${changed.join(', ') || 'yok'}`);
+    ctx.persist();
+    setTimeout(() => ctx.notify('Masa güvenli modda açıldı', 'Üst üste iki kez açılırken kapandığı için kartların yerleşimi ve görünüm varsayılana döndü. Eski ayarların veri-guvenli.json dosyasında.'), 6000);
+  }
   ctx.settings.applyStartup();
   ctx.sampler.writeRestore();
   for (const f of fs.readdirSync(app.getPath('userData'))) {
@@ -159,6 +179,9 @@ app.whenReady().then(() => {
   ctx.kyk.update();
   ctx.shortcuts.loadAll().then(ctx.pushState).catch((e) => ctx.log(`kısayol simgeleri: ${e.message}`));
   ctx.updater.start();
+  ctx.news.start();
+  ctx.screen2.sync();
+  { const look = lookArg(process.argv); if (look) setTimeout(() => ctx.settings.offerLook(look), 1500); }
 
   // Klasör listesi açılıştan bir dakika sonra bir kez çıkarılır (ilk dakikada diski meşgul etmesin). Sonra arka
   // planda taranmaz: arama yapılınca liste 10 dakikadan eskiyse o an tazelenir (finder.query).
@@ -217,19 +240,21 @@ app.whenReady().then(() => {
   if (!globalShortcut.register(finderKey, windows.toggleFinder)) ctx.log(`${finderKey} başka bir uygulamada kayıtlı; klasör bulucu yalnız masaüstü kartından açılır`);
   const arrangeKey = DEV ? 'Control+Alt+Shift+Y' : 'Control+Alt+Y';
   if (!globalShortcut.register(arrangeKey, ctx.arrange.toggle)) ctx.log(`${arrangeKey} başka bir uygulamada kayıtlı; pencere yerleştirici tepsiden açılır`);
-  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, windows.onDisplayChange);
-  powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; ctx.visibility.refresh(); lockClock.onLock(); });
+  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => { windows.onDisplayChange(); ctx.screen2.onDisplayChange(); });
+  powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; ctx.visibility.refresh(); lockClock.onLock(); ctx.screen2.sleep(true); });
   powerMonitor.on('unlock-screen', () => {
+    ctx.screen2.sleep(false);
     ctx.flags.locked = false;
     ctx.visibility.refresh();
     sampler.resetCount();
     focus.resetRest();
     lockClock.close('kilit açıldı');
   });
-  powerMonitor.on('suspend', () => { ctx.visibility.setSuspended(true); lockClock.close('uyku'); });
+  powerMonitor.on('suspend', () => { ctx.visibility.setSuspended(true); lockClock.close('uyku'); ctx.screen2.sleep(true); });
   // Pil/prize geçiş hafif modu (Otomatik) değiştirebilir.
   for (const ev of ['on-battery', 'on-ac']) powerMonitor.on(ev, () => { windows.refreshCards(); ctx.pushState(); });
   powerMonitor.on('resume', () => {
+    ctx.screen2.sleep(!!ctx.flags.locked);
     ctx.visibility.setSuspended(false);
     sampler.resetCount();
     feeds.onResume();

@@ -319,6 +319,7 @@
             <label class="set"><span>Çerçeve</span><select id="pixelFrame"><option value="cam">Cam kart</option><option value="yok">Çerçevesiz</option><option value="ahsap">Ahşap</option><option value="tas">Taş</option><option value="altin">Altın</option></select></label>
             <label class="set"><span>Hareket<small id="pixelMotionNote">Döngü: dokunmadığın sürece sahne GIF gibi döner, yarı yarıya az işlemci yer; fareyle üstüne gelince canlanır, kedi ve oyunlar oynanır. Hep canlı: her kare hesaplanır</small></span><select id="pixelMotion"><option value="dongu">Döngü, dokununca canlı</option><option value="canli">Hep canlı</option></select></label>
             <label class="set"><span>Gezgin<small>Ara sıra kartın dibinden geçer; tıklayınca durur. Kedi yalnız tren ve kütüphanede</small></span><select id="pixelWalker"><option value="kedi">Kedi</option><option value="kervan">Deveyle yolcu</option><option value="yok">Yok</option></select></label>
+            <label class="set"><span>İkinci ekran<small id="screen2Note">Öbür ekranın sağ altında pixel sahnen ve büyük bir saat; birden çok ekran takılıyken çalışır</small></span><select id="screen2"><option value="yok">Kapalı</option><option value="oda">Pixel sahne ve saat</option></select></label>
             <label class="set"><span>Özel gün süsleri<small id="decorNote">Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin üstünden şerit sarkar</small></span><input id="decor" type="checkbox"></label>
             <label class="set"><span>Dövüş arenasında senin dövüşçün<small>Odak turu bitirdikçe seviye atlar, yeni hamleler açar</small></span><select id="arenaFighter"><option value="alp">Alp (yumruk)</option><option value="kuzgun">Kuzgun (kılıç)</option><option value="kor">Kor (çekiç)</option><option value="ayaz">Ayaz (mızrak)</option><option value="boz">Boz (pençe)</option><option value="seher">Seher (tırpan)</option></select></label>
             <label class="set"><span>Arena</span><select id="arenaStage"><option value="sira">Sırayla</option><option value="kervansaray">Kervansaray</option><option value="kapadokya">Kapadokya</option><option value="galata">Galata (gece Boğaz)</option></select></label>
@@ -404,6 +405,7 @@
           <div class="box rows">
             <h3>Masa</h3>
             <label class="set"><span>Bildirimler<small>Kapalıyken Masa hiçbir Windows bildirimi göstermez</small></span><input id="notify" type="checkbox"></label>
+            <label class="set"><span>Dil<small>Masa'nın dili. Değiştirince bütün pencereler hemen o dile geçer</small></span><select id="lang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
             <label class="set"><span>Windows ile başlasın</span><input id="startup" type="checkbox"></label>
             <label class="set"><span>Hafif mod<small id="liteNote">Pixel sahne durgun kalır, şarkı sözleri daha seyrek çizilir, gizli pencereler çabuk kapanır</small></span><select id="lite"><option value="auto">Otomatik</option><option value="on">Açık</option><option value="off">Kapalı</option></select></label>
             <p class="set"><span>İlk kurulum<small>Şehir, okul, takımlar, görünüm sorularını baştan sor</small></span><button id="setupAgain" type="button" class="try">Kurulumu tekrar aç</button></p>
@@ -428,7 +430,7 @@
             <p class="set"><span>Sürüm<small id="version"></small></span><button id="updateNow" type="button" class="go" data-app="update" hidden>Şimdi güncelle</button></p>
             <div class="set-col report" id="reportBox">
               <span>Bir sorun mu var?<small>Ne olduğunu yaz. Sürüm, ekran ve günlük bilgisiyle birlikte İndirilenler'e tek dosya olarak hazırlanır; dosyayı Masa'yı yapan kişiye gönder. Hiçbir şey kendiliğinden gönderilmez.</small></span>
-              <textarea id="repNote" maxlength="2000" rows="3" spellcheck="false" placeholder="Ör. şarkı değişince müzik kartı kayboluyor"></textarea>
+              <textarea id="repNote" aria-label="Sorunu anlat" maxlength="2000" rows="3" spellcheck="false" placeholder="Ör. şarkı değişince müzik kartı kayboluyor"></textarea>
               <span class="rep-row"><label class="chk"><input id="repShot" type="checkbox" checked> Kartların ekran görüntüsünü ekle</label><button id="repBuild" type="button" class="go">Raporu hazırla</button></span>
               <p class="empty" id="repMsg" role="status" hidden></p>
             </div>
@@ -447,6 +449,7 @@
         <div class="s-scene"><canvas id="sScene" aria-hidden="true"></canvas></div>
         <h2>Masa'ya hoş geldin</h2>
         <p class="lead">Masaüstün canlanacak: saat, hava, çalan müzik, sayaçlar ve senin pixel dünyan. Üç kısa soru.</p>
+        <label class="lang-pick"><span>Dil / Language</span><select id="sLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
         <label class="field" for="sCity">Hangi şehirdesin?<input id="sCity" type="text" maxlength="60" placeholder="Örn. Ankara" autocomplete="off"></label>
         <p class="err" id="sCityErr" role="alert" hidden></p>
       </section>
@@ -487,6 +490,16 @@
   </div>
 </div>
 
+<!-- Yenilikler: güncellemeden sonra bir kez (main/news.js, CHANGELOG.md). Üstte senin pixel sahnen canlı oynar. -->
+<div class="news" id="news" role="dialog" aria-modal="true" aria-labelledby="newsTitle" hidden>
+  <div class="news-box">
+    <div class="s-scene news-scene"><canvas id="newsScene" aria-hidden="true"></canvas><span class="news-tag" id="newsTag"></span></div>
+    <h2 id="newsTitle">Masa'da yeni</h2>
+    <ol class="news-list" id="newsList"></ol>
+    <div class="row news-foot"><small id="newsMore"></small><button type="button" class="go" id="newsOk">Harika</button></div>
+  </div>
+</div>
+
 <!-- Görünüm önizlemesi: Görünüm bölümünde ya da kurulumun görünüm adımında seçeneklerin yanına taşınır.
      Seçeneğin üzerine gelince o seçenek denenir, tıklayınca uygulanır. -->
 <aside class="lp" id="lookPreview" hidden aria-label="Görünüm önizlemesi">
@@ -513,6 +526,8 @@
     <span class="lp-tag">Kilit saati</span>
   </div>
 </aside>
+<script src="i18n-en.js"></script>
+<script src="i18n.js"></script>
 <script src="photo.js"></script>
 <script src="flow.js"></script>
 <script src="scenes.js"></script>

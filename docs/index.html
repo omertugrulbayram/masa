@@ -71,7 +71,24 @@ footer .wrap { display: flex; justify-content: space-between; gap: 14px; flex-wr
 footer a { margin-left: 16px; }
 footer a:first-child { margin-left: 0; }
 
+.news { padding: 24px 0 64px; }
+.news h2 { margin-bottom: 8px; }
+.news > p { color: var(--dim); margin-bottom: 22px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.grid div { padding: 22px; border: 1px solid var(--line); border-radius: 15px; background: var(--glass); }
+.grid b { display: block; font-size: 19px; font-weight: 600; }
+.grid span { display: block; margin-top: 6px; color: var(--dim); font-size: 16px; line-height: 1.5; }
+.grid i { font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--lilac); text-transform: uppercase; }
+
+.shared { position: sticky; top: 0; z-index: 5; background: rgba(20, 22, 40, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.shared[hidden] { display: none; }
+.shared .wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 0; }
+.shared p { flex: 1; min-width: 240px; font-size: 16px; color: #dfe0f0; }
+.shared code { font: 600 14px "Cascadia Mono", Consolas, monospace; letter-spacing: .04em; padding: 3px 8px; border-radius: 7px; background: rgba(0,0,0,.3); }
+.shared .btn { padding: 10px 18px; font-size: 16px; }
+
 @media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; }
   body { font-size: 17px; }
   .hero { padding-top: 60px; }
   .row { grid-template-columns: 1fr; gap: 20px; padding: 34px 0; }
@@ -82,6 +99,15 @@ footer a:first-child { margin-left: 0; }
 </style>
 </head>
 <body>
+<!-- Masa'da "Bağlantı" ile paylaşılan görünüm: …/masa/#g=MASA-…. "Masa'da aç" masa://gorunum/<kod> adresini açar;
+     Masa görünümü önizler, uygulamak için Uygula'ya basılır. -->
+<div class="shared" id="shared" hidden>
+  <div class="wrap">
+    <p>Bir arkadaşın sana Masa görünümünü gönderdi: <code id="sharedCode"></code></p>
+    <a class="btn go" id="sharedOpen" href="#">Masa'da aç</a>
+    <a class="btn" href="https://github.com/omertugrulbayram/masa/releases/latest">Masa yok mu? İndir</a>
+  </div>
+</div>
 <header class="hero">
   <div class="wrap">
     <h1>Masa</h1>
@@ -113,8 +139,24 @@ footer a:first-child { margin-left: 0; }
     <div><h2>Yaz, klasör açılsın</h2><p>Ctrl+Alt+Boşluk, "ders notlarım aç", Enter. Türkçe harfleri, ekleri ve küçük yazım hatalarını tanır.</p></div>
   </section>
 
+  <section class="news" aria-labelledby="yeniH">
+    <h2 id="yeniH">Son eklenenler</h2>
+    <p>Masa her hafta büyüyor. Güncellemeler kendiliğinden gelir, yenilikler ilk açılışta gösterilir.</p>
+    <div class="grid">
+      <div><i>3.64</i><b>Claude Code odada</b><span>Claude Code çalışırken pixel odadaki dizüstünde kod akar, sana soru sorunca turuncu yanar, iş bitince ekran yeşile döner.</span></div>
+      <div><i>3.64</i><b>İkinci ekran</b><span>İki ekranın varsa öbürünün köşesine pixel sahnen ve büyük bir saat gelir.</span></div>
+      <div><i>3.64</i><b>Görünümünü paylaş</b><span>Tek bağlantı: arkadaşın tıklayınca Masa senin duvar kağıdın, sahnen ve kart tarzınla açılır.</span></div>
+      <div><i>3.63</i><b>Ses kartı</b><span>Çalan her uygulamanın kendi ses kaydırıcısı: Spotify'ı kıs, Discord'u aç, hoparlörle kulaklık arasında geç.</span></div>
+      <div><i>3.63</i><b>Abonelikler</b><span>Spotify, Netflix, Claude… ne zaman yenileniyor, ayda kaça geliyor. Bir gün önce haber verir.</span></div>
+      <div><i>3.63</i><b>Pencere yerleştirici</b><span>Ctrl+Alt+Y: öndeki pencere yarıya, üçte bire, çeyreğe; birkaç pencere yan yana.</span></div>
+      <div><i>3.62</i><b>Claude Code kartı</b><span>Küçük bir robot Claude Code'un o an ne yaptığını gösterir; soru sorunca ya da uzun iş bitince bildirim gelir.</span></div>
+      <div><i>3.59–3.61</i><b>Neredeyse hiç yormaz</b><span>Kartlar örtülünce her şey durur. Pixel sahne GIF gibi döner, fareyle dokununca canlanır.</span></div>
+      <div><i>3.64</i><b>English</b><span>Ayarlar → Genel → Dil. Windows dili Türkçe değilse Masa kendiliğinden İngilizce açılır.</span></div>
+    </div>
+  </section>
+
   <section class="trust" aria-label="Gizlilik">
-    <div><b>Hesap yok</b><span>Kurar, dört soruyu cevaplar, kullanırsın.</span></div>
+    <div><b>Hesap yok</b><span>Kurar, üç kısa soruyu cevaplar, kullanırsın.</span></div>
     <div><b>Takip yok</b><span>Reklam yok, verilerin bilgisayarında kalır.</span></div>
     <div><b>Kodu açık</b><span>MIT lisansı. Ne yaptığını okuyabilirsin.</span></div>
   </section>
@@ -123,7 +165,10 @@ footer a:first-child { margin-left: 0; }
     <h2>Sık sorulanlar</h2>
     <details><summary>Windows neden "bilgisayarınızı korudu" diyor?</summary><p>Kurulum dosyası dijital olarak imzalı değil, Windows yayıncıyı tanımıyor. Ek bilgi → Yine de çalıştır ile devam edebilirsin.</p></details>
     <details><summary>Duvar kağıdım ne olur?</summary><p>Masa eskisini hatırlar. Kapatınca ya da kaldırınca geri gelir.</p></details>
-    <details><summary>Öğrenci değilim, işime yarar mı?</summary><p>Ders kartları kapalı kalır. Kalan her kart tek tıkla açılıp kapanır.</p></details>
+    <details><summary>Öğrenci değilim, işime yarar mı?</summary><p>Ders kartları kapalı kalır. Kalan her kart Düzen modundaki raftan tek tıkla eklenir ya da kaldırılır.</p></details>
+    <details><summary>Arkadaşımın görünümünü nasıl alırım?</summary><p>Arkadaşın Ayarlar → Görünüm'deki "Bağlantı" düğmesiyle bağlantıyı kopyalar. Sen tıklayınca bu sayfada "Masa'da aç" çıkar; Masa görünümü önizler, Uygula'ya basınca masaüstüne geçer. Kodu Görünüm'deki kutuya yapıştırmak da olur.</p></details>
+    <details><summary>Masa çökerse ne olur?</summary><p>Açılırken üst üste iki kez kapanırsa bir sonraki açılışta kart yerleşimini ve görünümü varsayılana alır; tarihlerin, işlerin ve notların kalır. Eski ayarlar veri-guvenli.json'da saklanır.</p></details>
+    <details><summary>Is Masa available in English?</summary><p>Yes. Settings → General → Language. If your Windows isn't in Turkish, Masa starts in English.</p></details>
     <details><summary>Hangi sistemlerde çalışır?</summary><p>Yalnızca Windows. Masa şimdiye kadar çoğunlukla Windows 11'de kullanıldı.</p></details>
   </section>
 
@@ -139,5 +184,15 @@ footer a:first-child { margin-left: 0; }
     <nav><a href="https://github.com/omertugrulbayram/masa">GitHub</a><a href="https://github.com/omertugrulbayram/masa#gizlilik">Gizlilik</a><a href="https://github.com/omertugrulbayram/masa/issues">Sorun bildir</a></nav>
   </div>
 </footer>
+<script>
+  (function () {
+    var m = location.hash.match(/^#g=(MASA[-0-9A-Za-z]{4,40})$/i);
+    if (!m) return;
+    var code = m[1].toUpperCase();
+    document.getElementById('sharedCode').textContent = code;
+    document.getElementById('sharedOpen').href = 'masa://gorunum/' + code;
+    document.getElementById('shared').hidden = false;
+  })();
+</script>
 </body>
 </html>

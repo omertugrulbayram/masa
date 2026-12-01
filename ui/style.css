@@ -328,7 +328,7 @@ body.out .shell { opacity: 0; transform: translateX(-28px) scale(.975); }
 .look-alpha b { font-weight: 600; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
 .look-code { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--sink); }
 .lc-row { display: flex; gap: 6px; align-items: center; min-width: 0; }
-.lc-mine { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.lc-mine { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
 .lc-mine #lookCode { order: 3; }
 #lookCodeIn::placeholder { text-transform: none; font-family: Outfit, sans-serif; }
 .lc-label { flex: none; font-size: 12px; color: var(--muted); }
@@ -662,3 +662,28 @@ textarea { width: 100%; min-height: 56vh; resize: none; padding: 12px; border: 0
 .sub-chip::before { content: ''; position: absolute; left: 9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--c); }
 .sub-chip.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
 .sub-date { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+
+/* ── Yenilikler (3.64): güncellemeden sonra bir kez. Kurulumla aynı dil: canlı sahne, büyük başlık. ── */
+.news { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--base) 82%, transparent); backdrop-filter: blur(6px); }
+.news[hidden] { display: none; }
+.news-box { width: min(620px, 100%); max-height: 100%; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 16px; padding: 26px; background: var(--raise); border: 1px solid rgba(255,255,255,.1); border-radius: 22px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); }
+.news-scene { position: relative; height: 170px; margin: 0; }
+.news-tag { position: absolute; left: 12px; top: 12px; padding: 4px 9px; border-radius: 999px; background: rgba(8,10,22,.72); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.news-box h2 { font-size: 27px; line-height: 1.1; letter-spacing: -.01em; }
+.news-list { margin: 0; padding: 0 4px 0 0; list-style: none; display: grid; gap: 12px; overflow-y: auto; min-height: 0; counter-reset: n; }
+.news-list li { display: grid; gap: 3px; padding: 0 0 0 34px; position: relative; color: var(--muted); font-size: 14px; line-height: 1.5; counter-increment: n; }
+.news-list li::before { content: counter(n); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--bar) 24%, transparent); }
+.news-list li b { color: var(--text); font-size: 15px; }
+.news-foot { justify-content: space-between; align-items: center; }
+.news-foot small { color: var(--muted); }
+.news-foot .go { padding: 10px 22px; font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) {
+  .news:not([hidden]) .news-box { animation: newsIn .45s cubic-bezier(.32, .72, 0, 1) both; }
+  .news:not([hidden]) .news-list li { animation: newsItem .4s cubic-bezier(.32, .72, 0, 1) both; animation-delay: calc(120ms + var(--i, 0) * 45ms); }
+}
+@keyframes newsIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes newsItem { from { opacity: 0; transform: translateY(6px); } }
+.lc-in { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--bar) 16%, transparent); color: var(--text); font-size: 13.5px; }
+.lc-in[hidden] { display: none; }
+.lang-pick { justify-self: end; display: flex; gap: 8px; align-items: center; margin: -6px 0 -4px; color: var(--muted); font-size: 13px; }
+.lang-pick select { padding: 5px 8px; font-size: 13px; }

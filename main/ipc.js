@@ -89,10 +89,17 @@ function registerIpc(ctx) {
   ipcMain.handle('academic:add', (_e, ev) => ctx.school.addEvent(ev && typeof ev === 'object' ? ev : {}));
   ipcMain.handle('academic:remove', (_e, key) => ctx.school.removeEvent(key));
 
+  // Dil (ui/i18n.js): durum almayan pencereler (klasör bulucu, yerleştirici) açılışta sorar.
+  ipcMain.handle('lang:get', () => ctx.data?.settings?.lang || 'tr');
+
+  // Yenilikler penceresi kapatıldı
+  ipcMain.on('news:seen', () => ctx.news.seen());
+
   // Takımlar, ilk açılış
   ipcMain.handle('teams:list', () => ctx.matches.teamList());
   ipcMain.handle('setup:done', () => {
     ctx.data.onboarded = true;
+    ctx.data.seenVersion = require('electron').app.getVersion(); // ilk kurulumda "Yenilikler" gösterilmez
     ctx.persist();
     ctx.pushState();
     return { ok: true };

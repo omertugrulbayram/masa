@@ -64,7 +64,22 @@ function createGuard(ctx) {
     });
   }
 
-  return { install, watch, report, rotateLog: () => rotateLog(ctx) };
+  // Açılış sayacı (acilis.txt): her açılışta bir artar, 45 sn düzgün çalışınca ya da düzgün kapanınca sıfırlanır.
+  // Dönüş: art arda kaç açılış erken ve düzgün kapanmadan bitti (main.js güvenli açılış).
+  const BOOT_OK_MS = 45000;
+  const bootFile = () => ctx.userFile('acilis.txt');
+  const writeBoot = (n) => { try { fs.writeFileSync(bootFile(), String(n)); } catch {} };
+  let bootTimer = null;
+  function bootStart() {
+    let n = 0;
+    try { n = parseInt(fs.readFileSync(bootFile(), 'utf8'), 10) || 0; } catch {}
+    writeBoot(n >= 2 ? 1 : n + 1); // sıfırlama yapılınca sayaç baştan başlar
+    bootTimer = setTimeout(bootDone, BOOT_OK_MS);
+    return n;
+  }
+  function bootDone() { clearTimeout(bootTimer); writeBoot(0); }
+
+  return { install, watch, report, rotateLog: () => rotateLog(ctx), bootStart, bootDone };
 }
 
 module.exports = { createGuard };

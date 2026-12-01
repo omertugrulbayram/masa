@@ -1357,6 +1357,7 @@ function mxRow(key, name, icon, v, muted, onVol, onMute) {
 function renderMixer() {
   const card = $('mixer');
   if (!audio) return;
+  const h0 = card.offsetHeight;
   const fresh = (key) => !(mxTouched.key === key && Date.now() - mxTouched.at < 1000);
   if (fresh('master') && document.activeElement !== $('mxMaster')) $('mxMaster').value = String(Math.round((audio.master || 0) * 100));
   $('mxMasterV').textContent = `${Math.round((audio.master || 0) * 100)}`;
@@ -1386,9 +1387,9 @@ function renderMixer() {
       if (document.activeElement !== r) { r.value = String(Math.round(a.v * 100)); li.querySelector('b').textContent = r.value; }
     }
   }
-  const wasNone = $('mxNone').hidden;
   $('mxNone').hidden = apps.length > 0;
-  if (wasNone !== $('mxNone').hidden && !card.classList.contains('off')) { fit(); publishRects(); }
+  // Uygulama satırı eklenip çıkınca (ya da aygıt seçimi görünüp kaybolunca) kartın boyu değişir: kartlar yeniden sığdırılır.
+  if (card.offsetHeight !== h0 && !card.classList.contains('off')) { fit(); publishRects(); }
 }
 $('mxMaster').addEventListener('input', () => { mxTouched = { key: 'master', at: Date.now() }; $('mxMasterV').textContent = $('mxMaster').value; mxSend({ kind: 'master', v: Number($('mxMaster').value) / 100 }); });
 $('mxMasterMute').addEventListener('click', () => window.masa.audioSet({ kind: 'master', m: !audio?.mute }));
@@ -1548,8 +1549,9 @@ function fit() {
   let u = U;
   // Düzen modunda üstte araç çubuğu yer kaplar, boş kartların yer tutucuları da görünür: kartlar sığana kadar daha
   // çok küçülebilir (yoksa en alttaki kartlar, ör. Ses ve Abonelikler, ekranın dışına düşüyordu).
-  // Normalde en çok %28: bütün kartlar açık + en yüksek pixel kartta %22 yetmiyor, Ses kartı ekrandan taşıyordu.
-  const min = U * (document.body.classList.contains('editing') ? 0.5 : 0.72);
+  // Normalde en çok %34: bütün kartlar açık + en yüksek pixel kart ya da ses çalan bir uygulama varken %28 yetmiyor,
+  // Ses kartı ekrandan taşıyordu.
+  const min = U * (document.body.classList.contains('editing') ? 0.5 : 0.66);
   for (let i = 0; i < 6; i++) {
     const r = stack.getBoundingClientRect();
     // Canavar açıksa kartların altında onun yeri de ayrılır (kartlar en çok %22 küçülür; sığmazsa canavar gizlenir).

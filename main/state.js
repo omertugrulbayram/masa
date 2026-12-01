@@ -47,6 +47,8 @@ function createState(ctx) {
       settings: data.settings,
       looks: LOOKS_LIST,
       lookCode: store.encodeLook(data.settings),
+      news: ctx.news?.pending() || null, // güncellemeden sonra gösterilecek sürüm notları (main/news.js)
+      displays: ctx.screen2?.count() || 1, // ekran sayısı: ikinci ekran seçeneği yalnız birden çok ekranda görünür
       layout: store.cleanLayout(data.settings.layout), // kartların yeri (Düzen modu); kayıt yoksa varsayılan
       poem: ctx.poem.today(),
       postcard: data.postcard || null,
@@ -55,6 +57,7 @@ function createState(ctx) {
     };
     // Sayfalar store.js'i kullanamaz: odanın bugünkü özel durumları ve kilit saatinin cümlesi burada hesaplanır.
     state.rewards = store.focusRewards(state.focusTotal.count); // pixel sahnelerde biriken odak ödülleri
+    state.lookLink = store.lookLink(state.lookCode);
     state.lite = ctx.lite();
     state.hw = { gb: Math.round(ctx.hw.mem / 1024 ** 3), cpus: ctx.hw.cpus, weak: store.weakMachine(ctx.hw) };
     state.room = store.roomEvents(state);
@@ -70,7 +73,7 @@ function createState(ctx) {
     // Aynı durum aynı pencereye bir daha gitmez. Kartlar görünmüyorsa (örtülü, kilitli…) kart sayfasına gönderilmez;
     // görünür olunca son durum tek seferde gider (flushPanels).
     const json = JSON.stringify(state);
-    for (const name of ['wall', 'panels', 'control', 'clock', 'hang', 'full', 'chooser']) {
+    for (const name of ['wall', 'panels', 'control', 'clock', 'hang', 'full', 'chooser', 'screen2']) {
       const w = ctx.win[name];
       if (!w || w.isDestroyed()) continue;
       if (!hooked.has(w)) { hooked.add(w); w.webContents.on('did-start-loading', () => sent.delete(w)); }

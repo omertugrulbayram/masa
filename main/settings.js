@@ -62,6 +62,16 @@ function createSettings(ctx) {
     } else if (key === 'pixelMotion') {
       if (!(value in store.PIXEL_MOTIONS)) return { ok: false, error: 'Bilinmeyen seçim.' };
       s.pixelMotion = value;
+    } else if (key === 'lang') {
+      if (!['tr', 'en'].includes(value)) return { ok: false, error: 'Bilinmeyen seçim.' };
+      s.lang = value;
+      ctx.persist();
+      ctx.windows.refreshTray();
+    } else if (key === 'screen2') {
+      if (!['yok', 'oda'].includes(value)) return { ok: false, error: 'Bilinmeyen seçim.' };
+      s.screen2 = value;
+      ctx.persist();
+      ctx.screen2.sync();
     } else if (key === 'pixelWalker') {
       if (!(value in store.PIXEL_WALKERS)) return { ok: false, error: 'Bilinmeyen gezgin.' };
       s.pixelWalker = value;
@@ -107,7 +117,7 @@ function createSettings(ctx) {
       s.photo = store.cleanPhoto(opts, s.photo);
     } else if (key === 'lookCode') {
       // Görünüm kodu: bütün görünüm ayarları birden.
-      try { Object.assign(s, store.decodeLook(value)); } catch (e) { return { ok: false, error: e.message }; }
+      try { Object.assign(s, store.decodeLook(store.lookFromArg(String(value || '').trim()) || value)); } catch (e) { return { ok: false, error: e.message }; }
     } else if (key in store.LOOKS) {
       // Görünüm: duvar kağıdı tarzı ve renk teması, pixel odanın manzarası, renkleri ve kedisi.
       if (!(value in store.LOOKS[key][1])) return { ok: false, error: 'Bilinmeyen seçenek.' };
@@ -123,7 +133,15 @@ function createSettings(ctx) {
     return { ok: true };
   }
 
-  return { set, applyStartup };
+  // Görünüm bağlantısı açıldı (masa://gorunum/…): ayarlar Görünüm bölümünde açılır, kod kutuya yazılır ve
+  // önizlenir; uygulamak için kullanıcı "Uygula"ya basar (bağlantı tek başına ayar değiştirmez).
+  function offerLook(code) {
+    let look;
+    try { look = store.decodeLook(code); } catch (e) { ctx.notify('Görünüm bağlantısı açılamadı', e.message); return; }
+    ctx.windows.openControl('looks', (win) => win.webContents.send('look:incoming', { code, look }));
+  }
+
+  return { set, applyStartup, offerLook };
 }
 
 module.exports = { createSettings, CARD_IDS };

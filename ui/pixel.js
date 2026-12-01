@@ -265,6 +265,16 @@
 
   // opt.once: tek kare çizen önizleme (ayar penceresindeki seçim kutucukları): döngü ve tıklama yok, küçük tuvalde ölçek 1 olabilir.
   // opt.look: ayarlardaki görünümün yerine bu görünüm ({view, color, cat} ya da onu döndüren fonksiyon).
+  // Claude Code'un odadaki hâli: çalışıyor / soru (soru ya da onay bekliyor) / bitti (iş biteli 3 dk olmadıysa).
+  const CC_DONE_SHOW_MS = 3 * 60000;
+  function ccMode(list, now) {
+    if (!Array.isArray(list) || !list.length) return '';
+    if (list.some((s) => s.state === 'soru' || s.state === 'onay')) return 'soru';
+    if (list.some((s) => s.state === 'calisiyor')) return 'calisiyor';
+    if (list.some((s) => s.state === 'bitti' && now - s.since < CC_DONE_SHOW_MS)) return 'bitti';
+    return '';
+  }
+
   function start(canvas, read, actions = {}, opt = {}) {
     const C = { ...BASE };
     if (!opt.once && !canvas.dataset.title) canvas.dataset.title = canvas.title; // sahneler kendi ipucunu yazar, odaya dönünce geri gelir
@@ -741,6 +751,39 @@
       }
     }
 
+    // Claude Code dizüstüsü (kitapların yerinde): Claude çalışırken ekranda pixel kod akar, soru sorunca turuncu "?"
+    // yanıp söner, iş bitince ekran yeşil yanar ve tik çıkar (store.ccView; kart kapalı olsa da).
+    const CODE_COLS = ['#7dd3fc', '#c4b5fd', '#fca5a5', '#fde68a', '#86efac', '#e2e8f0'].map(hex);
+    function drawLaptop(g, mode, now) {
+      const x = G.bx, y = G.dy;
+      const body = mix(C.tt, C.deskLo, 0.25), bodyHi = mix(C.ttHi, [255, 255, 255], 0.15);
+      for (let i = -1; i < 9; i++) P(g, x + i, y - 1, i === -1 || i === 8 ? body : bodyHi); // klavye tabanı
+      for (let j = 2; j <= 7; j++) for (let i = 0; i < 8; i++) {
+        if (i === 0 || i === 7 || j === 2 || j === 7) P(g, x + i, y - j, body);
+      }
+      const ix = x + 1, iy = y - 6; // ekran içi 6x4
+      const scr = mode === 'bitti' ? hex('#14532d') : mode === 'soru' ? hex('#3b2408') : hex('#0b1020');
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) P(g, ix + i, iy + j, scr);
+      if (mode === 'calisiyor') {
+        // Satırlar aşağıdan yukarı kayar: her satır girintili, rastgele uzunlukta renkli parçalar.
+        const step = Math.floor(now / 260);
+        for (let j = 0; j < 4; j++) {
+          const n = step + j;
+          const r = (n * 2654435761) >>> 0;
+          const indent = r % 3, len = 2 + ((r >> 4) % (5 - indent));
+          for (let i = 0; i < len && indent + i < 6; i++) P(g, ix + indent + i, iy + j, CODE_COLS[((r >> (8 + i * 3)) & 7) % CODE_COLS.length]);
+        }
+        if (Math.floor(now / 400) % 2) P(g, ix + 5, iy + 3, hex('#f8fafc')); // imleç
+      } else if (mode === 'soru') {
+        if (Math.floor(now / 500) % 2 === 0) for (const [i, j] of [[2, 0], [3, 0], [3, 1], [2, 2], [2, 3]]) P(g, ix + i, iy + j, hex('#fb923c'));
+      } else {
+        for (const [i, j] of [[1, 2], [2, 3], [3, 2], [4, 1], [5, 0]]) P(g, ix + i, iy + j, hex('#bbf7d0'));
+      }
+      // Ekranın masaya düşen ışığı.
+      const glow = mode === 'bitti' ? hex('#4ade80') : mode === 'soru' ? hex('#fb923c') : hex('#7dd3fc');
+      for (let i = 0; i < 8; i++) P(g, x + i, y, mix(C.deskHi, glow, 0.22));
+    }
+
     // Mama kabı: arkadaki gökyüzüyle karışmasın diye sıcak renkli; mama azaldıkça taneler eksilir.
     function drawBowl(g, fullness) {
       const x = G.bowlX, y = G.wy1;
@@ -1099,6 +1142,7 @@
       if (lookKey !== [look.view, look.color, look.cat].join('/') || wantScene !== look.scene) applyLook({ view: VIEWS.includes(want.view) ? want.view : 'sehir', color: ROOM_COLORS[want.color] ? want.color : 'mor', cat: CAT_COATS[want.cat] ? want.cat : 'kara', scene: wantScene });
       if (look.scene !== 'oda') { sceneFrame(W, H, S, d, now, c, kind, input); return; }
       if (!opt.once && canvas.dataset.title && canvas.title !== canvas.dataset.title) canvas.title = canvas.dataset.title;
+      const cc = opt.once ? '' : ccMode(state.cc, now);
       const nextKey = [W, H, Math.floor(c * 12), kind, lamp, stage, focusing, calNum, calExam, lookKey].join('|');
       if (nextKey !== key) {
         const sizeChanged = !G || G.W !== W || G.H !== H;
@@ -1181,6 +1225,7 @@
       const fullness = clamp(1 - (now - fedAt) / FED_MS);
       drawBowl(g, fullness);
       drawClock(g, env, d, now);
+      if (cc && !focusing && G.bx + 8 < W - 10) drawLaptop(g, cc, now); // kitap yığınını tamamen örter: oda yeniden kurulmaz
       if (matchDay) drawBunting(g, now, matchDay.colors ? matchDay.colors.map(hex) : FLAGS);
       else if (weekDone) drawBunting(g, now);
       if (matchDay?.flag || (events?.national && !matchDay)) drawFlag(g, now);
@@ -1339,7 +1384,7 @@
         st.pixelWalker, st.arenaFighter, st.arenaStage, d.getHours(), d.getMinutes(), kindOf(s.weather), s.weather?.sunrise,
         s.weather?.sunset, s.focus?.phase, !!s.focus?.running, s.focus?.week, s.media?.status === 'Playing', cover, r.acc, s.decor,
         (s.dates || []).find((x) => x.left >= 0)?.left, s.room, s.rewards, s.focusTotal?.count, s.cat?.fedAt, s.classes?.weekEnd?.key,
-        r.matchDay, r.cheer?.key, r.focusScene, !!s.lite]);
+        r.matchDay, r.cheer?.key, r.focusScene, !!s.lite, opt.once ? '' : ccMode(s.cc, Date.now())]);
     }
     function startRec(k) {
       rec = { key: k, frames: [], t: Math.max(recEnd, sceneClock()), step: 0, total: 0, tries: 0 };

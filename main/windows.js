@@ -402,7 +402,8 @@ function createWindows(ctx) {
   }
 
   // cat: açılacak bölüm (renderer.js CATS); verilmezse son açık bölüm kalır. Pencere açıksa yalnız bölüm değişir.
-  function showControl(inactive = false, cat = '') {
+  // then(win): pencerenin sayfası hazır olunca (bölüm seçildikten sonra) çalışır: görünüm bağlantısı.
+  function showControl(inactive = false, cat = '', then = null) {
     if (ctx.focus.locked()) return ctx.focus.nudge();
     ctx.send('panels', 'scene:restore'); // kartlar kara delikteyse ayar açılınca geri gelir
     whenReady('control', createControl, (win) => {
@@ -410,6 +411,7 @@ function createWindows(ctx) {
       clearTimeout(controlLeaving);
       controlLeaving = null;
       if (cat) ctx.send('control', 'control:cat', cat);
+      if (then) then(win);
       if (win.isVisible() && !wasLeaving) { if (!inactive) win.focus(); return; }
       if (!wasLeaving) placeControl(win); // ekran ya da görev çubuğu değişmiş olabilir
       if (inactive) win.showInactive();
@@ -419,7 +421,7 @@ function createWindows(ctx) {
   }
   // Doğrudan bir bölüme gitmek (tepsiden Görünüm; kartlardaki "buradan ekle" bağlantıları): "bölüm" ya da
   // "bölüm#öğe" (öğe vurgulanır, yazı kutusuysa odaklanır).
-  const openControl = (cat) => showControl(false, typeof cat === 'string' && /^[a-z]{2,12}(#[A-Za-z][A-Za-z0-9_-]{0,40})?$/.test(cat) ? cat : '');
+  const openControl = (cat, then) => showControl(false, typeof cat === 'string' && /^[a-z]{2,12}(#[A-Za-z][A-Za-z0-9_-]{0,40})?$/.test(cat) ? cat : '', typeof then === 'function' ? then : null);
 
   function hideControl() {
     const win = ctx.win.control;
@@ -486,16 +488,17 @@ function createWindows(ctx) {
     if (!tray) return;
     const ready = ctx.updater?.ready();
     tray.setToolTip(`${ctx.dev ? 'Masa (geliştirme)' : 'Masa'} ${app.getVersion()}${ready ? ` · ${ready} hazır` : ''}`);
+    const t = ctx.t, sp = t('Boşluk');
     tray.setContextMenu(Menu.buildFromTemplate([
-      ...(ready ? [{ label: `Yeniden başlat ve güncelle (${ready})`, click: () => ctx.updater.installNow() }, { type: 'separator' }] : []),
+      ...(ready ? [{ label: `${t('Yeniden başlat ve güncelle')} (${ready})`, click: () => ctx.updater.installNow() }, { type: 'separator' }] : []),
       // Bütün ayarlar ayar penceresinde; tepside yalnız oraya kısa yollar var (alt menüde ayar yok).
-      { label: `Ayarlar (${ctx.dev ? 'Ctrl+Alt+Shift+M' : 'Ctrl+Alt+M'})`, click: () => openControl() },
-      { label: 'Görünüm', click: () => openControl('looks') },
-      { label: `Klasör aç (${ctx.dev ? 'Ctrl+Alt+Shift+Boşluk' : 'Ctrl+Alt+Boşluk'})`, click: toggleFinder },
-      { label: `Pencereleri yerleştir (${ctx.dev ? 'Ctrl+Alt+Shift+Y' : 'Ctrl+Alt+Y'})`, click: () => ctx.arrange.toggle() },
-      { label: 'Masaüstünü şimdi güncelle', click: redrawWall },
+      { label: `${t('Ayarlar')} (${ctx.dev ? 'Ctrl+Alt+Shift+M' : 'Ctrl+Alt+M'})`, click: () => openControl() },
+      { label: t('Görünüm'), click: () => openControl('looks') },
+      { label: `${t('Klasör aç')} (${ctx.dev ? `Ctrl+Alt+Shift+${sp}` : `Ctrl+Alt+${sp}`})`, click: toggleFinder },
+      { label: `${t('Pencereleri yerleştir')} (${ctx.dev ? 'Ctrl+Alt+Shift+Y' : 'Ctrl+Alt+Y'})`, click: () => ctx.arrange.toggle() },
+      { label: t('Masaüstünü şimdi güncelle'), click: redrawWall },
       { type: 'separator' },
-      { label: 'Çıkış', click: () => app.quit() },
+      { label: t('Çıkış'), click: () => app.quit() },
     ]));
   }
 

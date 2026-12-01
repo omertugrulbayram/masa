@@ -59,8 +59,15 @@
       "assets/**",
       "helper/**",
       "data/**",
+      "CHANGELOG.md",
+      "CHANGELOG.en.md",
       "package.json"
     ],
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
+    "compression": "maximum",
     "asarUnpack": [
       "helper/**"
     ],
