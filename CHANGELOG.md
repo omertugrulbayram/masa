@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.65.0
+
+- **Yeni logo:** Masa'nın yeni yüzü: üst üste iki cam kart ve gülümseyen bir yüz. Uygulama simgesi, kurulum dosyası ve Başlat menüsü bu logoyu kullanır.
+- **Logo seçimi:** Ayarlar → Logo'da altı renkten birini seç: Masa, Turkuaz, Lavanta camı, Gün batımı, Mat adaçayı, Gece mavisi. Seçtiğin logo tepside, görev çubuğunda, Masa'nın pencerelerinde ve bildirimlerde hemen değişir; ayar penceresinin sol üstünde de görünür.
+- **Düzeltme:** bütün kartlar açıkken kalın kenarlı Gölgeli blok tarzında Ses kartı küçük ekranlarda alttan taşıyordu.
+
 ## 3.64.0
 
 - **Claude Code odada:** Claude Code çalışırken pixel odadaki masada küçük bir dizüstü belirir: ekranında kod akar, Claude sana soru sorunca ya da onay bekleyince turuncu "?" yanıp söner, iş bitince ekran yeşil yanar ve tik çıkar (3 dakika kalır).

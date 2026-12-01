@@ -118,7 +118,7 @@ function a11yCheck() {
 
 // English modunda ekranda kalan Türkçe yazılar (özel adlar, şiir, şarkı, etkinlik adları sayılmaz).
 function trCheck() {
-  const TR_SKIP = '.poem, #poem, .etk-txt b, .mx-team, .mx-name, .crest, #mTitle, #mArtist, .lyric, .lyrics, #noteText, #taskList, #todoList, .news-list, .fd-list, .fd-recent, #dateList, #heroTitle, .hero-title, #city, .city, #wxCity, .lc-mine, #lookCode, .kyk-meal, .kyk li, .deals li, .subs-list, #subsList, .cc-main small, .tiles, .search-list, select, option, #sSchool, .teams, .pick-more, .ar-target';
+  const TR_SKIP = '.poem, #poem, .etk-txt b, .mx-team, .mx-name, .crest, #mTitle, #mArtist, .lyric, .lyrics, #noteText, #taskList, #todoList, .news-list, .fd-list, .fd-recent, #dateList, #heroTitle, .hero-title, #city, .city, #wxCity, .lc-mine, #lookCode, .kyk-meal, .kyk li, .deals li, .subs-list, #subsList, .cc-main small, .tiles, .search-list, select, option, #sSchool, .teams, .pick-more, .ar-target, #song';
   const out = new Set();
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
@@ -343,6 +343,18 @@ async function windowsTour(c) {
     }
     await sleep(500);
   }
+
+  c.phase('logo');
+  for (const id of Object.keys(store.LOGO_NAMES)) {
+    const res = await c.set('logo', id);
+    if (!res?.ok) report('logo', `logo seçilemedi: ${id} ${JSON.stringify(res)}`);
+  }
+  {
+    const paths = await c.app.evaluate(() => ['', 16, 32].map((n) => global.masaCtx.iconPath(n || undefined)));
+    const missing = paths.filter((f) => !fs.existsSync(f));
+    if (missing.length) report('logo', `logo dosyası eksik: ${missing.join(', ')}`);
+  }
+  await c.set('logo', 'masa');
 
   c.phase('ikinci ekran');
   await c.set('screen2', 'oda');

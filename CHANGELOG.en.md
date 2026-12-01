@@ -2,6 +2,12 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.65.0
+
+- **New logo:** Masa's new face: two stacked glass cards and a smiling face. The app icon, installer and Start menu use it.
+- **Pick your logo:** Settings → Logo has six colors: Masa, Turquoise, Lavender glass, Sunset, Matte sage, Night blue. The one you pick changes right away in the tray, the taskbar, Masa's windows and notifications, and shows in the top left of the settings window.
+- **Fix:** with every card on and the thick-bordered Shadow block style, the Sound card slipped below small screens.
+
 ## 3.64.0
 
 - **Claude Code in your room:** while Claude Code works, a small laptop appears on the desk in the pixel room: code scrolls on its screen, an orange "?" blinks when Claude asks you something or waits for approval, and the screen turns green with a check mark when it's done (it stays for 3 minutes).

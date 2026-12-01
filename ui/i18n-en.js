@@ -1016,6 +1016,14 @@
     ["dışarıda fırtına var", "a storm outside"],
     ["rüzgâr camları sınıyor", "wind testing the windows"],
     ["yıldızlar görünüyor", "the stars are out"],
+    ["Logo", "Logo"],
+    ["Masa'nın simgesi. Altı renkten birini seç.", "Masa's icon. Pick one of six colors."],
+    ["Seçtiğin logo tepside, görev çubuğunda, Masa'nın pencerelerinde ve bildirimlerde hemen değişir. Başlat menüsündeki kısayol asıl Masa logosuyla kalır.", "The logo you pick changes right away in the tray, the taskbar, Masa's windows and notifications. The Start menu shortcut keeps the original Masa logo."],
+    ["Turkuaz", "Turquoise"],
+    ["Lavanta camı", "Lavender glass"],
+    ["Mat adaçayı", "Matte sage"],
+    ["Asıl logo", "Original logo"],
+    ["Seçili", "Selected"],
     // —son—
   ];
 
@@ -1057,6 +1065,7 @@
     [/^(\d+) günlük seri$/, '$1-day streak'],
     [/^(\d+) yeni balık$/, '$1 new fish'],
     [/^bugün (\d{1,2}[:.]\d{2})$/, 'today $1'],
+    [/^(-?\d+)° (.+)$/, (m, t) => `${m[1]}° ${t(m[2])}`],
     [/^yarın (\d{1,2}[:.]\d{2})$/, 'tomorrow $1'],
     [/^%(\d+) işlemci · toplam %(\d+)$/, '$1% CPU · total $2%'],
     [/^Zayıf bilgisayarda ve pildeyken kendiliğinden açılır\. Bu bilgisayar: (\d+) GB bellek, (\d+) çekirdek \(şu an (açık|kapalı)\)\. (.+)$/, (m) => `Turns on by itself on weak computers and on battery. This computer: ${m[1]} GB memory, ${m[2]} cores (${m[3] === 'açık' ? 'on' : 'off'} right now). When on, the pixel scene stays still until you touch it and lyrics redraw less often.`],

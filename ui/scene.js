@@ -1549,9 +1549,9 @@ function fit() {
   let u = U;
   // Düzen modunda üstte araç çubuğu yer kaplar, boş kartların yer tutucuları da görünür: kartlar sığana kadar daha
   // çok küçülebilir (yoksa en alttaki kartlar, ör. Ses ve Abonelikler, ekranın dışına düşüyordu).
-  // Normalde en çok %34: bütün kartlar açık + en yüksek pixel kart ya da ses çalan bir uygulama varken %28 yetmiyor,
+  // Normalde en çok %40 (kalın kenarlı Gölgeli blok tarzı da sığsın): bütün kartlar açık + en yüksek pixel kart ya da ses çalan bir uygulama varken %28 yetmiyor,
   // Ses kartı ekrandan taşıyordu.
-  const min = U * (document.body.classList.contains('editing') ? 0.5 : 0.66);
+  const min = U * (document.body.classList.contains('editing') ? 0.5 : 0.6);
   for (let i = 0; i < 6; i++) {
     const r = stack.getBoundingClientRect();
     // Canavar açıksa kartların altında onun yeri de ayrılır (kartlar en çok %22 küçülür; sığmazsa canavar gizlenir).

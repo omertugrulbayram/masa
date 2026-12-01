@@ -483,6 +483,18 @@ function createWindows(ctx) {
     if (ctx.wantsScene()) createWall();
   }
 
+  // Tepsi simgesi: 16 px ve yüksek DPI için 32 px (büyükten küçültmek bulanık oluyordu).
+  function trayImage() {
+    const img = nativeImage.createFromPath(ctx.iconPath(16));
+    img.addRepresentation({ scaleFactor: 2, buffer: fs.readFileSync(ctx.iconPath(32)) });
+    return img;
+  }
+  // Logo değişti (Ayarlar → Logo): tepsi, açık pencereler (görev çubuğu) hemen yeni simgeyi alır.
+  function applyLogo() {
+    if (tray) tray.setImage(trayImage());
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.setIcon(ctx.iconPath());
+  }
+
   // Tepsi menüsü; indirilmiş bir güncelleme varsa en üstte "Yeniden başlat ve güncelle".
   function refreshTray() {
     if (!tray) return;
@@ -503,7 +515,7 @@ function createWindows(ctx) {
   }
 
   function createTray() {
-    tray = new Tray(nativeImage.createFromPath(ctx.iconPath()).resize({ width: 16, height: 16 }));
+    tray = new Tray(trayImage());
     refreshTray();
     tray.on('click', toggleControl);
   }
@@ -520,7 +532,7 @@ function createWindows(ctx) {
 
   return {
     webPreferences, harden, wallFile, saveWall, createWall, createPanels, createTray, appAction,
-    trackCursor, releaseCursor, setRects, refreshCards: pushCards, rebuild, onDisplayChange, wallTick, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray,
+    trackCursor, releaseCursor, setRects, refreshCards: pushCards, rebuild, onDisplayChange, wallTick, setFocusAway, setEditing, toggleControl, openControl, hideControl, toggleFinder, hideFinder, redrawWall, refreshTray, applyLogo,
   };
 }
 

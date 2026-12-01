@@ -26,7 +26,9 @@ function createContext({ dev }) {
     file: (...parts) => path.join(ROOT, ...parts),
     // PowerShell yardımcıları paketin içinde (app.asar) okunamaz; kurulumda yanındaki app.asar.unpacked'e çıkarılır.
     helper: (name) => path.join(ROOT, 'helper', name).replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`),
-    iconPath: () => path.join(ROOT, 'assets', 'icon.png'),
+    // Seçili logo (Ayarlar → Logo); bilinmiyorsa asıl Masa logosu.
+    logoId: () => { const id = ctx.data?.settings?.logo; return store.LOGO_NAMES[id] ? id : 'masa'; },
+    iconPath: (size) => path.join(ROOT, 'assets', 'logo', `${ctx.logoId()}${size ? `-${size}` : ''}.png`),
     wantsScene: () => ctx.data.settings.mode === 'scene',
     // Bilgisayarın belleği/çekirdeği ve hafif mod (store.liteOn).
     hw: { mem: os.totalmem(), cpus: os.cpus().length },

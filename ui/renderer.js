@@ -342,6 +342,7 @@ const CATS = {
   usage: ['Ekran süresi', 'Hangi uygulamada ne kadar kaldın, bilgisayar şu an ne yapıyor.'],
   recap: ['Özet', 'Haftan, ayın, yılın: ekran süresi, odak ve en çok dinlediğin şarkılar. Paylaşmak için resim olarak al.'],
   looks: ['Görünüm', 'Seçtiğin anda masaüstüne uygulanır; kartların sağda, değişikliği hemen görürsün.'],
+  logo: ['Logo', "Masa'nın simgesi. Altı renkten birini seç."],
   cards: ['Kartlar', 'Hangi kartlar masaüstünde olsun, her kartın kendi ayarı yanında.'],
   lock: ['Kilit ekranı', 'Dokunmayınca açılan sade saat ve Win+L ekranı.'],
   general: ['Genel', 'Bildirimler, başlangıç, kartpostal, sürüm ve yardım.'],
@@ -1599,8 +1600,30 @@ window.masa.onState((s) => {
   }
   if (!s.onboarded && !setup.started) openSetup();
   renderNews();
+  renderLogos();
 });
 window.masa.ready();
+
+// ── Logo: altı renk; tıklayınca tepsi, görev çubuğu ve bildirim simgesi değişir (main/windows.js applyLogo).
+let logoKey = '';
+function renderLogos() {
+  const cur = state.settings.logo || 'masa';
+  $('brandLogo').src = `img/logo/${cur}.png`;
+  const key = `${cur}|${JSON.stringify(state.logos)}`;
+  if (key === logoKey) return;
+  logoKey = key;
+  $('logoGrid').replaceChildren(...(state.logos || []).map(([id, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `logo-opt${id === cur ? ' on' : ''}`;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(id === cur));
+    const img = Object.assign(document.createElement('img'), { src: `img/logo/${id}.png`, alt: '', width: 96, height: 96 });
+    b.append(img, tag('b', '', name), tag('small', '', id === 'masa' ? 'Asıl logo' : id === cur ? 'Seçili' : ''));
+    b.addEventListener('click', () => window.masa.setSetting('logo', id));
+    return b;
+  }));
+}
 
 // ── Yenilikler: güncellemeden sonra (state.news, main/news.js). "Harika" ya da Esc kapatır, bir daha gösterilmez.
 let newsRoom = null, newsShown = '';

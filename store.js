@@ -62,6 +62,8 @@ const PIXEL_WALKERS = { kedi: 'Kedi', kervan: 'Deveyle yolcu', yok: 'Yok' };
 // canlı ve oynanabilir olur; canlı = her zaman her kare hesaplanır.
 const PIXEL_MOTIONS = { dongu: 'Döngü, dokununca canlı', canli: 'Hep canlı' };
 // Canavar: kartların altında yaşayan pixel arkadaş (ui/mascot.js; kareler PixelLab ile üretildi, ui/mascot-data.js).
+// Uygulama logosu (Ayarlar → Logo): tepsi, pencere ve görev çubuğu simgesi, bildirimler. Dosyalar assets/logo/<id>.png.
+const LOGO_NAMES = { masa: 'Masa', turkuaz: 'Turkuaz', lavanta: 'Lavanta camı', gunbatimi: 'Gün batımı', adacayi: 'Mat adaçayı', gece: 'Gece mavisi' };
 const MASCOTS = { ejderha: 'Bebek ejderha', hayalet: 'Fener hayaleti', yok: 'Yok' };
 
 // Hafif mod: kart sayfası daha seyrek çizer (pixel sahne yarı hızda, şarkı sözü ve fare takibi daha seyrek),
@@ -165,6 +167,7 @@ const DEFAULTS = () => ({
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
     pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', pixelMotion: 'dongu', lite: 'auto', mascot: 'ejderha',
     kyk: '', // KYK yemekhanesi: kykyemek.com şehri; boşsa Yemekhane kartı kapalı
+    logo: 'masa', // uygulama logosu (LOGO_NAMES)
     screen2: 'yok', // ikinci ekran: 'yok' ya da 'oda' (pixel sahne + saat, main/screen2.js)
   },
   bounds: null,
@@ -1856,7 +1859,7 @@ function lookFromArg(arg) {
 }
 
 module.exports = {
-  cmpVersion, parseChangelog, newsFor, SAFE_KEYS, safeReset, LOOK_SITE, lookLink, lookFromArg,
+  LOGO_NAMES, cmpVersion, parseChangelog, newsFor, SAFE_KEYS, safeReset, LOOK_SITE, lookLink, lookFromArg,
   ARRANGE_ONE, ARRANGE_MANY, arrangePlan,
   SUB_CURS, SUB_CYCLES, SUB_PRESETS, subClean, subNext, subsView, addSub, removeSub, dueSubs,
   ccLabel, ccSession, ccApply, ccView,

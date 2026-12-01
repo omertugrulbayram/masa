@@ -62,6 +62,10 @@ function createSettings(ctx) {
     } else if (key === 'pixelMotion') {
       if (!(value in store.PIXEL_MOTIONS)) return { ok: false, error: 'Bilinmeyen seçim.' };
       s.pixelMotion = value;
+    } else if (key === 'logo') {
+      if (!(value in store.LOGO_NAMES)) return { ok: false, error: 'Bilinmeyen seçim.' };
+      s.logo = value;
+      ctx.windows.applyLogo();
     } else if (key === 'lang') {
       if (!['tr', 'en'].includes(value)) return { ok: false, error: 'Bilinmeyen seçim.' };
       s.lang = value;

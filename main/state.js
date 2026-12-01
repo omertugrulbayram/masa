@@ -5,6 +5,7 @@ const store = require('../store');
 
 const LOOKS_LIST = store.looksList(); // görünüm seçeneklerinin adları (sabit)
 const DESK_ICONS = Object.entries(store.DESK_ICON_NAMES);
+const LOGOS = Object.entries(store.LOGO_NAMES);
 
 function createState(ctx) {
   function pushState() {
@@ -47,6 +48,7 @@ function createState(ctx) {
       settings: data.settings,
       looks: LOOKS_LIST,
       lookCode: store.encodeLook(data.settings),
+      logos: LOGOS, // Ayarlar → Logo seçenekleri [id, ad]
       news: ctx.news?.pending() || null, // güncellemeden sonra gösterilecek sürüm notları (main/news.js)
       displays: ctx.screen2?.count() || 1, // ekran sayısı: ikinci ekran seçeneği yalnız birden çok ekranda görünür
       layout: store.cleanLayout(data.settings.layout), // kartların yeri (Düzen modu); kayıt yoksa varsayılan
