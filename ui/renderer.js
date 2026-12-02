@@ -343,7 +343,7 @@ const CATS = {
   usage: ['Ekran süresi', 'Hangi uygulamada ne kadar kaldın, bilgisayar şu an ne yapıyor.'],
   recap: ['Özet', 'Haftan, ayın, yılın: ekran süresi, odak ve en çok dinlediğin şarkılar. Paylaşmak için resim olarak al.'],
   looks: ['Görünüm', 'Seçtiğin anda masaüstüne uygulanır; kartların sağda, değişikliği hemen görürsün.'],
-  logo: ['Logo', "Masa'nın simgesi. Altı renkten ya da 26 özel tasarımdan birini seç."],
+  logo: ['Logo', "Masa'nın simgesi. Altı renkten ya da 52 özel tasarımdan birini seç."],
   cards: ['Kartlar', 'Hangi kartlar masaüstünde olsun, her kartın kendi ayarı yanında.'],
   lock: ['Kilit ekranı', 'Dokunmayınca açılan sade saat ve Win+L ekranı.'],
   general: ['Genel', 'Bildirimler, başlangıç, kartpostal, sürüm ve yardım.'],

@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.74.0
+
+- **26 logo daha:** Ayarlar → Logo'ya ASCII ebru, Kapadokya, Tavus tüyü, Lale ebrusu, Tavla, Terminal hayaleti, Ebru, Gece ebrusu, Rün taşı, Büyü kitabı, Gelgit ebrusu, Tost, Göksel harita, İznik çinisi, Vampir, Akik taşı, Oyun kolu, Simya camı, Ejderha pulu, Mürekkep halkaları, Uykucu, Bal kovanı, Disko, Kuzey ışıkları, Kum saati, Sonbahar eklendi. Artık altı rengin yanında 52 özel tasarım var.
+
 ## 3.73.3
 
 - **Düzeltme:** Görev çubuğunda Masa'nın yerine Electron'un atom simgesi görünebiliyordu. Geliştirme kopyası artık Windows'a ayrı bir uygulama olarak tanıtılıyor.

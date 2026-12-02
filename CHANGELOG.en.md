@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.74.0
+
+- **26 more logos:** Settings → Logo now also has ASCII marbling, Cappadocia, Peacock feather, Tulip marbling, Backgammon, Terminal ghost, Marbling, Night marbling, Rune stone, Spellbook, Tide marbling, Toast, Celestial map, Iznik tile, Vampire, Agate, Gamepad, Alchemy glass, Dragon scale, Ink rings, Sleepyhead, Beehive, Disco, Northern lights, Hourglass, Autumn. That makes 52 special designs next to the six colors.
+
 ## 3.73.3
 
 - **Fix:** the taskbar could show Electron's atom icon instead of Masa's. The development copy now registers with Windows as a separate app.
