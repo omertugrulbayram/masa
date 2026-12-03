@@ -1625,7 +1625,7 @@ function publishRects() {
   // Canavar kartların altında durur: yeri kartlarla birlikte güncellenir, tıklanabilsin diye alanı da gider.
   const mr = window.Mascot?.place(document.querySelector('.stack'));
   if (mr && !swallowed && !away) rects.push(mr);
-  // Yıldız belirirken ölçeği 0'dan başlar; tıklama alanı ölçeksiz boyuttan (left/top yıldızın merkezi).
+  // Logo belirirken ölçeği 0'dan başlar; tıklama alanı ölçeksiz boyuttan (left/top logonun merkezi).
   const st = $('star');
   if (!st.hidden) { const x = parseFloat(st.style.left), y = parseFloat(st.style.top), w = st.offsetWidth / 2 + 4; rects.push({ left: x - w, top: y - w, right: x + w, bottom: y + w }); }
   const text = JSON.stringify(rects);
@@ -1799,28 +1799,30 @@ function setAway(on) {
 }
 if (window.masa.onAway) window.masa.onAway(setAway);
 
-// ── Gizle düğmesi: basınca kartlar seçili tarzla (çekmece, dither, kâğıt uçak) düğmeye gider, geriye küçük bir pixel işaret
-// kalır. İşarete basınca kartlar aynı tarzla geri gelir. Gizliyken tıklama alanı yalnız işaret.
+// ── Gizle düğmesi: basınca kartlar seçili tarzla (çekmece, dither, kâğıt uçak) kapanır, geriye sağ üst köşede Masa logosu
+// (Ayarlar → Logo'da seçili olan) kalır. Logoya basınca kartlar aynı tarzla geri gelir. Gizliyken tıklama alanı yalnız logo.
 let holeBusy = false;
 // Pixel boyu: düğmenin dokuzda biri kadar, cihaz pikseline tam oturur (bulanık kenar olmasın).
 const pixSize = () => { const d = devicePixelRatio || 1; return Math.max(2, Math.round(($('hole').offsetWidth || 28) / 9 * d)) / d; };
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-// Gizliyken kalan işaret (11×11 pixel, tarza göre: çekmece, dither kart, kâğıt uçak); tıklayınca kartlar gelir.
 const holeStyle = () => window.MasaHoles.pick(state?.settings.holeStyle);
+// Gizliyken kalan logo: pencerenin sağ üst köşesinde, kartlar her tarzda oraya kapanır ve oradan açılır.
+const LOGO_SIZE = 46, LOGO_GAP = 18;
+const logoSpot = () => ({ x: innerWidth - LOGO_GAP - LOGO_SIZE / 2, y: LOGO_GAP + LOGO_SIZE / 2 });
 const STAR = (() => {
-  const g = $('starCv').getContext('2d');
-  let timer = 0, n = 0;
+  const img = $('starLogo');
+  img.addEventListener('error', () => { if (!img.src.endsWith('/masa.png')) img.src = 'img/logo/masa.png'; });
   return {
-    show(p, style) {
-      const btn = $('star'), S = pixSize() * 11;
+    show(p) {
+      const btn = $('star'), S = LOGO_SIZE;
+      const src = `img/logo/${state?.settings.logo || 'masa'}.png`;
+      if (img.getAttribute('src') !== src) img.src = src;
       btn.style.width = `${S}px`; btn.style.height = `${S}px`;
       btn.style.marginLeft = `${-S / 2}px`; btn.style.marginTop = `${-S / 2}px`;
       for (const a of btn.getAnimations()) a.cancel(); // önceki çıkışın scale 0'da kalan izi (fill: forwards) silinsin
       place(btn, p); btn.hidden = false;
-      n = 0; window.MasaHoles.paint(g, style, 0); clearInterval(timer);
-      timer = setInterval(() => window.MasaHoles.paint(g, style, ++n), 170);
     },
-    hide() { clearInterval(timer); const btn = $('star'); btn.hidden = true; for (const a of btn.getAnimations()) a.cancel(); },
+    hide() { const btn = $('star'); btn.hidden = true; for (const a of btn.getAnimations()) a.cancel(); },
   };
 })();
 // Düğmenin simgesi ve ipucu seçili tarza göre.
@@ -1838,8 +1840,8 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const holeCards = () => [...document.querySelectorAll('.stack > .glass, .aside > *')].filter((c) => !c.hidden && !c.classList.contains('off') && c.getClientRects().length);
 const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
 const place = (el, p) => { el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; };
-// İşaret (yıldız vb.) kartlar dönerken büyüyüp söner.
-const tokenOut = (star, dur) => star.animate([{ scale: 1 }, { scale: 1.6, offset: 0.3 }, { scale: 0 }], { duration: dur, easing: 'steps(6, end)', fill: 'forwards' });
+// Logo kartlar dönerken hafifçe büyüyüp söner.
+const tokenOut = (star, dur) => star.animate([{ scale: 1 }, { scale: 1.25, offset: 0.3 }, { scale: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
 const px = (v) => `${v.toFixed(1)}px`;
 
 // Her tarz: out(kartlar, düğme) gizler, in(kartlar, işaret, işaret düğmesi) geri getirir; ikisi de toplam süreyi (ms) döner.
@@ -1884,7 +1886,7 @@ function planeFrames(m, t) {
   ];
 }
 const HOLE_FX = {
-  // Çekmece: kartlar sırayla düğmeye kayıp çekilir (önce hafif geri esner); dönüşte düğmeden yaylanarak çıkar.
+  // Çekmece: kartlar sırayla logoya kayıp çekilir (önce hafif geri esner); dönüşte logodan yaylanarak çıkar.
   cekmece: {
     out(cards, h) {
       const STEP = 55, D = 420;
@@ -1924,7 +1926,7 @@ const HOLE_FX = {
     },
   },
 
-  // Kâğıt uçak: her kart katlanıp uçak olur, kavis çizerek düğmeye süzülür; dönüşte işaretten uçup yerine inip açılır.
+  // Kâğıt uçak: her kart katlanıp uçak olur, kavis çizerek logoya süzülür; dönüşte logodan uçup yerine inip açılır.
   ucak: {
     out(cards, h) {
       const STEP = 110, D = 900;
@@ -1947,15 +1949,14 @@ function swallow() {
   if (swallowed || holeBusy || away) return;
   holeBusy = true;
   const style = holeStyle();
-  const h = mid($('hole')), star = $('star');
-  { const P = pixSize(); h.x = Math.max(h.x, 31 * P); h.y = Math.max(h.y, 15 * P); } // delik pencerenin kenarından taşmasın
+  const h = logoSpot(), star = $('star');
   const cards = holeCards().map((c) => ({ c, m: mid(c) })).sort((a, b) => Math.hypot(a.m.x - h.x, a.m.y - h.y) - Math.hypot(b.m.x - h.x, b.m.y - h.y));
   const done = () => {
     swallowed = true;
     document.body.classList.add('swallowed');
     for (const { c } of cards) for (const a of c.getAnimations()) a.cancel();
-    STAR.show(h, style);
-    if (!calm()) star.animate([{ scale: 0 }, { scale: 2, offset: 0.4 }, { scale: 1 }], { duration: 700, easing: 'steps(7, end)' });
+    STAR.show(h);
+    if (!calm()) star.animate([{ scale: 0 }, { scale: 1.25, offset: 0.55 }, { scale: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.75,.3,1.3)' });
     holeBusy = false;
     publishRects();
   };
@@ -1992,7 +1993,7 @@ function playIntro() {
 }
 window.masa.onIntro?.(playIntro);
 $('star').addEventListener('click', emerge);
-// Güvenlik ağı: yıldızken ayarlar açılırsa (tepsi, Ctrl+Alt+M) kartlar geri gelir; yutma sürerken açılırsa bitince gelir.
+// Güvenlik ağı: kartlar logodayken ayarlar açılırsa (tepsi, Ctrl+Alt+M) kartlar geri gelir; yutma sürerken açılırsa bitince gelir.
 window.masa.onRestore?.(() => { if (swallowed) emerge(); else if (holeBusy) setTimeout(() => { if (swallowed) emerge(); }, 3200); });
 
 // ── Günün şiiri: Masa camı (varsayılan), pixel parşömen, ebru, defter, gece ──

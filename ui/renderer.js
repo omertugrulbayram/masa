@@ -1636,7 +1636,7 @@ function renderLogos() {
   }));
 }
 
-// ── Gizle düğmesi tarzı (ui/holes.js): her seçenekte o tarzın masaüstünde kalan pixel işareti oynar.
+// ── Gizle düğmesi tarzı (ui/holes.js): her seçenekte o tarzın pixel önizlemesi oynar.
 let holesKey = '', holesTimer = 0, holesTick = 0;
 function renderHoles() {
   const H = window.MasaHoles, cur = H.pick(state.settings.holeStyle);

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src data: 'self'">
 <title>Masa</title>
 <link rel="stylesheet" href="scene.css">
 </head>
@@ -194,7 +194,7 @@
     </div>
   </section>
 </div>
-<button class="bh-star" id="star" type="button" hidden aria-label="Masaüstünü geri getir" title="Masaüstünü geri getir"><canvas id="starCv" width="11" height="11"></canvas></button>
+<button class="bh-star" id="star" type="button" hidden aria-label="Masaüstünü geri getir" title="Masaüstünü geri getir"><img id="starLogo" alt="" draggable="false"></button>
 <script src="i18n-en.js"></script>
 <script src="i18n.js"></script>
 <script src="photo.js"></script>

@@ -1,4 +1,4 @@
-// Gizle düğmesi, uçtan uca: düğmeye basınca kartlar seçili tarzla gizlenir, masaüstünde yalnız pixel işaret kalır
+// Gizle düğmesi, uçtan uca: düğmeye basınca kartlar seçili tarzla gizlenir, sağ üstte yalnız Masa logosu kalır
 // (tıklama alanı yalnız işaret); işarete basınca kartlar geri gelir ve tıklama alanları yeniden kartlar olur.
 const test = require('node:test');
 const assert = require('node:assert/strict');

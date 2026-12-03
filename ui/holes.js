@@ -1,11 +1,11 @@
-// Gizle düğmesinin tarzları (kartlar sayfası + ayarlar ortak): ad, açıklama, düğme simgesi (SVG içi) ve kartlar
-// gizliyken masaüstünde kalan, tıklayınca kartları geri getiren 11×11 pixel işaret (kareler + renkler + sıra).
-// Animasyonların kendisi scene.js'te (HOLE_FX).
+// Gizle düğmesinin tarzları (kartlar sayfası + ayarlar ortak): ad, açıklama, düğme simgesi (SVG içi) ve ayarlardaki
+// seçeneklerde oynayan 11×11 pixel önizleme (kareler + renkler + sıra). Her tarzda kartlar gizlenince sağ üstte Masa logosu
+// kalır; animasyonlar ve logo scene.js'te (HOLE_FX, STAR).
 (() => {
   const STYLES = [
-    ['cekmece', 'Çekmece', 'Kartlar düğmeye kayıp çekilir, dönüşte yaylanarak çıkar'],
+    ['cekmece', 'Çekmece', 'Kartlar sağ üstteki logoya kayıp çekilir, dönüşte yaylanarak çıkar'],
     ['dither', 'Dither', 'Kartlar damalı pixel desenle olduğu yerde erir, dönüşte aynı desenle belirir'],
-    ['ucak', 'Kâğıt uçak', 'Her kart katlanıp kâğıt uçak olur, düğmeye süzülür; dönüşte inip açılır'],
+    ['ucak', 'Kâğıt uçak', 'Her kart katlanıp kâğıt uçak olur, sağ üstteki logoya süzülür; dönüşte inip açılır'],
   ];
   const TITLES = {
     cekmece: 'Kartları çekmeceye kaldır',

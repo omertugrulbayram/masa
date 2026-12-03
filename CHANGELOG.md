@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.75.0
+
+- **Gizle düğmesi logoya kapanır:** Kartları gizleyince (çekmece, dither, kâğıt uçak, hepsinde) geriye artık küçük pixel işaret değil, sağ üst köşede seçtiğin Masa logosu kalır. Kartlar oraya kapanır, logoya basınca oradan geri açılır.
+
 ## 3.74.0
 
 - **26 logo daha:** Ayarlar → Logo'ya ASCII ebru, Kapadokya, Tavus tüyü, Lale ebrusu, Tavla, Terminal hayaleti, Ebru, Gece ebrusu, Rün taşı, Büyü kitabı, Gelgit ebrusu, Tost, Göksel harita, İznik çinisi, Vampir, Akik taşı, Oyun kolu, Simya camı, Ejderha pulu, Mürekkep halkaları, Uykucu, Bal kovanı, Disko, Kuzey ışıkları, Kum saati, Sonbahar eklendi. Artık altı rengin yanında 52 özel tasarım var.
