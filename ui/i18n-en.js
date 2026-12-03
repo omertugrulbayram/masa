@@ -314,6 +314,28 @@
 
     // ── İlk açılış
     ["Merhaba", "Hello"],
+    ["Masaüstün canlanacak: saat, hava, çalan müzik, sayaçlar ve senin pixel dünyan. Birkaç kısa soru, bir dakika.", "Your desktop comes alive: clock, weather, what's playing, counters and your own pixel world. A few quick questions, one minute."],
+    ["Masanda neler olsun?", "What should be on your desk?"],
+    ["İstediklerine tıkla, masaüstüne o kart gelir. Sonradan Ayarlar → Kartlar'dan değiştirebilirsin.", "Click the ones you want and that card comes to your desktop. You can change it later in Settings → Cards."],
+    ["Yazmaya başla: sa → Sakarya", "Start typing: sa → Sakarya"],
+    ["Yazmaya başla, listeden seç", "Start typing, pick from the list"],
+    ["Bu adla il yok", "No province by that name"],
+    ["Masanda hangi kartlar olsun? İstediklerine tıkla, istemediklerini boş bırak. Üzerine gelince ne işe yaradığını anlatırım.", "Which cards should be on your desk? Click the ones you want, leave the rest. Hover over one and I'll tell you what it does."],
+    ["Şehrinin havası, saat saat ve önümüzdeki günler", "Your city's weather, hour by hour and the coming days"],
+    ["Vize, sınav, doğum günü: kaç gün kaldığını sayar", "Exams, birthdays: counts the days left"],
+    ["Kısa yapılacaklar listesi, tikleyip geçersin", "A short to-do list, tick and move on"],
+    ["Masaüstünde duran bir not kâğıdı", "A sticky note on your desktop"],
+    ["Dolar, euro ve gram altın, gün içinde güncellenir", "Dollar, euro and gram gold, updated during the day"],
+    ["Bugün bilgisayarda ne kadar, hangi uygulamada", "How long you've been on the computer today, and in which apps"],
+    ["İşlemci, bellek, pil ve internet", "CPU, memory, battery and internet"],
+    ["Her gün dört dizelik bir şiir", "A four-line poem every day"],
+    ["Sık açtığın uygulama, oyun ve klasörler tek tıkta", "The apps, games and folders you open often, one click away"],
+    ["\"vize pdf\" yaz, dosyayı bulup açar", "Type \"exam pdf\" and it finds and opens the file"],
+    ["Şehrindeki konser, tiyatro, festival", "Concerts, theatre and festivals in your city"],
+    ["Epic'te bedava, Steam'de indirimdeki oyunlar", "Free games on Epic, discounted games on Steam"],
+    ["Spotify, Netflix…: ne zaman ödeme var, ayda ne tutuyor", "Spotify, Netflix…: when the next payment is and what it costs a month"],
+    ["Uygulamaların sesini ayrı ayrı aç kıs", "Turn each app's volume up or down separately"],
+    ["Hava", "Weather"],
     ["Masa'yı tamamen kaldır", "Uninstall Masa completely"],
     ["Masa, ayarların, notların ve bütün verisi silinir; duvar kağıdı ve masaüstü eski hâline döner", "Masa, your settings, notes and all its data are deleted; your wallpaper and desktop go back to how they were"],
     ["Emin misin? Her şey silinir", "Sure? Everything gets deleted"],
@@ -1111,6 +1133,7 @@
   // Sayı, ad ya da süre içeren yazılar. Değer bir işlevse t(parça) ile iç parçalar da çevrilir.
   const dur = (x) => x.replace(/(\d+) gün/g, '$1d').replace(/(\d+) sa/g, '$1h').replace(/(\d+) dk/g, '$1m').replace(/(\d+) sn/g, '$1s');
   const PATTERNS = [
+    [/^(.+), harika seçim! Havayı oradan getiririm\.$/, "$1, great pick! I'll bring the weather from there."],
     [/^1 gün$/, '1 day'],
     [/^(\d+) gün$/, '$1 days'],
     [/^(\d+) dk$/, '$1 min'],

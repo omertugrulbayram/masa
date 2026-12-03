@@ -411,13 +411,13 @@ const BEN_LAYOUT = {
 
 (async () => {
   const t0 = Date.now();
-  // 1) İlk kurulum: 4 adım, sonra sade başlangıç kartları
+  // 1) İlk kurulum: 5 adım, sonra sade başlangıç kartları
   if (want('kurulum')) await session('kurulum', { v: 3 }, async (c) => {
     c.phase('kurulum');
     const ctl = await c.win('index.html');
     if (!ctl) return report('kurulum', 'ilk açılışta kurulum ekranı açılmadı');
     await ctl.waitForFunction(() => !document.getElementById('setup').hidden, null, { timeout: 10000 }).catch(() => report('kurulum', 'kurulum bölümü görünmedi'));
-    for (let s = 1; s <= 4; s++) {
+    for (let s = 1; s <= 5; s++) {
       c.phase(`kurulum adım ${s}`);
       await sleep(1400);
       await c.checkPage(ctl, `kurulum adım ${s}`);

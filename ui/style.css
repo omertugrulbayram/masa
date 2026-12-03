@@ -819,3 +819,44 @@ textarea { width: 100%; min-height: 56vh; resize: none; padding: 12px; border: 0
 .box .try.danger { background: rgba(255, 90, 90, .16); color: #ffb4b4; }
 .box .try.danger.armed { background: #e5484d; color: #fff; }
 .box .try.danger:disabled { opacity: .6; cursor: default; }
+
+/* ── Şehir seçici + kart seçimi (3.79) ── */
+.city-pick { position: relative; display: block; }
+.city-pick input { width: 100%; box-sizing: border-box; }
+.setup .city-pick input { font-size: 16px; padding: 12px 14px; }
+.city-list { position: fixed; z-index: 60; box-sizing: border-box; overflow-y: auto; margin: 0; padding: 6px;
+  list-style: none; border-radius: 14px; background: #1d1f2e; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.city-list li { padding: 8px 12px; border-radius: 9px; font-size: 14px; color: var(--text, #eceaf6); cursor: pointer; }
+.city-list li:hover, .city-list li.on { background: rgba(167,155,255,.2); }
+.city-list li.on { box-shadow: inset 3px 0 0 #a79bff; }
+.city-list li.none { color: var(--muted); cursor: default; background: none; box-shadow: none; }
+#cityForm .city-pick { flex: 0 1 220px; }
+
+.cards-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 10px; max-height: 410px; overflow-y: auto; padding: 2px 6px 6px 2px; }
+.cpick { display: grid; gap: 7px; padding: 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04);
+  color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .15s, border-color .15s, background .15s, opacity .15s; opacity: .62; }
+.cpick:hover { transform: translateY(-2px); opacity: .9; }
+.cpick.on { opacity: 1; border-color: rgba(167,155,255,.75); background: rgba(167,155,255,.1); }
+.cpick:focus-visible { outline: 2px solid #a79bff; outline-offset: 2px; }
+.cp-pv { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 70px; padding: 8px 10px; box-sizing: border-box; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(160deg, rgba(40,42,62,.95), rgba(26,27,40,.95)); border: 1px solid rgba(255,255,255,.07); font-size: 10.5px; line-height: 1.25; color: #dcdaf0; }
+.cp-pv > span, .cp-pv > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-big { font-size: 20px; font-weight: 700; color: #fff; line-height: 1.05; }
+.cp-dim { color: #9997b3; }
+.cp-done { color: #8a88a6; text-decoration: line-through; }
+.cp-note { white-space: normal !important; background: #f7e7a1; color: #4b3f12; padding: 5px 7px; border-radius: 4px; transform: rotate(-1.5deg); font-size: 10px; }
+.cp-row { display: flex; gap: 6px; align-items: baseline; }
+.cp-row i { font-style: normal; color: #9997b3; flex: 1; }
+.cp-row em { font-style: normal; font-size: 8px; } .cp-row .up { color: #5ed69a; } .cp-row .dn { color: #ff7d86; }
+.cp-ring { width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(#a79bff 0 62%, rgba(255,255,255,.1) 0); -webkit-mask: radial-gradient(circle, transparent 9px, #000 10px); mask: radial-gradient(circle, transparent 9px, #000 10px); }
+.cp-bar { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); }
+.cp-bar i { display: block; height: 100%; width: calc(var(--v) * 100%); border-radius: inherit; background: linear-gradient(90deg, #8f84ff, #c2b8ff); }
+.cp-poem { white-space: normal !important; font-style: italic; font-family: Georgia, serif; color: #e8dcc0; }
+.cp-icons { display: flex; gap: 6px; } .cp-icons i { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, #8f84ff, #5d55c9); }
+.cp-icons i:nth-child(2) { background: linear-gradient(135deg, #5ed69a, #2f9466); } .cp-icons i:nth-child(3) { background: linear-gradient(135deg, #ffb35c, #d27a1e); } .cp-icons i:nth-child(4) { background: linear-gradient(135deg, #6cc4ff, #2c7fc0); }
+.cp-search { padding: 4px 7px; border-radius: 6px; background: rgba(255,255,255,.08); color: #fff; }
+.cp-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; }
+.cp-check { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid rgba(255,255,255,.3); flex: none; display: grid; place-items: center; }
+.cpick.on .cp-check { background: #a79bff; border-color: #a79bff; }
+.cpick.on .cp-check::after { content: ''; width: 7px; height: 4px; border: 2px solid #1a1830; border-top: 0; border-right: 0; transform: translate(0, -1px) rotate(-45deg); }
+@media (max-height: 620px) { .cards-pick { max-height: 300px; } }

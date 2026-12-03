@@ -44,7 +44,12 @@ function createFeeds(ctx) {
     ctx.claude?.wake();
   }
 
+  // 81 il (data/iller.json, tools/iller/olustur.js) internetsiz; başka yer yazılırsa open-meteo'da aranır.
+  const ILLER = require('../data/iller.json');
+  const fold = (t) => String(t).trim().toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
   async function findCity(query) {
+    const il = ILLER.find((c) => fold(c.name) === fold(query));
+    if (il) return { name: il.name, lat: il.lat, lon: il.lon };
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=10&language=tr&format=json`;
     const j = await ctx.fetchJson(url);
     const list = j.results || [];

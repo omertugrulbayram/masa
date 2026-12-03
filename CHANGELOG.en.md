@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.79.0
+
+- **Setup builds your desk from your answers:** The new "What should be on your desk?" step shows a small sample of every card (weather, dates, markets, to-dos, poem, subscriptions…). Click the ones you want and only those come to your desktop; the mascot explains each card as you hover over it.
+- **Pick your city from a list:** The 81 provinces of Türkiye filter as you type: "sa" brings up Sakarya and Samsun; pick with the arrow keys and Enter, or click. The city box in Settings works the same way. Provinces are found without internet, so the weather shows up right away.
+
 ## 3.78.1
 
 - **Uninstall completely in one go:** Settings → General → "Uninstall Masa completely". Click it twice and Masa closes, uninstalls and deletes your settings, notes and all its data; desktop icons come back if they were gathered, and your wallpaper and lock screen go back to how they were.

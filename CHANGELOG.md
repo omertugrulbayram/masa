@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.79.0
+
+- **Kurulum masanı senin cevaplarına göre kuruyor:** Yeni "Masanda neler olsun?" adımında her kartın küçük bir örneği var (hava, tarihler, piyasa, yapılacaklar, şiir, abonelikler…). İstediklerine tıklarsın, masaüstüne yalnız onlar gelir; maskot üzerine geldiğin kartın ne işe yaradığını anlatır.
+- **Şehir listeden seçiliyor:** 81 il yazdıkça süzülür: "sa" yazınca Sakarya, Samsun gelir; ok tuşları ve Enter ya da tıklamayla seçersin. Ayarlar'daki şehir kutusu da böyle. İller internetsiz bulunur, hava hemen gelir.
+
 ## 3.78.1
 
 - **Tek tuşla tamamen kaldır:** Ayarlar → Genel → "Masa'yı tamamen kaldır". İki kez tıklayınca Masa kapanır, kaldırılır ve ayarların, notların, bütün verisi de silinir; masaüstü toplandıysa simgeler geri döner, duvar kağıdı ve kilit ekranı eski hâline gelir.

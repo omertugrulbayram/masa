@@ -347,7 +347,7 @@
           </div>
           <div class="box rows">
             <label class="set head"><span>Hava durumu</span><input data-card="weather" type="checkbox"></label>
-            <form id="cityForm" class="set"><label for="city">Şehir<small>Yaz, Enter'a bas</small></label><input id="city" type="text" maxlength="60"></form>
+            <form id="cityForm" class="set"><label for="city">Şehir<small>Yazmaya başla, listeden seç</small></label><span class="city-pick"><input id="city" type="text" maxlength="60" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cityList"><ul class="city-list" id="cityList" role="listbox" hidden></ul></span></form>
             <p class="err" id="cityErr" role="alert" hidden></p>
           </div>
           <div class="box rows">
@@ -470,14 +470,15 @@
           <section class="step hello" data-step="1">
             <span class="s-kicker">Merhaba</span>
             <h2>Masa'ya hoş geldin</h2>
-            <p class="lead">Masaüstün canlanacak: saat, hava, çalan müzik, sayaçlar ve senin pixel dünyan. Üç kısa soru, bir dakika.</p>
+            <p class="lead">Masaüstün canlanacak: saat, hava, çalan müzik, sayaçlar ve senin pixel dünyan. Birkaç kısa soru, bir dakika.</p>
             <div class="s-scene"><canvas id="sScene" aria-hidden="true"></canvas></div>
-            <label class="field" for="sCity">Hangi şehirdesin?<input id="sCity" type="text" maxlength="60" placeholder="Örn. Ankara" autocomplete="off"></label>
+            <label class="field" for="sCity">Hangi şehirdesin?</label>
+            <div class="city-pick"><input id="sCity" type="text" maxlength="60" placeholder="Yazmaya başla: sa → Sakarya" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sCityList"><ul class="city-list" id="sCityList" role="listbox" hidden></ul></div>
             <p class="err" id="sCityErr" role="alert" hidden></p>
             <label class="lang-pick"><span>Dil / Language</span><select id="sLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
           </section>
           <section class="step" data-step="2" hidden>
-            <span class="s-kicker">1 / 3</span>
+            <span class="s-kicker">1 / 4</span>
             <h2>Biraz seni tanıyalım</h2>
             <p class="lead">Seçtiklerin masaüstüne kart olarak gelir. Hiçbirini seçmesen de olur.</p>
             <div class="picks">
@@ -490,13 +491,19 @@
             <p class="err" id="sTeamsErr" role="alert" hidden></p>
           </section>
           <section class="step" data-step="3" hidden>
-            <span class="s-kicker">2 / 3</span>
+            <span class="s-kicker">2 / 4</span>
+            <h2>Masanda neler olsun?</h2>
+            <p class="lead">İstediklerine tıkla, masaüstüne o kart gelir. Sonradan Ayarlar → Kartlar'dan değiştirebilirsin.</p>
+            <div class="cards-pick" id="sCards"></div>
+          </section>
+          <section class="step" data-step="4" hidden>
+            <span class="s-kicker">3 / 4</span>
             <h2>Masan nasıl görünsün?</h2>
             <p class="lead">Birine tıkla, masaüstün hemen değişir. Daha fazlası Ayarlar → Görünüm'de.</p>
             <div class="presets" id="sPresets"></div>
           </section>
-          <section class="step done" data-step="4" hidden>
-            <span class="s-kicker">3 / 3</span>
+          <section class="step done" data-step="5" hidden>
+            <span class="s-kicker">4 / 4</span>
             <h2>Masan hazır</h2>
             <p class="lead">Kartlar masaüstünde. Birkaç kısayol işini kolaylaştırır:</p>
             <ul class="keys">
@@ -568,6 +575,7 @@
 <script src="recap.js"></script>
 <script src="holes.js"></script>
 <script src="guide.js"></script>
+<script src="iller.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>

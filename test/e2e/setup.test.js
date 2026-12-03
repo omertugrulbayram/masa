@@ -37,7 +37,17 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await page.waitForFunction(() => document.getElementById('sScene').width > 0, null, { timeout: 15000 });
     await shot(page, '1-hosgeldin');
 
-    await page.fill('#sCity', 'Ankara');
+    // Şehir: 81 il listesi, yazdıkça süzülür ("sa" → Sakarya, Samsun önce); Enter ilk öneriyi seçer.
+    await page.click('#sCity');
+    await page.waitForSelector('#sCityList:not([hidden]) li');
+    assert.equal(await page.$$eval('#sCityList li', (l) => l.length), 81);
+    await page.fill('#sCity', 'sa');
+    const sa = await page.$$eval('#sCityList li', (l) => l.map((x) => x.textContent));
+    assert.deepEqual(sa.slice(0, 2), ['Sakarya', 'Samsun']);
+    await page.fill('#sCity', 'ank');
+    await page.press('#sCity', 'Enter');
+    assert.equal(await page.inputValue('#sCity'), 'Ankara');
+    assert.equal(await page.isVisible('#sCityList'), false);
     // Şehir internetten aranır (open-meteo); GitHub'ın makinesinde istek ara sıra hata verir ya da takılır:
     // hata yazısı çıkarsa ya da 20 sn'de geçilmezse üç kez yeniden denenir.
     // İstek 20 sn'den uzun sürüp sonra biterse ikinci adıma kendisi geçer: yeniden basmadan önce adıma bakılır.
@@ -64,6 +74,15 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await page.uncheck('#sTeams input[value="997"]');
     await shot(page, '2-sen');
     await page.click('#sNext');
+    // Kart seçimi: örnekli kartlar; yeni kullanıcıda varsayılanlar seçili (hava, tarihler…), piyasa seçili değil.
+    await page.waitForSelector('.step[data-step="3"]:not([hidden]) .cpick[data-id="fx"]', { timeout: 20000 });
+    assert.equal(await page.getAttribute('.cpick[data-id="weather"]', 'aria-pressed'), 'true');
+    assert.equal(await page.getAttribute('.cpick[data-id="fx"]', 'aria-pressed'), 'false');
+    await page.click('.cpick[data-id="fx"]');
+    await page.click('.cpick[data-id="tasks"]');
+    assert.equal(await page.getAttribute('.cpick[data-id="fx"]', 'aria-pressed'), 'true');
+    await shot(page, '3-kartlar');
+    await page.click('#sNext');
     // Görünüm: 4 hazır görünüm, önizlemeli; tıklayınca hemen uygulanır.
     await page.waitForSelector('.preset[data-id="kamp"]', { timeout: 20000 });
     assert.equal(await page.$$eval('.preset', (l) => l.length), 4);
@@ -75,10 +94,10 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     // Geri oda: sonraki adımlar (oda rengi kutucukları) odayla çalışır.
     await page.click('.preset[data-id="oda"]');
     await page.waitForSelector('.preset.on[data-id="oda"]');
-    await shot(page, '3-gorunum');
+    await shot(page, '4-gorunum');
     await page.click('#sNext');
-    await page.waitForSelector('.step[data-step="4"]:not([hidden])', { timeout: 20000 });
-    await shot(page, '4-hazir');
+    await page.waitForSelector('.step[data-step="5"]:not([hidden])', { timeout: 20000 });
+    await shot(page, '5-hazir');
 
     let d = data();
     assert.equal(d.onboarded, true);
@@ -90,7 +109,9 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     assert.equal(d.settings.lockImage, false, 'kilit ekranı resmi sorulmadan açılmaz');
     assert.equal(d.settings.lockClock, false, 'kilit saati sorulmadan açılmaz');
     assert.ok(!d.settings.hidden.includes('classes'));
-    assert.ok(d.settings.hidden.includes('sys') && d.settings.hidden.includes('fx'), 'yeni kullanıcı sade başlar');
+    assert.ok(d.settings.hidden.includes('sys'), 'seçilmeyen kart gizli');
+    assert.ok(!d.settings.hidden.includes('fx'), 'seçilen piyasa kartı açık');
+    assert.ok(d.settings.hidden.includes('tasks'), 'seçimi kaldırılan yapılacaklar gizli');
     await page.click('#sNext');
     await page.waitForSelector('#setup', { state: 'hidden' });
     // Öğrenci: Ders sekmesi açık, ders ekleme formu açık.
