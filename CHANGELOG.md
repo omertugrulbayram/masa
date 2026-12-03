@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.81.1
+
+- **Pano kapatılabiliyor:** Ayarlar → Kartlar → Pano'yu kapatınca (ya da Düzen modunda kartı gizleyince) Ctrl+Alt+V de kapanır, başka uygulamalara kalır. Kartın üstündeki "Temizle" bütün kâğıtları tek tıkla kaldırır.
+
 ## 3.81.0
 
 - **Pano kartı:** Bir link, yazı ya da resim (ekran görüntüsü de olur) kopyala, Ctrl+Alt+V'ye bas: masaüstüne kâğıt gibi iğnelenir. Linke tıklayınca tarayıcıda açılır, yazıya tıklayınca panoya geri kopyalanır, resme tıklayınca büyük açılır. En çok 8 kâğıt durur; her biri bir hafta içinde yavaşça solup kendiliğinden kalkar, × ile hemen kaldırabilirsin.

@@ -266,8 +266,8 @@ app.whenReady().then(() => {
   const arrangeKey = DEV ? 'Control+Alt+Shift+Y' : 'Control+Alt+Y';
   if (!globalShortcut.register(arrangeKey, ctx.arrange.toggle)) ctx.log(`${arrangeKey} başka bir uygulamada kayıtlı; pencere yerleştirici tepsiden açılır`);
   // Pano kartı: panodaki link/yazı/resim masaüstüne iğnelenir (main/pano.js).
-  const panoKey = DEV ? 'Control+Alt+Shift+V' : 'Control+Alt+V';
-  if (!globalShortcut.register(panoKey, ctx.pano.capture)) ctx.log(`${panoKey} başka bir uygulamada kayıtlı; pano kartına iğneleme kısayolu çalışmaz`);
+  // Kart gizliyken (Ayarlar → Kartlar → Pano ya da Düzen modu) kısayol kayıtlı değildir: başka uygulamalarda boşa gitmez.
+  ctx.pano.setKey(DEV ? 'Control+Alt+Shift+V' : 'Control+Alt+V');
   ctx.pano.prune();
   setInterval(ctx.pano.prune, 3600000);
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => { windows.onDisplayChange(); ctx.screen2.onDisplayChange(); });

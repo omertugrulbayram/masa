@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.81.1
+
+- **The pinboard can be turned off:** Turn off Settings → Cards → Pinboard (or hide the card in Edit mode) and Ctrl+Alt+V is freed for other apps. The "Clear" button on the card removes all notes in one click.
+
 ## 3.81.0
 
 - **Pinboard card:** Copy a link, some text or an image (screenshots too) and press Ctrl+Alt+V: it's pinned to your desktop like a note. Click a link to open it in your browser, click text to copy it back, click an image to open it full size. Up to 8 notes stay; each one slowly fades and disappears within a week, or remove it right away with ×.

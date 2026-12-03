@@ -2,7 +2,7 @@
 // Resimler userData\pano\<id>.png (en çok 1600 px) + kart için küçük önizleme (ayrı kanaldan, yalnız değişince).
 // Tıklayınca: link tarayıcıda açılır (yalnız http/https), resim varsayılan görüntüleyicide, yazı panoya geri kopyalanır.
 // Kâğıtlar store.PIN_DAYS gün sonra kendiliğinden kalkar (saatte bir bakılır).
-const { clipboard, shell, nativeImage } = require('electron');
+const { clipboard, shell, nativeImage, globalShortcut } = require('electron');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -74,8 +74,6 @@ function createPano(ctx) {
     if (!pin) { ctx.notify('Pano boş', 'Önce bir link, yazı ya da resim kopyala, sonra Ctrl+Alt+V.'); return { ok: false }; }
     const { dropped } = store.addPin(ctx.data, pin, id);
     forget(dropped);
-    // Kart gizliyse açılır: kullanıcı iğnelediğini görmeli.
-    ctx.data.settings.hidden = (ctx.data.settings.hidden || []).filter((x) => x !== 'pano');
     ctx.log(`pano: ${pin.kind} iğnelendi`);
     changed();
     return { ok: true, kind: pin.kind };
@@ -91,6 +89,22 @@ function createPano(ctx) {
   }
 
   function remove(id) { forget(store.removePin(ctx.data, String(id))); changed(); }
+  // Kartın "Temizle" düğmesi: bütün kâğıtlar (kart boşalınca kendiliğinden gizlenir).
+  function clear() { forget(ctx.data.pins || []); ctx.data.pins = []; changed(); }
+
+  // Kısayol yalnız kart açıkken kayıtlı (kart gizlenince Ctrl+Alt+V başka uygulamalara kalır).
+  let key = null, registered = false;
+  const enabled = () => !(ctx.data.settings.hidden || []).includes('pano');
+  function syncKey() {
+    if (!key) return;
+    const want = enabled();
+    if (want === registered) return;
+    if (want) {
+      registered = globalShortcut.register(key, capture);
+      if (!registered) ctx.log(`${key} başka bir uygulamada kayıtlı; pano kartına iğneleme kısayolu çalışmaz`);
+    } else { globalShortcut.unregister(key); registered = false; }
+  }
+  function setKey(k) { key = k; syncKey(); }
 
   // Süresi dolanlar ve kayıtta olmayan artık resim dosyaları.
   function prune() {
@@ -103,7 +117,7 @@ function createPano(ctx) {
     if (gone.length) changed();
   }
 
-  return { capture, open, remove, prune, sendImages: () => sendImages(true) };
+  return { capture, open, remove, clear, prune, setKey, syncKey, sendImages: () => sendImages(true) };
 }
 
 module.exports = { createPano };

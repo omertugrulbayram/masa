@@ -61,6 +61,7 @@ function registerIpc(ctx) {
   // Pano kartı (main/pano.js): kâğıda tıklayınca aç/kopyala, × ile kaldır.
   ipcMain.on('pano:open', (_e, id) => ctx.pano.open(String(id)));
   ipcMain.on('pano:remove', (_e, id) => ctx.pano.remove(String(id)));
+  ipcMain.on('pano:clear', () => ctx.pano.clear());
   // Tam kaldırma (main/uninstall.js): Masa + bütün verisi; sayfa önce onay ister.
   ipcMain.handle('app:uninstall', () => ctx.uninstall.run());
   ipcMain.handle('report:build', (_e, note, shot) => ctx.report.build({ note: typeof note === 'string' ? note : '', shot: shot !== false }));

@@ -314,6 +314,9 @@
 
     // ── İlk açılış
     ["Merhaba", "Hello"],
+    ["Temizle", "Clear"],
+    ["Bütün kâğıtları kaldır", "Remove all notes"],
+    ["Link, yazı ya da resim kopyala, Ctrl+Alt+V: masaüstüne iğnelenir, bir haftada solup kalkar. Kapatınca Ctrl+Alt+V de kapanır", "Copy a link, text or image, press Ctrl+Alt+V: it's pinned to your desktop and fades away in a week. Turning it off frees Ctrl+Alt+V too"],
     ["Pano", "Pinboard"],
     ["Ctrl+Alt+V ile iğnele", "Pin with Ctrl+Alt+V"],
     ["Link, yazı ya da resim kopyala, Ctrl+Alt+V: masaüstüne iğnelenir, bir haftada solup kalkar", "Copy a link, text or image, press Ctrl+Alt+V: it's pinned to your desktop and fades away in a week"],

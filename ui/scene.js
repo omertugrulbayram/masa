@@ -1147,6 +1147,7 @@ function renderNote() {
 
 // Pano kartı (main/pano.js): iğnelenen link, yazı ve resimler kâğıt gibi; eskidikçe solar. Tıkla: aç / kopyala, ×: kaldır.
 let panoImages = {}, panoKey = null;
+$('panoClear').addEventListener('click', () => { if (!document.body.classList.contains('editing')) window.masa.panoClear(); });
 window.masa.onPanoImages?.((map) => { panoImages = map || {}; panoKey = null; if (state) renderPano(); });
 function renderPano() {
   const pins = state.pins || [];

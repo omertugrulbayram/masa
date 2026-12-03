@@ -741,3 +741,6 @@ body.away .mascot-say, body.swallowed .mascot-say, body.editing .mascot-say { di
 .pin:hover .pin-x, .pin:focus-within .pin-x { opacity: .6; }
 .pin-x:hover { opacity: 1 !important; }
 body.editing .pin { pointer-events: none; }
+.pano-clear { border: 0; background: rgba(255,255,255,.08); color: inherit; font: inherit; font-size: .72em; font-weight: 600; padding: .2em .6em; border-radius: .6em; cursor: pointer; opacity: .65; }
+.pano-clear:hover { opacity: 1; background: rgba(255,255,255,.16); }
+.pano-key { margin-left: auto; }

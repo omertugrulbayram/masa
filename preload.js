@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('masa', {
   onShortcutIcons: (cb) => ipcRenderer.on('shortcut:icons', (_e, map) => cb(map)),
   panoOpen: (id) => ipcRenderer.send('pano:open', id),
   panoRemove: (id) => ipcRenderer.send('pano:remove', id),
+  panoClear: () => ipcRenderer.send('pano:clear'),
   onPanoImages: (cb) => ipcRenderer.on('pano:images', (_e, map) => cb(map)),
   linkClaude: (on) => ipcRenderer.invoke('claude:link', on),
   claudeHook: (on) => ipcRenderer.invoke('claudecode:hook', on),

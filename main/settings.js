@@ -136,6 +136,7 @@ function createSettings(ctx) {
     } else {
       return { ok: false, error: 'Bilinmeyen ayar.' };
     }
+    ctx.pano?.syncKey(); // pano kartı gizlendiyse Ctrl+Alt+V de kapanır
     ctx.persist();
     ctx.pushState();
     return { ok: true };
