@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.77.1
+
+- **Düzeltme:** Kısayolları sürükleyerek sıraladığında, bıraktığın anda imleç kutucuğun biraz dışındaysa yeni sıra kaydedilmiyordu; Masa yeniden açılınca eski sıra geri geliyordu. Artık her bırakışta kaydediliyor.
+- **Doğrudan indirme:** Sitedeki ve GitHub sayfasındaki "İndir" düğmeleri artık sürüm sayfasına değil, doğrudan en son kurulum dosyasına gidiyor; tıklayınca iniyor.
+
 ## 3.77.0
 
 - **Yeni kurulum ekranı:** Kurulum dosyası artık düz Windows penceresi göstermiyor. Ekranın ortasında Masa'nın kendi cam kartı açılıyor: maskot kartları diziyor, ilerleme çubuğu doluyor, bitince "Masan hazır!" deyip Masa'yı kendisi açıyor.

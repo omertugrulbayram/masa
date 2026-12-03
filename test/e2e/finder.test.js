@@ -26,10 +26,12 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
   const data = () => JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8'));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: home } });
   try {
-    await app.evaluate(({ shell }) => {
+    await app.evaluate(() => {
       global.__opened = []; global.__shown = [];
-      shell.openPath = async (p) => { global.__opened.push(p); return ''; };
-      shell.showItemInFolder = (p) => { global.__shown.push(p); };
+      global.__masaShell = {
+        openPath: async (p) => { global.__opened.push(p); return ''; },
+        showItemInFolder: (p) => { global.__shown.push(p); },
+      };
     });
     const opened = () => app.evaluate(() => global.__opened);
     const shown = () => app.evaluate(() => global.__shown);
@@ -56,7 +58,10 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     if (!(await opened()).length) {
       note = `ilk Enter boşa gitti; kutu: "${await scene.inputValue('#finder .fd-in')}", mesaj: "${await scene.textContent('#finder .fd-msg')}"`;
       console.log(note);
-      await scene.focus('#finder .fd-in');
+      // Kutu odağını kaybedince kendini temizler (yükte pencere odağı bir an kaçabiliyor): yazı yeniden yazılır.
+      await scene.click('#finder .fd-in');
+      await scene.fill('#finder .fd-in', 'ders notlarım klasörünü aç');
+      await scene.waitForFunction(() => document.querySelector('#finder .fd-list li b')?.textContent === 'Ders Notları', null, { timeout: 15000 });
       await scene.press('#finder .fd-in', 'Enter');
       for (let i = 0; i < 80 && !(await opened()).length; i++) await sleep(100);
     }

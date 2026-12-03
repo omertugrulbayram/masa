@@ -120,7 +120,7 @@ function createShortcuts(ctx) {
   async function open(id) {
     const s = ctx.data.shortcuts.find((x) => x.id === id);
     if (!s) return;
-    const err = await shell.openPath(s.target);
+    const err = await (global.__masaShell || shell).openPath(s.target); // testler global.__masaShell ile yakalar
     if (err) ctx.notify('Açılamadı', `${s.name}: dosya taşınmış ya da silinmiş olabilir.`);
   }
 

@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.77.1
+
+- **Fix:** When you reordered shortcuts by dragging, the new order wasn't saved if the pointer was slightly outside the tile when you let go, and the old order came back after a restart. It's now saved every time.
+- **Direct download:** The "Download" buttons on the site and the GitHub page now go straight to the latest installer instead of the releases page; one click and it downloads.
+
 ## 3.77.0
 
 - **New installer screen:** The installer no longer shows a plain Windows dialog. Masa's own glass card opens in the middle of the screen: the mascot lays out cards, a progress bar fills up, and when it's done it says "Your Masa is ready!" and opens Masa for you.

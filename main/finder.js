@@ -129,9 +129,11 @@ function createFinder(ctx) {
     const p = typeof id === 'string' ? known.get(id) : null;
     if (!p) return { ok: false, error: 'Bu sonuç listede yok.' };
     if (!fs.existsSync(p)) { refresh(); return { ok: false, error: 'Bu klasör ya da dosya artık yok.' }; }
-    if (reveal) shell.showItemInFolder(p);
+    // Testler açmayı global.__masaShell ile yakalar (electron shell nesnesinin üstüne yazmak güvenilir değil).
+    const sh = global.__masaShell || shell;
+    if (reveal) sh.showItemInFolder(p);
     else {
-      const err = await shell.openPath(p);
+      const err = await sh.openPath(p);
       if (err) return { ok: false, error: err };
     }
     store.useFolder(ctx.data, p, Date.now(), String(text || '').slice(0, 200));

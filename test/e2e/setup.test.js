@@ -38,8 +38,16 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await shot(page, '1-hosgeldin');
 
     await page.fill('#sCity', 'Ankara');
-    await page.click('#sNext');
-    await page.waitForSelector('.step[data-step="2"]:not([hidden])', { timeout: 20000 });
+    // Şehir internetten aranır (open-meteo); GitHub'ın makinesinde istek ara sıra hata verir ya da takılır:
+    // hata yazısı çıkarsa ya da 20 sn'de geçilmezse üç kez yeniden denenir.
+    for (let i = 0; ; i++) {
+      await page.click('#sNext');
+      const ok = await page.waitForSelector('.step[data-step="2"]:not([hidden])', { timeout: 20000 }).then(() => true, () => false);
+      if (ok) break;
+      const err = await page.textContent('#sCityErr').catch(() => '');
+      if (i >= 3) assert.fail(`şehir adımı geçilmedi: "${err}"`);
+      await page.waitForFunction(() => !document.getElementById('sNext').disabled, null, { timeout: 30000 }).catch(() => {});
+    }
     // Seçim kartları: öğrenci (okul seçimi açılır), maç (takım listesi açılır), müzik varsayılan açık.
     assert.equal(await page.getAttribute('#sMusicPick', 'aria-pressed'), 'true');
     assert.equal(await page.isVisible('#sStudentMore'), false);

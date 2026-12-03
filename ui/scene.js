@@ -431,10 +431,12 @@ function linkDown(e, tile) {
   linkMoved = false;
   const h = homeOf(tile);
   linkDrag = { tile, sx: e.clientX, sy: e.clientY, hx: h.x, hy: h.y, x: 0, y: 0, tx: 0, ty: 0, on: false, raf: 0, lastMove: 0 };
+  // Dinleyiciler pencerede: sıralama sırasında kutucuk DOM'da yer değiştirince (insertBefore) imleç yakalaması düşer;
+  // kutucuğa bağlı pointerup o zaman imleç kutucuğun dışındayken hiç gelmiyor, yeni sıra kaydedilmiyordu.
   tile.setPointerCapture(e.pointerId);
-  tile.addEventListener('pointermove', linkMove);
-  tile.addEventListener('pointerup', linkUp);
-  tile.addEventListener('pointercancel', linkUp);
+  window.addEventListener('pointermove', linkMove);
+  window.addEventListener('pointerup', linkUp);
+  window.addEventListener('pointercancel', linkUp);
 }
 function linkFollow() {
   const d = linkDrag;
@@ -484,9 +486,9 @@ function linkMove(e) {
 function linkUp() {
   const d = linkDrag;
   if (!d) return;
-  d.tile.removeEventListener('pointermove', linkMove);
-  d.tile.removeEventListener('pointerup', linkUp);
-  d.tile.removeEventListener('pointercancel', linkUp);
+  window.removeEventListener('pointermove', linkMove);
+  window.removeEventListener('pointerup', linkUp);
+  window.removeEventListener('pointercancel', linkUp);
   cancelAnimationFrame(d.raf);
   linkDrag = null;
   if (!d.on) return;
