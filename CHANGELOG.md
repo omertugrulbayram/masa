@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.76.2
+
+- **Düzeltme:** Yağmur, kar ve sahnedeki diğer hareketler ara sıra (dakika başlarında, hava değişince, kartları gizleyip açınca) birkaç saniye aşırı hızlanıp normale dönüyordu. Artık sahne hep kendi hızında oynuyor.
+
 ## 3.76.1
 
 - **Düzeltme:** Kartları gizleyip geri açınca pixel sahne iri bloklu, bulanık görünüyordu (gizleme animasyonu sırasında sahnenin boyu küçük ölçülüp öyle kalıyordu). Artık sahne her zaman kartın gerçek boyunda çiziliyor.

@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.76.2
+
+- **Fix:** Rain, snow and other scene motion sometimes sped up for a few seconds (at the turn of the minute, when the weather changed, after hiding and showing the cards). The scene now always plays at its own speed.
+
 ## 3.76.1
 
 - **Fix:** After hiding and bringing back the cards, the pixel scene could look blocky and blurry (its size was measured mid-animation and stuck). The scene is now always drawn at the card's real size.

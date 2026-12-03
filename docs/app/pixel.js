@@ -1395,6 +1395,7 @@
     function startRec(k) {
       rec = { key: k, frames: [], t: Math.max(recEnd, sceneClock()), step: 0, total: 0, tries: 0 };
     }
+    let playDue = 0; // döngünün bir sonraki karesinin zamanı (performance.now)
     let recEnd = 0; // kayıt zamanı geriye gitmesin (sahneler önceki kareden geçen süreye bakar)
     let recFailAt = 0;
     function recordSome() {
@@ -1432,6 +1433,7 @@
       }
       // Oynatma karışmamış ilk kareden başlar: canlıdan dönüşte sahne kaldığı yerden ~1 sn ileride sürer.
       clip = { key: k, frames: out, step, i: X % out.length, W: w, H: h };
+      playDue = 0;
     }
     function playClip() {
       const f = clip.frames[clip.i];
@@ -1457,7 +1459,12 @@
       if (k == null) { timer = setTimeout(loop, 500); return; }
       if (k !== clip?.key && k !== rec?.key) startRec(k);
       if (rec) recordSome();
-      if (clip) playClip();
+      // Kayıt sürerken döngü 16 ms'de bir döner: eski döngü her turda değil, kendi kare hızında ilerler
+      // (yoksa her yeniden kayıtta — dakika başı, hava, uyanış — yağmur/kar birkaç saniye 5 kat hızlanıyordu).
+      if (clip) {
+        const t = performance.now();
+        if (t >= playDue - 4) { playClip(); playDue = t + clip.step * (lite ? 2 : 1); }
+      }
       // Kayıt sürerken sık (parça parça), oynarken döngünün kare hızında (hafif modda yarısı, kare atlanır).
       timer = setTimeout(loop, rec ? 16 : clip ? clip.step * (lite ? 2 : 1) : 500);
     };
