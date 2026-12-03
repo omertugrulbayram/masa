@@ -1478,7 +1478,7 @@ const SAY = {
   cityErr: 'Hmm, o şehri bulamadım. Bir daha yazar mısın?',
   preset: 'Çok yakıştı! İstersen diğerlerini de dene.',
 };
-const STEP_POSE = { 1: 'wave', 2: 'think', 3: 'point', 4: 'cheer' };
+const STEP_POSE = { 1: 'wave', 2: 'think', 3: 'paint', 4: 'cheer' };
 const calmUI = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function say(key) {
   let text = SAY[key] || key;

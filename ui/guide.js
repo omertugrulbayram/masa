@@ -3,14 +3,20 @@
 // ui/img/maskot/<poz>.png olarak gelince IMAGES'e eklenir ve o pozda görsel kullanılır (nefes/zıplama yine kodla).
 // Kullanım: const g = MasaGuide.create(canvas); g.pose('wave'); g.cheer(); g.stop();
 (() => {
-  const IMAGES = []; // örn. ['idle', 'blink', 'wave', 'point', 'think', 'cheer']
+  // Poz → ui/img/maskot/<dosya>.png (tools/maskot/hazirla.py: ayakları aynı çizgide, 400×400, şeffaf).
+  const IMAGES = {
+    idle: '01-idle', blink: '02-blink', wave: '03-wave', point: '04-point', think: '05-think', cheer: '06-cheer',
+    thumbs: '07-thumbs', music: '08-music', football: '09-football', student: '10-student', paint: '11-paint',
+    sleep: '12-sleep', carry: '13-carry', sad: '14-sad',
+  };
   const POSES = ['idle', 'wave', 'point', 'think', 'cheer', 'sad'];
   const FALLBACK = { student: 'think', football: 'wave', music: 'idle', paint: 'point', sleep: 'idle', thumbs: 'cheer' };
   const INK = '#15172a';
   const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   const imgs = {};
-  for (const p of IMAGES) { const im = new Image(); im.src = `img/maskot/${p}.png`; imgs[p] = im; }
+  for (const [p, f] of Object.entries(IMAGES)) { const im = new Image(); im.src = `img/maskot/${f}.png`; imgs[p] = im; }
+  const ready = (im) => im?.complete && im.naturalWidth > 0;
 
   function rr(g, x, y, w, h, r) {
     g.beginPath();
@@ -97,18 +103,23 @@
       g.save();
       g.translate(cx, base + jump + bob);
       g.scale(1 + squash, 1 - squash);
-      g.translate(0, -s * 0.55);
-      const tilt = pose === 'think' ? -0.08 : pose === 'point' ? 0.05 : Math.sin(t * 1.3) * 0.03;
-      g.rotate(calm ? 0 : tilt);
 
-      const img = imgs[pose];
-      if (img?.complete && img.naturalWidth) {
-        const k = (s * 1.5) / Math.max(img.naturalWidth, img.naturalHeight);
-        g.drawImage(img, -img.naturalWidth * k / 2, -img.naturalHeight * k / 2 - s * 0.05, img.naturalWidth * k, img.naturalHeight * k);
+      // Görsel varsa: ayaklar zemin çizgisinde, hafif yalpalama; normal duruşta göz kırpma için kapalı göz görseli.
+      let img = imgs[pose];
+      if (ready(img)) {
+        const bl = t - blinkAt;
+        if (pose === 'idle' && !calm && bl < 0.14 && ready(imgs.blink)) img = imgs.blink;
+        const D = Math.min(W, H * 1.02);
+        g.rotate(calm ? 0 : Math.sin(t * 1.3) * 0.025);
+        g.drawImage(img, -D / 2, -D * 0.985, D, D);
         g.restore();
         sparkle(t);
         return;
       }
+
+      g.translate(0, -s * 0.55);
+      const tilt = pose === 'think' ? -0.08 : pose === 'point' ? 0.05 : Math.sin(t * 1.3) * 0.03;
+      g.rotate(calm ? 0 : tilt);
 
       // Kollar (gövdenin arkasında kalan kısım önce).
       const wv = Math.sin(t * 9) * 0.35;
@@ -229,7 +240,7 @@
     return {
       pose(p) {
         // Görseli olmayan poz (ör. 'football') kodla çizilen karşılığına düşer.
-        const q = imgs[p] ? p : POSES.includes(p) ? p : FALLBACK[p] || 'idle';
+        const q = ready(imgs[p]) || POSES.includes(p) ? p : FALLBACK[p] || 'idle';
         if (q === pose) return;
         pose = q;
         poseAt = performance.now();

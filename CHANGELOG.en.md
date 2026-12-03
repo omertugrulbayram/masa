@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.78.0
+
+- **Meet Masa's mascot:** The lilac card from the logo is now a character with arms, legs and 14 poses. It welcomes you on first run, waves and blinks; it puts on a cap, holds a ball or wears headphones for the student, football and music options, holds a palette on the look step and jumps for joy at the end.
+- **Mascot in the installer too:** While Masa installs, the mascot carries a stack of cards and cheers when it's done.
+
 ## 3.77.1
 
 - **Fix:** When you reordered shortcuts by dragging, the new order wasn't saved if the pointer was slightly outside the tile when you let go, and the old order came back after a restart. It's now saved every time.

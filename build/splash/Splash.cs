@@ -50,6 +50,8 @@ namespace MasaKurulum
         readonly string dir, ready, exe;
         readonly long expected;
         readonly double demo;
+        readonly string shot;   // --shot <dosya>: kareleri ekrana bakmadan kaydet (test); --shot-at "1.5,4.2" sn
+        readonly List<double> shotAt = new List<double>();
         public int Result;
 
         // ── Durum ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -92,10 +94,14 @@ namespace MasaKurulum
             expected = (o.TryGetValue("kb", out v) ? ParseInt(v) : 0) * 1024L;
             if (expected < 50L * 1024 * 1024) expected = 340L * 1024 * 1024;
             demo = o.TryGetValue("demo", out v) ? ParseInt(v) : 0;
+            shot = o.TryGetValue("shot", out v) ? v : null;
+            if (o.TryGetValue("shot-at", out v))
+                foreach (var x in v.Split(',')) { double d; if (double.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) shotAt.Add(d); }
             en = o.TryGetValue("lang", out v) ? v == "en" : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "tr";
 
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) s = g.DpiX / 96f;
             LoadFonts();
+            LoadImages();
 
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = true;
@@ -128,6 +134,21 @@ namespace MasaKurulum
             base.OnMouseDown(e);
             if (state == 2) { Leave(); return; }
             if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); }
+        }
+
+        // Maskot görselleri (tools/maskot/hazirla.py → build/splash/maskot-*.png, exe'ye gömülü). Yoksa kodla çizilir.
+        readonly Dictionary<string, Bitmap> pics = new Dictionary<string, Bitmap>();
+        void LoadImages()
+        {
+            foreach (var name in new[] { "carry", "cheer", "sad", "idle", "blink" })
+            {
+                try
+                {
+                    var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("maskot-" + name + ".png");
+                    if (st != null) pics[name] = new Bitmap(st);
+                }
+                catch { }
+            }
         }
 
         void LoadFonts()
@@ -357,6 +378,11 @@ namespace MasaKurulum
                     }
                 }
                 Present(bmp, (byte)(alpha * 255));
+                if (shot != null && shotAt.Count > 0 && t >= shotAt[0])
+                {
+                    try { bmp.Save(shot.Replace(".png", "-" + shotAt[0].ToString("0.0", CultureInfo.InvariantCulture) + ".png"), ImageFormat.Png); } catch { }
+                    shotAt.RemoveAt(0);
+                }
             }
         }
 
@@ -377,6 +403,24 @@ namespace MasaKurulum
             double intro = OutBack((t - 0.1) / 0.6);
             float size = 84f * (float)intro;
             if (size < 1) return;
+
+            // Görsel: kurulurken kart yığını taşır, bitince sevinir, hata olursa üzülür.
+            Bitmap pic;
+            string want = state == 2 ? "sad" : done >= 0 ? "cheer" : "carry";
+            if (!pics.TryGetValue(want, out pic)) pics.TryGetValue("idle", out pic);
+            if (pic != null)
+            {
+                float shp = 1 - Math.Min(1, Math.Abs(jump) / 40f) * 0.5f;
+                using (var b = new SolidBrush(Color.FromArgb((int)(60 * shp), 0, 0, 0))) g.FillEllipse(b, cx - 36 * shp, cy + 52, 72 * shp, 10);
+                var sp = g.Save();
+                float D = 132f * (float)intro;
+                g.TranslateTransform(cx, cy + 57 + bob + jump);
+                g.ScaleTransform(1 + squash, 1 - squash);
+                g.RotateTransform((float)(Math.Sin(t * 1.3) * 1.6));
+                g.DrawImage(pic, -D / 2, -D * 0.985f, D, D);
+                g.Restore(sp);
+                return;
+            }
 
             // Zemin gölgesi.
             float sh = 1 - Math.Min(1, Math.Abs(jump) / 40f) * 0.5f;

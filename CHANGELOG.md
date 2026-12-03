@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.78.0
+
+- **Masa'nın maskotu geldi:** Logodaki lila kart artık kolları, bacakları ve 14 pozu olan bir karakter. İlk açılışta seni karşılıyor, el sallıyor, göz kırpıyor; öğrenci, maç ve müzik seçeneklerinde kep takıyor, top tutuyor, kulaklık takıyor; görünüm adımında palet tutuyor, sonunda sevinçten zıplıyor.
+- **Kurulum penceresinde de maskot:** Masa kurulurken maskot kart yığınını taşıyor, bitince seviniyor.
+
 ## 3.77.1
 
 - **Düzeltme:** Kısayolları sürükleyerek sıraladığında, bıraktığın anda imleç kutucuğun biraz dışındaysa yeni sıra kaydedilmiyordu; Masa yeniden açılınca eski sıra geri geliyordu. Artık her bırakışta kaydediliyor.
