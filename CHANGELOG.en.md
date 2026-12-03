@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.77.0
+
+- **New installer screen:** The installer no longer shows a plain Windows dialog. Masa's own glass card opens in the middle of the screen: the mascot lays out cards, a progress bar fills up, and when it's done it says "Your Masa is ready!" and opens Masa for you.
+- **New first-run setup:** The setup questions were redesigned. Masa's mascot explains each step in a speech bubble, tells you what an option does when you hover over it and cheers when you pick something. Smooth transitions between steps, a progress strip at the top, and it fits on small screens too.
+
 ## 3.76.2
 
 - **Fix:** Rain, snow and other scene motion sometimes sped up for a few seconds (at the turn of the minute, when the weather changed, after hiding and showing the cards). The scene now always plays at its own speed.

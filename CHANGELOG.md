@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.77.0
+
+- **Yeni kurulum ekranı:** Kurulum dosyası artık düz Windows penceresi göstermiyor. Ekranın ortasında Masa'nın kendi cam kartı açılıyor: maskot kartları diziyor, ilerleme çubuğu doluyor, bitince "Masan hazır!" deyip Masa'yı kendisi açıyor.
+- **Yeni ilk açılış:** Kurulum soruları baştan tasarlandı. Masa'nın maskotu konuşma balonuyla her adımda ne yapacağını anlatıyor, seçeneklerin üzerine gelince ne işe yaradığını söylüyor, seçim yapınca seviniyor. Adımlar arasında akıcı geçişler ve üstte ilerleme şeridi var; küçük ekranlarda da sığıyor.
+
 ## 3.76.2
 
 - **Düzeltme:** Yağmur, kar ve sahnedeki diğer hareketler ara sıra (dakika başlarında, hava değişince, kartları gizleyip açınca) birkaç saniye aşırı hızlanıp normale dönüyordu. Artık sahne hep kendi hızında oynuyor.

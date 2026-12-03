@@ -313,6 +313,17 @@
     ["Masa'nın dili. Değiştirince bütün pencereler hemen o dile geçer", "Masa's language. All windows switch right away"],
 
     // ── İlk açılış
+    ["Merhaba", "Hello"],
+    ["Masaüstün canlanacak: saat, hava, çalan müzik, sayaçlar ve senin pixel dünyan. Üç kısa soru, bir dakika.", "Your desktop is about to come alive: clock, weather, what's playing, countdowns and your own pixel world. Three quick questions, one minute."],
+    ["Selam, ben Masa! Masaüstünü birlikte canlandıracağız. Önce şunu söyle: hangi şehirdesin? Havayı oradan getiririm.", "Hi, I'm Masa! Let's bring your desktop to life together. First things first: which city are you in? I'll bring the weather from there."],
+    ["Seni biraz tanıyayım. Neleri seversin? Seçtiklerin masaüstüne kart olarak gelir.", "Let me get to know you. What are you into? What you pick shows up on your desktop as cards."],
+    ["En eğlenceli kısım! Birine tıkla, masaüstün hemen değişsin.", "The fun part! Click one and your desktop changes right away."],
+    ["İşte bu kadar, masan hazır! Beni ne zaman istersen Ctrl+Alt+M ile çağırabilirsin.", "That's it, your Masa is ready! Call me any time with Ctrl+Alt+M."],
+    ["Ders programını ve sınav günlerini ben hatırlarım. Okulunu seçmen yeter.", "I'll remember your timetable and exam days. Just pick your school."],
+    ["Takımının maç günü saati gösteririm, gol olunca haber veririm.", "On match day I'll show the kick-off time and tell you when there's a goal."],
+    ["Çalan şarkıyı, kapağını, hatta sözlerini gösteririm.", "I'll show what's playing, its cover, even the lyrics."],
+    ["Hmm, o şehri bulamadım. Bir daha yazar mısın?", "Hmm, I couldn't find that city. Could you type it again?"],
+    ["Çok yakıştı! İstersen diğerlerini de dene.", "Looks great! Try the others too if you like."],
     ["Masa'ya hoş geldin", "Welcome to Masa"],
     ["Masaüstün canlanacak: saat, hava, çalan müzik, sayaçlar ve senin pixel dünyan. Üç kısa soru.", "Your desktop is about to come alive: clock, weather, what's playing, countdowns and your own pixel world. Three quick questions."],
     ["Hangi şehirdesin?", "Which city are you in?"],

@@ -734,3 +734,83 @@ textarea { width: 100%; min-height: 56vh; resize: none; padding: 12px; border: 0
   .brand-logo { width: 32px; height: 32px; border-radius: 9px; }
   .top-title #catNote { display: none; }
 }
+
+/* ── İlk açılış (3.77): maskot yol gösterir. Solda konuşma balonu + maskot, sağda adım; üstte ilerleme şeridi.
+   Adımlar yana kayarak, içindekiler sırayla gelir. Dar pencerede maskot üstte, balon yanında. ── */
+.setup { padding: 18px; background: radial-gradient(120% 90% at 18% 10%, color-mix(in srgb, var(--bar) 16%, var(--base)) 0%, var(--base) 62%); }
+.setup-box { width: min(980px, 100%); height: min(680px, 100%); max-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; gap: 18px; padding: 22px 26px 22px; border-radius: 26px;
+  background: color-mix(in srgb, var(--raise) 88%, transparent); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 40px 90px -30px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06); }
+.setup-box:has(.step.wide:not([hidden])) { width: min(980px, 100%); height: min(680px, 100%); }
+.s-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.s-progress i { height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; position: relative; }
+.s-progress i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, var(--bar), #cba6f7); transform: scaleX(0); transform-origin: left; transition: transform .55s cubic-bezier(.32, .72, 0, 1); }
+.s-progress i.on::after { transform: scaleX(1); }
+.s-stage { display: grid; grid-template-columns: minmax(200px, 34%) minmax(0, 1fr); gap: 28px; min-height: 0; }
+.s-guide { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 0; padding-bottom: 8px; }
+.s-guide canvas { width: 100%; flex: 0 1 300px; min-height: 140px; }
+.s-bubble { position: relative; justify-self: stretch; padding: 16px 18px; border-radius: 20px; background: #f3f4ff; color: #1b1e36; font-size: 15px; line-height: 1.45; font-weight: 500;
+  box-shadow: 0 18px 40px -18px rgba(0,0,0,.6); transform-origin: 30% 100%; }
+.s-bubble::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 18px; height: 18px; margin-left: -9px; background: inherit; border-radius: 0 0 5px 0; transform: rotate(45deg); }
+.s-bubble p { margin: 0; min-height: 2.9em; }
+.s-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.s-bubble p::after { content: ''; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -2px; background: currentColor; opacity: 0; }
+.s-bubble.typing p::after { opacity: .6; animation: sCaret .8s steps(1) infinite; }
+@keyframes sCaret { 50% { opacity: 0; } }
+.s-bubble.pop { animation: sBubble .42s cubic-bezier(.32, 1.4, .5, 1); }
+@keyframes sBubble { from { transform: scale(.88) translateY(6px); opacity: .3; } }
+.s-steps { position: relative; min-height: 0; display: grid; }
+.setup .step { grid-area: 1 / 1; gap: 12px; padding: 4px 6px 4px 2px; overflow-y: auto; overflow-x: hidden; align-content: start; }
+.s-kicker { justify-self: start; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--bar); background: color-mix(in srgb, var(--bar) 14%, transparent); }
+.setup h2 { font-size: 30px; line-height: 1.08; letter-spacing: -.015em; }
+.step.hello h2 { font-size: 34px; }
+.setup .lead { margin: -2px 0 2px; font-size: 15px; }
+.s-scene { height: clamp(110px, 22vh, 190px); margin: 2px 0 0; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.setup .field input { font-size: 17px; padding: 13px 15px; border-radius: 14px; }
+.lang-pick { justify-self: start; margin: 0; }
+.pick { padding: 15px 18px 15px 66px; border-radius: 18px; transition: background .15s, border-color .15s, transform .25s cubic-bezier(.32, 1.4, .5, 1); }
+.pick:hover { transform: translateY(-2px); }
+.pick:active { transform: scale(.985); }
+.pick::before { left: auto; right: 18px; }
+.pick.on::after { left: auto; right: 25px; }
+.pick-ic { position: absolute; left: 16px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 12px; background: color-mix(in srgb, var(--bar) 16%, transparent); }
+.pick-ic::before, .pick-ic::after { content: ''; position: absolute; }
+.ic-student::before { left: 8px; top: 11px; width: 20px; height: 9px; background: var(--bar); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ic-student::after { left: 12px; top: 18px; width: 12px; height: 7px; border-radius: 0 0 6px 6px; background: var(--bar); }
+.ic-ball::before { left: 9px; top: 9px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--bar); box-sizing: border-box; }
+.ic-ball::after { left: 15px; top: 15px; width: 6px; height: 6px; background: var(--bar); clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); }
+.ic-music::before { left: 13px; top: 8px; width: 10px; height: 14px; border: solid var(--bar); border-width: 3px 3px 0 3px; border-radius: 2px 2px 0 0; box-sizing: border-box; }
+.ic-music::after { left: 9px; top: 20px; width: 8px; height: 7px; border-radius: 50%; background: var(--bar); box-shadow: 10px 0 0 var(--bar); }
+.pick-more { margin-left: 66px; }
+.preset { transition: background .15s, border-color .15s, transform .25s cubic-bezier(.32, 1.4, .5, 1); }
+.preset:hover { transform: translateY(-3px); }
+.preset .pv canvas { transition: transform .5s cubic-bezier(.32, .72, 0, 1); }
+.preset:hover .pv-wall { transform: scale(1.04); }
+.setup .steps { justify-content: space-between; align-items: center; }
+.setup .steps .go { padding: 12px 26px; font-size: 15.5px; border-radius: 14px; transition: transform .2s cubic-bezier(.32, 1.4, .5, 1), filter .15s; }
+.setup .steps .go:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.setup .steps .go:active { transform: scale(.97); }
+@media (prefers-reduced-motion: no-preference) {
+  .setup:not([hidden]) .setup-box { animation: sBoxIn .6s cubic-bezier(.32, .72, 0, 1) both; }
+  .setup .step.enter > * { animation: sItemIn .5s cubic-bezier(.32, .72, 0, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+  .setup .step.enter.back > * { animation-name: sItemBack; }
+  .setup .step.leave { animation: sLeave .22s ease-in both; pointer-events: none; }
+  .setup .step.leave.back { animation-name: sLeaveBack; }
+}
+@keyframes sBoxIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+@keyframes sItemIn { from { opacity: 0; transform: translateX(26px); } }
+@keyframes sItemBack { from { opacity: 0; transform: translateX(-26px); } }
+@keyframes sLeave { to { opacity: 0; transform: translateX(-22px); } }
+@keyframes sLeaveBack { to { opacity: 0; transform: translateX(22px); } }
+/* Dar pencere (640–760 px): maskot küçülür, balon yanına geçer. */
+@media (max-width: 760px) {
+  .setup { padding: 10px; }
+  .setup-box { padding: 16px; gap: 14px; }
+  .s-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+  .s-guide { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 14px; padding: 0; }
+  .s-guide canvas { grid-area: 1 / 1; height: 96px; min-height: 0; flex: none; }
+  .s-bubble { grid-area: 1 / 2; font-size: 14px; padding: 12px 14px; transform-origin: 0 50%; }
+  .s-bubble::after { left: -6px; top: 50%; bottom: auto; margin: -9px 0 0; border-radius: 0 0 0 5px; }
+  .s-bubble p { min-height: 0; }
+  .setup h2, .step.hello h2 { font-size: 25px; }
+}
+@media (max-height: 620px) { .s-scene { display: none; } }

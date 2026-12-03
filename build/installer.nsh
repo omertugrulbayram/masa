@@ -17,6 +17,42 @@
   nsExec::Exec 'taskkill /F /IM masa-yardimci.exe'
   Pop $0
   Sleep 300
+  !insertmacro masaSplash
+!macroend
+
+; Masa'nın kendi kurulum penceresi (build/splash, tools/installer/build.js): NSIS'in düz penceresi yerine
+; maskotlu cam kart. Yalnız elle açılan kurulumda (sessiz kurulum ve otomatik güncelleme eskisi gibi görünmez).
+; Pencere ekrana gelip --ready dosyasını yazınca kurulum kendini sessize alır; 4 sn içinde gelmezse (açılamadı)
+; NSIS penceresi görünür kalır. Sessizde NSIS uygulamayı başlatmaz: bitince Masa'yı kurulum penceresi açar.
+!macro masaSplash
+  !if /FileExists "${BUILD_RESOURCES_DIR}\splash\masa-kurulum.exe"
+    ${IfNot} ${Silent}
+    ${AndIfNot} ${isUpdated}
+      SetOverwrite on
+      File "/oname=$TEMP\masa-kurulum.exe" "${BUILD_RESOURCES_DIR}\splash\masa-kurulum.exe"
+      System::Call 'kernel32::GetCurrentProcessId() i .r1'
+      SectionGetSize 0 $2
+      StrCpy $3 "$TEMP\masa-kurulum-$1.ok"
+      Delete $3
+      ClearErrors
+      Exec '"$TEMP\masa-kurulum.exe" --pid $1 --dir "$INSTDIR" --kb $2 --ready "$3" --exe "$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
+      ${IfNot} ${Errors}
+        StrCpy $4 0
+        ${Do}
+          ${If} ${FileExists} $3
+            Delete $3
+            SetSilent silent
+            ${Break}
+          ${EndIf}
+          IntOp $4 $4 + 1
+          ${If} $4 > 40
+            ${Break}
+          ${EndIf}
+          Sleep 100
+        ${Loop}
+      ${EndIf}
+    ${EndIf}
+  !endif
 !macroend
 
 !macro customUnInit

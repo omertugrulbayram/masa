@@ -1465,18 +1465,83 @@ const PRESETS = [
   { id: 'sade', name: 'Sade', note: 'Yalnız kartlar, yumuşak renkler', set: { wallStyle: 'sade', theme: 'dark', pixel: false } },
 ];
 let sceneRoom = null;
+// Maskot (ui/guide.js) her adımda konuşma balonuyla ne yapılacağını söyler; seçeneklerin üzerine gelince anlatır.
+let guide = null, sayTimer = null, poseTimer = null;
+const SAY = {
+  1: 'Selam, ben Masa! Masaüstünü birlikte canlandıracağız. Önce şunu söyle: hangi şehirdesin? Havayı oradan getiririm.',
+  2: 'Seni biraz tanıyayım. Neleri seversin? Seçtiklerin masaüstüne kart olarak gelir.',
+  3: 'En eğlenceli kısım! Birine tıkla, masaüstün hemen değişsin.',
+  4: 'İşte bu kadar, masan hazır! Beni ne zaman istersen Ctrl+Alt+M ile çağırabilirsin.',
+  student: 'Ders programını ve sınav günlerini ben hatırlarım. Okulunu seçmen yeter.',
+  football: 'Takımının maç günü saati gösteririm, gol olunca haber veririm.',
+  music: 'Çalan şarkıyı, kapağını, hatta sözlerini gösteririm.',
+  cityErr: 'Hmm, o şehri bulamadım. Bir daha yazar mısın?',
+  preset: 'Çok yakıştı! İstersen diğerlerini de dene.',
+};
+const STEP_POSE = { 1: 'wave', 2: 'think', 3: 'point', 4: 'cheer' };
+const calmUI = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function say(key) {
+  let text = SAY[key] || key;
+  if (state?.settings?.lang === 'en') text = window.MASA_EN?.translate(text) ?? text;
+  const p = $('sSay'), b = $('sBubble');
+  if (p.dataset.full === text) return;
+  p.dataset.full = text;
+  $('sSayLive').textContent = text;
+  clearInterval(sayTimer);
+  b.classList.remove('pop');
+  void b.offsetWidth;
+  b.classList.add('pop');
+  if (calmUI()) { p.textContent = text; b.classList.remove('typing'); return; }
+  let i = 0;
+  p.textContent = '';
+  b.classList.add('typing');
+  sayTimer = setInterval(() => {
+    i = Math.min(text.length, i + 2);
+    p.textContent = text.slice(0, i);
+    if (i >= text.length) { clearInterval(sayTimer); b.classList.remove('typing'); }
+  }, 24);
+}
+// Kısa bir poz (sevinç vb.), sonra adımın pozuna döner.
+function guideMoment(fn, ms = 1400) {
+  if (!guide) return;
+  clearTimeout(poseTimer);
+  fn(guide);
+  poseTimer = setTimeout(() => guide?.pose(STEP_POSE[setup.step]), ms);
+}
 function showStep(n) {
+  const prev = setup.step, back = n < prev, moving = prev !== n && !$('setup').hidden;
   setup.step = n;
-  document.querySelectorAll('#setup .step').forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
+  document.querySelectorAll('#setup .step').forEach((s) => {
+    const on = Number(s.dataset.step) === n;
+    s.classList.remove('enter', 'leave', 'back');
+    if (on) {
+      s.hidden = false;
+      [...s.children].forEach((c, i) => c.style.setProperty('--i', String(i)));
+      void s.offsetWidth;
+      s.classList.add('enter');
+      if (back) s.classList.add('back');
+    } else if (moving && !s.hidden && Number(s.dataset.step) === prev && !calmUI()) {
+      // Eski adım kayarak çıkar, sonra gizlenir.
+      s.classList.add('leave');
+      if (back) s.classList.add('back');
+      setTimeout(() => { if (setup.step !== Number(s.dataset.step)) { s.hidden = true; s.classList.remove('leave', 'back'); } }, 230);
+    } else s.hidden = true;
+  });
   $('sBack').style.visibility = n === 1 || n === STEPS ? 'hidden' : 'visible';
   $('sNext').textContent = n === 1 ? 'Başlayalım' : n === STEPS ? 'Masaüstüne git' : n === STEPS - 1 ? 'Bitir' : 'İleri';
-  $('sDots').replaceChildren(...Array.from({ length: STEPS }, (_, i) => Object.assign(document.createElement('i'), { className: i + 1 === n ? 'on' : '' })));
+  $('sDots').replaceChildren(...Array.from({ length: STEPS }, (_, i) => Object.assign(document.createElement('i'), { className: i < n ? 'on' : '' })));
   if (n === 1 && !sceneRoom) {
     // Karşılama: kamp ateşi sahnesi canlı (kurulum kapanınca durur).
     sceneRoom = window.PixelRoom.start($('sScene'), () => ({ state: state && { ...state, focus: {}, media: null } }), {}, { look: () => ({ scene: 'kamp', view: 'sehir', color: 'mor', cat: 'kara' }), sleeping: () => $('setup').hidden || setup.step !== 1 });
   }
   if (n === 1) sceneRoom?.wake?.();
   if (n === 3) drawPresets();
+  if (!guide && window.MasaGuide) guide = window.MasaGuide.create($('sGuide'));
+  guide?.start();
+  clearTimeout(poseTimer);
+  if (n === STEPS) guide?.cheer();
+  else { guide?.pose(STEP_POSE[n]); if (moving) guide?.hop(); }
+  say(n);
 }
 function pressed(btn, on) { btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('on', on); }
 function openSetup() {
@@ -1509,6 +1574,12 @@ $('sFootball').addEventListener('click', () => {
   }
 });
 $('sMusicPick').addEventListener('click', () => { setup.music = !setup.music; pressed($('sMusicPick'), setup.music); });
+for (const b of document.querySelectorAll('#setup .pick')) {
+  const tell = () => { say(b.dataset.say); guide?.pose(b.dataset.say); };
+  b.addEventListener('pointerenter', tell);
+  b.addEventListener('focus', tell);
+  b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') === 'true') guideMoment((g) => g.hop(), 500); });
+}
 
 // Hazır görünüm kartları: duvar kağıdı ve sahnesi küçük çizilir; tıklayınca masaüstüne uygulanır.
 function drawPresets() {
@@ -1546,6 +1617,8 @@ function drawPresets() {
 async function applyPreset(p) {
   setup.preset = p.id;
   drawPresets();
+  say('preset');
+  guideMoment((g) => g.cheer());
   for (const [k, v] of Object.entries(p.set)) await window.masa.setSetting(k, v);
 }
 
@@ -1560,7 +1633,7 @@ $('sNext').addEventListener('click', async () => {
       $('sNext').disabled = false;
       $('sCityErr').hidden = res.ok;
       $('sCityErr').textContent = res.error || '';
-      if (!res.ok) return;
+      if (!res.ok) { say('cityErr'); guideMoment((g) => g.pose('sad'), 2600); return; }
     }
   }
   if (setup.step === STEPS - 1) {
@@ -1585,6 +1658,7 @@ $('sNext').addEventListener('click', async () => {
   // Hazır ekranı: Windows ile başlama seçimi, sonra pencere kapanır (öğrenciye ders ekleme bölümü açık kalır).
   await window.masa.setSetting('startup', $('sStartup').checked);
   $('setup').hidden = true;
+  guide?.stop();
   if (setup.student) { setCat('classes'); $('clsName')?.focus(); return; }
   setCat(cat);
   window.masa.toggleControl();
