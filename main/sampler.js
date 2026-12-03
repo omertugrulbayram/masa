@@ -14,6 +14,7 @@ const IDLE_LIMIT = 300;
 function createSampler(ctx) {
   let helper = null;
   let fails = 0;
+  let lastWall = null; // yardımcının son bildirdiği duvar kağıdı (kullanıcı değiştirdi mi, anlamak için)
   let exeFails = 0; // exe üst üste başlayamadıysa PowerShell yoluna geçilir
   let started = 0;
   let lastCount = Date.now();
@@ -41,9 +42,19 @@ function createSampler(ctx) {
     const { data } = ctx;
     if ('wallpaper' in s) {
       // Masa'nın kendi resmi değilse kullanıcının duvar kağıdıdır, kapanışta geri konur.
-      if (!/masa-duvar/i.test(s.wallpaper)) {
+      const own = /masa-duvar/i.test(s.wallpaper || '');
+      const wasOwn = lastWall != null && /masa-duvar/i.test(lastWall);
+      lastWall = s.wallpaper || '';
+      if (!own) {
         data.originalWallpaper = s.wallpaper;
         writeRestore();
+        // Masa'nın resmi dururken kullanıcı kendi duvar kağıdını koydu: Masa kendi arka planını kapatır, onunkini ezmez.
+        if (wasOwn && ctx.wantsScene()) {
+          data.settings.mode = 'text';
+          ctx.log(`kullanıcı duvar kağıdını değiştirdi, Masa arka planı kapandı: ${s.wallpaper}`);
+          ctx.notify('Duvar kağıdın korunuyor', 'Kendi duvar kağıdını koyduğun için Masa kendi arka planını kapattı. Geri açmak için: Ayarlar → Masaüstü arka planı.');
+          ctx.pushState();
+        }
         ctx.persist();
       }
       return;
@@ -249,6 +260,7 @@ function createSampler(ctx) {
     fgExe: () => fgExe,
     writeRestore,
     applyWallpaper,
+    onSample, // testler için
     resetCount: () => { lastCount = Date.now(); },
   };
 }

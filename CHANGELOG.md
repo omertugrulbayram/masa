@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.76.0
+
+- **Kendi duvar kağıdın korunur:** Masa açıkken Windows'tan kendi duvar kağıdını koyarsan Masa artık onu kendi arka planıyla ezmiyor. Değişikliği fark edip Masa arka planını kapatıyor ve haber veriyor; kartlar yerinde kalıyor. Geri açmak için Ayarlar → Masaüstü arka planı.
+
 ## 3.75.0
 
 - **Gizle düğmesi logoya kapanır:** Kartları gizleyince (çekmece, dither, kâğıt uçak, hepsinde) geriye artık küçük pixel işaret değil, sağ üst köşede seçtiğin Masa logosu kalır. Kartlar oraya kapanır, logoya basınca oradan geri açılır.

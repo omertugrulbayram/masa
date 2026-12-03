@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.76.0
+
+- **Your own wallpaper stays:** If you set your own wallpaper in Windows while Masa is running, Masa no longer paints over it. It notices the change, turns off its desktop background and lets you know; the cards stay. To turn it back on: Settings → Desktop background.
+
 ## 3.75.0
 
 - **Hide button folds into the logo:** When you hide the cards (drawer, dither or paper plane), your chosen Masa logo now stays in the top-right corner instead of a small pixel sign. The cards fold into it and come back out when you press it.

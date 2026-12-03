@@ -800,6 +800,8 @@
     ["Kartlar hazır değil.", "The cards aren't ready."],
     ["Masa özeti hazır", "Your Masa recap is ready"],
     ["Bilgisayar çok ısındı", "Your computer is running hot"],
+    ["Duvar kağıdın korunuyor", "Keeping your wallpaper"],
+    ["Kendi duvar kağıdını koyduğun için Masa kendi arka planını kapattı. Geri açmak için: Ayarlar → Masaüstü arka planı.", "You set your own wallpaper, so Masa turned off its desktop background. To turn it back on: Settings → Desktop background."],
     ["Masa ölçüm yapamıyor", "Masa can't take measurements"],
     ["Arka plan yardımcısı başlamadı. Antivirüs engellemiş olabilir.", "The background helper didn't start. An antivirus may be blocking it."],
     ["0 ile 100 arasında bir not gir.", "Enter a grade between 0 and 100."],

@@ -439,7 +439,8 @@ public static class MasaSampler {
     public static void Run(long parentPid, string target, string restore, long hwnd, string hwndFile, int pin) {
         Open();
         try {
-            Line("{\"wallpaper\":" + Str(CurrentWallpaper()) + "}");
+            string wall = CurrentWallpaper();
+            Line("{\"wallpaper\":" + Str(wall) + "}");
             if (pin == 1 && (hwnd != 0 || !string.IsNullOrEmpty(hwndFile))) {
                 var keeper = new Thread(delegate() { AttachToDesktop(new IntPtr(hwnd), hwndFile, parentPid); });
                 keeper.IsBackground = true;
@@ -473,6 +474,11 @@ public static class MasaSampler {
                 if (tick % (WantTop ? 5 : 15) == 0) line.Append(",\"temp\":").Append(Temperature());
                 line.Append("}");
                 Line(line.ToString());
+                // Duvar kagidi degisti mi (Masa'nin kendi resmi ya da kullanicinin koydugu): 4 sn'de bir, yalniz degisince.
+                if (tick % 2 == 1) {
+                    string now = CurrentWallpaper();
+                    if (now != wall) { wall = now; Line("{\"wallpaper\":" + Str(wall) + "}"); }
+                }
                 Thread.Sleep(2000);
             }
         } catch (System.IO.IOException) { }
