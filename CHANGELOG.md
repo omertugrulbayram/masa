@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.76.1
+
+- **Düzeltme:** Kartları gizleyip geri açınca pixel sahne iri bloklu, bulanık görünüyordu (gizleme animasyonu sırasında sahnenin boyu küçük ölçülüp öyle kalıyordu). Artık sahne her zaman kartın gerçek boyunda çiziliyor.
+
 ## 3.76.0
 
 - **Kendi duvar kağıdın korunur:** Masa açıkken Windows'tan kendi duvar kağıdını koyarsan Masa artık onu kendi arka planıyla ezmiyor. Değişikliği fark edip Masa arka planını kapatıyor ve haber veriyor; kartlar yerinde kalıyor. Geri açmak için Ayarlar → Masaüstü arka planı.

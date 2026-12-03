@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.76.1
+
+- **Fix:** After hiding and bringing back the cards, the pixel scene could look blocky and blurry (its size was measured mid-animation and stuck). The scene is now always drawn at the card's real size.
+
 ## 3.76.0
 
 - **Your own wallpaper stays:** If you set your own wallpaper in Windows while Masa is running, Masa no longer paints over it. It notices the change, turns off its desktop background and lets you know; the cards stay. To turn it back on: Settings → Desktop background.
