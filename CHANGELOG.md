@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.81.2
+
+- **Ses kartındaki aygıt listesi okunuyor:** Kulaklık/hoparlör seçme listesi açılınca beyaz zeminde beyaz yazı kalıyordu; artık koyu zeminde açık yazı, seçili aygıt vurgulu.
+
 ## 3.81.1
 
 - **Pano kapatılabiliyor:** Ayarlar → Kartlar → Pano'yu kapatınca (ya da Düzen modunda kartı gizleyince) Ctrl+Alt+V de kapanır, başka uygulamalara kalır. Kartın üstündeki "Temizle" bütün kâğıtları tek tıkla kaldırır.

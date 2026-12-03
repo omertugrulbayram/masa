@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.81.2
+
+- **The output device list on the Sound card is readable:** The headphones/speakers dropdown showed white text on a white background; it now has light text on a dark background with the selected device highlighted.
+
 ## 3.81.1
 
 - **The pinboard can be turned off:** Turn off Settings → Cards → Pinboard (or hide the card in Edit mode) and Ctrl+Alt+V is freed for other apps. The "Clear" button on the card removes all notes in one click.

@@ -100,6 +100,9 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .mixer .label { display: flex; align-items: center; gap: .6em; }
 .mixer #mxDev { margin-left: auto; max-width: 62%; font: inherit; font-size: .82em; color: var(--dim); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: .5em; padding: .1em .3em; }
 .mixer #mxDev[hidden] { display: none; }
+/* Açılır liste Windows'ta ayrı çizilir: yarı saydam zemin beyaza düşüyor, açık yazı okunmuyordu */
+.mixer #mxDev option { background: #24203a; color: #fdfbf7; }
+.mixer #mxDev option:checked { background: #5b54a8; color: #fff; }
 .mixer ul { list-style: none; margin: .3em 0 0; padding: 0; display: grid; gap: .3em; }
 .mx-row { display: grid; grid-template-columns: 1.5em minmax(0, 1fr) 2.4em; gap: .5em; align-items: center; }
 .mx-row.app { grid-template-columns: 1.5em minmax(0, 5.2em) minmax(0, 1fr) 2.4em; }
