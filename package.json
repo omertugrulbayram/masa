@@ -1,7 +1,7 @@
 {
   "name": "masa",
   "productName": "Masa",
-  "version": "3.76.0",
+  "version": "3.76.1",
   "description": "Windows masaüstü için cam kartlar, canlı duvar kağıtları ve kedili pixel oda",
   "main": "main.js",
   "author": "Ömer Bayram",
