@@ -1145,6 +1145,44 @@ function renderNote() {
   $('noteText').textContent = text;
 }
 
+// Pano kartı (main/pano.js): iğnelenen link, yazı ve resimler kâğıt gibi; eskidikçe solar. Tıkla: aç / kopyala, ×: kaldır.
+let panoImages = {}, panoKey = null;
+window.masa.onPanoImages?.((map) => { panoImages = map || {}; panoKey = null; if (state) renderPano(); });
+function renderPano() {
+  const pins = state.pins || [];
+  $('panoCard').hidden = !pins.length;
+  $('panoCount').textContent = pins.length > 1 ? String(pins.length) : '';
+  const key = JSON.stringify([pins, Object.keys(panoImages).map((k) => [k, (panoImages[k] || '').length])]);
+  if (key === panoKey) return;
+  panoKey = key;
+  $('panoList').replaceChildren(...pins.map((p) => {
+    const li = el('li', `pin ${p.kind}`);
+    li.style.setProperty('--age', String(p.age));
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
+    if (p.kind === 'link') {
+      li.append(el('b', '', p.host), el('span', 'dim', p.path || ''));
+      li.title = 'Tıkla: tarayıcıda aç';
+    } else if (p.kind === 'text') {
+      li.append(el('p', '', p.text));
+      li.title = 'Tıkla: panoya kopyala';
+    } else {
+      const src = panoImages[p.id];
+      if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; li.append(img); } else li.append(el('span', 'dim', 'Resim'));
+      li.title = 'Tıkla: büyük aç';
+    }
+    const x = el('button', 'pin-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Kaldır');
+    x.addEventListener('click', (e) => { e.stopPropagation(); window.masa.panoRemove(p.id); });
+    li.append(x);
+    const go = () => { if (!document.body.classList.contains('editing')) window.masa.panoOpen(p.id); };
+    li.addEventListener('click', go);
+    li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    return li;
+  }));
+}
+
 function renderTasks() {
   const open = state.todos.filter((t) => !t.done);
   const done = state.todos.length - open.length;
@@ -1532,6 +1570,7 @@ function renderWords() {
   renderSubs();
   renderFocus();
   renderNote();
+  renderPano();
   renderRates();
   renderLinks();
   renderHoleStyle();
@@ -1750,6 +1789,7 @@ window.masa.onState((s) => {
     if (has('media')) { renderMusic(); kickLyrics(); }
     if (has('focus')) focusTick();
     if (has('cc')) renderCC();
+    window.Mascot?.sync(s); // maskot müzik/odak/internet değişince de pozunu alır
     ensureTicks();
     return;
   }

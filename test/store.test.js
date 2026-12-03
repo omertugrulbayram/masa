@@ -1213,3 +1213,25 @@ test('icoFromPngs: küçük boy DIB olarak, alttan üste ve maskeli yazılır', 
   assert.equal(ico[off + 40], 7, 'ilk satır görüntünün alt satırı');
   assert.equal(ico[off + 40 + 8], 1);
 });
+
+test('pano kartı: link/yazı ayrımı, en çok 8, aynısı öne gelir, bir haftada kalkar', () => {
+  assert.deepEqual(store.pinFromText('  https://www.youtube.com/watch?v=x '), { kind: 'link', url: 'https://www.youtube.com/watch?v=x' });
+  assert.equal(store.pinFromText('bak https://a.com').kind, 'text');
+  assert.equal(store.pinFromText('javascript:alert(1)').kind, 'text');
+  assert.equal(store.pinFromText('   '), null);
+  const d = { pins: [] };
+  const now = Date.now();
+  for (let i = 0; i < 10; i++) store.addPin(d, { kind: 'text', text: `t${i}` }, `id${i}`, now);
+  assert.equal(d.pins.length, store.PIN_MAX);
+  assert.equal(d.pins[0].text, 't9');
+  const { dropped } = store.addPin(d, { kind: 'text', text: 't5' }, 'yeni', now);
+  assert.equal(d.pins[0].id, 'yeni');
+  assert.equal(d.pins.filter((p) => p.text === 't5').length, 1);
+  assert.ok(dropped.some((p) => p.id === 'id5'));
+  store.addPin(d, { kind: 'link', url: 'https://www.xn--eki-tza.com/a/b/' }, 'L', now);
+  const v = store.pinsView(d, now).find((p) => p.id === 'L');
+  assert.deepEqual([v.host, v.path, v.age], ['ekşi.com', '/a/b', 0]);
+  d.pins.push({ id: 'eski', kind: 'text', text: 'x', at: now - 8 * 86400000 });
+  assert.deepEqual(store.prunePins(d, now).map((p) => p.id), ['eski']);
+  assert.ok(store.LAYOUT_SLOTS.includes('pano'));
+});

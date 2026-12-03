@@ -1678,6 +1678,7 @@ const CARD_PICKS = [
   { id: 'weather', name: 'Hava', note: 'Şehrinin havası, saat saat ve önümüzdeki günler', pv: '<b class="cp-big">18°</b><span>Parçalı bulutlu</span><span class="cp-dim">Yarın 21° · Cmt 16°</span>' },
   { id: 'dates', name: 'Tarihler', note: 'Vize, sınav, doğum günü: kaç gün kaldığını sayar', pv: '<span class="cp-dim">Final haftası</span><b class="cp-big">12 gün</b>' },
   { id: 'tasks', name: 'Yapılacaklar', note: 'Kısa yapılacaklar listesi, tikleyip geçersin', pv: '<span>☐ Ödevi teslim et</span><span class="cp-done">☑ Kitabı iade et</span><span>☐ Annemi ara</span>' },
+  { id: 'pano', name: 'Pano', note: 'Link, yazı ya da resim kopyala, Ctrl+Alt+V ile masaüstüne iğnele; bir haftada solup kalkar', pv: '<span class="cp-pins"><i class="l">youtube.com</i><i>Ödev: 4. bölüm</i><i class="m"></i></span>' },
   { id: 'note', name: 'Not', note: 'Masaüstünde duran bir not kâğıdı', pv: '<span class="cp-note">Cuma 14.00 hocayla görüşme, slaytları getir</span>' },
   { id: 'fx', name: 'Piyasa', note: 'Dolar, euro ve gram altın, gün içinde güncellenir', pv: '<span class="cp-row"><i>Dolar</i><b>34,12</b><em class="up">▲</em></span><span class="cp-row"><i>Euro</i><b>37,05</b><em class="dn">▼</em></span><span class="cp-row"><i>Altın</i><b>2.950</b><em class="up">▲</em></span>' },
   { id: 'usage', name: 'Ekran süresi', note: 'Bugün bilgisayarda ne kadar, hangi uygulamada', pv: '<span class="cp-ring"></span><b>3 sa 12 dk</b>' },

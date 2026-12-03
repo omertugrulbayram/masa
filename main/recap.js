@@ -1,7 +1,7 @@
 // Masa özeti: hafta, ay ya da yıl. Hesap store.recap'te; kart ayar penceresinde çizilir (ui/recap.js),
 // PNG olarak %APPDATA%\Masa\ozetler\ içine kaydedilir ya da panoya kopyalanır.
 // Yeni hafta / yeni ay başlayınca bir kez bildirim gelir; tıklayınca ayar penceresinde o özet açılır.
-const { clipboard, nativeImage, shell } = require('electron');
+const { clipboard, nativeImage, shell, ClipboardItem } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const store = require('../store');
@@ -41,11 +41,14 @@ function createRecap(ctx) {
     }
   }
 
-  function copy(bytes) {
+  // Electron 44: pano eşzamansız, ClipboardItem ile (eski clipboard.writeImage yok).
+  async function copy(bytes) {
     const img = image(bytes);
     if (!img) return { ok: false, error: 'Resim boş.' };
-    clipboard.writeImage(img);
-    return { ok: true };
+    try {
+      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]);
+      return { ok: true };
+    } catch (e) { ctx.log(`özet panoya kopyalanamadı: ${e.message}`); return { ok: false, error: 'Kopyalanamadı.' }; }
   }
 
   function check() {

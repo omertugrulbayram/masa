@@ -42,6 +42,7 @@ function registerIpc(ctx) {
     ctx.events.resend();
     ctx.kyk.resend();
     ctx.shortcuts.sendIcons();
+    ctx.pano.sendImages();
   });
 
   // Duvar kağıdı ve paneller
@@ -57,6 +58,9 @@ function registerIpc(ctx) {
   // Ayar penceresinin Genel bölümü: yardım, güncelleme, çıkış (yalnız bilinen işler).
   ipcMain.on('app:do', (_e, what) => { if (['report', 'log', 'recaps', 'redraw', 'update', 'quit'].includes(what)) ctx.windows.appAction(what); });
   // Hata raporu: açıklama metni sayfadan gelir, dosya İndirilenler'e yazılır (yol sayfadan alınmaz).
+  // Pano kartı (main/pano.js): kâğıda tıklayınca aç/kopyala, × ile kaldır.
+  ipcMain.on('pano:open', (_e, id) => ctx.pano.open(String(id)));
+  ipcMain.on('pano:remove', (_e, id) => ctx.pano.remove(String(id)));
   // Tam kaldırma (main/uninstall.js): Masa + bütün verisi; sayfa önce onay ister.
   ipcMain.handle('app:uninstall', () => ctx.uninstall.run());
   ipcMain.handle('report:build', (_e, note, shot) => ctx.report.build({ note: typeof note === 'string' ? note : '', shot: shot !== false }));

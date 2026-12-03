@@ -2,6 +2,12 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.81.0
+
+- **Pinboard card:** Copy a link, some text or an image (screenshots too) and press Ctrl+Alt+V: it's pinned to your desktop like a note. Click a link to open it in your browser, click text to copy it back, click an image to open it full size. Up to 8 notes stay; each one slowly fades and disappears within a week, or remove it right away with ×.
+- **The mascot reacts to music and focus right away:** It changes its pose as soon as a song starts, a focus round begins or the internet drops.
+- **Fix:** Copying your weekly/monthly recap to the clipboard works again.
+
 ## 3.80.0
 
 - **The mascot now lives on your desktop:** It sits under your cards on the right and changes with what you're doing: headphones and a little dance when music plays, thinking while you focus, a cap and a book 3 days before an exam, a ball while your team plays, a happy jump at goals and finished focus rounds, sad when the internet drops, asleep at night. Click it and it says something about the moment; double-click and it cheers. Turn it off in Settings → Cards → Mascot. (The old pixel creature is gone.)

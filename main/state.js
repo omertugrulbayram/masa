@@ -53,6 +53,7 @@ function createState(ctx) {
       displays: ctx.screen2?.count() || 1, // ekran sayısı: ikinci ekran seçeneği yalnız birden çok ekranda görünür
       layout: store.cleanLayout(data.settings.layout), // kartların yeri (Düzen modu); kayıt yoksa varsayılan
       poem: ctx.poem.today(),
+      pins: store.pinsView(data), // pano kartı (main/pano.js)
       postcard: data.postcard || null,
       desk: ctx.desk.status(), // masaüstünü toplama klasörü: var mı, içinde kaç öğe, geri alınabilir mi
       deskIcons: DESK_ICONS,

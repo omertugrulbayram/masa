@@ -314,6 +314,18 @@
 
     // ── İlk açılış
     ["Merhaba", "Hello"],
+    ["Pano", "Pinboard"],
+    ["Ctrl+Alt+V ile iğnele", "Pin with Ctrl+Alt+V"],
+    ["Link, yazı ya da resim kopyala, Ctrl+Alt+V: masaüstüne iğnelenir, bir haftada solup kalkar", "Copy a link, text or image, press Ctrl+Alt+V: it's pinned to your desktop and fades away in a week"],
+    ["Link, yazı ya da resim kopyala, Ctrl+Alt+V ile masaüstüne iğnele; bir haftada solup kalkar", "Copy a link, text or image and pin it to your desktop with Ctrl+Alt+V; it fades away in a week"],
+    ["Tıkla: tarayıcıda aç", "Click: open in browser"],
+    ["Tıkla: panoya kopyala", "Click: copy to clipboard"],
+    ["Tıkla: büyük aç", "Click: open full size"],
+    ["Resim", "Image"],
+    ["Pano boş", "Clipboard is empty"],
+    ["Önce bir link, yazı ya da resim kopyala, sonra Ctrl+Alt+V.", "Copy a link, text or image first, then press Ctrl+Alt+V."],
+    ["Yazı panoya geri kopyalandı, istediğin yere yapıştırabilirsin.", "The text is back on your clipboard, paste it anywhere."],
+    ["Resim dosyası bulunamadı.", "Image file not found."],
     ["Maskot", "Mascot"],
     ["Kartların altında yaşar: müzik çalınca kulaklık takar, odakta düşünür, sınav yaklaşınca kitap okur, gol olunca sevinir, gece uyur. Tıkla, konuşsun", "Lives under your cards: puts on headphones when music plays, thinks while you focus, reads before exams, cheers at goals, sleeps at night. Click it to talk"],
     ["Tıkla, konuşsun", "Click it to talk"],

@@ -15,6 +15,7 @@ const { createEvents } = require('./main/events');
 const { createKyk } = require('./main/kyk');
 const { createFeeds } = require('./main/feeds');
 const { createShortcuts } = require('./main/shortcuts');
+const { createPano } = require('./main/pano');
 const { createFinder } = require('./main/finder');
 const { createPoem } = require('./main/poem');
 const { createPostcard } = require('./main/postcard');
@@ -83,6 +84,7 @@ ctx.events = createEvents(ctx);
 ctx.kyk = createKyk(ctx);
 ctx.feeds = createFeeds(ctx);
 ctx.shortcuts = createShortcuts(ctx);
+ctx.pano = createPano(ctx);
 ctx.finder = createFinder(ctx);
 ctx.poem = createPoem(ctx);
 ctx.postcard = createPostcard(ctx);
@@ -263,6 +265,11 @@ app.whenReady().then(() => {
   if (!globalShortcut.register(finderKey, windows.toggleFinder)) ctx.log(`${finderKey} başka bir uygulamada kayıtlı; klasör bulucu yalnız masaüstü kartından açılır`);
   const arrangeKey = DEV ? 'Control+Alt+Shift+Y' : 'Control+Alt+Y';
   if (!globalShortcut.register(arrangeKey, ctx.arrange.toggle)) ctx.log(`${arrangeKey} başka bir uygulamada kayıtlı; pencere yerleştirici tepsiden açılır`);
+  // Pano kartı: panodaki link/yazı/resim masaüstüne iğnelenir (main/pano.js).
+  const panoKey = DEV ? 'Control+Alt+Shift+V' : 'Control+Alt+V';
+  if (!globalShortcut.register(panoKey, ctx.pano.capture)) ctx.log(`${panoKey} başka bir uygulamada kayıtlı; pano kartına iğneleme kısayolu çalışmaz`);
+  ctx.pano.prune();
+  setInterval(ctx.pano.prune, 3600000);
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => { windows.onDisplayChange(); ctx.screen2.onDisplayChange(); });
   powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; ctx.visibility.refresh(); lockClock.onLock(); ctx.screen2.sleep(true); });
   powerMonitor.on('unlock-screen', () => {

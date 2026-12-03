@@ -860,3 +860,8 @@ textarea { width: 100%; min-height: 56vh; resize: none; padding: 12px; border: 0
 .cpick.on .cp-check { background: #a79bff; border-color: #a79bff; }
 .cpick.on .cp-check::after { content: ''; width: 7px; height: 4px; border: 2px solid #1a1830; border-top: 0; border-right: 0; transform: translate(0, -1px) rotate(-45deg); }
 @media (max-height: 620px) { .cards-pick { max-height: 300px; } }
+
+.cp-pins { display: flex; gap: 5px; white-space: normal !important; overflow: visible !important; }
+.cp-pins i { flex: 1; min-width: 0; height: 40px; padding: 8px 4px 3px; box-sizing: border-box; border-radius: 2px; background: #fbf3cf; color: #3d3418; font-style: normal; font-size: 8px; line-height: 1.2; overflow: hidden; transform: rotate(-3deg); box-shadow: 0 2px 4px rgba(0,0,0,.35); }
+.cp-pins i.l { background: #dcecff; color: #17324f; transform: rotate(2deg); }
+.cp-pins i.m { background: linear-gradient(160deg, #8fb4ff, #b98cff); transform: rotate(-1deg); }

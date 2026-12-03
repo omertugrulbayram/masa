@@ -7,7 +7,7 @@
 (() => {
   const NAMES = {
     pix: 'Oda', music: 'Müzik', dates: 'Tarihler', usage: 'Ekran süresi', focus: 'Odak sayacı', weather: 'Hava', sys: 'Sistem',
-    fx: 'Piyasa', links: 'Kısayollar', limits: 'Claude', note: 'Not', tasks: 'Yapılacaklar', finder: 'Klasör aç', poem: 'Günün şiiri',
+    fx: 'Piyasa', links: 'Kısayollar', limits: 'Claude', note: 'Not', pano: 'Pano', tasks: 'Yapılacaklar', finder: 'Klasör aç', poem: 'Günün şiiri',
     matches: 'Maçlar', deals: 'Oyun fırsatları', classes: 'Dersler', etkinlik: 'Etkinlikler', yemek: 'Yemekhane', abone: 'Abonelikler', ses: 'Ses',
   };
   const NO_HIDE = new Set(['pix']); // ayar düğmesi odada

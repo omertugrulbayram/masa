@@ -149,6 +149,7 @@ const DEFAULTS = () => ({
   todos: [],
   finder: { used: {} },
   note: '',
+  pins: [], // pano kartı (addPin)
   shortcuts: [],
   schedule: [],
   scheduleTerm: null,
@@ -606,6 +607,54 @@ function setNote(data, text) {
   data.note = String(text ?? '').slice(0, 2000);
 }
 
+// Pano kartı (3.81, main/pano.js): Ctrl+Alt+V ile panodaki link, yazı ya da resim masaüstüne iğnelenir.
+// En çok PIN_MAX kâğıt (yenisi gelince en eskisi düşer), her biri PIN_DAYS gün sonra kendiliğinden kalkar.
+const PIN_MAX = 8;
+const PIN_DAYS = 7;
+const PIN_MS = PIN_DAYS * 86400000;
+// Yazı → { kind: 'link', url } (tek parça http/https adresi) ya da { kind: 'text', text }; boşsa null.
+function pinFromText(raw) {
+  const text = String(raw ?? '').replace(/\r\n?/g, '\n').trim();
+  if (!text) return null;
+  if (/^https?:\/\/\S+$/i.test(text) && text.length <= 2000) {
+    try { const u = new URL(text); if (u.protocol === 'http:' || u.protocol === 'https:') return { kind: 'link', url: u.href }; } catch { /* yazı */ }
+  }
+  return { kind: 'text', text: text.slice(0, 400) };
+}
+// Eklenen iğne listenin başına; aynı link/yazı zaten varsa öne alınır. Düşen iğneler döner (resim dosyaları silinsin).
+function addPin(data, pin, id, now = Date.now()) {
+  if (!Array.isArray(data.pins)) data.pins = [];
+  const same = (p) => p.kind === pin.kind && ((pin.kind === 'link' && p.url === pin.url) || (pin.kind === 'text' && p.text === pin.text));
+  const dropped = data.pins.filter(same);
+  const item = { ...pin, id, at: now };
+  data.pins = [item, ...data.pins.filter((p) => !same(p))];
+  dropped.push(...data.pins.splice(PIN_MAX));
+  return { item, dropped };
+}
+function removePin(data, id) {
+  const gone = (data.pins || []).filter((p) => p.id === id);
+  data.pins = (data.pins || []).filter((p) => p.id !== id);
+  return gone;
+}
+// Süresi dolanlar atılır, kalanlar döner (bozuk kayıtlar da atılır).
+function prunePins(data, now = Date.now()) {
+  const ok = (p) => p && typeof p.id === 'string' && ['link', 'text', 'image'].includes(p.kind) && now - Number(p.at) < PIN_MS;
+  const all = Array.isArray(data.pins) ? data.pins : [];
+  data.pins = all.filter(ok);
+  return all.filter((p) => !ok(p));
+}
+// Kart için: yaş (0 yeni → 1 kalkmak üzere), link adresinin kısa hâli.
+function pinsView(data, now = Date.now()) {
+  return (data.pins || []).filter((p) => now - p.at < PIN_MS).map((p) => {
+    const v = { id: p.id, kind: p.kind, age: Math.round(Math.min(1, Math.max(0, (now - p.at) / PIN_MS)) * 20) / 20 }; // 20 basamak: durum her an değişmesin
+    if (p.kind === 'text') v.text = p.text;
+    if (p.kind === 'link') {
+      try { const u = new URL(p.url); v.host = require('url').domainToUnicode(u.hostname).replace(/^www\./, ''); v.path = decodeURIComponent(u.pathname + u.search).replace(/\/$/, '').slice(0, 80); } catch { v.host = p.url.slice(0, 40); v.path = ''; }
+    }
+    return v;
+  });
+}
+
 // Sürekli ekran başında geçen süre: 5 dk boşta kalınca mola sayılır, sıfırlanır.
 function breakWatcher({ restSecs = 300 } = {}) {
   let active = 0;
@@ -706,10 +755,10 @@ function pickLyrics(list, dur) {
 // Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
 // Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
 // data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
-const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek', 'abone', 'ses'];
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'pano', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek', 'abone', 'ses'];
 const DEFAULT_LAYOUT = {
   main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
-    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half'], ['abone', 'half'], ['ses', 'half']].map(([id, size]) => ({ id, size })),
+    ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half'], ['pano', 'full'], ['abone', 'half'], ['ses', 'half']].map(([id, size]) => ({ id, size })),
   side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes', 'yemek'],
 };
 function cleanLayout(value) {
@@ -1928,7 +1977,7 @@ module.exports = {
   PHOTO_BLOCKS, PHOTO_PALETTES, PHOTO_COLORS, PHOTO_DEFAULTS, cleanPhoto,
   RECAP_PERIODS, recapRange, recap, recapDue,
   daysUntil, dueReminders, addDate, removeDate, datesView,
-  addTodo, toggleTodo, removeTodo, setNote,
+  addTodo, toggleTodo, removeTodo, setNote, PIN_MAX, PIN_DAYS, pinFromText, addPin, removePin, prunePins, pinsView,
   addFocus, focusToday, focusWeek, focusTotal, ARENA_FIGHTERS, ARENA_STAGES, pruneFocus, breakWatcher, heatWatcher,
   addShortcut, removeShortcut, orderShortcuts, MAX_SHORTCUTS,
   parsePing, parseRates, parseRatesText,

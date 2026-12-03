@@ -22,7 +22,7 @@ const SKIP = new Set(['media', 'audioSet', 'arrangeApply', 'arrangeHide', 'claud
   'openShortcut', 'addShortcut', 'shortcutMenu', 'dropShortcuts', 'finderAddRoot', 'photoPick', 'postcardOpen', 'appDo', 'clockPreview',
   'clockWake', 'deskGather', 'deskUndo', 'deskIcons', 'toggleControl', 'closeControl', 'goSettings', 'focus', 'chooserClose', 'finderHide',
   'buildReport', 'setupDone', 'refreshClaude', 'weekParty', 'saveWall', 'postcardNow', 'postcardSave', 'recapSave', 'recapCopy', 'feedCat',
-  'ready', 'sendRects', 'sendHangRect', 'teamList', 'setCity', 'finderOpen', 'uninstall']);
+  'ready', 'sendRects', 'sendHangRect', 'teamList', 'setCity', 'finderOpen', 'uninstall', 'panoOpen', 'panoRemove']);
 
 test('güvenlik: pencere ayarları, sayfa kafesi, izinler, yabancı IPC, bozuk girdi', { timeout: 180000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-sec-'));

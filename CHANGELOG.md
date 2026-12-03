@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.81.0
+
+- **Pano kartı:** Bir link, yazı ya da resim (ekran görüntüsü de olur) kopyala, Ctrl+Alt+V'ye bas: masaüstüne kâğıt gibi iğnelenir. Linke tıklayınca tarayıcıda açılır, yazıya tıklayınca panoya geri kopyalanır, resme tıklayınca büyük açılır. En çok 8 kâğıt durur; her biri bir hafta içinde yavaşça solup kendiliğinden kalkar, × ile hemen kaldırabilirsin.
+- **Maskot müziğe ve odağa hemen tepki veriyor:** Şarkı başlayınca, odak turu başlayınca ya da internet gidince pozunu beklemeden değiştiriyor.
+- **Düzeltme:** Haftalık/aylık özeti panoya kopyalama düğmesi yeniden çalışıyor.
+
 ## 3.80.0
 
 - **Maskot artık masaüstünde yaşıyor:** Kartların altında, sağda duruyor ve ne yaptığına göre değişiyor: müzik çalınca kulaklık takıp ritimle sallanıyor, odaktayken düşünüyor, sınava 3 gün kala kep takıp kitap okuyor, takımın maçı oynarken top tutuyor, gol olunca ve odak turu bitince sevinçten zıplıyor, internet gidince üzülüyor, gece uyuyor. Tıkla, o ana göre bir şey söylesin; çift tıkla, sevinsin. Ayarlar → Kartlar → Maskot'tan kapatabilirsin. (Eski pixel canavar kalktı.)
