@@ -30,5 +30,6 @@ module.exports = function fakeInit({ time, teams }) {
     finderOpen: ok, finderHide() {}, onFinderShow: on('finder:show'), finderAddRoot: ok, finderRemoveRoot: ok,
     poemNext: ok, postcardNow: ok, postcardOpen: ok, postcardSave: ok, starEtkinlik() {}, moodSet: ok,
     yearGet: () => Promise.resolve(window.__year || null),
+    onShortcutIcons: on('shortcut:icons'), onPanoImages: on('pano:images'), panoOpen() {}, panoRemove() {}, panoClear() {},
   };
 };
