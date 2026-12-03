@@ -40,14 +40,19 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await page.fill('#sCity', 'Ankara');
     // Şehir internetten aranır (open-meteo); GitHub'ın makinesinde istek ara sıra hata verir ya da takılır:
     // hata yazısı çıkarsa ya da 20 sn'de geçilmezse üç kez yeniden denenir.
+    // İstek 20 sn'den uzun sürüp sonra biterse ikinci adıma kendisi geçer: yeniden basmadan önce adıma bakılır.
+    const onStep2 = () => page.isVisible('.step[data-step="2"]:not([hidden])');
     for (let i = 0; ; i++) {
+      if (await onStep2()) break;
+      await page.waitForFunction(() => !document.getElementById('sNext').disabled, null, { timeout: 30000 }).catch(() => {});
+      if (await onStep2()) break;
       await page.click('#sNext');
       const ok = await page.waitForSelector('.step[data-step="2"]:not([hidden])', { timeout: 20000 }).then(() => true, () => false);
       if (ok) break;
       const err = await page.textContent('#sCityErr').catch(() => '');
       if (i >= 3) assert.fail(`şehir adımı geçilmedi: "${err}"`);
-      await page.waitForFunction(() => !document.getElementById('sNext').disabled, null, { timeout: 30000 }).catch(() => {});
     }
+    await page.waitForFunction(() => !document.querySelector('#setup .step.leave'), null, { timeout: 5000 }).catch(() => {});
     // Seçim kartları: öğrenci (okul seçimi açılır), maç (takım listesi açılır), müzik varsayılan açık.
     assert.equal(await page.getAttribute('#sMusicPick', 'aria-pressed'), 'true');
     assert.equal(await page.isVisible('#sStudentMore'), false);

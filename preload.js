@@ -97,6 +97,7 @@ contextBridge.exposeInMainWorld('masa', {
   onControlCat: (cb) => ipcRenderer.on('control:cat', (_e, cat) => cb(String(cat))),
   appDo: (what) => ipcRenderer.send('app:do', what),
   buildReport: (note, shot) => ipcRenderer.invoke('report:build', note, shot),
+  uninstall: () => ipcRenderer.invoke('app:uninstall'),
   recapGet: (period) => ipcRenderer.invoke('recap:get', period),
   yearGet: (year) => ipcRenderer.invoke('year:get', year),
   moodSet: (day, mood) => ipcRenderer.invoke('mood:set', day, mood),

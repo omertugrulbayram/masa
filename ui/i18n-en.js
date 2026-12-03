@@ -314,6 +314,13 @@
 
     // ── İlk açılış
     ["Merhaba", "Hello"],
+    ["Masa'yı tamamen kaldır", "Uninstall Masa completely"],
+    ["Masa, ayarların, notların ve bütün verisi silinir; duvar kağıdı ve masaüstü eski hâline döner", "Masa, your settings, notes and all its data are deleted; your wallpaper and desktop go back to how they were"],
+    ["Emin misin? Her şey silinir", "Sure? Everything gets deleted"],
+    ["Kaldırılıyor…", "Uninstalling…"],
+    ["Kaldırılamadı.", "Couldn't uninstall."],
+    ["Masa kapanıyor ve kaldırılıyor. Görüşmek üzere!", "Masa is closing and uninstalling. See you!"],
+    ["Bu kopya buradan kaldırılamaz (geliştirme kopyası ya da kaldırıcı bulunamadı).", "This copy can't be uninstalled from here (development copy or uninstaller not found)."],
     ["Masaüstün canlanacak: saat, hava, çalan müzik, sayaçlar ve senin pixel dünyan. Üç kısa soru, bir dakika.", "Your desktop is about to come alive: clock, weather, what's playing, countdowns and your own pixel world. Three quick questions, one minute."],
     ["Selam, ben Masa! Masaüstünü birlikte canlandıracağız. Önce şunu söyle: hangi şehirdesin? Havayı oradan getiririm.", "Hi, I'm Masa! Let's bring your desktop to life together. First things first: which city are you in? I'll bring the weather from there."],
     ["Seni biraz tanıyayım. Neleri seversin? Seçtiklerin masaüstüne kart olarak gelir.", "Let me get to know you. What are you into? What you pick shows up on your desktop as cards."],

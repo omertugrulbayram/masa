@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.78.1
+
+- **Tek tuşla tamamen kaldır:** Ayarlar → Genel → "Masa'yı tamamen kaldır". İki kez tıklayınca Masa kapanır, kaldırılır ve ayarların, notların, bütün verisi de silinir; masaüstü toplandıysa simgeler geri döner, duvar kağıdı ve kilit ekranı eski hâline gelir.
+
 ## 3.78.0
 
 - **Masa'nın maskotu geldi:** Logodaki lila kart artık kolları, bacakları ve 14 pozu olan bir karakter. İlk açılışta seni karşılıyor, el sallıyor, göz kırpıyor; öğrenci, maç ve müzik seçeneklerinde kep takıyor, top tutuyor, kulaklık takıyor; görünüm adımında palet tutuyor, sonunda sevinçten zıplıyor.

@@ -1664,6 +1664,28 @@ $('sNext').addEventListener('click', async () => {
   window.masa.toggleControl();
 });
 $('setupAgain').addEventListener('click', openSetup);
+
+// Tam kaldırma (main/uninstall.js): ilk tık onay ister, 5 sn içinde ikinci tık kaldırır.
+let unArm = 0, unTimer = 0;
+$('uninstall').addEventListener('click', async () => {
+  const b = $('uninstall'), note = $('uninstallNote');
+  if (Date.now() > unArm) {
+    unArm = Date.now() + 5000;
+    b.textContent = 'Emin misin? Her şey silinir';
+    b.classList.add('armed');
+    clearTimeout(unTimer);
+    unTimer = setTimeout(() => { b.textContent = 'Kaldır'; b.classList.remove('armed'); }, 5000);
+    return;
+  }
+  clearTimeout(unTimer);
+  b.disabled = true;
+  b.textContent = 'Kaldırılıyor…';
+  const res = await window.masa.uninstall();
+  if (!res?.ok) {
+    b.disabled = false; b.textContent = 'Kaldır'; b.classList.remove('armed'); unArm = 0;
+    note.textContent = res?.error || 'Kaldırılamadı.';
+  } else note.textContent = 'Masa kapanıyor ve kaldırılıyor. Görüşmek üzere!';
+});
 $('layoutEdit').addEventListener('click', () => window.masa.layoutEdit(true));
 
 window.masa.onState((s) => {

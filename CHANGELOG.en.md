@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.78.1
+
+- **Uninstall completely in one go:** Settings → General → "Uninstall Masa completely". Click it twice and Masa closes, uninstalls and deletes your settings, notes and all its data; desktop icons come back if they were gathered, and your wallpaper and lock screen go back to how they were.
+
 ## 3.78.0
 
 - **Meet Masa's mascot:** The lilac card from the logo is now a character with arms, legs and 14 poses. It welcomes you on first run, waves and blinks; it puts on a cap, holds a ball or wears headphones for the student, football and music options, holds a palette on the look step and jumps for joy at the end.

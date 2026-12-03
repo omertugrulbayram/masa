@@ -1,13 +1,21 @@
 ; Masa kaldırılırken (güncelleme sırasında değil): Windows başlangıç kaydı silinir, kilit ekranı resmi
 ; Masa'dan önceki hâline (Spotlight) döner, duvar kağıdı hâlâ Masa'nınsa öncekisi geri konur.
 ; Bu adım uygulama kapatıldıktan sonra, dosyalar silinmeden önce çalışır.
-; Kullanıcı verisi (%APPDATA%\Masa) silinmez; yeniden kurulunca kaldığı yerden devam eder.
+; Kullanıcı verisi (%APPDATA%\Masa) normalde silinmez; yeniden kurulunca kaldığı yerden devam eder.
+; İstisna: Ayarlar'daki "Masa'yı tamamen kaldır" (aşağıda tam-kaldir.txt).
 !macro customUnInstall
   ${ifNot} ${isUpdated}
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.omerbayram.masa"
     ExecWait 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\resources\app.asar.unpacked\helper\geri-yukle.ps1" -Restore "$APPDATA\Masa\geri.txt"'
     IfFileExists "$APPDATA\Masa\kilit-geri-al.ps1" 0 +2
       ExecWait 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$APPDATA\Masa\kilit-geri-al.ps1"'
+    ; Ayarlar → "Masa'yı tamamen kaldır" (main/uninstall.js) işaret bıraktıysa kullanıcı verisi ve güncelleme önbelleği de
+    ; silinir (geri yükleme adımları veriyi kullandığı için en sonda).
+    ${If} ${FileExists} "$APPDATA\Masa\tam-kaldir.txt"
+      Sleep 500
+      RMDir /r "$APPDATA\Masa"
+      RMDir /r "$LOCALAPPDATA\masa-updater"
+    ${EndIf}
   ${endIf}
 !macroend
 
