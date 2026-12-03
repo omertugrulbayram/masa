@@ -1066,8 +1066,13 @@
     if (!opt.once && window.ResizeObserver) new ResizeObserver(() => { box = null; }).observe(canvas);
     function measure() {
       if (box && !opt.once) return box;
-      const r = canvas.getBoundingClientRect();
-      box = { width: r.width, height: r.height, em: parseFloat(getComputedStyle(canvas).fontSize) || 16 };
+      // Düzen boyu (transform'suz): getBoundingClientRect kartın scale animasyonunu da sayar (Gizle düğmesi kartları
+      // .1'e küçültür); o sırada ölçülürse küçük boy saklanır, ResizeObserver de tetiklenmez → tuval iri bloklu kalır.
+      const cs = getComputedStyle(canvas);
+      // Gizli öğede computed değer "100%" gibi kalabilir: yalnız px kabul edilir.
+      const px = (v, alt) => (/px$/.test(v) ? parseFloat(v) : alt);
+      const width = px(cs.width, canvas.offsetWidth), height = px(cs.height, canvas.offsetHeight);
+      box = { width, height, em: parseFloat(cs.fontSize) || 16 };
       return box;
     }
     function frameDraw() {
