@@ -61,14 +61,15 @@ const PIXEL_WALKERS = { kedi: 'Kedi', kervan: 'Deveyle yolcu', yok: 'Yok' };
 // Pixel sahnenin hareketi: döngü = dokunulmadıkça birkaç saniyelik kayıt GIF gibi döner (az işlemci), üstüne gelince
 // canlı ve oynanabilir olur; canlı = her zaman her kare hesaplanır.
 const PIXEL_MOTIONS = { dongu: 'Döngü, dokununca canlı', canli: 'Hep canlı' };
-// Canavar: kartların altında yaşayan pixel arkadaş (ui/mascot.js; kareler PixelLab ile üretildi, ui/mascot-data.js).
+// Maskot: kartların altında yaşayan Masa maskotu (ui/mascot.js, görseller ui/img/maskot). Eski pixel canavarlar (ejderha,
+// hayalet) 3.80'de kaldırıldı; kayıtlı eski değer migrate'te 'masa' olur.
 // Uygulama logosu (Ayarlar → Logo): tepsi, pencere ve görev çubuğu simgesi, bildirimler. Dosyalar assets/logo/<id>.png.
 const LOGO_NAMES = { masa: 'Masa', turkuaz: 'Turkuaz', lavanta: 'Lavanta camı', gunbatimi: 'Gün batımı', adacayi: 'Mat adaçayı', gece: 'Gece mavisi',
   pixel: 'Pixel', kulaklik: 'Kulaklıklı', akvaryum: 'Akvaryum', samuray: 'Samuray', iskelet: 'Yarım iskelet', hilal: 'Hilal', kece: 'Keçe', tablo: 'Tablo', kedi: 'Kedili', yilbasi: 'Yılbaşı', galata: 'Galata', kaset: 'Kaset', blok: 'Çimen blok', yagmur: 'Yağmur', fes: 'Fes', bilgisayar: 'Eski bilgisayar',
   buz: 'Buz', korsan: 'Korsan', cay: 'Çay', taraftar: 'Taraftar', astronot: 'Astronot', kamp: 'Kamp', karakalem: 'Karakalem', lav: 'Lav', pamuk: 'Pamuk şeker', jole: 'Jöle',
   asciiebru: 'ASCII ebru', kapadokya: 'Kapadokya', tavus: 'Tavus tüyü', laleebru: 'Lale ebrusu', tavla: 'Tavla', terminal: 'Terminal hayaleti', ebru: 'Ebru', geceebru: 'Gece ebrusu', run: 'Rün taşı', buyu: 'Büyü kitabı', gelgit: 'Gelgit ebrusu', tost: 'Tost', gokharita: 'Göksel harita',
   iznik: 'İznik çinisi', vampir: 'Vampir', akik: 'Akik taşı', gamepad: 'Oyun kolu', simya: 'Simya camı', pul: 'Ejderha pulu', murekkep: 'Mürekkep halkaları', uykucu: 'Uykucu', bal: 'Bal kovanı', disko: 'Disko', kuzey: 'Kuzey ışıkları', kumsaati: 'Kum saati', sonbahar: 'Sonbahar' };
-const MASCOTS = { ejderha: 'Bebek ejderha', hayalet: 'Fener hayaleti', yok: 'Yok' };
+const MASCOTS = { masa: 'Masa', yok: 'Yok' };
 
 // Hafif mod: kart sayfası daha seyrek çizer (pixel sahne yarı hızda, şarkı sözü ve fare takibi daha seyrek),
 // gizli pencereler daha çabuk kapanır. 'auto': zayıf bilgisayarda (≤4 GB bellek ya da ≤2 çekirdek) kendiliğinden açık.
@@ -169,7 +170,7 @@ const DEFAULTS = () => ({
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', holeStyle: 'cekmece', intro: true, notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
-    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', pixelMotion: 'dongu', lite: 'auto', mascot: 'ejderha',
+    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', pixelMotion: 'dongu', lite: 'auto', mascot: 'masa',
     kyk: '', // KYK yemekhanesi: kykyemek.com şehri; boşsa Yemekhane kartı kapalı
     logo: 'masa', // uygulama logosu (LOGO_NAMES)
     screen2: 'yok', // ikinci ekran: 'yok' ya da 'oda' (pixel sahne + saat, main/screen2.js)
@@ -212,6 +213,7 @@ function load(file) {
     delete settings.pixelWide;
     delete settings.pixelSize;
     if (Array.isArray(settings.hidden)) settings.hidden = settings.hidden.filter((id) => id !== 'ambient');
+    if (!(settings.mascot in MASCOTS)) settings.mascot = 'masa'; // 3.80: eski pixel canavarlar → Masa maskotu
     return { ...base, ...raw, settings };
   } catch (e) {
     if (e.code !== 'ENOENT') {

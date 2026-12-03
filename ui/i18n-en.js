@@ -314,6 +314,20 @@
 
     // ── İlk açılış
     ["Merhaba", "Hello"],
+    ["Maskot", "Mascot"],
+    ["Kartların altında yaşar: müzik çalınca kulaklık takar, odakta düşünür, sınav yaklaşınca kitap okur, gol olunca sevinir, gece uyur. Tıkla, konuşsun", "Lives under your cards: puts on headphones when music plays, thinks while you focus, reads before exams, cheers at goals, sleeps at night. Click it to talk"],
+    ["Tıkla, konuşsun", "Click it to talk"],
+    ["İnternet gitti… Gelince haber veririm.", "The internet's gone… I'll tell you when it's back."],
+    ["Zzz… Geç oldu, sen de uyusana.", "Zzz… It's late, you should sleep too."],
+    ["Beni uyandırdın! Yarın görüşürüz, iyi geceler.", "You woke me up! See you tomorrow, good night."],
+    ["Odaktasın, sessiz duruyorum. Hadi bitir şu turu!", "You're focusing, I'll stay quiet. Go finish that round!"],
+    ["Günaydın!", "Good morning!"],
+    ["Kolay gelsin!", "Keep it up!"],
+    ["İyi akşamlar!", "Good evening!"],
+    ["Selam! Bir şey lazım olursa Ctrl+Alt+M.", "Hi! If you need anything, Ctrl+Alt+M."],
+    ["Masan çok güzel görünüyor bugün.", "Your desk looks great today."],
+    ["Bir tur daha bitti, harikasın!", "Another round done, you're great!"],
+    ["GOOOL! 🎉", "GOOOAL! 🎉"],
     ["Masaüstün canlanacak: saat, hava, çalan müzik, sayaçlar ve senin pixel dünyan. Birkaç kısa soru, bir dakika.", "Your desktop comes alive: clock, weather, what's playing, counters and your own pixel world. A few quick questions, one minute."],
     ["Masanda neler olsun?", "What should be on your desk?"],
     ["İstediklerine tıkla, masaüstüne o kart gelir. Sonradan Ayarlar → Kartlar'dan değiştirebilirsin.", "Click the ones you want and that card comes to your desktop. You can change it later in Settings → Cards."],
@@ -1133,6 +1147,11 @@
   // Sayı, ad ya da süre içeren yazılar. Değer bir işlevse t(parça) ile iç parçalar da çevrilir.
   const dur = (x) => x.replace(/(\d+) gün/g, '$1d').replace(/(\d+) sa/g, '$1h').replace(/(\d+) dk/g, '$1m').replace(/(\d+) sn/g, '$1s');
   const PATTERNS = [
+    [/^Hadi (.+)! (\d+)-(\d+)$/, 'Come on $1! $2-$3'],
+    [/^Bu şarkı güzelmiş: (.+)$/, 'Nice song: $1'],
+    [/^Bugün (.+)! Başarılar, yaparsın\.$/, "$1 is today! Good luck, you've got this."],
+    [/^(.+) için (\d+) gün kaldı\. Hadi biraz çalışalım!$/, "$2 days left until $1. Let's study a bit!"],
+    [/^Dışarısı (-?\d+)°\.$/, "It's $1° outside."],
     [/^(.+), harika seçim! Havayı oradan getiririm\.$/, "$1, great pick! I'll bring the weather from there."],
     [/^1 gün$/, '1 day'],
     [/^(\d+) gün$/, '$1 days'],

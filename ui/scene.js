@@ -815,7 +815,7 @@ function noticeGoals() {
     seenGoals.add(key);
     if (Date.now() - m.goal.at > GOAL_FRESH_MS) continue;
     const team = m.goal.sides.map((s) => m[s]).find((t) => t.big);
-    if (team) cheer = { key, at: m.goal.at, colors: team.colors || null };
+    if (team) { cheer = { key, at: m.goal.at, colors: team.colors || null }; window.Mascot?.goal(); }
   }
 }
 
@@ -832,7 +832,7 @@ function matchDay() {
   return { colors: team.colors || null, flag: !!milli };
 }
 
-window.masa.onMatches((list) => { matchList = Array.isArray(list) ? list : []; noticeGoals(); renderMatches(); });
+window.masa.onMatches((list) => { matchList = Array.isArray(list) ? list : []; window.Mascot?.matches(matchList); noticeGoals(); renderMatches(); });
 window.masa.onNextMatch((m) => { upcomingMatch = m || null; renderMatches(); });
 
 function crest(t) {

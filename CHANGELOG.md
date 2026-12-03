@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.80.0
+
+- **Maskot artık masaüstünde yaşıyor:** Kartların altında, sağda duruyor ve ne yaptığına göre değişiyor: müzik çalınca kulaklık takıp ritimle sallanıyor, odaktayken düşünüyor, sınava 3 gün kala kep takıp kitap okuyor, takımın maçı oynarken top tutuyor, gol olunca ve odak turu bitince sevinçten zıplıyor, internet gidince üzülüyor, gece uyuyor. Tıkla, o ana göre bir şey söylesin; çift tıkla, sevinsin. Ayarlar → Kartlar → Maskot'tan kapatabilirsin. (Eski pixel canavar kalktı.)
+
 ## 3.79.0
 
 - **Kurulum masanı senin cevaplarına göre kuruyor:** Yeni "Masanda neler olsun?" adımında her kartın küçük bir örneği var (hava, tarihler, piyasa, yapılacaklar, şiir, abonelikler…). İstediklerine tıklarsın, masaüstüne yalnız onlar gelir; maskot üzerine geldiğin kartın ne işe yaradığını anlatır.

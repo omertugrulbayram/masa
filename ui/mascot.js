@@ -1,161 +1,222 @@
-// Canavar: kartların altında yaşayan pixel arkadaş (Ayarlar → Kartlar → Canavar).
-// Kareler PixelLab ile üretildi (ui/mascot-data.js, 64x64, her animasyon 9 kare: 0 = duruş, 1..8 hareket).
-// Davranış: bekler (nefes + göz kırpma), açılışta ve tıklayınca el sallar, odak turu bitince zıplar,
-// gece 00:00–07:00 arası uyur (tıklayınca uyanıp el sallar). Kartlar çekilince o da gizlenir (scene.css).
+// Masa maskotu masaüstünde (3.80): kartların altında, sağda yaşar (Ayarlar → Kartlar → Maskot).
+// Görseller ui/img/maskot (ChatGPT ile üretilen 14 poz, tools/maskot/hazirla.py hizalar). Duruma göre poz alır:
+//   internet yok → üzgün · gol (seçili takım) ya da biten odak turu → sevinç · 00–07 → uyku · odak sürüyor → düşünür ·
+//   takımının maçı canlı → top · müzik çalıyor → kulaklık · 3 gün içinde sınav/tarih → kitap · yoksa bekler (göz kırpar),
+//   arada bir el sallar, başparmak kaldırır.
+// Tıklayınca o anki duruma göre bir cümle söyler (balon), çift tıklayınca sevinir. Kartlar çekilince o da gizlenir.
+// Eski API korunur (scene.js): sync(state), place(stack), reserve(u), rect(); ek olarak matches(list), goal().
 (function () {
-  const FRAMES = window.MASCOT_FRAMES || {};
+  const FILES = {
+    idle: '01-idle', blink: '02-blink', wave: '03-wave', point: '04-point', think: '05-think', cheer: '06-cheer', thumbs: '07-thumbs',
+    music: '08-music', football: '09-football', student: '10-student', sleep: '12-sleep', sad: '14-sad',
+  };
+  const imgs = {};
+  let loaded = false;
+  function load() {
+    if (loaded) return;
+    loaded = true;
+    for (const [k, f] of Object.entries(FILES)) { const im = new Image(); im.src = `img/maskot/${f}.png`; imgs[k] = im; }
+  }
+  const ready = (im) => im && im.complete && im.naturalWidth > 0;
+
   const cv = document.createElement('canvas');
   cv.className = 'mascot';
-  cv.width = 64; cv.height = 64;
   cv.hidden = true;
-  cv.title = 'Tıkla, el sallasın';
+  cv.title = 'Tıkla, konuşsun';
   document.body.appendChild(cv);
   const g = cv.getContext('2d');
+  const bubble = document.createElement('div');
+  bubble.className = 'mascot-say';
+  bubble.hidden = true;
+  bubble.setAttribute('role', 'status');
+  document.body.appendChild(bubble);
 
-  const cache = {}; // ad → animasyon → Image[]
-  function imgs(name) {
-    if (cache[name]) return cache[name];
-    const src = FRAMES[name];
-    if (!src) return null;
-    const out = {};
-    for (const a of Object.keys(src)) out[a] = src[a].map((u) => { const im = new Image(); im.src = u; return im; });
-    cache[name] = out;
-    return out;
-  }
-
-  let name = null; // seçili canavar (null: kapalı)
-  let lite = false;
-  let lastCount = null; // bütün zamanların odak turu: artınca sevinç
-  let queue = []; // sıradaki kareler: { a: animasyon, f: kare, ms: süre }
-  let mode = 'idle'; // idle | sleep
-  let timer = null;
+  let on = false;
+  let state = null;
+  let matchList = [];
+  let lastCount = null;
   let rect = null;
-  let zt = 0; // uyku "z"lerinin evresi
+  let size = 0;
+  let timer = null;
+  let moment = null; // kısa poz: { pose, until, hop }
+  let hopAt = -10;
+  let blinkAt = 0;
+  let nextIdle = performance.now() + 30000;
+  let sayTimer = null;
 
+  const tr = (t) => (state?.settings?.lang === 'en' ? window.MASA_EN?.translate(t) ?? t : t);
   const night = () => { const h = new Date().getHours(); return h < 7; };
-  const fps = () => (lite ? 5 : 8);
-  const range = (a, b) => { const r = []; for (let i = a; a <= b ? i <= b : i >= b; i += a <= b ? 1 : -1) r.push(i); return r; };
-  const push = (a, frames, ms) => { for (const f of frames) queue.push({ a, f, ms: ms || 1000 / fps() }); };
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const examSoon = () => (state?.dates || []).find((d) => d.left >= 0 && d.left <= 3) || null;
+  const liveMatch = () => (state?.settings?.matches === false ? null : matchList.find((m) => m.state === 'in' && (m.home.big || m.away.big)) || null);
+  const playing = () => state?.settings?.music !== false && state?.media?.status === 'Playing';
+  const focusing = () => !!(state?.focus?.running && state.focus.phase === 'work');
+  const offline = () => !!(state?.net && state.net.online === false);
 
-  // Kuyruk boşalınca: uyanıkken nefes döngüsü + rastgele bekleme, uykudayken son karelerde yavaş nefes.
-  function refill() {
-    if (mode === 'sleep') { push('sleep', [8, 7, 6, 7], 420); return; }
-    push('idle', [...range(1, 8), ...range(7, 1)]);
-    queue.push({ a: 'idle', f: 0, ms: 1200 + Math.random() * 2600 });
+  // O anki kalıcı poz (kısa pozlar bunun üstüne gelir).
+  function basePose() {
+    if (offline()) return 'sad';
+    if (night()) return 'sleep';
+    if (focusing()) return 'think';
+    if (liveMatch()) return 'football';
+    if (playing()) return 'music';
+    if (examSoon()) return 'student';
+    return 'idle';
   }
 
-  function play(kind) {
-    queue = [];
-    if (kind === 'wave') push('wave', range(0, 8));
-    else if (kind === 'jump') { push('jump', range(0, 8)); push('jump', range(1, 8)); }
-    else if (kind === 'sleep') push('sleep', range(0, 8), 260);
-    else if (kind === 'wake') push('sleep', range(8, 0), 90);
-    queue.push({ a: 'idle', f: 0, ms: 500 });
+  function hop() { hopAt = performance.now() / 1000; }
+  function flash(pose, ms = 2600, jump = true) {
+    moment = { pose, until: performance.now() + ms };
+    if (jump) hop();
     kick();
   }
 
-  function draw(a, f) {
-    const set = imgs(name);
-    const im = set?.[a]?.[f] || set?.idle?.[0];
-    g.clearRect(0, 0, 64, 64);
-    if (im?.complete) g.drawImage(im, 0, 0);
-    else if (im) im.onload = () => draw(a, f);
-    if (mode === 'sleep' && a === 'sleep' && f >= 6) drawZ();
+  // Konuşma balonu: maskotun solunda, birkaç saniye.
+  function say(text) {
+    bubble.textContent = tr(text);
+    bubble.hidden = false;
+    bubble.classList.remove('pop');
+    void bubble.offsetWidth;
+    bubble.classList.add('pop');
+    placeBubble();
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => { bubble.hidden = true; }, 5200);
+  }
+  function placeBubble() {
+    if (bubble.hidden || !rect) return;
+    const r = cv.getBoundingClientRect();
+    bubble.style.right = `${Math.max(8, innerWidth - r.left - r.width * 0.12)}px`;
+    bubble.style.bottom = `${Math.max(8, innerHeight - r.top - r.height * 0.55)}px`;
   }
 
-  // Uyurken başın üstünden süzülen iki küçük "z" (2 px'lik bloklarla, canavarın piksel ölçeğinde).
-  const Z = ['111', '001', '010', '100', '111'];
-  function drawZ() {
-    zt = (zt + 1) % 12;
-    for (const k of [0, 6]) {
-      const p = (zt + k) % 12;
-      const x = 44 + Math.round(p / 3) * 2, y = 18 - p * 1.5;
-      g.globalAlpha = p < 9 ? 0.95 : 0.4;
-      g.fillStyle = '#dfe9ff';
-      Z.forEach((row, j) => [...row].forEach((c, i) => { if (c === '1') g.fillRect(x + i * 2, Math.round(y) + j * 2, 2, 2); }));
-    }
-    g.globalAlpha = 1;
-  }
-
-  function tick() {
-    timer = null;
-    if (!name || cv.hidden) return;
-    if (!queue.length) refill();
-    const step = queue.shift();
-    draw(step.a, step.f);
-    timer = setTimeout(tick, step.ms);
-  }
-  function kick() { if (!timer) tick(); }
-
-  function wantMode() {
-    const m = night() ? 'sleep' : 'idle';
-    if (m === mode) return;
-    mode = m;
-    play(m === 'sleep' ? 'sleep' : 'wake');
+  const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+  function line() {
+    if (offline()) return 'İnternet gitti… Gelince haber veririm.';
+    if (night()) return pickOne(['Zzz… Geç oldu, sen de uyusana.', 'Beni uyandırdın! Yarın görüşürüz, iyi geceler.']);
+    if (focusing()) return 'Odaktasın, sessiz duruyorum. Hadi bitir şu turu!';
+    const m = liveMatch();
+    if (m) { const t = m.home.big ? m.home : m.away; return `Hadi ${t.name}! ${m.home.score ?? 0}-${m.away.score ?? 0}`; }
+    if (playing() && state.media.title) return `Bu şarkı güzelmiş: ${state.media.title}`;
+    const ex = examSoon();
+    if (ex) return ex.left === 0 ? `Bugün ${ex.title}! Başarılar, yaparsın.` : `${ex.title} için ${ex.left} gün kaldı. Hadi biraz çalışalım!`;
+    const h = new Date().getHours();
+    const greet = h < 12 ? 'Günaydın!' : h < 18 ? 'Kolay gelsin!' : 'İyi akşamlar!';
+    const w = state?.weather?.temp;
+    return pickOne([greet, 'Selam! Bir şey lazım olursa Ctrl+Alt+M.', typeof w === 'number' ? `Dışarısı ${Math.round(w)}°.` : greet, 'Masan çok güzel görünüyor bugün.']);
   }
 
   cv.addEventListener('click', () => {
-    if (!name) return;
-    if (mode === 'sleep') { queue = []; push('sleep', range(8, 0), 90); push('wave', range(0, 8)); queue.push({ a: 'idle', f: 0, ms: 2500 }); push('sleep', range(0, 8), 260); kick(); return; }
-    // El sallarken yeniden tıklanırsa sevinir.
-    play(queue.some((s) => s.a === 'wave') ? 'jump' : 'wave');
+    if (!on) return;
+    say(line());
+    flash(night() ? 'wave' : basePose() === 'idle' ? 'wave' : basePose(), 2400);
   });
+  cv.addEventListener('dblclick', () => { if (on) flash('cheer', 2200); });
 
-  // Durum geldikçe: seçim, hafif mod, odak turu sayacı.
-  function sync(state) {
-    const want = state?.settings?.mascot ?? 'ejderha';
-    lite = !!state?.lite;
-    const next = want !== 'yok' && FRAMES[want] ? want : null;
-    if (next !== name) {
-      name = next;
-      queue = [];
-      mode = night() ? 'sleep' : 'idle';
-      if (name) {
-        imgs(name);
-        if (mode === 'sleep') play('sleep');
-        else { queue.push({ a: 'idle', f: 0, ms: 900 }); push('wave', range(0, 8)); }
-        kick();
-      }
+  // Çizim: ayaklar zeminde, nefes, zıplama, uykuda "z"ler, müzikte ritimle sallanma.
+  function draw() {
+    const now = performance.now(), t = now / 1000;
+    if (moment && now > moment.until) moment = null;
+    let pose = moment?.pose || basePose();
+    if (pose === 'idle' && now > nextIdle && !calm()) {
+      nextIdle = now + 40000 + Math.random() * 50000;
+      flash(pickOne(['wave', 'thumbs', 'point']), 2200, false);
+      pose = moment.pose;
     }
-    const count = state?.focusTotal?.count;
+    if (pose === 'idle' && t - blinkAt > 3 + Math.random() * 3) blinkAt = t;
+    const dpr = devicePixelRatio || 1, W = Math.round(size * dpr);
+    if (cv.width !== W) { cv.width = W; cv.height = W; }
+    g.clearRect(0, 0, W, W);
+    let img = imgs[pose];
+    if (pose === 'idle' && t - blinkAt < 0.14) img = imgs.blink;
+    if (!ready(img)) img = imgs.idle;
+    if (!ready(img)) return;
+    const still = calm();
+    const ht = t - hopAt;
+    const jump = !still && ht < 0.5 ? -Math.sin((ht / 0.5) * Math.PI) * W * 0.12 : 0;
+    const beat = pose === 'music' && !still ? Math.abs(Math.sin(t * 4.2)) * W * 0.025 : 0;
+    const bob = still || pose === 'sleep' ? Math.sin(t * 1.2) * W * 0.004 : Math.sin(t * 2.1) * W * 0.008;
+    const squash = !still && ht >= 0.5 && ht < 0.7 ? Math.sin(((ht - 0.5) / 0.2) * Math.PI) * 0.07 : 0;
+    const D = W * 0.96;
+    // Gölge.
+    g.fillStyle = `rgba(0,0,0,${0.22 + (jump ? 0.06 * jump / (W * 0.12) : 0)})`;
+    g.beginPath();
+    g.ellipse(W / 2, W * 0.955, W * 0.24 * (1 + jump / (W * 0.4)), W * 0.035, 0, 0, Math.PI * 2);
+    g.fill();
+    g.save();
+    g.translate(W / 2, W * 0.97 + jump - beat + bob);
+    g.scale(1 + squash, 1 - squash);
+    if (!still) g.rotate(pose === 'music' ? Math.sin(t * 2.1) * 0.05 : Math.sin(t * 1.3) * 0.02);
+    g.drawImage(img, -D / 2, -D * 0.985, D, D);
+    g.restore();
+    if (pose === 'sleep') {
+      g.fillStyle = '#dfe4ff';
+      g.textAlign = 'center';
+      for (const k of [0, 0.5]) {
+        const p = ((t * 0.35) + k) % 1;
+        g.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+        g.font = `600 ${Math.round(W * (0.09 + p * 0.05))}px Outfit, sans-serif`;
+        g.fillText('z', W * (0.72 + p * 0.12), W * (0.3 - p * 0.22));
+      }
+      g.globalAlpha = 1;
+    }
+  }
+
+  function loop() {
+    timer = null;
+    if (!on || cv.hidden || document.hidden) return;
+    draw();
+    const slow = state?.lite || calm() || basePose() === 'sleep';
+    timer = setTimeout(loop, slow ? 120 : 42);
+  }
+  function kick() { if (!timer && on && !cv.hidden) loop(); }
+  document.addEventListener('visibilitychange', kick);
+
+  // Durum geldikçe: açık mı, odak turu bitti mi.
+  function sync(s) {
+    state = s;
+    const want = (s?.settings?.mascot ?? 'masa') !== 'yok';
+    if (want !== on) {
+      on = want;
+      if (on) { load(); flash('wave', 2200); } else { bubble.hidden = true; }
+    }
+    const count = s?.focusTotal?.count;
     if (typeof count === 'number') {
-      if (lastCount != null && count > lastCount && name) play('jump');
+      if (lastCount != null && count > lastCount && on) { flash('cheer', 3000); say('Bir tur daha bitti, harikasın!'); }
       lastCount = count;
     }
-    if (name) wantMode();
+    kick();
   }
-  setInterval(() => { if (name) wantMode(); }, 60000);
+  function matches(list) { matchList = Array.isArray(list) ? list : []; }
+  function goal() { if (on) { flash('cheer', 4000); say('GOOOL! 🎉'); } }
 
-  // Kartlar yerleşirken canavara ayrılan yükseklik (u: kartların yazı birimi, px).
-  const sizeOf = (u) => { const dpr = devicePixelRatio || 1; return (32 * Math.max(2, Math.round((u * 5 * dpr) / 32))) / dpr; };
-  const reserve = (u) => (name && !document.body.classList.contains('editing') ? sizeOf(u) + 4 : 0);
+  // Kartlar yerleşirken maskota ayrılan yükseklik (u: kartların yazı birimi, px).
+  const sizeOf = (u) => Math.round(u * 7.2);
+  const reserve = (u) => (on && !document.body.classList.contains('editing') ? sizeOf(u) + 4 : 0);
 
-  // Kartların altına yerleşir: sağ sütundaki en alttaki kartın altında, sağ kenara yakın.
-  // Ekranda yer yoksa ya da kapalıysa gizlenir. Tıklama alanı (ekran pikselinde değil, sayfa pikselinde) döner.
+  // Kartların altına yerleşir: en alttaki kartın altında, sağ kenara yakın. Yer yoksa ya da kapalıysa gizlenir.
   function place(stack) {
     const cards = stack ? [...stack.children].filter((c) => c.classList.contains('glass') && !c.hidden && c.offsetHeight > 0) : [];
-    let show = !!name && cards.length > 0;
+    let show = on && cards.length > 0;
     if (show) {
       const sr = stack.getBoundingClientRect();
       const bottom = Math.max(...cards.map((c) => c.getBoundingClientRect().bottom));
       const u = parseFloat(getComputedStyle(stack).fontSize) || 14;
-      const dpr = devicePixelRatio || 1;
-      const size = sizeOf(u); // cihaz pikselinde 32'nin katı: 2 px'lik bloklar eşit kalır
-      const left = Math.round((sr.right - size - u * 0.8) * dpr) / dpr;
-      const top = Math.round((bottom + 2) * dpr) / dpr;
+      size = sizeOf(u);
+      const left = Math.round(sr.right - size - u * 0.6);
+      const top = Math.round(bottom + 2);
       if (top + size > innerHeight - 4) show = false;
       else {
         cv.style.width = cv.style.height = `${size}px`;
         cv.style.left = `${left}px`;
         cv.style.top = `${top}px`;
-        // Tıklama alanı canavarın gövdesi kadar (karenin alt %80'i, yanlardan biraz içeride).
-        rect = { left: left + size * 0.12, top: top + size * 0.22, right: left + size * 0.9, bottom: top + size * 0.96 };
+        rect = { left: left + size * 0.15, top: top + size * 0.1, right: left + size * 0.88, bottom: top + size * 0.98 };
       }
     }
-    if (!show) rect = null;
+    if (!show) { rect = null; bubble.hidden = true; }
     if (cv.hidden === show) { cv.hidden = !show; if (show) kick(); }
+    placeBubble();
     return rect;
   }
 
-  window.Mascot = { sync, place, reserve, rect: () => rect };
+  window.Mascot = { sync, place, reserve, rect: () => rect, matches, goal };
 })();

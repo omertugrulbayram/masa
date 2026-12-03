@@ -708,3 +708,12 @@ body.away .mascot, body.swallowed .mascot, body.editing .mascot { opacity: 0; tr
 /* Klavyeyle gezinme (3.64): odaktaki düğme ve kutu belirgin halkayla görünür. */
 :focus-visible { outline: 2px solid rgba(255,255,255,.85); outline-offset: 2px; }
 .glass :focus-visible { border-radius: 6px; }
+
+/* Masa maskotunun konuşma balonu (3.80, ui/mascot.js yerleştirir: maskotun solunda). */
+.mascot { image-rendering: auto; }
+.mascot-say { position: fixed; z-index: 6; max-width: 15em; padding: .55em .8em; border-radius: 1em 1em .3em 1em; background: #f4f2ff; color: #23203a;
+  font-size: calc(var(--u, 14px) * .9); font-weight: 600; line-height: 1.3; box-shadow: 0 .6em 1.6em rgba(0,0,0,.3); pointer-events: none; }
+.mascot-say.pop { animation: mascotPop .28s cubic-bezier(.2,1.4,.4,1); }
+@keyframes mascotPop { from { opacity: 0; transform: translateY(.4em) scale(.85); } }
+body.away .mascot-say, body.swallowed .mascot-say, body.editing .mascot-say { display: none; }
+@media (prefers-reduced-motion: reduce) { .mascot-say.pop { animation: none; } }

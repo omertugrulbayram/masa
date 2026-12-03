@@ -148,7 +148,7 @@ function render() {
   $('lang').value = state.settings.lang || 'tr';
   $('sLang').value = state.settings.lang || 'tr';
   $('screen2Note').textContent = state.displays > 1 ? 'Öbür ekranın sağ altında pixel sahnen ve büyük bir saat' : 'Şu an tek ekran takılı. İkinci ekranı takınca öbür ekranın sağ altında pixel sahnen ve büyük bir saat';
-  $('mascot').value = state.settings.mascot || 'ejderha';
+  $('mascot').value = state.settings.mascot === 'yok' ? 'yok' : 'masa';
   $('decor').checked = state.settings.decor !== false;
   $('decorNote').textContent = `Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
   $('arenaFighter').value = state.settings.arenaFighter || 'alp';

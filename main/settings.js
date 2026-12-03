@@ -61,7 +61,7 @@ function createSettings(ctx) {
       if (!(value in store.PIXEL_FRAMES)) return { ok: false, error: 'Bilinmeyen çerçeve.' };
       s.pixelFrame = value;
     } else if (key === 'mascot') {
-      if (!(value in store.MASCOTS)) return { ok: false, error: 'Bilinmeyen canavar.' };
+      if (!(value in store.MASCOTS)) return { ok: false, error: 'Bilinmeyen maskot seçimi.' };
       s.mascot = value;
     } else if (key === 'pixelMotion') {
       if (!(value in store.PIXEL_MOTIONS)) return { ok: false, error: 'Bilinmeyen seçim.' };

@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.80.0
+
+- **The mascot now lives on your desktop:** It sits under your cards on the right and changes with what you're doing: headphones and a little dance when music plays, thinking while you focus, a cap and a book 3 days before an exam, a ball while your team plays, a happy jump at goals and finished focus rounds, sad when the internet drops, asleep at night. Click it and it says something about the moment; double-click and it cheers. Turn it off in Settings → Cards → Mascot. (The old pixel creature is gone.)
+
 ## 3.79.0
 
 - **Setup builds your desk from your answers:** The new "What should be on your desk?" step shows a small sample of every card (weather, dates, markets, to-dos, poem, subscriptions…). Click the ones you want and only those come to your desktop; the mascot explains each card as you hover over it.

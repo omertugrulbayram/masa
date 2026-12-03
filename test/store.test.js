@@ -990,12 +990,16 @@ test('etkinlik yıldızı: aç/kapa, yıldızlılar başa', () => {
   assert.equal(store.toggleEtkStar(data, ''), false);
 });
 
-test('canavar ayarı: varsayılan ejderha, eski kayıtta da gelir', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-canavar-'));
+test('maskot ayarı: varsayılan açık, eski canavar seçimi Masa maskotu olur, kapalı kalır', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-maskot-'));
   const file = path.join(dir, 'veri.json');
   fs.writeFileSync(file, JSON.stringify({ v: 3, onboarded: true, settings: { pixelWidth: 'yan' } }));
-  assert.equal(store.load(file).settings.mascot, 'ejderha');
-  assert.deepEqual(Object.keys(store.MASCOTS), ['ejderha', 'hayalet', 'yok']);
+  assert.equal(store.load(file).settings.mascot, 'masa');
+  fs.writeFileSync(file, JSON.stringify({ v: 3, onboarded: true, settings: { mascot: 'hayalet' } }));
+  assert.equal(store.load(file).settings.mascot, 'masa');
+  fs.writeFileSync(file, JSON.stringify({ v: 3, onboarded: true, settings: { mascot: 'yok' } }));
+  assert.equal(store.load(file).settings.mascot, 'yok');
+  assert.deepEqual(Object.keys(store.MASCOTS), ['masa', 'yok']);
 });
 
 test('yemekhane (kykyemek.com): gün kartları, seçenekler, kalori; Al Götür, su, ekmek atlanır', () => {
