@@ -35,3 +35,12 @@ jobs:
         run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Sabit adlı kopya: README ve sitedeki "İndir" düğmesi releases/latest/download/Masa-Setup.exe'yi gösterir,
+      # tıklayınca sürüm sayfasına gitmeden en son kurulum dosyası iner. (Güncelleme latest.yml'deki sürümlü dosyayı kullanır.)
+      - name: Sabit adlı kurulum dosyası
+        shell: bash
+        run: |
+          cp "dist/Masa-Setup-${GITHUB_REF_NAME#v}.exe" dist/Masa-Setup.exe
+          gh release upload "$GITHUB_REF_NAME" dist/Masa-Setup.exe --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

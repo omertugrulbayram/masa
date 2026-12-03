@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/omertugrulbayram/masa/releases/latest"><img src="docs/img/indir.svg" alt="Windows için indir" height="56"></a>
+  <a href="https://github.com/omertugrulbayram/masa/releases/latest/download/Masa-Setup.exe"><img src="docs/img/indir.svg" alt="Windows için indir" height="56"></a>
 </p>
 
 <p align="center">
@@ -627,7 +627,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 
 ## Kurulum
 
-1. **[Son sürümü indir](https://github.com/omertugrulbayram/masa/releases/latest)**: `Masa-Setup-<sürüm>.exe`
+1. **[Son sürümü indir](https://github.com/omertugrulbayram/masa/releases/latest/download/Masa-Setup.exe)**: `Masa-Setup.exe` (tıklayınca doğrudan iner; eski sürümler [Sürümler](https://github.com/omertugrulbayram/masa/releases) sayfasında)
 2. Çalıştır. Yönetici izni istemez, birkaç saniyede kurulur ve açılır.
 3. Üç kısa soruyu cevapla, hazır.
 
@@ -884,7 +884,7 @@ takım armaları, oyun kapakları ve şarkılar sahiplerine aittir.
 <br>
 
 <p align="center">
-  <a href="https://github.com/omertugrulbayram/masa/releases/latest"><img src="docs/img/indir.svg" alt="Windows için indir" height="56"></a>
+  <a href="https://github.com/omertugrulbayram/masa/releases/latest/download/Masa-Setup.exe"><img src="docs/img/indir.svg" alt="Windows için indir" height="56"></a>
 </p>
 
 <p align="center"><img src="docs/img/fx/gece.svg" alt="" width="100%"></p>
