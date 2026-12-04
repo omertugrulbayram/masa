@@ -1071,10 +1071,18 @@ function renderKyk() {
     return box;
   }));
   $('kykSum').textContent = data.city;
+  // Liste alınamıyorsa: elde liste varsa küçük bir not, hiç yoksa öğünlerin yerine uyarı + siteyi açma ipucu.
+  const empty = !data.days.some((d) => d.breakfast || d.dinner);
+  const note = $('kykNote');
+  // Hiç liste yokken gün düğmeleri ve boş öğünler kalkar, kart tek satırlık uyarıya iner.
+  $('kykDays').hidden = $('kykMeals').hidden = empty && !!data.note;
+  note.hidden = !data.note;
+  note.textContent = data.note ? (empty ? `${data.note} Siteyi açmak için tıkla.` : `${data.note} Son alınan liste gösteriliyor.`) : '';
   requestAnimationFrame(() => { fitAside(); publishRects(); });
 }
 window.masa.onKyk?.((d) => { kykData = d; renderKyk(); });
 $('kykMore').addEventListener('click', () => window.masa.openKyk?.());
+$('kykNote').addEventListener('click', () => window.masa.openKyk?.());
 
 function whenText(ms) {
   const d = new Date(ms), now = new Date();
@@ -1646,8 +1654,8 @@ function fitAside() {
   const a = $('aside');
   if (!a) return;
   const room = innerHeight - 8;
-  // Düzen modunda bütün yan kartlar açıkken (yemekhane, etkinlikler, dersler…) küçük ekranda %50 yetmiyordu.
-  const min = document.body.classList.contains('editing') ? 0.4 : 0.7;
+  // Düzen modunda bütün yan kartlar açıkken (yemekhane, etkinlikler, dersler…) küçük ekranda %50, sonra %40 yetmiyordu.
+  const min = document.body.classList.contains('editing') ? 0.34 : 0.7;
   let s = 1;
   a.style.setProperty('--as', '1');
   for (let i = 0; i < 6; i++) {

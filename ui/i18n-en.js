@@ -793,6 +793,8 @@
     ["Kahvaltı", "Breakfast"],
     ["Akşam yemeği", "Dinner"],
     ["Liste henüz yok.", "No menu yet."],
+    ["Yemek listesi şu an alınamıyor (site cevap vermiyor). Siteyi açmak için tıkla.", "The menu can't be fetched right now (the site isn't responding). Click to open the site."],
+    ["Yemek listesi şu an alınamıyor (site cevap vermiyor). Son alınan liste gösteriliyor.", "The menu can't be fetched right now (the site isn't responding). Showing the last menu fetched."],
     ["mağazada aç", "open in the store"],
     ["yakında bedava", "free soon"],
     ["Sıradaki", "Next"],

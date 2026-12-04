@@ -1019,6 +1019,11 @@ test('yemekhane (kykyemek.com): gün kartları, seçenekler, kalori; Al Götür,
   const v = store.kykView('Sakarya', { breakfast: {}, dinner: m }, new Date(2026, 10, 24, 9));
   assert.equal(v.city, 'Sakarya');
   assert.deepEqual(v.days.map((d) => [d.date, !!d.breakfast, !!d.dinner]), [['2026-11-24', false, true], ['2026-11-25', false, false]]);
+  assert.equal(v.note, '');
+  // Liste hiç yokken de kart kaybolmaz: boş günler + uyarı.
+  const e = store.kykView('Sakarya', null, new Date(2026, 10, 24, 9), 'alınamıyor');
+  assert.equal(e.note, 'alınamıyor');
+  assert.deepEqual(e.days.map((d) => [!!d.breakfast, !!d.dinner]), [[false, false], [false, false]]);
   assert.ok(store.KYK_CITIES.includes('Sakarya') && store.DEFAULTS().settings.kyk === '');
   assert.ok(store.LAYOUT_SLOTS.includes('yemek') && store.DEFAULT_LAYOUT.side.includes('yemek'));
 });

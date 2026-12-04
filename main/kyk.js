@@ -1,12 +1,20 @@
 // Yemekhane: KYK yurdunda kalanlar için kykyemek.com'dan bugünün ve yarının kahvaltısı ve akşam yemeği.
 // Sitenin ana sayfası seçili şehrin bu ayki listesini çizer; şehir ve öğün çerezle seçilir (iki istek: kahvaltı,
 // akşam). 3 saatte bir ve gün değişince yenilenir; şehir seçilmemişse ya da kart gizliyse hiç istek atılmaz.
+// Son alınan liste userData\yemek.json'da saklanır: Masa yeniden açılınca ya da site cevap vermeyince kart eldeki
+// listeyle durur; hiç liste yoksa kart kaybolmaz, "alınamıyor" yazar.
+const fs = require('fs');
 const { net, shell } = require('electron');
 const store = require('../store');
 const { KYK_SITE } = require('./sources');
 
 function createKyk(ctx) {
+  const cacheFile = () => ctx.userFile('yemek.json');
   let menus = null; // { city, breakfast: { gün: {items, kcal} }, dinner: {...} }
+  try {
+    const c = JSON.parse(fs.readFileSync(cacheFile(), 'utf8'));
+    if (c && typeof c.city === 'string' && c.breakfast && c.dinner) menus = { city: c.city, breakfast: c.breakfast, dinner: c.dinner };
+  } catch { /* önbellek yok ya da bozuk */ }
   let sent = '';
   let day = '';
   let retry = null;
@@ -15,7 +23,9 @@ function createKyk(ctx) {
   const enabled = () => !!city() && !(ctx.data.settings.hidden || []).includes('yemek');
 
   function send() {
-    const out = enabled() && menus?.city === city() ? store.kykView(menus.city, menus) : null;
+    const own = menus?.city === city() ? menus : null;
+    const note = fails ? 'Yemek listesi şu an alınamıyor (site cevap vermiyor).' : '';
+    const out = enabled() ? store.kykView(city(), own, new Date(), note) : null;
     const text = JSON.stringify(out);
     if (text === sent) return;
     sent = text;
@@ -46,6 +56,7 @@ function createKyk(ctx) {
       if (name !== city()) return; // beklerken şehir değişti: yenisinin isteği zaten yolda
       menus = { city: name, breakfast, dinner };
       day = store.dayKey(new Date());
+      try { fs.writeFileSync(cacheFile(), JSON.stringify(menus)); } catch { /* önbellek yazılamadı */ }
       if (fails) { ctx.log('yemek listesi yeniden alındı'); fails = 0; }
     } catch (e) {
       ctx.logOnce(`yemek listesi alınamadı: ${e.message}`);

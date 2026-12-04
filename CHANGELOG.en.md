@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.81.6
+
+- **The Cafeteria card no longer disappears:** When kykyemek.com didn't respond, the card was hidden entirely. The last menu fetched is now saved; even if the site is down or Masa restarts, the card keeps showing it with a "can't be fetched right now" note. With no menu at all the card shrinks to a one-line notice that opens the site when clicked.
+
 ## 3.81.5
 
 - **Antivirus warning fixed:** Some antivirus programs (Avast "IDP.Generic") blocked masa-yardimci.exe. To move desktop icons out from under the cards it wrote into Explorer's memory, which antivirus programs mistook for something dangerous. Icons are now moved through Windows' own desktop interface and no other program's memory is touched. The helper now carries a name and version in its file details.

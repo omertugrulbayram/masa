@@ -453,11 +453,12 @@ function parseKykMenu(html) {
   }
   return out;
 }
-// Karta giden: bugün ve yarın, iki öğün (yoksa null).
-function kykView(city, menus, now = new Date()) {
+// Karta giden: bugün ve yarın, iki öğün (yoksa null). note: liste alınamıyorsa karta yazılacak uyarı.
+function kykView(city, menus, now = new Date(), note = '') {
   const days = [0, 1].map((n) => { const d = new Date(now); d.setDate(d.getDate() + n); return dayKey(d); });
   return {
     city,
+    note: String(note || ''),
     days: days.map((date) => ({ date, breakfast: menus?.breakfast?.[date] || null, dinner: menus?.dinner?.[date] || null })),
   };
 }

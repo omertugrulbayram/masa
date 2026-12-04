@@ -362,6 +362,7 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .kyk-days button:hover { background: rgba(255,255,255,.12); color: var(--ink); }
 .kyk-days button.on { background: rgba(255,255,255,.2); color: var(--ink); }
 .kyk-meals { display: grid; gap: .55em; }
+.kyk-note { cursor: pointer; margin: .4em 0 0; }
 .kyk-meal { display: grid; gap: .25em; padding: .1em 0 .1em .65em; border-left: .18em solid rgba(255,255,255,.14); }
 .kyk-meal.next { border-left-color: #ffd59a; }
 .kyk-meal.past { opacity: .5; }

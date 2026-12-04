@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.81.6
+
+- **Yemekhane kartı kaybolmuyor:** kykyemek.com cevap vermeyince kart tamamen gizleniyordu. Artık son alınan liste saklanıyor; site cevap vermese de, Masa yeniden açılsa da kart eldeki listeyi gösteriyor ve altında "şu an alınamıyor" yazıyor. Hiç liste yoksa kart tek satırlık uyarıya iniyor, tıklayınca site açılıyor.
+
 ## 3.81.5
 
 - **Antivirüs uyarısı giderildi:** Bazı antivirüsler (Avast "IDP.Generic") masa-yardimci.exe'yi engelliyordu. Masaüstü simgelerini kartların altından çekmek için Explorer'ın belleğine yazılıyordu; antivirüsler bunu tehlikeli sanıyordu. Simgeler artık Windows'un kendi masaüstü arayüzüyle taşınıyor, başka programın belleğine dokunulmuyor. Yardımcının dosya bilgisine (Özellikler → Ayrıntılar) ad ve sürüm eklendi.
