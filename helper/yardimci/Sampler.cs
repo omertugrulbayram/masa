@@ -202,7 +202,7 @@ public static class MasaSampler {
                     string k = key.ToString();
                     if (p.Icons && !p.Edit && p.Cards.Count > 0 && (k != cardsKey || (DateTime.UtcNow - iconsAt).TotalSeconds >= 10)) {
                         cardsKey = k; iconsAt = DateTime.UtcNow;
-                        DesktopIcons.Clear(p.Cards, false);
+                        DesktopIcons.ClearAsync(new List<RECT>(p.Cards));
                     }
                 }
             } catch { }
@@ -572,6 +572,19 @@ public static class DesktopIcons {
     static bool Hit(MasaSampler.RECT a, List<MasaSampler.RECT> list) {
         foreach (var b in list) if (a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom) return true;
         return false;
+    }
+
+    // Olcum dongusunden: dongu beklemez (kabuga ulasmak saniyeler surebilir, duvar kagidi komutlari gecikmesin).
+    // Onceki tasima bitmediyse bu tur atlanir; 10 sn sonra yine denenir.
+    static int busy;
+    public static void ClearAsync(List<MasaSampler.RECT> cards) {
+        if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
+        var th = new Thread(() => {
+            try { ClearSta(cards, false); } catch { } finally { Interlocked.Exchange(ref busy, 0); }
+        });
+        th.IsBackground = true;
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
     }
 
     // Kabuk nesneleri tek daireli (STA) is parcacigi ister; olcum dongusu oyle degil, is ayri bir STA'da yapilir.

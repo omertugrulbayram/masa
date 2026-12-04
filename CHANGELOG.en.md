@@ -2,7 +2,7 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
-## 3.81.4
+## 3.81.5
 
 - **Antivirus warning fixed:** Some antivirus programs (Avast "IDP.Generic") blocked masa-yardimci.exe. To move desktop icons out from under the cards it wrote into Explorer's memory, which antivirus programs mistook for something dangerous. Icons are now moved through Windows' own desktop interface and no other program's memory is touched. The helper now carries a name and version in its file details.
 
