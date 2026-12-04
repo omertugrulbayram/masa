@@ -4,9 +4,13 @@
 const { net, shell } = require('electron');
 const store = require('../store');
 const { EVENTS_URL, EVENTS_KEY, EVENTS_SITE, eventPage } = require('./sources');
+const { createCache } = require('./cache');
 
 function createEvents(ctx) {
-  let list = null;
+  // Ham yanıt saklanır, açılışta bugünün tarihiyle yeniden ayıklanır (biten etkinlikler düşer).
+  const cache = createCache(ctx, 'etkinlikler', 14 * 86400000);
+  const raw = cache.load();
+  let list = raw ? store.parseEtkinlikler(raw, new Date()) : null;
   let sent = '';
   let day = '';
   let retry = null;
@@ -32,7 +36,9 @@ function createEvents(ctx) {
     try {
       const res = await net.fetch(EVENTS_URL, { headers: { apikey: EVENTS_KEY, Authorization: `Bearer ${EVENTS_KEY}` }, signal: AbortSignal.timeout(15000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      list = store.parseEtkinlikler(await res.json(), new Date());
+      const json = await res.json();
+      list = store.parseEtkinlikler(json, new Date());
+      cache.save(json);
       day = store.dayKey(new Date());
       if (fails) { ctx.log('etkinlikler yeniden alındı'); fails = 0; }
     } catch (e) {

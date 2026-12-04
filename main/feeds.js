@@ -7,6 +7,7 @@ const https = require('https');
 const os = require('os');
 const store = require('../store');
 const { RATES_URL, weatherUrl } = require('./sources');
+const { createCache } = require('./cache');
 
 function createFeeds(ctx) {
   const state = {
@@ -15,6 +16,15 @@ function createFeeds(ctx) {
     sys: { ram: 0, disk: 0, uptime: 0 },
     net: { online: true, ms: null, since: Date.now() },
   };
+  // Hava ve kur son hâlleriyle açılır (internet gelene kadar kart boş kalmasın); kurun saati kartta zaten yazıyor.
+  const weatherCache = createCache(ctx, 'hava', 6 * 3600000);
+  const ratesCache = createCache(ctx, 'kur', 3 * 86400000);
+  {
+    const w = weatherCache.load();
+    if (w && w.weather && w.city === ctx.data.settings.city?.name && w.day === store.dayKey(new Date())) state.weather = w.weather;
+    const r = ratesCache.load();
+    if (r) state.rates = r;
+  }
   let netFails = 0;
   let netGrace = 0;
   let weatherRetry = null;
@@ -25,6 +35,7 @@ function createFeeds(ctx) {
     const { lat, lon, name } = ctx.data.settings.city;
     try {
       state.weather = store.parseWeather(await ctx.fetchJson(weatherUrl(lat, lon)), name);
+      weatherCache.save({ city: name, day: store.dayKey(new Date()), weather: state.weather });
       if (weatherFails) ctx.log('hava durumu yeniden alındı');
       weatherFails = 0;
       ctx.pushState();
@@ -94,6 +105,7 @@ function createFeeds(ctx) {
     clearTimeout(ratesRetry);
     try {
       state.rates = { ...store.parseRatesText(await ratesText()), at: Date.now() };
+      ratesCache.save(state.rates);
       if (ratesFailing) ctx.log('kur yeniden alındı');
       ratesFailing = false;
       ctx.pushState();

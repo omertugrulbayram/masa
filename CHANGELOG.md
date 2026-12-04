@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.81.7
+
+- **Kartlar internet gelmeden de dolu açılıyor:** Etkinlikler, oyun fırsatları, hava durumu ve döviz kartları son alınan veriyi saklıyor. Masa açılınca ya da kaynak site bir süre cevap vermeyince kart boş kalmıyor, eldeki veriyle duruyor; site gelince kendiliğinden yenileniyor. (Maçlar canlı skor olduğu için eski hâliyle gösterilmiyor.)
+
 ## 3.81.6
 
 - **Yemekhane kartı kaybolmuyor:** kykyemek.com cevap vermeyince kart tamamen gizleniyordu. Artık son alınan liste saklanıyor; site cevap vermese de, Masa yeniden açılsa da kart eldeki listeyi gösteriyor ve altında "şu an alınamıyor" yazıyor. Hiç liste yoksa kart tek satırlık uyarıya iniyor, tıklayınca site açılıyor.

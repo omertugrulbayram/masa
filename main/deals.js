@@ -4,9 +4,16 @@
 const { net, shell } = require('electron');
 const store = require('../store');
 const { EPIC_URL, STEAM_URL, IMG_HOSTS, STORE_URL, coverUrl } = require('./sources');
+const { createCache } = require('./cache');
 
 function createDeals(ctx) {
-  let deals = null;
+  // Son liste saklanır; açılışta süresi bitmiş Epic teklifleri ayıklanır.
+  const cache = createCache(ctx, 'firsatlar', 3 * 86400000);
+  let deals = (() => {
+    const d = cache.load();
+    if (!d || !Array.isArray(d.epic) || !Array.isArray(d.steam)) return null;
+    return { epic: d.epic.filter((g) => !(g.end <= Date.now())), steam: d.steam };
+  })();
   let sent = '';
   let timer = null;
   let retry = null;
@@ -60,6 +67,7 @@ function createDeals(ctx) {
     if (failed) retry = setTimeout(update, store.retryDelay(++fails));
     else if (fails) { ctx.log('oyun fırsatları yeniden alındı'); fails = 0; }
     deals = next;
+    if (!failed) cache.save(deals);
     const now = Date.now();
     for (const g of deals.epic) {
       const key = `deal:${g.id}:${g.start}`;

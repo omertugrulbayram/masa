@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.81.7
+
+- **Cards open filled even before the internet is back:** The Events, Game deals, Weather and Exchange rates cards keep the last data they fetched. When Masa starts or a source site stops responding for a while, the card shows that data instead of staying empty, and refreshes on its own once the site is back. (Matches are live scores, so they are never shown stale.)
+
 ## 3.81.6
 
 - **The Cafeteria card no longer disappears:** When kykyemek.com didn't respond, the card was hidden entirely. The last menu fetched is now saved; even if the site is down or Masa restarts, the card keeps showing it with a "can't be fetched right now" note. With no menu at all the card shrinks to a one-line notice that opens the site when clicked.
