@@ -245,6 +245,6 @@ test('ilk açılış sihirbazı, ders ve takvim ekleme', { timeout: 120000 }, as
     await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
     await app.close().catch(() => {});
     await new Promise((r) => setTimeout(r, 500));
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch { /* Electron alt süreçleri geçici klasörü geç bırakabilir; temizlik testin konusu değil */ }
   }
 });

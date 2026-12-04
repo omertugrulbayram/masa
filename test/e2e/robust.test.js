@@ -214,7 +214,7 @@ test('ekran değişir, pencere kapanır, yardımcı ölür, bilgisayar uyur: Mas
     assert.doesNotMatch(log(), /sayfasında hata|yakalanmayan|ekran değişikliği:|işlenemedi|okunamayan satır/, log());
   } finally {
     await shut(app);
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch { /* Electron alt süreçleri geçici klasörü geç bırakabilir; temizlik testin konusu değil */ }
   }
 });
 
@@ -234,7 +234,7 @@ test('bozuk veri dosyasıyla açılır, eskisini saklar', { timeout: 60000 }, as
     assert.doesNotMatch(readLog(dir), /yakalanmayan/);
   } finally {
     await shut(app);
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch { /* Electron alt süreçleri geçici klasörü geç bırakabilir; temizlik testin konusu değil */ }
   }
 });
 
@@ -252,6 +252,6 @@ test('Masa çökerse arka planda PowerShell kalmaz', { timeout: 60000, skip: !wi
     await until('yardımcı kendiliğinden çıktı', () => !alive(helper), 15000);
   } finally {
     await shut(app);
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch { /* Electron alt süreçleri geçici klasörü geç bırakabilir; temizlik testin konusu değil */ }
   }
 });

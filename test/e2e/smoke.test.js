@@ -83,7 +83,7 @@ test('Masa açılır, kartlar çizilir, çöken sayfa kendini toparlar', { timeo
     await until('sayfa hatası günlüğü', () => /kartlar sayfasında hata: e2e-deneme-hatası/.test(log()));
   } finally {
     await shut(app);
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch { /* Electron alt süreçleri geçici klasörü geç bırakabilir; temizlik testin konusu değil */ }
   }
 });
 

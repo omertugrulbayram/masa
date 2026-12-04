@@ -167,6 +167,6 @@ test('klasör bulucu: kart ve pencere doğru klasörü açar', { timeout: 120000
     await app.evaluate(({ app: a }) => a.quit()).catch(() => {});
     await app.close().catch(() => {});
     await sleep(500);
-    for (const d of [dir, home, extra]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    for (const d of [dir, home, extra]) try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch { /* Electron alt süreçleri geçici klasörü geç bırakabilir; temizlik testin konusu değil */ }
   }
 });
