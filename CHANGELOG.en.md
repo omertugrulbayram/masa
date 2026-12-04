@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.81.3
+
+- **Antivirus warning fixed:** Some antivirus programs (Avast "IDP.Generic") blocked masa-yardimci.exe. To move desktop icons out from under the cards it wrote into Explorer's memory, which antivirus programs mistook for something dangerous. Icons are now moved through Windows' own desktop interface and no other program's memory is touched. The helper now carries a name and version in its file details.
+
 ## 3.81.2
 
 - **The output device list on the Sound card is readable:** The headphones/speakers dropdown showed white text on a white background; it now has light text on a dark background with the selected device highlighted.
