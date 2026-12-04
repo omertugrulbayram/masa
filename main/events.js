@@ -9,8 +9,14 @@ const { createCache } = require('./cache');
 function createEvents(ctx) {
   // Ham yanıt saklanır, açılışta bugünün tarihiyle yeniden ayıklanır (biten etkinlikler düşer).
   const cache = createCache(ctx, 'etkinlikler', 14 * 86400000);
-  const raw = cache.load();
-  let list = raw ? store.parseEtkinlikler(raw, new Date()) : null;
+  let list = null;
+  let primed = false; // önbellek ilk kullanımda okunur (modül kullanıcı verisinden önce kurulur)
+  function prime() {
+    if (primed) return;
+    primed = true;
+    const raw = cache.load();
+    if (!list && raw) { try { list = store.parseEtkinlikler(raw, new Date()); } catch { /* bozuk önbellek */ } }
+  }
   let sent = '';
   let day = '';
   let retry = null;
@@ -18,6 +24,7 @@ function createEvents(ctx) {
   const enabled = () => !(ctx.data.settings.hidden || []).includes('etkinlik');
 
   function send() {
+    prime();
     const out = enabled() ? store.starEtkinlikler(list, ctx.data.etkStars) : null;
     const text = JSON.stringify(out);
     if (text === sent) return;

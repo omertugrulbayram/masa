@@ -9,11 +9,14 @@ const { createCache } = require('./cache');
 function createDeals(ctx) {
   // Son liste saklanır; açılışta süresi bitmiş Epic teklifleri ayıklanır.
   const cache = createCache(ctx, 'firsatlar', 3 * 86400000);
-  let deals = (() => {
+  let deals = null;
+  let primed = false; // önbellek ilk kullanımda okunur (modül kullanıcı verisinden önce kurulur)
+  function prime() {
+    if (primed) return;
+    primed = true;
     const d = cache.load();
-    if (!d || !Array.isArray(d.epic) || !Array.isArray(d.steam)) return null;
-    return { epic: d.epic.filter((g) => !(g.end <= Date.now())), steam: d.steam };
-  })();
+    if (!deals && d && Array.isArray(d.epic) && Array.isArray(d.steam)) deals = { epic: d.epic.filter((g) => !(g.end <= Date.now())), steam: d.steam };
+  }
   let sent = '';
   let timer = null;
   let retry = null;
@@ -38,6 +41,7 @@ function createDeals(ctx) {
   }
 
   async function send() {
+    prime();
     const d = enabled() ? deals : null;
     let out = null;
     if (d) {
@@ -59,6 +63,7 @@ function createDeals(ctx) {
     clearTimeout(timer);
     clearTimeout(retry);
     if (!enabled()) { deals = null; fails = 0; return send(); }
+    prime();
     const next = { epic: deals?.epic || [], steam: deals?.steam || [] };
     let failed = false;
     try { next.epic = store.parseEpic(await ctx.fetchJson(EPIC_URL)); } catch (e) { failed = true; ctx.logOnce(`Epic alınamadı: ${e.message}`); }

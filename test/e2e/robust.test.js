@@ -238,6 +238,37 @@ test('bozuk veri dosyasıyla açılır, eskisini saklar', { timeout: 60000 }, as
   }
 });
 
+// 3.81.7 adayında açılış çöküşü: önbellek modül kurulurken (kullanıcı verisi yüklenmeden) okunuyordu ve yalnız
+// önbellek dosyası VARKEN patlıyordu (boş test klasöründe görünmedi). İnternet yokken kartlar önbellekten dolmalı.
+test('önbellek doluyken ve internet yokken açılır, kartlar eldeki veriyle dolar', { timeout: 60000 }, async (t) => {
+  const dir = tempDir();
+  onboarded(dir);
+  const now = Date.now();
+  const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const later = new Date(now + 5 * 86400000);
+  const put = (name, data) => {
+    fs.mkdirSync(path.join(dir, 'onbellek'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'onbellek', `${name}.json`), JSON.stringify({ at: now, data }));
+  };
+  put('hava', { city: 'İstanbul', day: day(new Date()), weather: { city: 'İstanbul', temp: 7, code: 2, isDay: true, max: 9, min: 4, sunrise: '', sunset: '', days: [] } });
+  put('kur', { usd: { v: 51, ch: 0.1 }, eur: { v: 55, ch: 0.1 }, gold: { v: 6000, ch: 0.1 }, at: now });
+  put('firsatlar', { epic: [{ id: 'epic:test', title: 'Önbellek Oyunu', url: 'https://store.epicgames.com/tr/p/x', imgUrl: '', start: now - 86400000, end: now + 86400000, was: 100 }], steam: [] });
+  put('etkinlikler', [{ id: 9001, title: 'Önbellek Etkinliği', start_date: day(later), end_date: day(later), city: 'İstanbul', cat: '', deadline: '', slug: 'onbellek', ucret: 'ücretsiz', katilim: 'yüz yüze' }]);
+  // Ölü proxy: Chromium istekleri (net.fetch) hiçbir yere çıkamaz.
+  const app = await electron.launch({ args: ['.', '--proxy-server=127.0.0.1:9'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_DISPLAY_MS: String(SETTLE), MASA_WALL_CLOSE_MS: '600000' } });
+  t.after(() => shut(app));
+  try {
+    assert.ok(await until('kartlar', () => cardCount(app)) >= 10);
+    const text = (sel) => onWindow(app, 'scene.html', (w, s) => w.webContents.executeJavaScript(`document.querySelector(${JSON.stringify(s)})?.textContent || ''`), sel);
+    await until('fırsatlar önbellekten', async () => (await text('#deals')).includes('Önbellek Oyunu'));
+    await until('etkinlikler önbellekten', async () => (await text('#etkinlik')).includes('Önbellek Etkinliği'));
+    assert.doesNotMatch(readLog(dir), /yakalanmayan/);
+  } finally {
+    await shut(app);
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch { /* Electron alt süreçleri geçici klasörü geç bırakabilir; temizlik testin konusu değil */ }
+  }
+});
+
 test('Masa çökerse arka planda PowerShell kalmaz', { timeout: 60000, skip: !win32 && 'yalnız Windows' }, async (t) => {
   const dir = tempDir();
   onboarded(dir);

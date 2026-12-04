@@ -19,11 +19,16 @@ function createFeeds(ctx) {
   // Hava ve kur son hâlleriyle açılır (internet gelene kadar kart boş kalmasın); kurun saati kartta zaten yazıyor.
   const weatherCache = createCache(ctx, 'hava', 6 * 3600000);
   const ratesCache = createCache(ctx, 'kur', 3 * 86400000);
-  {
+  // Modül kullanıcı verisi yüklenmeden kurulur: önbellek ilk denemede okunur (ctx.data o zaman hazır).
+  let primed = false;
+  function prime() {
+    if (primed) return;
+    primed = true;
     const w = weatherCache.load();
-    if (w && w.weather && w.city === ctx.data.settings.city?.name && w.day === store.dayKey(new Date())) state.weather = w.weather;
+    if (!state.weather && w && w.weather && w.city === ctx.data?.settings?.city?.name && w.day === store.dayKey(new Date())) state.weather = w.weather;
     const r = ratesCache.load();
-    if (r) state.rates = r;
+    if (!state.rates && r) state.rates = r;
+    if (state.weather || state.rates) ctx.pushState();
   }
   let netFails = 0;
   let netGrace = 0;
@@ -31,6 +36,7 @@ function createFeeds(ctx) {
   let weatherFails = 0;
 
   async function updateWeather() {
+    prime();
     clearTimeout(weatherRetry);
     const { lat, lon, name } = ctx.data.settings.city;
     try {
@@ -102,6 +108,7 @@ function createFeeds(ctx) {
   let ratesRetry = null;
   let ratesFailing = false;
   async function updateRates() {
+    prime();
     clearTimeout(ratesRetry);
     try {
       state.rates = { ...store.parseRatesText(await ratesText()), at: Date.now() };

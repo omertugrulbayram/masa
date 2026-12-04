@@ -2,7 +2,7 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
-## 3.81.7
+## 3.81.8
 
 - **Cards open filled even before the internet is back:** The Events, Game deals, Weather and Exchange rates cards keep the last data they fetched. When Masa starts or a source site stops responding for a while, the card shows that data instead of staying empty, and refreshes on its own once the site is back. (Matches are live scores, so they are never shown stale.)
 
