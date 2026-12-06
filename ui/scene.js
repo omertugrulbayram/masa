@@ -924,10 +924,41 @@ function renderMatches() {
     if (list.length) row.classList.add('mx-next');
     rows.push(row);
   }
-  $('mxList').replaceChildren(...rows);
+  const ul = $('mxList');
+  const top = ul.scrollTop;
+  ul.replaceChildren(...rows);
+  fitMatchList();
+  ul.scrollTop = top;
+  markMatchEnd(ul);
   paintGlass();
   publishRects();
 }
+
+// Çok takım seçilince maç kartı uzamasın: ilk MX_SHOW maç görünür, gerisi kartın içinde tekerlekle kaydırılır.
+// Sınır em cinsinden (yan sütun ölçeği --as değişse de doğru kalır); üçüncü maçın başı az görünür ki aşağıda devamı
+// olduğu anlaşılsın, alt kenar solar.
+function fitMatchList() {
+  const MX_SHOW = 2;
+  const ul = $('mxList');
+  const items = ul.children;
+  ul.classList.remove('mx-scroll');
+  ul.style.removeProperty('--mx-h');
+  if (items.length <= MX_SHOW || $('matches').hidden) return;
+  const fs = parseFloat(getComputedStyle(ul).fontSize) || 16;
+  const cut = items[MX_SHOW].getBoundingClientRect().top - ul.getBoundingClientRect().top;
+  if (!(cut > 0)) return; // kart henüz çizilmemiş (gizli sütun): bir sonraki çizimde ölçülür
+  ul.style.setProperty('--mx-h', `${(cut / fs + 1.7).toFixed(2)}em`);
+  ul.classList.add('mx-scroll');
+}
+// Masaüstü kartı odak almadan da tekerleği alsın; en sona gelince alttaki solma kalkar.
+$('mxList').addEventListener('wheel', (e) => {
+  const ul = e.currentTarget;
+  if (!ul.classList.contains('mx-scroll')) return;
+  e.preventDefault();
+  ul.scrollTop += e.deltaY;
+}, { passive: false });
+$('mxList').addEventListener('scroll', (e) => markMatchEnd(e.currentTarget));
+function markMatchEnd(ul) { ul.classList.toggle('mx-end', ul.scrollTop + ul.clientHeight >= ul.scrollHeight - 2); }
 
 // Oyun fırsatları: Epic'in bedava oyunları (şimdi / sıradaki saate göre burada ayrılır) + Steam indirimleri.
 let dealData = null;
@@ -1653,6 +1684,7 @@ function widePix() {
 function fitAside() {
   const a = $('aside');
   if (!a) return;
+  fitMatchList();
   const room = innerHeight - 8;
   // Düzen modunda bütün yan kartlar açıkken (yemekhane, etkinlikler, dersler…) küçük ekranda %50, sonra %40 yetmiyordu.
   const min = document.body.classList.contains('editing') ? 0.34 : 0.7;

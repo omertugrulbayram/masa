@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.82.0
+
+- **Maç kartı uzamıyor:** Çok takım seçince maç kartı aşağı doğru uzayıp gidiyordu. Artık ilk 2 maç görünüyor, gerisi kartın içinde fare tekerleğiyle aşağı kaydırılıyor; altta bir sonraki maçın başı soluk görünür, sona gelince solma kalkar.
+
 ## 3.81.8
 
 - **Kartlar internet gelmeden de dolu açılıyor:** Etkinlikler, oyun fırsatları, hava durumu ve döviz kartları son alınan veriyi saklıyor. Masa açılınca ya da kaynak site bir süre cevap vermeyince kart boş kalmıyor, eldeki veriyle duruyor; site gelince kendiliğinden yenileniyor. (Maçlar canlı skor olduğu için eski hâliyle gösterilmiyor.)

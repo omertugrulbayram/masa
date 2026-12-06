@@ -291,6 +291,13 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 #mxList { display: grid; gap: .8em; }
 #mxList li { min-width: 0; display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; column-gap: .65em; row-gap: .42em; align-items: center; }
 #mxList li + li { padding-top: .8em; border-top: 1px solid rgba(255,255,255,.12); }
+/* 3.82: 2 maçtan fazlası kartın içinde kaydırılır (sınır --mx-h, scene.js fitMatchList). Alt kenar solar, en sonda solma kalkar. */
+#mxList.mx-scroll { max-height: var(--mx-h); overflow-y: auto; overscroll-behavior: contain; padding-right: .35em; margin-right: -.35em;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); }
+#mxList.mx-scroll.mx-end { -webkit-mask-image: none; mask-image: none; }
+#mxList.mx-scroll::-webkit-scrollbar { width: .3em; }
+#mxList.mx-scroll::-webkit-scrollbar-thumb { border-radius: .3em; background: rgba(255,255,255,.28); }
+#mxList.mx-scroll::-webkit-scrollbar-track { background: none; }
 .mx-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: .6em; color: var(--dim); font-size: .78em; }
 .mx-head span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mx-head .live { flex: none; color: #ff9f86; font-weight: 500; display: flex; align-items: center; gap: .35em; }

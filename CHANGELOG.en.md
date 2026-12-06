@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.82.0
+
+- **The matches card stays short:** With many teams selected the matches card kept growing down the screen. Now the first 2 matches are shown and the rest scroll inside the card with the mouse wheel; the top of the next match peeks out faded at the bottom, and the fade goes away at the end.
+
 ## 3.81.8
 
 - **Cards open filled even before the internet is back:** The Events, Game deals, Weather and Exchange rates cards keep the last data they fetched. When Masa starts or a source site stops responding for a while, the card shows that data instead of staying empty, and refreshes on its own once the site is back. (Matches are live scores, so they are never shown stale.)
