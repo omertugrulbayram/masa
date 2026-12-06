@@ -78,6 +78,11 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .wx-top b { font-weight: 200; font-size: 2.8em; line-height: 1; }
 #wxText { font-weight: 500; font-size: .92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #wxRange { font-size: .8em; }
+/* 3.83: yağmur/kar satırı (scene.js renderWeather) — şemsiye işaretli, mavi; kar beyazımsı. */
+.wx-rain { font-size: .78em; color: #9fd0ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-rain::before { content: "\2602\FE0E"; margin-right: .35em; }
+.wx-rain.snow { color: #e6f1ff; }
+.wx-rain.snow::before { content: "\2744\FE0E"; }
 .sys { display: grid; gap: .5em; align-content: start; }
 .meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15em .5em; font-size: .9em; }
 .meter b { font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -423,9 +428,9 @@ body.dark .glass { background: rgba(10, 12, 22, .8); border-color: rgba(255,255,
 .wide.empty.lone { display: block; }
 .links.lone .tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .weather.lone { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 1.2em; align-items: center; }
-.weather.lone .wx-top { grid-row: 1 / 4; gap: .7em; }
-.weather.lone .wx-days { grid-column: 3; grid-row: 1 / 4; margin: 0; padding: 0 0 0 1.1em; border-top: 0; border-left: 1px solid rgba(255,255,255,.14); }
-.weather.lone #wxText, .weather.lone #wxRange { grid-column: 2; }
+.weather.lone .wx-top { grid-row: 1 / span 4; gap: .7em; }
+.weather.lone .wx-days { grid-column: 3; grid-row: 1 / span 4; margin: 0; padding: 0 0 0 1.1em; border-top: 0; border-left: 1px solid rgba(255,255,255,.14); }
+.weather.lone #wxText, .weather.lone #wxRange, .weather.lone #wxRain { grid-column: 2; }
 
 /* Bugünün dersleri (sol sütun, oyun fırsatlarının altı): saatler yukarıdan aşağı, ders süresi kadar uzun bloklar. */
 .classes { display: grid; padding: 1em 1.1em 1.05em; }

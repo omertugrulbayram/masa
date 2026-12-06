@@ -1240,3 +1240,65 @@ test('pano kartı: link/yazı ayrımı, en çok 8, aynısı öne gelir, bir haft
   assert.deepEqual(store.prunePins(d, now).map((p) => p.id), ['eski']);
   assert.ok(store.LAYOUT_SLOTS.includes('pano'));
 });
+
+test('yağmur uyarısı: saatlik tahmin, kart satırı ve bildirimler', () => {
+  const h = {
+    time: ['2026-12-06T09:00', '2026-12-06T10:00', '2026-12-06T16:00', '2026-12-06T17:00', '2026-12-06T18:00', '2026-12-07T02:00'],
+    weather_code: [3, 61, 63, 61, 3, 73],
+    precipitation_probability: [10, 30, 80, 70, 20, 60],
+    precipitation: [0, 0.4, 2.1, 0.8, 0, 0.5],
+  };
+  const wet = store.parseWet(h);
+  // 10:00 olasılık %30 → sayılmaz; 18:00 kod bulut → sayılmaz.
+  assert.deepEqual(wet.map((w) => [w.t.slice(11), w.kind]), [['16:00', 'yagmur'], ['17:00', 'yagmur'], ['02:00', 'kar']]);
+  const weather = { code: 3, wet };
+  const at = (hh, mm = 0) => new Date(2026, 11, 6, hh, mm);
+  const next = store.rainNote(weather, at(9, 20));
+  assert.deepEqual([next.now, next.at, next.p, next.tomorrow, next.mins], [false, '16:00', 80, false, 400]);
+  assert.deepEqual(store.rainNote(weather, at(16, 30)), { now: true, kind: 'yagmur', until: '18:00' });
+  // 12 saatten uzak yağış yok sayılır; gece yarısını geçen kar "yarın".
+  assert.equal(store.rainNote({ code: 3, wet: wet.slice(2) }, at(9)), null);
+  assert.equal(store.rainNote(weather, at(19)).tomorrow, true);
+  assert.equal(store.rainNote({ code: 63, wet: [] }, at(9)).now, true); // şu anki hava kodu yağmur
+  assert.equal(store.rainNote(null), null);
+
+  const data = { notified: { 'rain:day:2026-12-05': true } };
+  const first = store.dueRain(data, weather, at(8));
+  assert.equal(first.length, 1);
+  assert.equal(first[0].title, 'Bugün yağmur var');
+  assert.match(first[0].body, /16:00 civarı bekleniyor \(%80\)\. Şemsiyeni almayı unutma\./);
+  assert.equal(data.notified['rain:day:2026-12-05'], undefined, 'dünkü anahtar silinir');
+  assert.deepEqual(store.dueRain(data, weather, at(10)), [], 'günde bir kez');
+  // Günün bildirimi aynı yağış için verildiyse "yaklaşıyor" tekrar gelmez.
+  assert.deepEqual(store.dueRain(data, weather, at(15, 10)), []);
+  const d2 = { notified: { 'rain:day:2026-12-06': true } };
+  const soon = store.dueRain(d2, weather, at(15, 10));
+  assert.deepEqual(soon.map((n) => n.title), ['Yağmur yaklaşıyor']);
+  assert.deepEqual(store.dueRain(d2, weather, at(15, 30)), []);
+  // Gece bildirimi yok.
+  assert.deepEqual(store.dueRain({}, weather, at(4)), []);
+});
+
+test('tempTrust: hiç değişmeyen ısı bölgesi güvenilmez, sensör hep güvenilir', () => {
+  const min = 60000;
+  const z = (v) => ({ value: v, source: 'zone', zone: 'TZ0' });
+  // 30 dk boyunca aynı değer → güvenilmez; değer oynayınca yeniden güvenilir.
+  let trust = store.tempTrust();
+  let ok;
+  for (let i = 0; i <= 31; i++) ok = trust(z(27.8), 5, i * min);
+  assert.equal(ok, false);
+  assert.equal(trust(z(28.3), 5, 32 * min), true);
+  // 10 dk aynı kalırken işlemci yükü %5 → %70 oynadıysa daha erken yakalanır.
+  trust = store.tempTrust();
+  for (let i = 0; i <= 10; i++) ok = trust(z(40), i < 5 ? 5 : 70, i * min);
+  assert.equal(ok, false);
+  // Gerçek gibi oynayan bölge güvenilir kalır.
+  trust = store.tempTrust();
+  for (let i = 0; i <= 40; i++) ok = trust(z(50 + (i % 3) * 0.5), i % 2 ? 10 : 80, i * min);
+  assert.equal(ok, true);
+  // Sensör (LibreHardwareMonitor) ve boş okuma her zaman geçer.
+  trust = store.tempTrust();
+  for (let i = 0; i <= 40; i++) ok = trust({ value: 45, source: 'sensor' }, 5, i * min);
+  assert.equal(ok, true);
+  assert.equal(trust(null, 0, 0), true);
+});

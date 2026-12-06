@@ -12,6 +12,7 @@ function createReminders(ctx) {
       const price = `${v.price.toLocaleString('tr-TR', { minimumFractionDigits: v.price % 1 ? 2 : 0, maximumFractionDigits: 2 })} ${store.SUB_CURS[v.cur]}`;
       ctx.notify(`${v.name} yarın yenileniyor`, `${price}${v.cur !== 'TRY' && v.tl != null ? ` (≈ ${Math.round(v.tl).toLocaleString('tr-TR')} ₺)` : ''} · istemiyorsan bugün iptal et.`);
     }
+    rain();
     ctx.persist();
   }
 
@@ -26,7 +27,15 @@ function createReminders(ctx) {
     ctx.notify('Kedin esniyor', `Saat ${d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} oldu. Yatma vakti, yarın devam edersin.`);
   }
 
-  return { run, checkBedtime };
+  // Yağmur/kar uyarısı: hava her yenilendiğinde (30 dk) ve saatlik turda bakılır.
+  function rain() {
+    const list = store.dueRain(ctx.data, ctx.feeds?.state.weather);
+    if (!list.length) return;
+    ctx.persist();
+    for (const n of list) ctx.notify(n.title, n.body);
+  }
+
+  return { run, checkBedtime, rain };
 }
 
 module.exports = { createReminders };

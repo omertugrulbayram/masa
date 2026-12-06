@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.83.0
+
+- **Yağmur uyarısı:** Hava kartında saatlik tahmine bakan yeni bir satır var: "Yağmur 16:00 · %80", yağıyorsa "Yağmur yağıyor · dinmesi 18:00", karda kar tanesiyle. Günün ilk açılışında bugün yağış varsa "Bugün yağmur var, şemsiyeni almayı unutma" bildirimi, yağış bir saat içinde başlayacaksa "Yağmur yaklaşıyor" bildirimi gelir.
+- **Sıcaklık bazı bilgisayarlarda yanlış ya da boş çıkıyordu:** Ekran kartı sıcaklığı artık Görev Yöneticisi'nin kullandığı yoldan okunuyor; NVIDIA, AMD ve Intel'de çalışıyor, dizüstünde ekran kartını uyandırmıyor. Windows'un hiç değişmeyen sabit bir sayı verdiği bilgisayarlarda bu yanlış değer artık gösterilmiyor. LibreHardwareMonitor açıkken "sınıra uzaklık" ve ekran kartı değerlerinin işlemci sıcaklığı sanılması düzeldi. Sıcaklık satırının üstüne gelince değerin nereden okunduğu yazıyor.
+
 ## 3.82.0
 
 - **Maç kartı uzamıyor:** Çok takım seçince maç kartı aşağı doğru uzayıp gidiyordu. Artık ilk 2 maç görünüyor, gerisi kartın içinde fare tekerleğiyle aşağı kaydırılıyor; altta bir sonraki maçın başı soluk görünür, sona gelince solma kalkar.

@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.83.0
+
+- **Rain warning:** The weather card has a new line based on the hourly forecast: "Rain 16:00 · 80%", or "Raining · stops around 18:00" while it rains, with a snowflake for snow. On the first start of the day you get a "Rain today, don't forget your umbrella" notification if rain is expected, and "Rain is coming" when it starts within an hour.
+- **Temperature was wrong or empty on some computers:** The GPU temperature is now read the same way Task Manager does it; it works on NVIDIA, AMD and Intel and doesn't wake a laptop's graphics card. On computers where Windows reports a fixed value that never changes, that wrong value is no longer shown. With LibreHardwareMonitor running, "distance to TjMax" and GPU readings are no longer mistaken for the CPU temperature. Hover the temperature row to see where the value comes from.
+
 ## 3.82.0
 
 - **The matches card stays short:** With many teams selected the matches card kept growing down the screen. Now the first 2 matches are shown and the rest scroll inside the card with the mouse wheel; the top of the next match peeks out faded at the bottom, and the fade goes away at the end.

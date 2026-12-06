@@ -21,6 +21,8 @@ function createSampler(ctx) {
   let busy = { exec: 0, quns: 0 };
   const live = { top: [], cpuTotal: 0, temp: null, gpuTemp: null, status: 'starting' };
   const heat = store.heatWatcher();
+  const trust = store.tempTrust();
+  let helperGpu = false; // yardımcı ekran kartı sıcaklığını D3DKMT/sensörden veriyorsa nvidia-smi çalıştırılmaz
 
   function writeRestore() {
     try { fs.writeFileSync(ctx.userFile('geri.txt'), ctx.data.originalWallpaper || ''); } catch (e) { ctx.log(`geri yazılamadı: ${e.message}`); }
@@ -71,12 +73,21 @@ function createSampler(ctx) {
     }
     if (s.top) live.top = s.top;
     if ('cpuTotal' in s) live.cpuTotal = s.cpuTotal;
-    if ('temp' in s) { live.temp = s.temp; checkHeat(); }
+    if ('temp' in s) {
+      // { value, source: sensor|zone, zone, gpu, gpuSource } (Sampler.cs Temperature); eski yardımcı yalnız value/source.
+      const t = s.temp || {};
+      // Sabit/sahte ısı bölgesi (store.tempTrust) hiçbir yere gitmez: live.temp boş, live.tempStuck true.
+      const ok = trust(t, live.cpuTotal, Date.now());
+      live.temp = t.value == null || !ok ? null : { value: t.value, source: t.source, zone: t.zone };
+      live.tempStuck = t.value != null && !ok;
+      if (t.gpu != null) { helperGpu = true; live.gpuTemp = Math.round(t.gpu); live.gpuSource = t.gpuSource; } else if (helperGpu) live.gpuTemp = null;
+      checkHeat();
+    }
     // Durum yalnız kartlarda görünen bir şey değiştiyse dağıtılır: ekran süresi dakikası, sistem kartı açıksa işlemci
     // ve en çok güç kullanan uygulama, sıcaklık (derece). Eskiden her ölçümde (2 sn) bütün pencerelere gidiyordu.
     const usage = Math.floor(store.today(data).reduce((a, r) => a + r.secs, 0) / 60);
     const sig = JSON.stringify([usage, live.status, panel.top ? [Math.round(live.cpuTotal), live.top[0]?.name, Math.round(live.top[0]?.cpu || 0)] : 0,
-      Math.round(live.temp?.value ?? -1), live.gpuTemp]);
+      Math.round(live.temp?.value ?? -1), !!live.tempStuck, live.gpuTemp]);
     if (sig !== lastSig) { lastSig = sig; ctx.pushState(); }
   }
   let lastSig = '';
@@ -219,7 +230,7 @@ function createSampler(ctx) {
   // için) 30 sn'de bir; pilde ve hafif modda yükte değilse hiç.
   let gpuMissing = false;
   function gpuWanted() {
-    if (gpuMissing || ctx.flags.locked) return false;
+    if (gpuMissing || helperGpu || ctx.flags.locked) return false;
     const loaded = (live.cpuTotal || 0) >= 25 || [2, 3, 4].includes(busy.quns);
     if (loaded) return true;
     if (ctx.lite() || powerMonitor.isOnBatteryPower()) return false;

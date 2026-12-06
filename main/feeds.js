@@ -45,6 +45,7 @@ function createFeeds(ctx) {
       if (weatherFails) ctx.log('hava durumu yeniden alındı');
       weatherFails = 0;
       ctx.pushState();
+      ctx.reminders?.rain();
     } catch (e) {
       ctx.logOnce(`hava durumu alınamadı: ${e.message}`);
       weatherRetry = setTimeout(updateWeather, store.retryDelay(++weatherFails));

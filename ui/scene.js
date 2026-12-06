@@ -312,6 +312,17 @@ function renderWeather() {
   $('wxTemp').textContent = `${w.temp}°`;
   $('wxText').textContent = text;
   $('wxRange').textContent = `${w.city} · ${w.min}° / ${w.max}°`;
+  // Yağmur satırı (state.rain, store.rainNote): yağıyorsa ne zaman diner, değilse 12 saat içinde ne zaman başlar.
+  const r = state.rain;
+  const rain = $('wxRain');
+  rain.hidden = !r;
+  if (r) {
+    const word = r.kind === 'kar' ? 'Kar' : 'Yağmur';
+    rain.classList.toggle('snow', r.kind === 'kar');
+    rain.textContent = r.now ? `${word} yağıyor${r.until ? ` · dinmesi ${r.until}` : ''}`
+      : r.mins <= 60 ? `${word} yaklaşıyor · ${r.at}`
+        : `${word} ${r.tomorrow ? 'yarın ' : ''}${r.at}${r.p != null ? ` · %${r.p}` : ''}`;
+  }
   $('wxDays').replaceChildren(...(w.days || []).map((d) => {
     const [y, m, day] = d.date.split('-').map(Number);
     const li = el('li');
@@ -331,7 +342,16 @@ function renderSystem() {
   const { sys, live, settings } = state;
   meter('ram', sys?.ram || 0, `%${sys?.ram || 0}`);
   meter('disk', sys?.disk || 0, `%${sys?.disk || 0}`);
-  const t = Math.max(live.temp?.value ?? -1, live.gpuTemp ?? -1);
+  // İşlemci sıcaklığı sabit/sahte çıkarsa (live.tempStuck, store.tempTrust) gösterilmez; ekran kartı ayrı okunur.
+  const cpuT = live.temp?.value ?? null;
+  const gpuT = live.gpuTemp ?? null;
+  const t = Math.max(cpuT ?? -1, gpuT ?? -1);
+  const why = [];
+  if (cpuT != null) why.push(`İşlemci ${Math.round(cpuT)}°C${live.temp.source === 'zone' ? ' (Windows ısı bölgesi, yaklaşık)' : ''}`);
+  else if (live.tempStuck) why.push('İşlemci sıcaklığı gösterilmiyor: Windows bu bilgisayarda hiç değişmeyen, yanlış bir değer veriyor');
+  if (gpuT != null) why.push(`Ekran kartı ${Math.round(gpuT)}°C`);
+  if (cpuT == null) why.push('Gerçek işlemci sıcaklığı için LibreHardwareMonitor açık olmalı');
+  $('heatRow').title = why.join(' · ');
   $('cpuV').textContent = `İşlemci %${Math.round(live.cpuTotal || 0)}`;
   $('topApp').textContent = live.top?.[0] ? `En çok güç: ${live.top[0].name} %${Math.round(live.top[0].cpu)}` : 'Ölçülüyor';
   meter('heat', t > 0 ? (t / settings.tempLimit) * 100 : 0, t > 0 ? `${Math.round(t)}°C` : '--');

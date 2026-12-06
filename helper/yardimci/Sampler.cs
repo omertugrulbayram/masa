@@ -323,45 +323,129 @@ public static class MasaSampler {
         return "[" + string.Join(",", parts) + "]";
     }
 
-    static double? Sensor(string scope) {
+    // Sicaklik (3.83). Kaynaklar sirayla:
+    // 1) LibreHardwareMonitor / OpenHardwareMonitor aciksa WMI sensorleri. Islemci = Identifier'i "cpu" iceren
+    //    (/intelcpu/0/temperature/0, /amdcpu/...) sensorler; "Distance to TjMax" sicaklik degil sinira uzaklik, atlanir.
+    //    Once Package / Tctl/Tdie / Core Max, yoksa cekirdeklerin en yuksegi. Ekran karti = Identifier'i "gpu" iceren,
+    //    once "GPU Core". Eskiden adinda "Core" gecen her sey aliniyordu: "GPU Core" ve "Distance to TjMax" da giriyordu.
+    // 2) Windows isi bolgesi (ACPI). Bircok bilgisayarda hic degismeyen sabit bir sayi ya da anakart sicakligi verir;
+    //    adinda CPU gecen bolge tercih edilir, sabit kalma denetimi Node tarafinda (store.tempTrust).
+    // Ekran karti ayrica D3DKMT ile (Gorev Yoneticisi'nin kullandigi yol): yonetici izni gerekmez, NVIDIA/AMD/Intel.
+    static double? cpuSensor, gpuSensor;
+    static void Sensors(string scope) {
+        cpuSensor = null; gpuSensor = null;
         try {
-            using (var s = new ManagementObjectSearcher(scope, "SELECT Name,Value FROM Sensor WHERE SensorType='Temperature'")) {
+            using (var s = new ManagementObjectSearcher(scope, "SELECT Name,Value,Identifier FROM Sensor WHERE SensorType='Temperature'")) {
+                double? cpuBest = null, cpuCore = null, gpuCore = null, gpuAny = null;
+                foreach (ManagementBaseObject o in s.Get()) {
+                    string name = Convert.ToString(o["Name"]) ?? "";
+                    string id = (Convert.ToString(o["Identifier"]) ?? "").ToLowerInvariant();
+                    double v = Convert.ToDouble(o["Value"]);
+                    if (v <= 0 || v > 125) continue;
+                    if (Has(name, "Distance") || Has(name, "TjMax")) continue;
+                    if (id.Contains("cpu")) {
+                        if (Has(name, "Package") || Has(name, "Tctl") || Has(name, "Tdie") || Has(name, "Core Max")) { if (!cpuBest.HasValue || v > cpuBest.Value) cpuBest = v; }
+                        else if (Has(name, "Core") || Has(name, "CCD")) { if (!cpuCore.HasValue || v > cpuCore.Value) cpuCore = v; }
+                    } else if (id.Contains("gpu")) {
+                        if (Has(name, "GPU Core")) { if (!gpuCore.HasValue || v > gpuCore.Value) gpuCore = v; }
+                        else if (!Has(name, "Memory") && (!gpuAny.HasValue || v > gpuAny.Value)) gpuAny = v;
+                    }
+                }
+                cpuSensor = cpuBest ?? cpuCore;
+                gpuSensor = gpuCore ?? gpuAny;
+            }
+        } catch { }
+    }
+    static bool Has(string s, string part) { return s.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0; }
+
+    static string zoneName;
+    static double? Zone() {
+        zoneName = null;
+        try {
+            using (var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT Name,HighPrecisionTemperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation")) {
+                double? best = null, cpu = null; string bestName = null, cpuName = null;
+                foreach (ManagementBaseObject o in s.Get()) {
+                    double raw = Convert.ToDouble(o["HighPrecisionTemperature"]);
+                    if (raw <= 0) continue;
+                    double c = raw / 10 - 273.15;
+                    if (c < 15 || c > 115) continue;
+                    string name = Convert.ToString(o["Name"]) ?? "";
+                    if (Has(name, "CPU") && (!cpu.HasValue || c > cpu.Value)) { cpu = c; cpuName = name; }
+                    if (!best.HasValue || c > best.Value) { best = c; bestName = name; }
+                }
+                if (cpu.HasValue) { zoneName = cpuName; return cpu; }
+                zoneName = bestName;
+                if (best.HasValue) return best;
+            }
+        } catch { }
+        try {
+            using (var s = new ManagementObjectSearcher(@"root\wmi", "SELECT InstanceName,CurrentTemperature FROM MSAcpi_ThermalZoneTemperature")) {
                 double? best = null;
                 foreach (ManagementBaseObject o in s.Get()) {
-                    string name = Convert.ToString(o["Name"]);
-                    if (name.IndexOf("CPU", StringComparison.OrdinalIgnoreCase) < 0 && name.IndexOf("Core", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    double v = Convert.ToDouble(o["Value"]);
-                    if (!best.HasValue || v > best.Value) best = v;
+                    double raw = Convert.ToDouble(o["CurrentTemperature"]);
+                    double c = raw / 10 - 273.15;
+                    if (raw <= 0 || c < 15 || c > 115) continue;
+                    if (!best.HasValue || c > best.Value) { best = c; zoneName = Convert.ToString(o["InstanceName"]); }
                 }
                 return best;
             }
         } catch { return null; }
     }
 
-    static double? Zone(string scope, string query, string field, double divide) {
+    [StructLayout(LayoutKind.Sequential)] struct KmtAdapterInfo { public uint hAdapter; public uint LuidLow; public int LuidHigh; public uint NumOfSources; public int Precise; }
+    [StructLayout(LayoutKind.Sequential)] struct KmtEnumAdapters2 { public uint NumAdapters; public IntPtr pAdapters; }
+    [StructLayout(LayoutKind.Sequential)] struct KmtQueryAdapterInfo { public uint hAdapter; public int Type; public IntPtr pData; public uint DataSize; }
+    [StructLayout(LayoutKind.Sequential)] struct KmtCloseAdapter { public uint hAdapter; }
+    [DllImport("gdi32.dll")] static extern int D3DKMTEnumAdapters2(ref KmtEnumAdapters2 p);
+    [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref KmtQueryAdapterInfo p);
+    [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref KmtCloseAdapter p);
+    static bool kmtMissing;
+    // D3DKMT_ADAPTER_PERFDATA (KMTQAITYPE_ADAPTERPERFDATA = 62): 64 bayt, Temperature (0,1 °C) 56. baytta. WDDM 2.4+.
+    static double? GpuKmt() {
+        if (kmtMissing) return null;
         try {
-            using (var s = new ManagementObjectSearcher(scope, query)) {
-                double? best = null;
-                foreach (ManagementBaseObject o in s.Get()) {
-                    double raw = Convert.ToDouble(o[field]);
-                    if (raw <= 0) continue;
-                    double c = raw / divide - 273.15;
-                    if (c < 15 || c > 115) continue;
-                    if (!best.HasValue || c > best.Value) best = c;
-                }
-                return best;
-            }
-        } catch { return null; }
+            var e = new KmtEnumAdapters2();
+            if (D3DKMTEnumAdapters2(ref e) != 0 || e.NumAdapters == 0) return null;
+            int size = Marshal.SizeOf(typeof(KmtAdapterInfo));
+            e.pAdapters = Marshal.AllocHGlobal(size * (int)e.NumAdapters);
+            double? best = null;
+            try {
+                if (D3DKMTEnumAdapters2(ref e) != 0) return null;
+                IntPtr buf = Marshal.AllocHGlobal(64);
+                try {
+                    for (int i = 0; i < e.NumAdapters; i++) {
+                        var a = (KmtAdapterInfo)Marshal.PtrToStructure(new IntPtr(e.pAdapters.ToInt64() + (long)i * size), typeof(KmtAdapterInfo));
+                        for (int k = 0; k < 64; k++) Marshal.WriteByte(buf, k, 0);
+                        var q = new KmtQueryAdapterInfo { hAdapter = a.hAdapter, Type = 62, pData = buf, DataSize = 64 };
+                        if (D3DKMTQueryAdapterInfo(ref q) == 0) {
+                            double c = (uint)Marshal.ReadInt32(buf, 56) / 10.0;
+                            if (c > 5 && c < 120 && (!best.HasValue || c > best.Value)) best = c;
+                        }
+                        var cl = new KmtCloseAdapter { hAdapter = a.hAdapter };
+                        D3DKMTCloseAdapter(ref cl);
+                    }
+                } finally { Marshal.FreeHGlobal(buf); }
+            } finally { Marshal.FreeHGlobal(e.pAdapters); }
+            return best;
+        } catch (EntryPointNotFoundException) { kmtMissing = true; return null; }
+        catch { return null; }
     }
 
     static string Temperature() {
-        double? v = Sensor(@"root\LibreHardwareMonitor");
-        if (!v.HasValue) v = Sensor(@"root\OpenHardwareMonitor");
-        if (v.HasValue) return "{\"value\":" + Num(v.Value) + ",\"source\":\"sensor\"}";
-        v = Zone(@"root\cimv2", "SELECT HighPrecisionTemperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation", "HighPrecisionTemperature", 10);
-        if (!v.HasValue) v = Zone(@"root\wmi", "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature", "CurrentTemperature", 10);
-        if (v.HasValue) return "{\"value\":" + Num(v.Value) + ",\"source\":\"zone\"}";
-        return "null";
+        Sensors(@"root\LibreHardwareMonitor");
+        if (!cpuSensor.HasValue && !gpuSensor.HasValue) Sensors(@"root\OpenHardwareMonitor");
+        var b = new StringBuilder("{");
+        if (cpuSensor.HasValue) b.Append("\"value\":").Append(Num(cpuSensor.Value)).Append(",\"source\":\"sensor\"");
+        else {
+            double? z = Zone();
+            if (z.HasValue) b.Append("\"value\":").Append(Num(z.Value)).Append(",\"source\":\"zone\",\"zone\":").Append(Str(zoneName ?? ""));
+            else b.Append("\"value\":null");
+        }
+        double? g = gpuSensor;
+        string gs = "sensor";
+        if (!g.HasValue) { g = GpuKmt(); gs = "d3d"; }
+        if (g.HasValue) b.Append(",\"gpu\":").Append(Num(g.Value)).Append(",\"gpuSource\":\"").Append(gs).Append("\"");
+        return b.Append("}").ToString();
     }
 
     // Ust surec bir kez acilir; sonra yalniz tutamaci yoklanir (GetProcessById her seferinde butun surecleri tarar).

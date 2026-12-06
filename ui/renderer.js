@@ -52,7 +52,7 @@ function renderNow() {
   box.className = '';
   if (value == null) {
     $('temp').textContent = '--';
-    $('tempNote').textContent = 'Sensör okunamadı';
+    $('tempNote').textContent = live.tempStuck ? 'Windows sabit, yanlış bir değer veriyor' : 'Sensör okunamadı';
     return;
   }
   const hottest = Math.max(live.temp?.value ?? -1, live.gpuTemp ?? -1);
@@ -60,7 +60,7 @@ function renderNow() {
   if (hottest >= settings.tempLimit) box.className = 'hot';
   else if (hottest >= settings.tempLimit - 10) box.className = 'warn';
   const parts = [];
-  if (live.temp) parts.push(live.temp.source === 'sensor' ? `İşlemci ${Math.round(live.temp.value)}°` : `Anakart ${Math.round(live.temp.value)}°`);
+  if (live.temp) parts.push(live.temp.source === 'sensor' ? `İşlemci ${Math.round(live.temp.value)}°` : `İşlemci ≈${Math.round(live.temp.value)}°`);
   if (live.gpuTemp != null) parts.push(`Ekran kartı ${Math.round(live.gpuTemp)}°`);
   $('tempNote').textContent = parts.join(' · ');
 }

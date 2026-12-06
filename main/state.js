@@ -67,6 +67,7 @@ function createState(ctx) {
     state.decor = store.decorOf(state); // pixel sahnelerin üst kenarında özel gün süsü
     state.decorName = state.decor ? store.DECOR_NAMES[state.decor] : null;
     state.quiet = store.quietLine(new Date(), state.weather);
+    state.rain = store.rainNote(state.weather); // hava kartında yağmur satırı
     ctx.hang.sync(); // odak turu sarkan saat görünümündeyse saat açılır, bitince kapanır
     ctx.full.sync(); // tam ekran görünümündeyse siyah ekran
     ctx.windows.setFocusAway(ctx.focus.locked()); // odak sürerken kartlar çekilir

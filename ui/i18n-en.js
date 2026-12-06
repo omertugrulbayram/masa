@@ -227,6 +227,9 @@
     ["Şarkı sözleri", "Lyrics"],
     ["Müzik kartında, senkron", "On the music card, synced"],
     ["Hava durumu", "Weather"],
+    ["Windows sabit, yanlış bir değer veriyor", "Windows reports a fixed, wrong value"],
+    ["İşlemci sıcaklığı gösterilmiyor: Windows bu bilgisayarda hiç değişmeyen, yanlış bir değer veriyor", "CPU temperature hidden: Windows reports a fixed, wrong value on this computer"],
+    ["Gerçek işlemci sıcaklığı için LibreHardwareMonitor açık olmalı", "For the real CPU temperature, LibreHardwareMonitor must be running"],
     ["Şehir", "City"],
     ["Sistem", "System"],
     ["Bellek, disk, sıcaklık, internet", "Memory, disk, temperature, internet"],
@@ -1164,6 +1167,20 @@
   // Sayı, ad ya da süre içeren yazılar. Değer bir işlevse t(parça) ile iç parçalar da çevrilir.
   const dur = (x) => x.replace(/(\d+) gün/g, '$1d').replace(/(\d+) sa/g, '$1h').replace(/(\d+) dk/g, '$1m').replace(/(\d+) sn/g, '$1s');
   const PATTERNS = [
+    [/^İşlemci (\d+)°C( \(Windows ısı bölgesi, yaklaşık\))?$/, (m) => `CPU ${m[1]}°C${m[2] ? ' (Windows thermal zone, approximate)' : ''}`],
+    [/^Ekran kartı (\d+)°C$/, (m) => `GPU ${m[1]}°C`],
+    [/^İşlemci (≈?)(\d+)°$/, (m) => `CPU ${m[1]}${m[2]}°`],
+    [/^Ekran kartı (\d+)°$/, (m) => `GPU ${m[1]}°`],
+    // 3.83 yağmur uyarısı (hava kartı satırı + bildirimler)
+    [/^(Yağmur|Kar) yağıyor · dinmesi (\d\d:\d\d)$/, (m) => `${m[1] === 'Kar' ? 'Snowing' : 'Raining'} · stops around ${m[2]}`],
+    [/^(Yağmur|Kar) yağıyor$/, (m) => (m[1] === 'Kar' ? 'Snowing' : 'Raining')],
+    [/^(Yağmur|Kar) yaklaşıyor · (\d\d:\d\d)$/, (m) => `${m[1] === 'Kar' ? 'Snow' : 'Rain'} coming · ${m[2]}`],
+    [/^(Yağmur|Kar) (yarın )?(\d\d:\d\d)(?: · %(\d+))?$/, (m) => `${m[1] === 'Kar' ? 'Snow' : 'Rain'} ${m[2] ? 'tomorrow ' : ''}${m[3]}${m[4] ? ` · ${m[4]}%` : ''}`],
+    [/^Bugün (yağmur|kar) var$/, (m) => (m[1] === 'kar' ? 'Snow today' : 'Rain today')],
+    [/^(Yağmur|Kar) yaklaşıyor$/, (m) => (m[1] === 'Kar' ? 'Snow is coming' : 'Rain is coming')],
+    [/^(Yağmur|Kar) (\d\d:\d\d) civarı bekleniyor(?: \(%(\d+)\))?\. (Şemsiyeni almayı unutma|Sıkı giyin)\.$/, (m) => `${m[1] === 'Kar' ? 'Snow' : 'Rain'} expected around ${m[2]}${m[3] ? ` (${m[3]}%)` : ''}. ${m[4] === 'Sıkı giyin' ? 'Dress warmly.' : "Don't forget your umbrella."}`],
+    [/^Şu an yağıyor(?:, (\d\d:\d\d) gibi dinmesi bekleniyor)?\. (Şemsiyeni almayı unutma|Sıkı giyin)\.$/, (m) => `It's coming down now${m[1] ? `, should stop around ${m[1]}` : ''}. ${m[2] === 'Sıkı giyin' ? 'Dress warmly.' : "Don't forget your umbrella."}`],
+    [/^(\d\d:\d\d) civarı başlıyor(?: \(%(\d+)\))?\. Dışarı çıkacaksan şemsiye al\.$/, (m) => `Starts around ${m[1]}${m[2] ? ` (${m[2]}%)` : ''}. Take an umbrella if you're heading out.`],
     [/^Hadi (.+)! (\d+)-(\d+)$/, 'Come on $1! $2-$3'],
     [/^Bu şarkı güzelmiş: (.+)$/, 'Nice song: $1'],
     [/^Bugün (.+)! Başarılar, yaparsın\.$/, "$1 is today! Good luck, you've got this."],

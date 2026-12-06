@@ -12,7 +12,7 @@ const coverUrl = (url) => (/epicgames\.com|unrealengine\.com/i.test(url) ? `${ur
 const logoUrl = (id) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${id}.png&h=96&w=96`;
 const scheduleUrl = (teamId, fixture) => `${ESPN}/all/teams/${teamId}/schedule${fixture ? '?fixture=true' : ''}`;
 const scoreboardUrl = (slug, day) => `${ESPN}/${slug}/scoreboard?dates=${day}`;
-const weatherUrl = (lat, lon) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4`;
+const weatherUrl = (lat, lon) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&hourly=weather_code,precipitation_probability,precipitation&forecast_hours=36&timezone=auto&forecast_days=4`;
 
 // Etkinlikler kartı: Ömer'in sitesi etkinliktürkiye.com'un Supabase tablosu. Anahtar sitenin sayfasında herkese açık
 // duran "publishable" okuma anahtarıdır (sitenin kendisi de bununla okur); yalnız gereken sütunlar istenir.

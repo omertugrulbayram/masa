@@ -681,6 +681,27 @@ function heatWatcher({ need = 3, cooldownMs = 600000 } = {}) {
   };
 }
 
+// Windows ısı bölgesi (ACPI) birçok bilgisayarda hiç değişmeyen sabit bir sayı verir (27,8° gibi). Gerçek sensör
+// 0,1° çözünürlükte sürekli oynar. Aynı değer 30 dk sürerse ya da 10 dk sürerken işlemci yükü ≥ 20 puan oynadıysa
+// okuma güvenilmez sayılır (kartta gösterilmez, ısı uyarısına girmez); değer değişince yeniden güvenilir.
+function tempTrust({ stuckMs = 30 * 60000, loadMs = 10 * 60000 } = {}) {
+  let hist = [];
+  let zone = null;
+  return (temp, cpu, nowMs) => {
+    if (temp?.value == null || temp.source !== 'zone') { hist = []; return true; }
+    if ((temp.zone || '') !== zone) { zone = temp.zone || ''; hist = []; }
+    const last = hist[hist.length - 1];
+    if (last && Math.abs(last.v - temp.value) >= 0.1) hist = [];
+    hist.push({ v: temp.value, cpu: cpu || 0, at: nowMs });
+    if (hist.length > 300) hist.splice(1, 1); // ilk kayıt kalır: süre ondan ölçülür
+    if (hist.length < 4) return true;
+    const span = nowMs - hist[0].at;
+    if (span >= stuckMs) return false;
+    const cpus = hist.map((h) => h.cpu);
+    return !(span >= loadMs && Math.max(...cpus) - Math.min(...cpus) >= 20);
+  };
+}
+
 // LRC metni → [{ t: saniye, text }], zamana göre sıralı. Boş satırlar ara (enstrümantal) olarak kalır.
 function parseLrc(text) {
   const out = [];
@@ -1178,7 +1199,79 @@ function parseWeather(j, city) {
       max: Math.round(d.temperature_2m_max[i + 1]),
       min: Math.round(d.temperature_2m_min[i + 1]),
     })),
+    wet: parseWet(j.hourly),
   };
+}
+
+// ── Yağmur uyarısı (3.83) ──
+// open-meteo saatlik tahmininden yağışlı saatler: kod yağmur/kar ve olasılık ≥ %40, miktar ≥ 0,1 mm.
+// Saatler şehrin yerel saatiyle ("2026-12-06T16:00"); bilgisayarın saatiyle karşılaştırılır.
+function wetKind(code) {
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'kar';
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 'yagmur';
+  return null;
+}
+function parseWet(h) {
+  if (!Array.isArray(h?.time)) return [];
+  const out = [];
+  h.time.forEach((t, i) => {
+    const kind = wetKind(h.weather_code?.[i]);
+    const p = h.precipitation_probability?.[i];
+    if (!kind || (p != null && p < 40) || (h.precipitation?.[i] ?? 0) < 0.1) return;
+    out.push({ t: String(t).slice(0, 16), kind, p: p ?? null });
+  });
+  return out;
+}
+const hourKey = (d) => `${dayKey(d)}T${String(d.getHours()).padStart(2, '0')}:00`;
+// Kartın satırı ve bildirimler için: şu an yağıyor mu (ne zaman diner), değilse önümüzdeki 12 saatte ne zaman başlar.
+// { now: true, kind, until: '18:00' | null } ya da { now: false, kind, at: '16:00', t, p, mins, tomorrow } ya da null.
+function rainNote(weather, now = new Date()) {
+  const wet = weather?.wet;
+  if (!Array.isArray(wet)) return null;
+  const set = new Map(wet.map((w) => [w.t, w]));
+  const cur = hourKey(now);
+  const hhmm = (t) => t.slice(11, 16);
+  const step = (i) => hourKey(new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + i));
+  const nowKind = set.get(cur)?.kind || (weather.code != null && wetKind(weather.code));
+  if (nowKind) {
+    for (let i = 1; i <= 12; i++) if (!set.has(step(i))) return { now: true, kind: nowKind, until: hhmm(step(i)) };
+    return { now: true, kind: nowKind, until: null };
+  }
+  for (let i = 1; i <= 12; i++) {
+    const w = set.get(step(i));
+    if (!w) continue;
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + i);
+    return { now: false, kind: w.kind, at: hhmm(w.t), t: w.t, p: w.p, mins: Math.round((at - now) / 60000), tomorrow: dayKey(at) !== dayKey(now) };
+  }
+  return null;
+}
+// Bildirimler: günün ilk bakışında (06–21) bugün yağış varsa bir kez; yağış 1 saat içinde başlayacaksa o yağış için bir kez.
+// [{ key, title, body }] döner, anahtarlar data.notified'a yazılır; dünkü anahtarlar silinir.
+function dueRain(data, weather, now = new Date()) {
+  data.notified = data.notified || {};
+  const today = dayKey(now);
+  for (const k of Object.keys(data.notified)) if (k.startsWith('rain:') && !k.includes(today)) delete data.notified[k];
+  const note = rainNote(weather, now);
+  if (!note) return [];
+  const word = note.kind === 'kar' ? 'Kar' : 'Yağmur';
+  const out = [];
+  const dayMark = `rain:day:${today}`;
+  const h = now.getHours();
+  if (!data.notified[dayMark] && h >= 6 && h < 21 && (note.now || !note.tomorrow)) {
+    data.notified[dayMark] = true;
+    if (!note.now) data.notified[`rain:soon:${note.t}:${today}`] = true;
+    const tip = note.kind === 'kar' ? 'Sıkı giyin.' : 'Şemsiyeni almayı unutma.';
+    out.push({ title: `Bugün ${word.toLocaleLowerCase('tr')} var`, body: note.now
+      ? `Şu an yağıyor${note.until ? `, ${note.until} gibi dinmesi bekleniyor` : ''}. ${tip}`
+      : `${word} ${note.at} civarı bekleniyor${note.p != null ? ` (%${note.p})` : ''}. ${tip}` });
+  } else if (!note.now && note.mins <= 60) {
+    const mark = `rain:soon:${note.t}:${today}`;
+    if (!data.notified[mark]) {
+      data.notified[mark] = true;
+      out.push({ title: `${word} yaklaşıyor`, body: `${note.at} civarı başlıyor${note.p != null ? ` (%${note.p})` : ''}. Dışarı çıkacaksan şemsiye al.` });
+    }
+  }
+  return out;
 }
 
 // ── Klasör bulucu ("ders notlarım klasörünü aç") ──
@@ -1979,9 +2072,9 @@ module.exports = {
   RECAP_PERIODS, recapRange, recap, recapDue,
   daysUntil, dueReminders, addDate, removeDate, datesView,
   addTodo, toggleTodo, removeTodo, setNote, PIN_MAX, PIN_DAYS, pinFromText, addPin, removePin, prunePins, pinsView,
-  addFocus, focusToday, focusWeek, focusTotal, ARENA_FIGHTERS, ARENA_STAGES, pruneFocus, breakWatcher, heatWatcher,
+  addFocus, focusToday, focusWeek, focusTotal, ARENA_FIGHTERS, ARENA_STAGES, pruneFocus, breakWatcher, heatWatcher, tempTrust,
   addShortcut, removeShortcut, orderShortcuts, MAX_SHORTCUTS,
-  parsePing, parseRates, parseRatesText,
+  parsePing, parseRates, parseRatesText, rainNote, dueRain, parseWet,
   parseLrc, lineAt, songQuery, pickLyrics,
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather, ETK_CATS, parseEtkinlikler,

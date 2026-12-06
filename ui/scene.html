@@ -82,13 +82,14 @@
     <div class="wx-top"><span class="wx-icon" id="wxIcon"></span><b id="wxTemp">--°</b></div>
     <p id="wxText">Hava durumu</p>
     <p id="wxRange" class="dim"></p>
+    <p id="wxRain" class="wx-rain" hidden></p>
     <ul id="wxDays" class="wx-days"></ul>
   </section>
   <section data-slot="sys" class="glass sys" data-card="sys">
     <p class="label">Sistem <b id="cpuV"></b></p>
     <div class="meter"><span>Bellek</span><b id="ramV"></b><div><i id="ram"></i></div></div>
     <div class="meter"><span>Disk</span><b id="diskV"></b><div><i id="disk"></i></div></div>
-    <div class="meter"><span>Sıcaklık</span><b id="heatV"></b><div><i id="heat"></i></div></div>
+    <div class="meter" id="heatRow"><span>Sıcaklık</span><b id="heatV"></b><div><i id="heat"></i></div></div>
     <p class="top dim" id="topApp"></p>
     <p class="top dim net" id="netLine"><i id="netDot"></i><span id="netText"></span></p>
   </section>
