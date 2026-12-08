@@ -339,7 +339,9 @@
             <label class="set"><span>Arena</span><select id="arenaStage"><option value="sira">Sırayla</option><option value="kervansaray">Kervansaray</option><option value="kapadokya">Kapadokya</option><option value="galata">Galata (gece Boğaz)</option></select></label>
           </div>
           <div class="box rows">
-            <label class="set head"><span>Maskot<small>Kartların altında yaşar: müzik çalınca kulaklık takar, odakta düşünür, sınav yaklaşınca kitap okur, gol olunca sevinir, gece uyur. Tıkla, konuşsun</small></span><select id="mascot"><option value="masa">Açık</option><option value="yok">Kapalı</option></select></label>
+            <label class="set head"><span>Maskot<small>Kartların altında yaşar; sürükleyip istediğin yere koyabilirsin. Vakit, yağmur, ders ve sınav yaklaşınca kendisi haber verir. Tıkla: konuşur ve soru sorabilirsin (hava, vakit, ders, maç, sınav, yapılacaklar)</small></span><select id="mascot"><option value="masa">Açık</option><option value="yok">Kapalı</option></select></label>
+            <label class="set"><span>Maskotun yeri<small id="mascotPosNote">Kartların altında</small></span><button type="button" class="quiet" id="mascotHome">Yerine koy</button></label>
+            <label class="set"><span>Maskot kendiliğinden konuşsun<small>Vakit, cuma, yağmur, ders, sınav ve sabah özeti için balon; odaktayken ve gece susar</small></span><input id="mascotTalk" type="checkbox"></label>
           </div>
           <div class="box rows">
             <label class="set head"><span>Çalan müzik<small>YouTube Music, Spotify, tarayıcı</small></span><input id="music" type="checkbox"></label>
@@ -401,6 +403,7 @@
             <label class="set"><span>Yemekhane (KYK)<small>Yurdunun şehrini seç: kykyemek.com'dan bugünün ve yarının kahvaltısı ve akşam yemeği · solda</small></span><select id="kykCity"><option value="">Kapalı</option><option>Ankara</option><option>Antalya</option><option>Bolu</option><option>Burdur</option><option>Çanakkale</option><option>Diyarbakır</option><option>Erzincan</option><option>Erzurum</option><option>Eskişehir</option><option>Gaziantep</option><option>Isparta</option><option>İstanbul</option><option>İzmir</option><option>Kahramanmaraş</option><option>Karabük</option><option>Kırklareli</option><option>Konya</option><option>Kütahya</option><option>Niğde</option><option>Sakarya</option><option>Siirt</option><option>Sivas</option><option>Tokat</option><option>Trabzon</option><option>Uşak</option></select></label>
             <label class="set"><span>Namaz vakitleri<small>Hava durumundaki şehre göre, Diyanet hesabıyla; sıradaki vakit ve kalan süre · solda</small></span><input data-card="namaz" type="checkbox"></label>
             <label class="set"><span>Vakit girince bildir<small>Namaz vakitleri kartı açıkken imsak, öğle, ikindi, akşam ve yatsıda bildirim</small></span><input id="namazNotify" type="checkbox"></label>
+            <label class="set"><span>Cuma hatırlatması<small>Cuma günü öğle vaktinden 45 dk önce bildirim (maskot da söyler)</small></span><input id="cumaNotify" type="checkbox"></label>
           </div>
         </div>
       </section>

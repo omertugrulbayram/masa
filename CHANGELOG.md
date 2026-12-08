@@ -2,6 +2,14 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.85.0
+
+- **Cuma hatırlatması:** Cuma günü öğle vaktinden 45 dk önce "Hayırlı cumalar" bildirimi gelir (Namaz vakitleri kartı açıkken; Ayarlar → Kartlar'dan kapatılabilir).
+- **Maskot kendiliğinden haber veriyor:** Cuma, namaz vakti yaklaşınca ve girince, 10 dk içinde ders, bir saat içinde yağmur, bugün/yarın sınav ve akşam bitmemiş işler için balonda söyler; sabah kısa bir özet verir. Her biri günde bir kez; odaktayken ve gece susar. Balondaki düğme ilgili sayfayı açar. Ayarlar → Kartlar → "Maskot kendiliğinden konuşsun" ile kapatılır.
+- **Maskota soru sor:** Tıklayınca o an işe yarar bir şey söyler ve altında soru kutusu açılır: "hava nasıl", "akşam kaçta", "cuma", "sıradaki ders", "maç var mı", "sınavım ne zaman", "yapılacaklar", "saat kaç".
+- **Maskotu taşı:** Sürükleyip istediğin yere koyabilirsin, orada kalır. Ayarlar → Kartlar → Maskotun yeri → "Yerine koy" ile kartların altına döner.
+- **Daha canlı:** Pozlar arasında yumuşak geçiş; üstüne gelince el sallar ve imlece doğru eğilir, bir karta tıklayınca o yöne bakar.
+
 ## 3.84.0
 
 - **Namaz vakitleri kartı:** Hava durumundaki şehre göre, Diyanet hesabıyla günün altı vakti (imsak, güneş, öğle, ikindi, akşam, yatsı). Üstte sıradaki vakit ve kalan süre, içinde bulunduğun vakit vurgulu; yatsıdan sonra yarının imsakı. İstersen vakit girince bildirim gelir. Vakitler saklandığı için internet yokken de çalışır. Ayarlar → Kartlar → Namaz vakitleri'nden açılır.

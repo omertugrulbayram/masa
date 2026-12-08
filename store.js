@@ -171,7 +171,7 @@ const DEFAULTS = () => ({
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', holeStyle: 'cekmece', intro: true, notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
-    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', pixelMotion: 'dongu', lite: 'auto', mascot: 'masa',
+    pixelWidth: 'yan', pixelH: 13, pixelFrame: 'cam', pixelWalker: 'kedi', pixelMotion: 'dongu', lite: 'auto', mascot: 'masa', mascotPos: null,
     kyk: '', // KYK yemekhanesi: kykyemek.com şehri; boşsa Yemekhane kartı kapalı
     logo: 'masa', // uygulama logosu (LOGO_NAMES)
     screen2: 'yok', // ikinci ekran: 'yok' ya da 'oda' (pixel sahne + saat, main/screen2.js)
@@ -522,6 +522,23 @@ function dueNamaz(data, days, now = new Date()) {
     out.push({ key, title: `${name} vakti (${day[id]})`, body });
   });
   return out;
+}
+
+// Cuma hatırlatması (3.85): cuma günü öğle vaktinden 45 dk önce (15 dk pencere: bilgisayar o dakikada uykudaysa
+// biraz geç de olsa gelir), günde bir kez. { key, title, body, ogle, left } ya da null.
+const CUMA_ONCE = 45;
+function dueCuma(data, days, now = new Date()) {
+  data.notified = data.notified || {};
+  const today = dayKey(now);
+  for (const k of Object.keys(data.notified)) if (k.startsWith('cuma:') && k !== `cuma:${today}`) delete data.notified[k];
+  const ogle = days?.[today]?.ogle;
+  if (now.getDay() !== 5 || !ogle) return null;
+  const [h, m] = ogle.split(':').map(Number);
+  const left = h * 60 + m - (now.getHours() * 60 + now.getMinutes());
+  const key = `cuma:${today}`;
+  if (left > CUMA_ONCE || left < CUMA_ONCE - 15 || data.notified[key]) return null;
+  data.notified[key] = true;
+  return { key, title: 'Hayırlı cumalar', body: `Bugün cuma. Öğle ${ogle}, ${left} dk kaldı.`, ogle, left };
 }
 
 // ── Etkinlik yıldızı: yıldızlanan etkinlik kartta hep başta durur ──
@@ -2066,7 +2083,7 @@ function newsFor(list, seen, current) {
 
 // ── Güvenli açılış (3.64): Masa açılışın hemen ardından üst üste iki kez kapanırsa görünüm ve kart yerleşimi
 // varsayılana döner (kişisel veriler: tarihler, işler, notlar, ekran süresi kalır). Dönüş: değişen ayar adları.
-const SAFE_KEYS = ['layout', 'pixelWidth', 'pixelH', 'pixelFrame', 'pixelWalker', 'pixelMotion', 'cardAlpha', 'mascot', 'screen2', ...Object.keys(LOOKS)];
+const SAFE_KEYS = ['layout', 'pixelWidth', 'pixelH', 'pixelFrame', 'pixelWalker', 'pixelMotion', 'cardAlpha', 'mascot', 'mascotPos', 'screen2', ...Object.keys(LOOKS)];
 function safeReset(data) {
   const base = DEFAULTS().settings;
   const s = data.settings || (data.settings = {});
@@ -2140,7 +2157,7 @@ module.exports = {
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather, ETK_CATS, parseEtkinlikler,
   KYK_CITIES, parseKykMenu, kykView,
-  NAMAZ_VAKITLER, parseNamaz, namazMonths, namazView, dueNamaz,
+  NAMAZ_VAKITLER, parseNamaz, namazMonths, namazView, dueNamaz, dueCuma, CUMA_ONCE,
   foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder, wideHit,
   poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind, decorOf, DECOR_NAMES, RAMADAN,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,

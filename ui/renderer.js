@@ -149,6 +149,9 @@ function render() {
   $('sLang').value = state.settings.lang || 'tr';
   $('screen2Note').textContent = state.displays > 1 ? 'Öbür ekranın sağ altında pixel sahnen ve büyük bir saat' : 'Şu an tek ekran takılı. İkinci ekranı takınca öbür ekranın sağ altında pixel sahnen ve büyük bir saat';
   $('mascot').value = state.settings.mascot === 'yok' ? 'yok' : 'masa';
+  $('mascotTalk').checked = state.settings.mascotTalk !== false;
+  $('mascotHome').disabled = !state.settings.mascotPos;
+  $('mascotPosNote').textContent = state.settings.mascotPos ? 'Senin koyduğun yerde' : 'Kartların altında';
   $('decor').checked = state.settings.decor !== false;
   $('decorNote').textContent = `Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
   $('arenaFighter').value = state.settings.arenaFighter || 'alp';
@@ -157,6 +160,7 @@ function render() {
   $('claudeLink').checked = state.claudeLinked;
   $('ccNotify').checked = state.settings.ccNotify !== false;
   $('namazNotify').checked = state.settings.namazNotify !== false;
+  $('cumaNotify').checked = state.settings.cumaNotify !== false;
   $('ccHook').checked = !!state.ccHook?.on;
   // Claude: bağlanırken düşülen not (özel durum çubuğu vb.) ve limit alınamıyorsa sebebi + ne yapılacağı.
   const cNote = state.claudeLinked ? state.settings.claudeNote || '' : '';
@@ -629,6 +633,7 @@ $('claudeLink').addEventListener('change', async (e) => {
 });
 $('ccNotify').addEventListener('change', (e) => window.masa.setSetting('ccNotify', e.target.checked));
 $('namazNotify').addEventListener('change', (e) => window.masa.setSetting('namazNotify', e.target.checked));
+$('cumaNotify').addEventListener('change', (e) => window.masa.setSetting('cumaNotify', e.target.checked));
 $('ccHook').addEventListener('change', async (e) => {
   const res = await window.masa.claudeHook(e.target.checked);
   $('ccErr').hidden = res.ok;
@@ -733,6 +738,8 @@ $('clockTry').addEventListener('click', () => window.masa.clockPreview());
 document.querySelectorAll('input[data-card]').forEach((box) => box.addEventListener('change', () => window.masa.setSetting('card', { id: box.dataset.card, on: box.checked })));
 $('pixelWidth').addEventListener('change', (e) => window.masa.setSetting('pixelWidth', e.target.value));
 $('mascot').addEventListener('change', (e) => window.masa.setSetting('mascot', e.target.value));
+$('mascotTalk').addEventListener('change', (e) => window.masa.setSetting('mascotTalk', e.target.checked));
+$('mascotHome').addEventListener('click', () => window.masa.setSetting('mascotPos', null));
 $('pixelFrame').addEventListener('change', (e) => window.masa.setSetting('pixelFrame', e.target.value));
 $('pixelWalker').addEventListener('change', (e) => window.masa.setSetting('pixelWalker', e.target.value));
 $('pixelMotion').addEventListener('change', (e) => window.masa.setSetting('pixelMotion', e.target.value));

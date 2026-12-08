@@ -1,7 +1,7 @@
 // Namaz vakitleri: hava durumundaki şehrin koordinatından aladhan.com'un aylık takvimi (Diyanet hesabı, method 13).
 // Takvim userData\namaz.json'da saklanır: vakitler değişmediği için bugünün ve yarının vakitleri eldeyse hiç istek
 // atılmaz (internetsiz açılışta da kart dolu gelir). Şehir değişince ya da ay dönünce yeniden alınır; kart gizliyse
-// istek atılmaz. Vakit girince (açıksa) bildirim.
+// istek atılmaz. Vakit girince (açıksa) bildirim; cuma günü öğleden 45 dk önce cuma hatırlatması.
 const fs = require('fs');
 const store = require('../store');
 const { namazUrl } = require('./sources');
@@ -74,8 +74,10 @@ function createNamaz(ctx) {
     if (!enabled()) return;
     if (!have()) update();
     else send();
-    if (ctx.data.settings.namazNotify === false) return;
-    const list = store.dueNamaz(ctx.data, days());
+    const s = ctx.data.settings;
+    const list = s.namazNotify === false ? [] : store.dueNamaz(ctx.data, days());
+    const cuma = s.cumaNotify === false ? null : store.dueCuma(ctx.data, days());
+    if (cuma) list.push(cuma);
     if (!list.length) return;
     ctx.persist();
     for (const n of list) ctx.notify(n.title, n.body);

@@ -2,6 +2,14 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.85.0
+
+- **Friday reminder:** On Fridays you get a "Blessed Friday" notification 45 min before dhuhr (while the prayer times card is on; can be turned off in Settings → Cards).
+- **The mascot speaks up:** It tells you in a bubble about Friday, prayer times coming and starting, a class within 10 min, rain within an hour, an exam today or tomorrow and unfinished tasks in the evening, plus a short morning summary. Each once a day; quiet during focus and at night. The bubble's button opens the related page. Turn it off in Settings → Cards → "Mascot speaks up on its own".
+- **Ask the mascot:** Click it for something useful right now, with a box to ask: "weather", "maghrib time", "Friday", "next class", "any match", "exam", "to-do", "time".
+- **Move the mascot:** Drag it anywhere and it stays there. Settings → Cards → Mascot position → "Put it back" returns it below the cards.
+- **More lively:** Smooth pose changes; it waves and leans toward your cursor when you hover, and looks toward a card you click.
+
 ## 3.84.0
 
 - **Prayer times card:** The six daily prayer times (fajr, sunrise, dhuhr, asr, maghrib, isha) for your weather city, using the Diyanet method. The next prayer and the time left are shown on top, the current one is highlighted; after isha it shows tomorrow's fajr. You can get a notification at each prayer time. Times are saved, so it works without internet too. Turn it on in Settings → Cards → Prayer times.

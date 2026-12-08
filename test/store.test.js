@@ -1336,3 +1336,17 @@ test('namaz vakitleri: aladhan takvimi, Diyanet imsakı = Fajr, ay sonu, bildiri
   assert.deepEqual(old.settings.hidden, ['sys', 'namaz']);
   assert.ok(store.LAYOUT_SLOTS.includes('namaz') && store.DEFAULT_LAYOUT.side.includes('namaz'));
 });
+
+test('cuma hatırlatması: yalnız cuma, öğleden 45 dk önce (15 dk pencere), günde bir kez', () => {
+  const days = { '2026-12-11': { imsak: '06:40', gunes: '08:12', ogle: '12:56', ikindi: '15:17', aksam: '17:38', yatsi: '19:04' }, '2026-12-10': { ogle: '12:56' } };
+  const data = { notified: { 'cuma:2026-12-04': true } };
+  assert.equal(store.dueCuma(data, days, new Date(2026, 11, 10, 12, 11)), null); // perşembe
+  assert.equal(store.dueCuma(data, days, new Date(2026, 11, 11, 12, 10)), null); // 46 dk kala: erken
+  const c = store.dueCuma(data, days, new Date(2026, 11, 11, 12, 11));
+  assert.deepEqual([c.title, c.body], ['Hayırlı cumalar', 'Bugün cuma. Öğle 12:56, 45 dk kaldı.']);
+  assert.equal(data.notified['cuma:2026-12-04'], undefined);
+  assert.equal(store.dueCuma(data, days, new Date(2026, 11, 11, 12, 15)), null); // bir kez
+  assert.equal(store.dueCuma({}, days, new Date(2026, 11, 11, 12, 25)).left, 31); // geç uyanınca da gelir
+  assert.equal(store.dueCuma({}, days, new Date(2026, 11, 11, 12, 27)), null); // pencere bitti
+  assert.equal(store.dueCuma({}, null, new Date(2026, 11, 11, 12, 11)), null);
+});

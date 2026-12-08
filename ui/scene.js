@@ -1195,7 +1195,7 @@ function renderNamaz() {
   requestAnimationFrame(() => { fitAside(); publishRects(); });
 }
 const dayKeyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-window.masa.onNamaz?.((d) => { nmzData = d; renderNamaz(); });
+window.masa.onNamaz?.((d) => { nmzData = d; window.Mascot?.namaz(d); renderNamaz(); });
 
 function whenText(ms) {
   const d = new Date(ms), now = new Date();
@@ -1787,8 +1787,9 @@ function publishRects() {
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   });
   // Canavar kartların altında durur: yeri kartlarla birlikte güncellenir, tıklanabilsin diye alanı da gider.
-  const mr = window.Mascot?.place(document.querySelector('.stack'));
-  if (mr && !swallowed && !away) rects.push(mr);
+  // 3.85: balon açıksa (soru kutusu, düğme) onun alanı da; sürüklerken bütün pencere.
+  window.Mascot?.place(document.querySelector('.stack'));
+  if (!swallowed && !away) rects.push(...(window.Mascot?.rects() || []));
   // Logo belirirken ölçeği 0'dan başlar; tıklama alanı ölçeksiz boyuttan (left/top logonun merkezi).
   const st = $('star');
   if (!st.hidden) { const x = parseFloat(st.style.left), y = parseFloat(st.style.top), w = st.offsetWidth / 2 + 4; rects.push({ left: x - w, top: y - w, right: x + w, bottom: y + w }); }
@@ -1802,6 +1803,7 @@ document.addEventListener('click', (e) => {
   if (go && !document.body.classList.contains('editing')) window.masa.goSettings(go.dataset.go);
 });
 window.Layout.attach({ fit, fitClasses, paintGlass, publishRects, relayout, state: () => state });
+window.Mascot?.attach({ publish: () => publishRects() });
 $('focusCard').addEventListener('click', () => window.masa.focus('toggle'));
 // Oyun fırsatları, etkinlikler ve dersler başlığa tıklayınca açılır/kapanır (fırsatlar kapalı, diğerleri açık başlar;
 // son durum hatırlanır). Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;

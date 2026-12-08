@@ -4,7 +4,7 @@ const store = require('../store');
 
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'pano', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik', 'yemek', 'abone', 'ses', 'namaz'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify', 'intro', 'namazNotify'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify', 'intro', 'namazNotify', 'cumaNotify', 'mascotTalk'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 const HOLE_STYLES = ['cekmece', 'dither', 'ucak']; // ui/holes.js ile aynı sıra
 
@@ -60,6 +60,14 @@ function createSettings(ctx) {
     } else if (key === 'pixelFrame') {
       if (!(value in store.PIXEL_FRAMES)) return { ok: false, error: 'Bilinmeyen çerçeve.' };
       s.pixelFrame = value;
+    } else if (key === 'mascotPos') {
+      // Maskot sürüklenip bırakıldığı yer (kartlar penceresine göre 0–1 oranı); null = kartların altındaki yerine.
+      if (value == null) s.mascotPos = null;
+      else {
+        const x = Number(value.x), y = Number(value.y);
+        if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return { ok: false, error: 'Geçersiz konum.' };
+        s.mascotPos = { x: Math.round(x * 1e4) / 1e4, y: Math.round(y * 1e4) / 1e4 };
+      }
     } else if (key === 'mascot') {
       if (!(value in store.MASCOTS)) return { ok: false, error: 'Bilinmeyen maskot seçimi.' };
       s.mascot = value;
