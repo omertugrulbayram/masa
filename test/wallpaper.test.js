@@ -53,3 +53,46 @@ test('arka plan zaten kapalıyken geçiş yalnız saklanır, bildirim yok', () =
   assert.equal(ctx.data.originalWallpaper, 'C:\\resim\\eski.jpg');
   assert.equal(notes.length, 0);
 });
+
+// Kurulu Masa (dev değil): hedef dosyası gerçekten yazılır/silinir.
+const fs = require('node:fs');
+function setupReal(mode, saved) {
+  const r = setup(mode);
+  r.ctx.dev = false;
+  if (saved !== undefined) r.ctx.data.originalWallpaper = saved;
+  else delete r.ctx.data.originalWallpaper;
+  r.target = r.ctx.userFile('hedef.txt');
+  return r;
+}
+
+test('Masa kapalıyken kullanıcı duvar kağıdını değiştirdiyse açılışta Masa arka planı kapanır', () => {
+  const { ctx, notes, s, target } = setupReal('scene', 'C:\\resim\\eski.jpg');
+  fs.writeFileSync(target, MASA);
+  s.onSample({ wallpaper: 'C:\\resim\\yeni.jpg' });
+  assert.equal(ctx.data.settings.mode, 'text');
+  assert.equal(ctx.data.originalWallpaper, 'C:\\resim\\yeni.jpg');
+  assert.equal(fs.existsSync(target), false);
+  assert.equal(notes.length, 1);
+});
+
+test('açılışta geri konan resim yerindeyse (büyük/küçük harf farkı olsa da) Masa arka planı açık kalır', () => {
+  const { ctx, notes, s } = setupReal('scene', 'C:\\Resim\\Eski.jpg');
+  s.onSample({ wallpaper: 'c:\\resim\\eski.jpg' });
+  assert.equal(ctx.data.settings.mode, 'scene');
+  assert.equal(notes.length, 0);
+});
+
+test('ilk kurulumda (saklı resim yok) Masa arka planı açık kalır', () => {
+  const { ctx, notes, s } = setupReal('scene');
+  s.onSample({ wallpaper: 'C:\\resim\\eski.jpg' });
+  assert.equal(ctx.data.settings.mode, 'scene');
+  assert.equal(notes.length, 0);
+});
+
+test('arka plan kapalıyken Masa resmi duruyorsa kullanıcının resmi geri konur', () => {
+  const { ctx, s, target } = setupReal('text', 'C:\\resim\\eski.jpg');
+  s.onSample({ wallpaper: MASA });
+  assert.equal(fs.readFileSync(target, 'utf8'), 'C:\\resim\\eski.jpg');
+  assert.equal(ctx.data.settings.mode, 'text');
+  fs.rmSync(target, { force: true });
+});

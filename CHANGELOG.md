@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.83.1
+
+- **Masa açılınca duvar kağıdını değiştirmiyor:** Masa arka planı kapalıyken bile her açılışta Masa'nın eski resmi duvar kağıdı olarak geri geliyordu. Artık arka plan kapalıysa Masa duvar kağıdına dokunmuyor; Masa kapalıyken kendi duvar kağıdını değiştirdiysen de açılınca onu ezmiyor, kendi arka planını kapatıyor.
+
 ## 3.83.0
 
 - **Yağmur uyarısı:** Hava kartında saatlik tahmine bakan yeni bir satır var: "Yağmur 16:00 · %80", yağıyorsa "Yağmur yağıyor · dinmesi 18:00", karda kar tanesiyle. Günün ilk açılışında bugün yağış varsa "Bugün yağmur var, şemsiyeni almayı unutma" bildirimi, yağış bir saat içinde başlayacaksa "Yağmur yaklaşıyor" bildirimi gelir.

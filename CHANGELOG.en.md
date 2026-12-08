@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.83.1
+
+- **Masa no longer changes your wallpaper on start:** Even with the Masa background turned off, Masa's old picture came back as the wallpaper every time it started. Now Masa leaves the wallpaper alone when its background is off, and if you changed your wallpaper while Masa was closed it keeps yours and turns its own background off.
+
 ## 3.83.0
 
 - **Rain warning:** The weather card has a new line based on the hourly forecast: "Rain 16:00 · 80%", or "Raining · stops around 18:00" while it rains, with a snowflake for snow. On the first start of the day you get a "Rain today, don't forget your umbrella" notification if rain is expected, and "Rain is coming" when it starts within an hour.

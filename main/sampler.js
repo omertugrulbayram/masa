@@ -31,6 +31,19 @@ function createSampler(ctx) {
   function applyWallpaper(file) {
     fs.writeFileSync(ctx.userFile('hedef.txt'), file);
   }
+  // Hedef dosyası silinir: yardımcı açılışta dosyayı her gördüğünde içindekini uyguluyor. Masa arka planı kapalıyken
+  // eski hedef (Masa'nın resmi) kalırsa her açılışta kullanıcının duvar kağıdı eziliyordu.
+  function clearTarget() {
+    try { fs.rmSync(ctx.userFile('hedef.txt'), { force: true }); } catch (e) { ctx.log(`hedef silinemedi: ${e.message}`); }
+  }
+  const sameFile = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  function backgroundOff(reason, wallpaper) {
+    ctx.data.settings.mode = 'text';
+    clearTarget();
+    ctx.log(`${reason}, Masa arka planı kapandı: ${wallpaper}`);
+    ctx.notify('Duvar kağıdın korunuyor', 'Kendi duvar kağıdını koyduğun için Masa kendi arka planını kapattı. Geri açmak için: Ayarlar → Masaüstü arka planı.');
+    ctx.pushState();
+  }
 
   function checkHeat() {
     const readings = [live.temp?.value, live.gpuTemp].filter((v) => v != null);
@@ -45,19 +58,24 @@ function createSampler(ctx) {
     if ('wallpaper' in s) {
       // Masa'nın kendi resmi değilse kullanıcının duvar kağıdıdır, kapanışta geri konur.
       const own = /masa-duvar/i.test(s.wallpaper || '');
-      const wasOwn = lastWall != null && /masa-duvar/i.test(lastWall);
+      const first = lastWall == null;
+      const wasOwn = !first && /masa-duvar/i.test(lastWall);
       lastWall = s.wallpaper || '';
       if (!own) {
+        const saved = data.originalWallpaper;
         data.originalWallpaper = s.wallpaper;
         writeRestore();
-        // Masa'nın resmi dururken kullanıcı kendi duvar kağıdını koydu: Masa kendi arka planını kapatır, onunkini ezmez.
-        if (wasOwn && ctx.wantsScene()) {
-          data.settings.mode = 'text';
-          ctx.log(`kullanıcı duvar kağıdını değiştirdi, Masa arka planı kapandı: ${s.wallpaper}`);
-          ctx.notify('Duvar kağıdın korunuyor', 'Kendi duvar kağıdını koyduğun için Masa kendi arka planını kapattı. Geri açmak için: Ayarlar → Masaüstü arka planı.');
-          ctx.pushState();
+        if (ctx.wantsScene()) {
+          // Masa'nın resmi dururken kullanıcı kendi duvar kağıdını koydu: Masa kendi arka planını kapatır, onunkini ezmez.
+          if (wasOwn) backgroundOff('kullanıcı duvar kağıdını değiştirdi', s.wallpaper);
+          // Masa kapalıyken değiştirdi: kapanışta geri konan resim (geri.txt) yerinde değil.
+          else if (first && saved != null && !ctx.dev && !sameFile(saved, s.wallpaper)) backgroundOff('Masa kapalıyken duvar kağıdı değişmiş', s.wallpaper);
         }
         ctx.persist();
+      } else if (!ctx.wantsScene() && !ctx.dev && data.originalWallpaper != null) {
+        // Arka plan kapalı ama Masa'nın resmi duruyor (eski hedef dosyasından kalma): kullanıcının resmi geri konur.
+        ctx.log(`Masa arka planı kapalıyken Masa resmi duruyordu, eski duvar kağıdı geri konuyor: ${data.originalWallpaper}`);
+        applyWallpaper(data.originalWallpaper);
       }
       return;
     }
@@ -174,6 +192,8 @@ function createSampler(ctx) {
       return;
     }
     writeHwnd();
+    lastWall = null;
+    if (!ctx.dev && !ctx.wantsScene()) clearTarget();
     const music = !!ctx.data.settings.music;
     // Geliştirme kopyasında hedef/geri dosyası verilmez: yardımcı duvar kağıdına hiç dokunmaz.
     const common = ['-ParentPid', String(process.pid), '-Target', ctx.dev ? '' : ctx.userFile('hedef.txt'),
