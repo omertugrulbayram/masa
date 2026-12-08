@@ -136,7 +136,7 @@ test('fotoğraf ayarları temizlenir; kaldırılan ambiyans ayarı yüklenirken 
   fs.writeFileSync(file, JSON.stringify({ v: 3, settings: { ambient: { on: true }, musicViz: 'dalga', hidden: ['ambient', 'fx'] } }));
   const loaded = store.load(file).settings;
   assert.ok(!('ambient' in loaded) && !('musicViz' in loaded));
-  assert.deepEqual(loaded.hidden, ['fx']);
+  assert.deepEqual(loaded.hidden, ['fx', 'namaz']); // v3 → v4: namaz kartı kapalı başlar
 });
 
 test('tarihler: doğrulama, sıralama, hatırlatma bir kez', () => {
@@ -1301,4 +1301,38 @@ test('tempTrust: hiç değişmeyen ısı bölgesi güvenilmez, sensör hep güve
   for (let i = 0; i <= 40; i++) ok = trust({ value: 45, source: 'sensor' }, 5, i * min);
   assert.equal(ok, true);
   assert.equal(trust(null, 0, 0), true);
+});
+
+test('namaz vakitleri: aladhan takvimi, Diyanet imsakı = Fajr, ay sonu, bildirimler, eski kurulum göçü', () => {
+  const day = (date, f = '06:37') => ({ date: { gregorian: { date } }, timings: { Imsak: '06:27 (+03)', Fajr: `${f} (+03)`, Sunrise: '08:09 (+03)', Dhuhr: '13:01 (+03)', Asr: '15:22 (+03)', Maghrib: '17:43 (+03)', Isha: '19:09 (+03)' } });
+  const bad = { date: { gregorian: { date: '10-12-2026' } }, timings: { Fajr: '06:40' } };
+  const days = store.parseNamaz({ data: [day('08-12-2026'), day('09-12-2026', '06:38'), bad, { x: 1 }] });
+  assert.deepEqual(Object.keys(days), ['2026-12-08', '2026-12-09']);
+  assert.deepEqual(days['2026-12-08'], { imsak: '06:37', gunes: '08:09', ogle: '13:01', ikindi: '15:22', aksam: '17:43', yatsi: '19:09' });
+  assert.deepEqual(store.parseNamaz(null), {});
+  // Ay sonunda gelecek ay da istenir (yarının imsakı için).
+  assert.deepEqual(store.namazMonths(new Date(2026, 11, 8)), [[2026, 12]]);
+  assert.deepEqual(store.namazMonths(new Date(2026, 11, 30)), [[2026, 12], [2027, 1]]);
+  const v = store.namazView('İstanbul', days, new Date(2026, 11, 8, 20));
+  assert.equal(v.date, '2026-12-08');
+  assert.equal(v.today.aksam, '17:43');
+  assert.equal(v.tomorrow.imsak, '06:38');
+  assert.equal(store.namazView('İstanbul', null, new Date(2026, 11, 8), 'yok').today, null);
+  // Bildirim: vaktin dakikasından 3 dk sonrasına kadar bir kez; güneş bildirilmez; dünkü anahtarlar silinir.
+  const data = { notified: { 'namaz:2026-12-07:aksam': true } };
+  assert.deepEqual(store.dueNamaz(data, days, new Date(2026, 11, 8, 17, 42)), []);
+  const n = store.dueNamaz(data, days, new Date(2026, 11, 8, 17, 44));
+  assert.deepEqual(n.map((x) => [x.title, x.body]), [['Akşam vakti (17:43)', 'Yatsı 19:09.']]);
+  assert.equal(data.notified['namaz:2026-12-07:aksam'], undefined);
+  assert.deepEqual(store.dueNamaz(data, days, new Date(2026, 11, 8, 17, 45)), []);
+  assert.deepEqual(store.dueNamaz(data, days, new Date(2026, 11, 8, 17, 50)), []);
+  assert.deepEqual(store.dueNamaz(data, days, new Date(2026, 11, 8, 8, 9)), []);
+  assert.equal(store.dueNamaz(data, days, new Date(2026, 11, 8, 6, 37))[0].body, 'Güneş 08:09.');
+  assert.equal(store.dueNamaz({}, days, new Date(2026, 11, 8, 19, 9))[0].body, 'Hayırlı geceler.');
+  // Yeni kurulumda ve eski kurulumda kart kapalı başlar; yan sütunda yeri var.
+  assert.ok(store.DEFAULTS().settings.hidden.includes('namaz'));
+  const old = store.migrate({ v: 3, settings: { hidden: ['sys'] } });
+  assert.equal(old.v, 4);
+  assert.deepEqual(old.settings.hidden, ['sys', 'namaz']);
+  assert.ok(store.LAYOUT_SLOTS.includes('namaz') && store.DEFAULT_LAYOUT.side.includes('namaz'));
 });

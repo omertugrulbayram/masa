@@ -41,6 +41,7 @@ function registerIpc(ctx) {
     ctx.deals.resend();
     ctx.events.resend();
     ctx.kyk.resend();
+    ctx.namaz.resend();
     ctx.shortcuts.sendIcons();
     ctx.pano.sendImages();
   });
@@ -176,6 +177,7 @@ function registerIpc(ctx) {
     try {
       ctx.data.settings.city = await ctx.feeds.findCity(String(query).trim().slice(0, 60));
       ctx.persist();
+      ctx.namaz.update();
       await ctx.feeds.updateWeather();
       ctx.pushState();
       return { ok: true };

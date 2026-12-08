@@ -1135,6 +1135,68 @@ window.masa.onKyk?.((d) => { kykData = d; renderKyk(); });
 $('kykMore').addEventListener('click', () => window.masa.openKyk?.());
 $('kykNote').addEventListener('click', () => window.masa.openKyk?.());
 
+// ── Namaz vakitleri (main/namaz.js) ──
+// Ana süreç bugünün ve yarının vakitlerini yollar; sıradaki vakit ve kalan süre burada, dakikada bir hesaplanır.
+// İçinde bulunulan vakit vurgulu, geçenler soluk; yatsıdan sonra sıradaki vakit yarının imsakı.
+const NMZ = [['imsak', 'İmsak'], ['gunes', 'Güneş'], ['ogle', 'Öğle'], ['ikindi', 'İkindi'], ['aksam', 'Akşam'], ['yatsi', 'Yatsı']];
+let nmzData = null, nmzKey = '';
+const hmMins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+function leftText(mins) {
+  if (mins < 1) return 'şimdi';
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return `${h ? `${h} sa ` : ''}${h && !m ? '' : `${m} dk`}`.trim() + ' kaldı';
+}
+function renderNamaz() {
+  const card = $('namaz');
+  const s = state?.settings;
+  const data = !s || (s.hidden || []).includes('namaz') ? null : nmzData;
+  const d = new Date();
+  const now = d.getHours() * 60 + d.getMinutes();
+  const key = JSON.stringify([data, now]);
+  if (key === nmzKey) return;
+  nmzKey = key;
+  const wasHidden = card.hidden;
+  card.hidden = !data;
+  if (wasHidden !== card.hidden) requestAnimationFrame(() => { fitAside(); publishRects(); });
+  if (!data) return;
+  // Gün döndüyse ve ana süreç henüz yeni günü yollamadıysa eldeki "yarın" bugündür.
+  const today = data.date === dayKeyOf(d) ? data.today : data.tomorrow;
+  const tomorrow = data.date === dayKeyOf(d) ? data.tomorrow : null;
+  $('nmzNote').hidden = !!today || !data.note;
+  $('nmzNote').textContent = data.note;
+  $('nmzNext').hidden = $('nmzList').hidden = !today;
+  $('nmzSrc').textContent = data.city ? `${data.city} · Diyanet hesabı` : 'Diyanet hesabı';
+  if (!today) {
+    $('nmzSum').textContent = '';
+    if (!data.note) { $('nmzNote').hidden = false; $('nmzNote').textContent = 'Vakitler alınıyor…'; }
+    requestAnimationFrame(() => { fitAside(); publishRects(); });
+    return;
+  }
+  const times = NMZ.map(([id]) => hmMins(today[id]));
+  let cur = -1;
+  times.forEach((t, i) => { if (t <= now) cur = i; });
+  const ni = times.findIndex((t) => t > now);
+  let next;
+  if (ni >= 0) next = { name: NMZ[ni][1], time: today[NMZ[ni][0]], left: times[ni] - now };
+  else if (tomorrow) next = { name: 'İmsak', time: tomorrow.imsak, left: 24 * 60 - now + hmMins(tomorrow.imsak), tomorrow: true };
+  const nx = $('nmzNext');
+  if (next) {
+    nx.replaceChildren(el('b', '', next.tomorrow ? `${next.name} (yarın)` : next.name), el('span', '', next.time), el('small', '', leftText(next.left)));
+    $('nmzSum').textContent = `${next.name} ${next.time}`;
+  } else {
+    nx.replaceChildren(el('small', '', 'Bugünün vakitleri bitti'));
+    $('nmzSum').textContent = '';
+  }
+  $('nmzList').replaceChildren(...NMZ.map(([id, name], i) => {
+    const row = el('div', ['nmz-row', i === cur && 'now', i < cur && 'past'].filter(Boolean).join(' '));
+    row.append(el('b', '', name), el('span', '', today[id]));
+    return row;
+  }));
+  requestAnimationFrame(() => { fitAside(); publishRects(); });
+}
+const dayKeyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+window.masa.onNamaz?.((d) => { nmzData = d; renderNamaz(); });
+
 function whenText(ms) {
   const d = new Date(ms), now = new Date();
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -1744,7 +1806,7 @@ $('focusCard').addEventListener('click', () => window.masa.focus('toggle'));
 // Oyun fırsatları, etkinlikler ve dersler başlığa tıklayınca açılır/kapanır (fırsatlar kapalı, diğerleri açık başlar;
 // son durum hatırlanır). Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;
 // bitince ders çizelgesi kalan yere göre yeniden ölçülür.
-for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinlik', 'etkToggle', 'etkBody'], ['yemek', 'kykToggle', 'kykBody'], ['classes', 'clsToggle', 'clsBody']]) {
+for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinlik', 'etkToggle', 'etkBody'], ['yemek', 'kykToggle', 'kykBody'], ['namaz', 'nmzToggle', 'nmzBody'], ['classes', 'clsToggle', 'clsBody']]) {
   const key = `masa.acik.${card}`;
   const set = (open) => { $(card).classList.toggle('open', open); $(btn).setAttribute('aria-expanded', String(open)); };
   try { const v = localStorage.getItem(key); if (v != null) set(v === '1'); } catch { /* depolama kapalı */ }
@@ -1781,7 +1843,7 @@ function minuteTick() {
   minuteTimer = null;
   if (dormant()) return;
   renderClock();
-  if (state) { renderDeals(); renderEtkinlik(); renderKyk(); renderCC(); }
+  if (state) { renderDeals(); renderEtkinlik(); renderKyk(); renderNamaz(); renderCC(); }
   minuteTimer = setTimeout(minuteTick, 60000 - (Date.now() % 60000) + 40);
 }
 function musicTick() {

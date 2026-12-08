@@ -76,7 +76,7 @@ test('özet, hata raporu, fotoğraf', { timeout: 180000 }, async () => {
     // 3.43.0'dan kalan ambiyans ve görselleştirici ayarları kaydedilen veride kalmaz.
     const s2 = JSON.parse(fs.readFileSync(path.join(dir, 'veri.json'), 'utf8')).settings;
     assert.ok(!('ambient' in s2) && !('musicViz' in s2));
-    assert.deepEqual(s2.hidden, ['fx']);
+    assert.deepEqual(s2.hidden, ['fx', 'namaz']); // v3 veri → v4: namaz kartı kapalı başlar
     assert.equal(await panels.evaluate(() => document.getElementById('ambient') === null && document.getElementById('viz') === null), true);
 
   } finally {

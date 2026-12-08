@@ -140,7 +140,7 @@ function cleanPhoto(value = {}, old = PHOTO_DEFAULTS) {
   };
 }
 
-const DATA_VERSION = 3;
+const DATA_VERSION = 4;
 const DEFAULTS = () => ({
   v: DATA_VERSION,
   onboarded: false,
@@ -167,7 +167,7 @@ const DEFAULTS = () => ({
     cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, wxWall: true, lyrics: true, matches: true, deals: true,
     // Yeni kullanıcı sade başlar: pixel kart, müzik, sayaç, ekran süresi, hava, yapılacaklar, klasör aç (ders ve maç
     // kurulumdaki seçime göre). Diğerleri Düzen modundaki raftan ya da Ayarlar → Kartlar'dan eklenir.
-    hidden: ['limits', 'sys', 'fx', 'links', 'note', 'poem', 'etkinlik', 'deals', 'classes', 'abone', 'ses'], teams: [...DEFAULT_TEAMS],
+    hidden: ['limits', 'sys', 'fx', 'links', 'note', 'poem', 'etkinlik', 'deals', 'classes', 'abone', 'ses', 'namaz'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', holeStyle: 'cekmece', intro: true, notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
@@ -196,6 +196,12 @@ function migrate(raw) {
     const id = NATIONAL_TEAMS[0].id;
     if (Array.isArray(teams) && teams.length && teams.length < MAX_TEAMS && !teams.includes(id)) teams.push(id);
     raw.v = 3;
+  }
+  if (raw.v < 4) {
+    // v4: Namaz vakitleri kartı (3.84) mevcut kurulumlarda kapalı başlar; Ayarlar → Kartlar'dan açılır.
+    const s = raw.settings;
+    if (s && Array.isArray(s.hidden) && !s.hidden.includes('namaz')) s.hidden.push('namaz');
+    raw.v = 4;
   }
   return raw;
 }
@@ -461,6 +467,61 @@ function kykView(city, menus, now = new Date(), note = '') {
     note: String(note || ''),
     days: days.map((date) => ({ date, breakfast: menus?.breakfast?.[date] || null, dinner: menus?.dinner?.[date] || null })),
   };
+}
+
+// ── Namaz vakitleri (aladhan.com, Diyanet hesabı: method 13) ──
+// Hava durumundaki şehrin koordinatından aylık takvim alınır. Diyanet'in "İmsak"ı aladhan'da Fajr'dır (aladhan'ın
+// kendi "Imsak"ı Fajr − 10 dk, kullanılmaz). İstanbul için Diyanet'in ilçe listesiyle dakikası dakikasına aynı.
+const NAMAZ_VAKITLER = [['imsak', 'İmsak', 'Fajr'], ['gunes', 'Güneş', 'Sunrise'], ['ogle', 'Öğle', 'Dhuhr'], ['ikindi', 'İkindi', 'Asr'], ['aksam', 'Akşam', 'Maghrib'], ['yatsi', 'Yatsı', 'Isha']];
+const NAMAZ_HM = /^([01]\d|2[0-3]):([0-5]\d)/;
+// Aylık takvim → { 'YYYY-MM-DD': { imsak: '06:37', … } } (eksik vakitli günler atlanır).
+function parseNamaz(json) {
+  const out = {};
+  for (const d of Array.isArray(json?.data) ? json.data : []) {
+    const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(d?.date?.gregorian?.date || '');
+    if (!m || !d.timings) continue;
+    const day = {};
+    for (const [id, , key] of NAMAZ_VAKITLER) { const t = NAMAZ_HM.exec(String(d.timings[key] || '')); if (t) day[id] = t[0]; }
+    if (Object.keys(day).length === NAMAZ_VAKITLER.length) out[`${m[3]}-${m[2]}-${m[1]}`] = day;
+  }
+  return out;
+}
+// Hangi ayların takvimi gerekiyor: bu ay; ayın son 2 gününde (yarının imsakı için) gelecek ay da.
+function namazMonths(now = new Date()) {
+  const list = [[now.getFullYear(), now.getMonth() + 1]];
+  const after = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+  if (after.getMonth() !== now.getMonth()) list.push([after.getFullYear(), after.getMonth() + 1]);
+  return list;
+}
+// Karta giden: bugünün ve yarının vakitleri (yatsıdan sonra sıradaki vakit yarının imsakı). Kart sıradaki vakti ve
+// kalan süreyi kendi saatine göre dakikada bir hesaplar.
+function namazView(city, days, now = new Date(), note = '') {
+  const t = dayKey(now);
+  const n = new Date(now); n.setDate(n.getDate() + 1);
+  return { city, note: String(note || ''), date: t, today: days?.[t] || null, tomorrow: days?.[dayKey(n)] || null };
+}
+// Vakit girdi mi: vaktin dakikası ile 3 dk sonrası arası (bilgisayar uykudan geç uyanırsa eski vakit bildirilmez).
+// Güneş namaz vakti değil (doğuş), bildirilmez. [{ key, title, body }], anahtarlar data.notified'a yazılır.
+function dueNamaz(data, days, now = new Date()) {
+  data.notified = data.notified || {};
+  const today = dayKey(now);
+  for (const k of Object.keys(data.notified)) if (k.startsWith('namaz:') && !k.startsWith(`namaz:${today}`)) delete data.notified[k];
+  const day = days?.[today];
+  if (!day) return [];
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const out = [];
+  NAMAZ_VAKITLER.forEach(([id, name], i) => {
+    if (id === 'gunes' || !day[id]) return;
+    const [h, m] = day[id].split(':').map(Number);
+    const late = mins - (h * 60 + m);
+    const key = `namaz:${today}:${id}`;
+    if (late < 0 || late > 3 || data.notified[key]) return;
+    data.notified[key] = true;
+    const nx = NAMAZ_VAKITLER[i + 1];
+    const body = id === 'imsak' ? `Güneş ${day.gunes}.` : nx ? `${nx[1]} ${day[nx[0]]}.` : 'Hayırlı geceler.';
+    out.push({ key, title: `${name} vakti (${day[id]})`, body });
+  });
+  return out;
 }
 
 // ── Etkinlik yıldızı: yıldızlanan etkinlik kartta hep başta durur ──
@@ -777,11 +838,11 @@ function pickLyrics(list, dur) {
 // Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
 // Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
 // data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
-const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'pano', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek', 'abone', 'ses'];
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'pano', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek', 'abone', 'ses', 'namaz'];
 const DEFAULT_LAYOUT = {
   main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
     ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half'], ['pano', 'full'], ['abone', 'half'], ['ses', 'half']].map(([id, size]) => ({ id, size })),
-  side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes', 'yemek'],
+  side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes', 'yemek', 'namaz'],
 };
 function cleanLayout(value) {
   const seen = new Set();
@@ -2079,6 +2140,7 @@ module.exports = {
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather, ETK_CATS, parseEtkinlikler,
   KYK_CITIES, parseKykMenu, kykView,
+  NAMAZ_VAKITLER, parseNamaz, namazMonths, namazView, dueNamaz,
   foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder, wideHit,
   poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind, decorOf, DECOR_NAMES, RAMADAN,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,

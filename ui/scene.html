@@ -189,6 +189,17 @@
       </div>
     </div>
   </section>
+  <section data-slot="namaz" class="glass nmz fold open" id="namaz" data-card="namaz" hidden>
+    <button class="label dl-toggle" id="nmzToggle" type="button" aria-expanded="true" aria-controls="nmzBody"><span>Namaz vakitleri</span><b><span id="nmzSum"></span><i class="dl-chev" aria-hidden="true"></i></b></button>
+    <div class="dl-body" id="nmzBody">
+      <div class="dl-inner">
+        <p class="nmz-next" id="nmzNext"></p>
+        <div class="nmz-list" id="nmzList"></div>
+        <p class="etk-empty" id="nmzNote" hidden></p>
+        <p class="nmz-src" id="nmzSrc"></p>
+      </div>
+    </div>
+  </section>
   <section data-slot="classes" class="glass classes fold open" id="classes" data-card="classes" hidden>
     <button class="label dl-toggle" id="clsToggle" type="button" aria-expanded="true" aria-controls="clsBody"><span id="clsHead">Bugünün dersleri</span><b><span id="clsState"></span><i class="dl-chev" aria-hidden="true"></i></b></button>
     <div class="dl-body" id="clsBody">

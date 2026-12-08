@@ -24,8 +24,11 @@ const eventPage = (slug) => (slug ? `${EVENTS_SITE}etkinlik/${encodeURIComponent
 // Yemekhane kartı: kykyemek.com ana sayfası (şehir ve öğün çerezle seçilir, bkz. main/kyk.js).
 const KYK_SITE = 'https://kykyemek.com/';
 
+// Namaz vakitleri kartı: aladhan.com aylık takvim, Diyanet hesabı (method 13), anahtarsız (bkz. main/namaz.js).
+const namazUrl = (year, month, lat, lon) => `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${lat}&longitude=${lon}&method=13`;
+
 // Tepsideki "Hata bildir": sorun formu sürüm ve Windows bilgisi dolu açılır (başka hiçbir şey eklenmez).
 const REPO_URL = 'https://github.com/omertugrulbayram/masa';
 const issueUrl = (version, windows) => `${REPO_URL}/issues/new?template=hata.yml&surum=${encodeURIComponent(version)}&windows=${encodeURIComponent(windows)}`;
 
-module.exports = { KYK_SITE, EVENTS_SITE, EVENTS_URL, EVENTS_KEY, eventPage, EPIC_URL, STEAM_URL, IMG_HOSTS, STORE_URL, ESPN, RATES_URL, REPO_URL, coverUrl, logoUrl, scheduleUrl, scoreboardUrl, weatherUrl, issueUrl };
+module.exports = { namazUrl, KYK_SITE, EVENTS_SITE, EVENTS_URL, EVENTS_KEY, eventPage, EPIC_URL, STEAM_URL, IMG_HOSTS, STORE_URL, ESPN, RATES_URL, REPO_URL, coverUrl, logoUrl, scheduleUrl, scoreboardUrl, weatherUrl, issueUrl };

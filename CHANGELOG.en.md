@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.84.0
+
+- **Prayer times card:** The six daily prayer times (fajr, sunrise, dhuhr, asr, maghrib, isha) for your weather city, using the Diyanet method. The next prayer and the time left are shown on top, the current one is highlighted; after isha it shows tomorrow's fajr. You can get a notification at each prayer time. Times are saved, so it works without internet too. Turn it on in Settings → Cards → Prayer times.
+
 ## 3.83.1
 
 - **Masa no longer changes your wallpaper on start:** Even with the Masa background turned off, Masa's old picture came back as the wallpaper every time it started. Now Masa leaves the wallpaper alone when its background is off, and if you changed your wallpaper while Masa was closed it keeps yours and turns its own background off.

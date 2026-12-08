@@ -575,6 +575,7 @@ altında. Kapattığın kart kaybolur, kalanlar boşluğu kendiliğinden dolduru
 | 🎮 **Oyun fırsatları** | Epic bedava, Steam indirim, fiyat ≈ ₺. |
 | 📅 **Etkinlikler** | [etkinliktürkiye.com](https://etkinliktürkiye.com)'dan 14 günlük takvim ve yaklaşan etkinlikler; son başvuru yaklaşınca uyarı, tıklayınca etkinlik sayfası. |
 | 🍽️ **Yemekhane (KYK)** | Yurtta kalanlar için [kykyemek.com](https://kykyemek.com)'dan bugünün ve yarının kahvaltısı ve akşam yemeği; şehrini Ayarlar → Kartlar'dan seçersin. |
+| 🕌 **Namaz vakitleri** | Hava durumundaki şehre göre Diyanet hesabıyla günün altı vakti; sıradaki vakit ve kalan süre, istersen vakit girince bildirim. Vakitler saklanır, internetsiz de çalışır. Ayarlar → Kartlar'dan açılır. |
 | 🤖 **Claude** | Claude Code'un o an ne yaptığı: pixel robot, proje, o anki iş, süre; soru sorunca ya da onayını bekleyince turuncu yanar, uzun iş bitince bildirim. Altında 5 saatlik ve haftalık kullanım (5 dakikada bir yenilenir). Oturum kayıtları yalnız bu bilgisayarda okunur, mesaj metni gösterilmez. |
 
 #### 🎓 Okul
@@ -662,6 +663,7 @@ gönderilir (anahtar gerekmez):
 | Servis | Ne için | Giden bilgi |
 | --- | --- | --- |
 | open-meteo.com | hava durumu, şehir arama | şehrin koordinatı / adı |
+| aladhan.com | namaz vakitleri (Diyanet hesabı) | şehrin koordinatı (kart açıksa, ayda bir) |
 | ESPN | maçlar, takım listesi ve logoları | takım numaraları |
 | lrclib.net | şarkı sözleri | çalan şarkının adı ve sanatçısı |
 | Epic Games, Steam | oyun fırsatları | — |
@@ -823,6 +825,7 @@ main/              ana süreç, özellik başına bir modül
   media.js         çalan müzik, kapak, ses seviyesi (yardımcının satırları)
   events.js        etkinliktürkiye.com etkinlikleri, yıldızlar
   kyk.js           kykyemek.com KYK yemek listesi (kahvaltı, akşam)
+  namaz.js         aladhan.com namaz vakitleri (Diyanet hesabı), vakit bildirimi
   lyrics.js        LRCLIB şarkı sözleri
   matches.js       ESPN maçları, takım listesi      deals.js    Epic/Steam fırsatları
   feeds.js         hava, kur, sistem, internet

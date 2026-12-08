@@ -156,6 +156,7 @@ function render() {
   $('wxWall').checked = state.settings.wxWall !== false;
   $('claudeLink').checked = state.claudeLinked;
   $('ccNotify').checked = state.settings.ccNotify !== false;
+  $('namazNotify').checked = state.settings.namazNotify !== false;
   $('ccHook').checked = !!state.ccHook?.on;
   // Claude: bağlanırken düşülen not (özel durum çubuğu vb.) ve limit alınamıyorsa sebebi + ne yapılacağı.
   const cNote = state.claudeLinked ? state.settings.claudeNote || '' : '';
@@ -627,6 +628,7 @@ $('claudeLink').addEventListener('change', async (e) => {
   if (!res.ok) e.target.checked = !e.target.checked;
 });
 $('ccNotify').addEventListener('change', (e) => window.masa.setSetting('ccNotify', e.target.checked));
+$('namazNotify').addEventListener('change', (e) => window.masa.setSetting('namazNotify', e.target.checked));
 $('ccHook').addEventListener('change', async (e) => {
   const res = await window.masa.claudeHook(e.target.checked);
   $('ccErr').hidden = res.ok;

@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.84.0
+
+- **Namaz vakitleri kartı:** Hava durumundaki şehre göre, Diyanet hesabıyla günün altı vakti (imsak, güneş, öğle, ikindi, akşam, yatsı). Üstte sıradaki vakit ve kalan süre, içinde bulunduğun vakit vurgulu; yatsıdan sonra yarının imsakı. İstersen vakit girince bildirim gelir. Vakitler saklandığı için internet yokken de çalışır. Ayarlar → Kartlar → Namaz vakitleri'nden açılır.
+
 ## 3.83.1
 
 - **Masa açılınca duvar kağıdını değiştirmiyor:** Masa arka planı kapalıyken bile her açılışta Masa'nın eski resmi duvar kağıdı olarak geri geliyordu. Artık arka plan kapalıysa Masa duvar kağıdına dokunmuyor; Masa kapalıyken kendi duvar kağıdını değiştirdiysen de açılınca onu ezmiyor, kendi arka planını kapatıyor.

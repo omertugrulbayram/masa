@@ -796,6 +796,18 @@
     ["Kahvaltı", "Breakfast"],
     ["Akşam yemeği", "Dinner"],
     ["Liste henüz yok.", "No menu yet."],
+    // 3.84 namaz vakitleri
+    ["Namaz vakitleri", "Prayer times"],
+    ["Hava durumundaki şehre göre, Diyanet hesabıyla; sıradaki vakit ve kalan süre · solda", "For the weather city, Diyanet method; next prayer and time left · left side"],
+    ["Vakit girince bildir", "Notify at prayer time"],
+    ["Namaz vakitleri kartı açıkken imsak, öğle, ikindi, akşam ve yatsıda bildirim", "While the prayer times card is on: a notification at fajr, dhuhr, asr, maghrib and isha"],
+    ["İmsak", "Fajr"], ["Güneş", "Sunrise"], ["Öğle", "Dhuhr"], ["İkindi", "Asr"], ["Akşam", "Maghrib"], ["Yatsı", "Isha"],
+    ["Diyanet hesabı", "Diyanet method"],
+    ["Bugünün vakitleri bitti", "Today's prayers are over"],
+    ["Vakitler alınıyor…", "Getting prayer times…"],
+    ["Vakitler şu an alınamıyor (internet yok ya da servis cevap vermiyor).", "Can't get prayer times right now (no internet or the service isn't answering)."],
+    ["şimdi", "now"],
+    ["Hayırlı geceler.", "Good night."],
     ["Yemek listesi şu an alınamıyor (site cevap vermiyor). Siteyi açmak için tıkla.", "The menu can't be fetched right now (the site isn't responding). Click to open the site."],
     ["Yemek listesi şu an alınamıyor (site cevap vermiyor). Son alınan liste gösteriliyor.", "The menu can't be fetched right now (the site isn't responding). Showing the last menu fetched."],
     ["mağazada aç", "open in the store"],
@@ -1166,11 +1178,19 @@
 
   // Sayı, ad ya da süre içeren yazılar. Değer bir işlevse t(parça) ile iç parçalar da çevrilir.
   const dur = (x) => x.replace(/(\d+) gün/g, '$1d').replace(/(\d+) sa/g, '$1h').replace(/(\d+) dk/g, '$1m').replace(/(\d+) sn/g, '$1s');
+  const NMZ_EN = { İmsak: 'Fajr', Güneş: 'Sunrise', Öğle: 'Dhuhr', İkindi: 'Asr', Akşam: 'Maghrib', Yatsı: 'Isha' };
   const PATTERNS = [
     [/^İşlemci (\d+)°C( \(Windows ısı bölgesi, yaklaşık\))?$/, (m) => `CPU ${m[1]}°C${m[2] ? ' (Windows thermal zone, approximate)' : ''}`],
     [/^Ekran kartı (\d+)°C$/, (m) => `GPU ${m[1]}°C`],
     [/^İşlemci (≈?)(\d+)°$/, (m) => `CPU ${m[1]}${m[2]}°`],
     [/^Ekran kartı (\d+)°$/, (m) => `GPU ${m[1]}°`],
+    // 3.84 namaz vakitleri
+    [/^(.+) · Diyanet hesabı$/, (m) => `${m[1]} · Diyanet method`],
+    [/^(İmsak|Akşam|Öğle|İkindi|Yatsı|Güneş)( \(yarın\))?$/, (m) => `${NMZ_EN[m[1]]}${m[2] ? ' (tomorrow)' : ''}`],
+    [/^(İmsak|Güneş|Öğle|İkindi|Akşam|Yatsı) (\d\d:\d\d)$/, (m) => `${NMZ_EN[m[1]]} ${m[2]}`],
+    [/^(İmsak|Güneş|Öğle|İkindi|Akşam|Yatsı) vakti \((\d\d:\d\d)\)$/, (m) => `${NMZ_EN[m[1]]} time (${m[2]})`],
+    [/^(İmsak|Güneş|Öğle|İkindi|Akşam|Yatsı) (\d\d:\d\d)\.$/, (m) => `${NMZ_EN[m[1]]} ${m[2]}.`],
+    [/^(?:(\d+) sa ?)?(?:(\d+) dk)? kaldı$/, (m) => `${m[1] ? `${m[1]} h ` : ''}${m[2] ? `${m[2]} min` : ''}`.trim() + ' left'],
     // 3.83 yağmur uyarısı (hava kartı satırı + bildirimler)
     [/^(Yağmur|Kar) yağıyor · dinmesi (\d\d:\d\d)$/, (m) => `${m[1] === 'Kar' ? 'Snowing' : 'Raining'} · stops around ${m[2]}`],
     [/^(Yağmur|Kar) yağıyor$/, (m) => (m[1] === 'Kar' ? 'Snowing' : 'Raining')],

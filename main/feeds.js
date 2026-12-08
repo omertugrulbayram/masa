@@ -59,6 +59,7 @@ function createFeeds(ctx) {
     ctx.deals?.update();
     ctx.events?.update();
     ctx.kyk?.update();
+    ctx.namaz?.update();
     ctx.claude?.wake();
   }
 
