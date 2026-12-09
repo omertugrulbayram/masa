@@ -150,8 +150,6 @@ function render() {
   $('screen2Note').textContent = state.displays > 1 ? 'Öbür ekranın sağ altında pixel sahnen ve büyük bir saat' : 'Şu an tek ekran takılı. İkinci ekranı takınca öbür ekranın sağ altında pixel sahnen ve büyük bir saat';
   $('mascot').value = state.settings.mascot === 'yok' ? 'yok' : 'masa';
   $('mascotTalk').checked = state.settings.mascotTalk !== false;
-  $('mascotHome').disabled = !state.settings.mascotPos;
-  $('mascotPosNote').textContent = state.settings.mascotPos ? 'Senin koyduğun yerde' : 'Kartların altında';
   $('decor').checked = state.settings.decor !== false;
   $('decorNote').textContent = `Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
   $('arenaFighter').value = state.settings.arenaFighter || 'alp';
@@ -739,7 +737,6 @@ document.querySelectorAll('input[data-card]').forEach((box) => box.addEventListe
 $('pixelWidth').addEventListener('change', (e) => window.masa.setSetting('pixelWidth', e.target.value));
 $('mascot').addEventListener('change', (e) => window.masa.setSetting('mascot', e.target.value));
 $('mascotTalk').addEventListener('change', (e) => window.masa.setSetting('mascotTalk', e.target.checked));
-$('mascotHome').addEventListener('click', () => window.masa.setSetting('mascotPos', null));
 $('pixelFrame').addEventListener('change', (e) => window.masa.setSetting('pixelFrame', e.target.value));
 $('pixelWalker').addEventListener('change', (e) => window.masa.setSetting('pixelWalker', e.target.value));
 $('pixelMotion').addEventListener('change', (e) => window.masa.setSetting('pixelMotion', e.target.value));

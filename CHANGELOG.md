@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.85.2
+
+- **Maskotun yeri yine sabit:** Sürükleyip taşıma kaldırıldı; maskot hep kartların altında, sağda durur. Taşınmış maskot da kendiliğinden yerine döner.
+
 ## 3.85.1
 
 - **Maskotun soru kutusu kaldırıldı:** Tıklayınca yine o an işe yarar bir şey söyler, ama altında soru kutusu açılmaz. Açık balona tekrar tıklamak onu kapatır.

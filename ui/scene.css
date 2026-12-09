@@ -752,7 +752,6 @@ body.away .mascot, body.swallowed .mascot, body.editing .mascot { opacity: 0; tr
 .mascot-say p { margin: 0; }
 .mascot-say .ms-act { margin-top: .45em; padding: .25em .7em; border: 0; border-radius: 99em; background: #23203a; color: #f4f2ff; font: inherit; font-size: .82em; cursor: pointer; }
 .mascot-say .ms-act:hover { background: #3a3560; }
-.mascot.dragging { cursor: grabbing; transition: opacity .35s ease; }
 .mascot-say.pop { animation: mascotPop .28s cubic-bezier(.2,1.4,.4,1); }
 @keyframes mascotPop { from { opacity: 0; transform: translateY(.4em) scale(.85); } }
 body.away .mascot-say, body.swallowed .mascot-say, body.editing .mascot-say { display: none; }

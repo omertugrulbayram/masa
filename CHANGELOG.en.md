@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.85.2
+
+- **The mascot stays put again:** Dragging is gone; it always sits below the cards on the right. A mascot you moved returns there by itself.
+
 ## 3.85.1
 
 - **Mascot question box removed:** Clicking it still tells you something useful right now, but no question box opens below. Clicking again closes the bubble.

@@ -9,7 +9,7 @@
 //     (localStorage), en az 3 dk arayla (vakitler hariç); odakta, gece ve kartlar çekilmişken susar. Balonda düğme
 //     varsa ilgili ayar sayfası açılır.
 //   • Canlı: pozlar yumuşak geçer, üstüne gelince el sallar ve imlece doğru eğilir, bir karta tıklayınca o yöne bakar.
-//   • Sürüklenir: bırakılan yer settings.mascotPos'a (pencereye göre oran) yazılır; Ayarlar → Maskotun yeri → Yerine koy.
+//   • Yeri sabit: hep kartların altında (3.85.0'daki sürükleyip taşıma 3.85.2'de kaldırıldı; settings.mascotPos yok sayılır).
 //   • Tıklayınca o an işe yarar bir cümle söyler (soru kutusu 3.85.1'de kaldırıldı).
 // API (scene.js): sync(state), place(stack), reserve(u), rect(), rects(), matches(list), namaz(d), goal(), attach({ publish }).
 (function () {
@@ -29,7 +29,7 @@
   const cv = document.createElement('canvas');
   cv.className = 'mascot';
   cv.hidden = true;
-  cv.title = 'Tıkla, konuşsun · sürükle, taşı';
+  cv.title = 'Tıkla, konuşsun';
   document.body.appendChild(cv);
   const g = cv.getContext('2d');
 
@@ -64,8 +64,6 @@
   // Canlılık: imlece/tıklanan karta eğilme, poz geçişi.
   let lean = 0, leanTo = 0, glanceUntil = 0, hovering = false, lastHoverWave = 0;
   let shownImg = null, prevImg = null, fadeAt = 0;
-  // Sürükleme.
-  let drag = null; // { sx, sy, ox, oy, moved, left, top }
 
   const en = () => state?.settings?.lang === 'en';
   const L = (tr, enText) => (en() ? enText : tr);
@@ -262,7 +260,7 @@
     return null;
   }
   function checkNotices() {
-    if (!on || cv.hidden || document.hidden || drag || state?.settings?.mascotTalk === false) return;
+    if (!on || cv.hidden || document.hidden || state?.settings?.mascotTalk === false) return;
     if (focusing() || night() || offline() || document.body.classList.contains('away') || document.body.classList.contains('editing')) return;
     const n = pickNotice();
     if (!n) return;
@@ -275,57 +273,26 @@
   }
   setInterval(checkNotices, 20000);
 
-  // ── Fare: tıkla konuş, sürükle taşı, üstüne gelince tepki ──
-  cv.addEventListener('pointerdown', (e) => {
-    if (!on || e.button !== 0) return;
-    const r = cv.getBoundingClientRect();
-    drag = { sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false, left: r.left, top: r.top };
-    cv.setPointerCapture(e.pointerId);
-  });
+  // ── Fare: tıkla konuş, üstüne gelince tepki ──
   cv.addEventListener('pointermove', (e) => {
-    if (drag) {
-      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
-      if (!drag.moved) { drag.moved = true; hideBubble(); cv.classList.add('dragging'); publish(); }
-      drag.left = Math.min(innerWidth - size, Math.max(0, e.clientX - drag.ox));
-      drag.top = Math.min(innerHeight - size, Math.max(0, e.clientY - drag.oy));
-      cv.style.left = `${drag.left}px`;
-      cv.style.top = `${drag.top}px`;
-      leanTo = Math.max(-1, Math.min(1, (e.movementX || 0) / 8)) * 0.18;
-      kick();
-      return;
-    }
     const r = cv.getBoundingClientRect();
     leanTo = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2))) * 0.08;
   });
-  cv.addEventListener('pointerup', (e) => {
-    if (!drag) return;
-    const d = drag;
-    drag = null;
-    try { cv.releasePointerCapture(e.pointerId); } catch { /* bırakılmış */ }
-    cv.classList.remove('dragging');
-    if (d.moved) {
-      leanTo = 0;
-      const pos = { x: d.left / innerWidth, y: d.top / innerHeight };
-      if (state?.settings) state.settings.mascotPos = pos; // ayar geri gelene kadar yerinde kalsın
-      window.masa.setSetting?.('mascotPos', pos);
-      flash('cheer', 1200);
-      publish();
-      return;
-    }
+  cv.addEventListener('click', () => {
+    if (!on) return;
     // Tıklama: o an işe yarar bir cümle (açık balona tıklamak kapatır).
     if (!bubble.hidden) { hideBubble(); return; }
     show(line(), { ms: 7000 });
     flash(night() ? 'wave' : basePose() === 'idle' ? 'wave' : basePose(), 2000);
   });
-  cv.addEventListener('pointercancel', () => { drag = null; cv.classList.remove('dragging'); publish(); });
   cv.addEventListener('dblclick', () => { if (on) flash('cheer', 2200); });
   cv.addEventListener('pointerenter', () => {
     hovering = true;
     const now = performance.now();
-    if (on && !drag && !moment && basePose() === 'idle' && now - lastHoverWave > 6000) { lastHoverWave = now; flash('wave', 1300); }
+    if (on && !moment && basePose() === 'idle' && now - lastHoverWave > 6000) { lastHoverWave = now; flash('wave', 1300); }
     kick();
   });
-  cv.addEventListener('pointerleave', () => { hovering = false; if (!drag) leanTo = 0; });
+  cv.addEventListener('pointerleave', () => { hovering = false; leanTo = 0; });
   // Bir karta tıklanınca maskot o yöne bakar (eğilir).
   document.addEventListener('pointerdown', (e) => {
     if (!on || cv.hidden || e.target === cv || bubble.contains(e.target) || !e.target.closest?.('.glass')) return;
@@ -339,7 +306,7 @@
   function draw() {
     const now = performance.now(), t = now / 1000;
     if (moment && now > moment.until) moment = null;
-    if (!hovering && !drag && glanceUntil && now > glanceUntil) { glanceUntil = 0; leanTo = 0; }
+    if (!hovering && glanceUntil && now > glanceUntil) { glanceUntil = 0; leanTo = 0; }
     let pose = moment?.pose || basePose();
     if (pose === 'idle' && now > nextIdle && !calm()) {
       nextIdle = now + 40000 + Math.random() * 50000;
@@ -372,10 +339,10 @@
     const beat = pose === 'music' && !still ? Math.abs(Math.sin(t * 4.2)) * W * 0.025 : 0;
     const bob = still || pose === 'sleep' ? Math.sin(t * 1.2) * W * 0.004 : Math.sin(t * 2.1) * W * 0.008;
     const squash = !still && ht >= 0.5 && ht < 0.7 ? Math.sin(((ht - 0.5) / 0.2) * Math.PI) * 0.07 : 0;
-    const lift = drag?.moved ? -W * 0.05 : 0;
+    const lift = 0;
     const D = W * 0.96;
     // Gölge.
-    g.fillStyle = `rgba(0,0,0,${(drag?.moved ? 0.12 : 0.22) + (jump ? 0.06 * jump / (W * 0.12) : 0)})`;
+    g.fillStyle = `rgba(0,0,0,${0.22 + (jump ? 0.06 * jump / (W * 0.12) : 0)})`;
     g.beginPath();
     g.ellipse(W / 2, W * 0.955, W * 0.24 * (1 + (jump + lift) / (W * 0.4)), W * 0.035, 0, 0, Math.PI * 2);
     g.fill();
@@ -404,7 +371,7 @@
     timer = null;
     if (!on || cv.hidden || document.hidden) return;
     draw();
-    const busy = drag || hovering || prevImg || Math.abs(lean - leanTo) > 0.002;
+    const busy = hovering || prevImg || Math.abs(lean - leanTo) > 0.002;
     const slow = !busy && (state?.lite || calm() || basePose() === 'sleep');
     timer = setTimeout(loop, slow ? 120 : busy ? 30 : 42);
   }
@@ -431,31 +398,22 @@
   function goal() { if (on) { flash('cheer', 4000); say(L('GOOOL! 🎉', 'GOAL! 🎉')); } }
   function attach(o) { if (typeof o?.publish === 'function') publish = o.publish; }
 
-  // Kartlar yerleşirken maskota ayrılan yükseklik (u: kartların yazı birimi, px). Sürüklenip başka yere konmuşsa yer
-  // ayrılmaz.
+  // Kartlar yerleşirken maskota ayrılan yükseklik (u: kartların yazı birimi, px).
   const sizeOf = (u) => Math.round(u * 7.2);
-  const custom = () => { const p = state?.settings?.mascotPos; return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; };
-  const reserve = (u) => (on && !custom() && !document.body.classList.contains('editing') ? sizeOf(u) + 4 : 0);
+  const reserve = (u) => (on && !document.body.classList.contains('editing') ? sizeOf(u) + 4 : 0);
 
-  // Kartların altına (ya da sürüklendiği yere) yerleşir. Yer yoksa ya da kapalıysa gizlenir.
+  // Kartların altına yerleşir. Yer yoksa ya da kapalıysa gizlenir.
   function place(stack) {
     const cards = stack ? [...stack.children].filter((c) => c.classList.contains('glass') && !c.hidden && c.offsetHeight > 0) : [];
     let show = on && cards.length > 0;
     if (show) {
       const u = parseFloat(getComputedStyle(stack).fontSize) || 14;
       size = sizeOf(u);
-      let left, top;
-      const p = custom();
-      if (drag?.moved) { left = drag.left; top = drag.top; } else if (p) {
-        left = Math.round(Math.min(innerWidth - size, Math.max(0, p.x * innerWidth)));
-        top = Math.round(Math.min(innerHeight - size, Math.max(0, p.y * innerHeight)));
-      } else {
-        const sr = stack.getBoundingClientRect();
-        const bottom = Math.max(...cards.map((c) => c.getBoundingClientRect().bottom));
-        left = Math.round(sr.right - size - u * 0.6);
-        top = Math.round(bottom + 2);
-        if (top + size > innerHeight - 4) show = false;
-      }
+      const sr = stack.getBoundingClientRect();
+      const bottom = Math.max(...cards.map((c) => c.getBoundingClientRect().bottom));
+      const left = Math.round(sr.right - size - u * 0.6);
+      const top = Math.round(bottom + 2);
+      if (top + size > innerHeight - 4) show = false;
       if (show) {
         cv.style.width = cv.style.height = `${size}px`;
         cv.style.left = `${left}px`;
@@ -468,10 +426,9 @@
     placeBubble();
     return rect;
   }
-  // Tıklama alanları: maskot + açıksa balon. Sürüklerken bütün pencere (imleç maskottan kaçsa da bırakma gelsin).
+  // Tıklama alanları: maskot + açıksa balon.
   function rects() {
     if (!rect) return [];
-    if (drag?.moved) return [{ left: 0, top: 0, right: innerWidth, bottom: innerHeight }];
     const out = [rect];
     if (!bubble.hidden) { const b = bubble.getBoundingClientRect(); if (b.width) out.push({ left: b.left - 4, top: b.top - 4, right: b.right + 4, bottom: b.bottom + 4 }); }
     return out;
