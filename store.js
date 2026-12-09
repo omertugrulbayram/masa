@@ -550,7 +550,7 @@ function dueCuma(data, days, now = new Date()) {
 
 // ── Dini günler (3.86): kandil/bayram günü ve sünnet oruçtan önceki akşam hatırlatma (ui/dini.js) ──
 // Kandil ve önemli günler 10:00'dan, bayramın 1. günü 08:00'den sonra ilk bakışta; yarın Ramazan başlıyorsa ya da
-// sünnet bir oruç varsa (pazartesi/perşembe hariç) 20:00–23:59 arası. Her biri günde bir kez (anahtar dini:<gün>:<id>).
+// sünnet ya da kandil orucu varsa (pazartesi/perşembe hariç) 20:00–23:59 arası. Her biri günde bir kez (anahtar dini:<gün>:<id>).
 function dueDini(data, now = new Date()) {
   data.notified = data.notified || {};
   const today = dayKey(now);
@@ -567,7 +567,7 @@ function dueDini(data, now = new Date()) {
   if (h >= 20) {
     const t = Dini.day(tomorrow);
     if (t.events.some((e) => e.id === 'ramazan')) push(`dini:${tomorrow}:ramazan`, 'Yarın Ramazan başlıyor', 'İlk teravih bu akşam, ilk sahur bu gece. Hayırlı Ramazanlar.');
-    else if (t.fast?.kind === 'sunnet' && t.fast.id !== 'haftalik' && Dini.day(today).fast?.id !== t.fast.id) push(`dini:${tomorrow}:oruc`, `Yarın ${t.fast.name}`, 'Tutacaksan sahura kalkmayı unutma.');
+    else if ((t.fast?.kind === 'sunnet' || t.fast?.kind === 'nafile') && t.fast.id !== 'haftalik' && Dini.day(today).fast?.id !== t.fast.id) push(`dini:${tomorrow}:oruc`, `Yarın ${t.fast.name}`, 'Tutacaksan sahura kalkmayı unutma.');
   }
   return out;
 }

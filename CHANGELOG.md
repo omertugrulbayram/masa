@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.86.1
+
+- **Pixel takvimde yazılar okunaklı:** Ay adı, günler ve gün bilgisi artık kartların yazı tipiyle, net çiziliyor; zemin ve işaretler yine pixel.
+- **Kandil orucu:** Regaib, Miraç, Berat ve Mevlid kandili günleri nafile oruç günü olarak işaretlenir (takvimde turkuaz rakam); önceki akşam hatırlatma gelir.
+
 ## 3.86.0
 
 - **Dini günler kartı:** Bugünün hicri tarihi, bu gece kandil varsa "Bu gece Regaib Kandili", bugünün ve (öğleden sonra) yarının orucu, Ramazan'da iftar ve sahur saati, sıradaki kandil ve bayramlar kaç gün kaldığıyla. Tarihler Diyanet takviminden (2026–2029), internet gerekmez. Ayarlar → Kartlar → "Dini günler".

@@ -1383,6 +1383,11 @@ test('dini günler: Diyanet 2026–2029 tarihleri, hicri tarih, oruç günleri, 
   assert.equal(D.fastOf('2026-12-14').id, 'haftalik'); // pazartesi
   assert.equal(D.fastOf('2027-05-19').kind, 'haram'); // 13 Zilhicce: eyyam-ı biyz değil, bayramın 4. günü
   assert.equal(D.nightOf('2027-02-07'), 'İlk teravih ve sahur');
+  // Kandil günü nafile oruç (perşembeye denk gelse de kandil orucu yazılır); Kadir Ramazan'da farzın içinde.
+  assert.deepEqual(D.fastOf('2026-12-10'), { kind: 'nafile', id: 'kandil', name: 'Regaib kandili orucu' });
+  assert.equal(D.fastOf('2027-01-22').name, 'Berat kandili orucu');
+  assert.equal(D.fastOf('2027-03-05').kind, 'farz');
+  assert.equal(store.dueDini({}, new Date(2026, 11, 9, 21))[0].title, 'Yarın Regaib kandili orucu');
   assert.deepEqual(D.upcoming('2026-12-09', 2).map((e) => [e.id, e.left]), [['ucaylar', 1], ['regaib', 1]]);
   // Bildirimler: kandil günü 10'dan sonra bir kez; sünnet oruçtan önceki akşam; pazartesi/perşembe yok.
   const data = {};

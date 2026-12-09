@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.86.1
+
+- **Readable text in the pixel calendar:** Month, days and day details now use the cards' font, drawn sharp; the background and marks stay pixel.
+- **Holy night fasts:** The days of Raghaib, Miraj, Barat and Mawlid are marked as voluntary fasting days (teal in the calendar), with a reminder the evening before.
+
 ## 3.86.0
 
 - **Islamic days card:** Today's Hijri date, tonight's holy night, today's and (in the afternoon) tomorrow's fast, iftar and suhoor times in Ramadan, and the next holy nights and Eids with days left. Dates follow the Diyanet calendar (2026–2029) and work offline. Settings → Cards → "Islamic days".

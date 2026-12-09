@@ -235,7 +235,7 @@
       const bay = dn.events.find((e) => e.kind === 'bayram' && e.day === 1);
       if (bay && h >= 7 && !was(`dini:${today}`)) return { key: `dini:${today}`, text: L('Bayramınız mübarek olsun!', 'Eid Mubarak!'), pose: 'wave' };
       const tm = Dn.day(Dn.addDays(today, 1));
-      if (h >= 20 && tm.fast?.kind === 'sunnet' && tm.fast.id !== 'haftalik' && dn.fast?.id !== tm.fast.id && !was(`oruc:${today}`)) {
+      if (h >= 20 && (tm.fast?.kind === 'sunnet' || tm.fast?.kind === 'nafile') && tm.fast.id !== 'haftalik' && dn.fast?.id !== tm.fast.id && !was(`oruc:${today}`)) {
         const im = nmz?.tomorrow?.imsak;
         return { key: `oruc:${today}`, text: L(`Yarın ${tm.fast.name}.${im ? ` İmsak ${im}, sahura kalkacaksan alarm kur.` : ''}`, `Tomorrow is a sunnah fast.${im ? ` Suhoor ends ${im}.` : ''}`), pose: 'point' };
       }

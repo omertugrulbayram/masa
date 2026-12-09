@@ -1235,7 +1235,7 @@ function renderDini() {
   if (t.fast) {
     if (t.fast.kind === 'haram') line('haram', 'Bugün oruç tutulmaz (bayram)');
     else if (t.fast.kind === 'farz') line('', t.fast.name, nm ? `iftar ${nm.aksam}` : '');
-    else if (t.fast.id !== 'haftalik') line('', `Bugün ${t.fast.name}`, 'sünnet');
+    else if (t.fast.id !== 'haftalik') line('', `Bugün ${t.fast.name}`, t.fast.kind === 'nafile' ? 'nafile' : 'sünnet');
   }
   // Yarının orucu (öğleden sonra): sahura kalkmak için. Pazartesi/perşembe her hafta, yazılmaz.
   if (d.getHours() >= 15 && tm.fast && tm.fast.id !== 'haftalik' && tm.fast.kind !== 'haram' && tm.fast.id !== t.fast?.id) {

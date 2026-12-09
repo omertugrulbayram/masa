@@ -94,7 +94,7 @@
     return out;
   }
 
-  // Oruç: { kind: farz | sunnet | haram, name, id } ya da null. Diyanet'in ilmihaline göre: Ramazan farz; bayramın
+  // Oruç: { kind: farz | sunnet | nafile | haram, name, id } ya da null. Diyanet'in ilmihaline göre: Ramazan farz; bayramın
   // 1. günü (Ramazan) ve Kurban bayramının 4 günü haram; arefe, aşure (9–10 ya da 10–11 Muharrem), eyyam-ı biyz
   // (her ayın 13–14–15'i), Şevval'de 6 gün (bayramdan sonra, 4–9 Şevval işaretlenir), Zilhicce'nin ilk günleri, pazartesi ve perşembe sünnet/müstehap.
   function fastOf(key, h = hijri(key)) {
@@ -102,6 +102,10 @@
       const { m, d } = h;
       if ((m === 10 && d === 1) || (m === 12 && d >= 10 && d <= 13)) return { kind: 'haram', id: 'bayram', name: 'Bayram, oruç tutulmaz' };
       if (m === 9) return { kind: 'farz', id: 'ramazan', name: `Ramazan orucu (${d}. gün)` };
+      // Kandil günü orucu: hadiste kandile özel oruç yok, ama Recep/Şaban'da oruç müstehap, Berat gününün orucu
+      // rivayette geçer; Türkiye'de kandil günü (gecesinden önceki gündüz) nafile oruç yaygın gelenek.
+      const kan = eventsOf(key, h).find((e) => e.kind === 'kandil' && e.id !== 'kadir');
+      if (kan) return { kind: 'nafile', id: 'kandil', name: `${kan.short} kandili orucu` };
       if (m === 12 && d === 9) return { kind: 'sunnet', id: 'arefe', name: 'Arefe orucu' };
       if (m === 1 && d >= 9 && d <= 11) return { kind: 'sunnet', id: 'asure', name: 'Aşure orucu' };
       if (d >= 13 && d <= 15) return { kind: 'sunnet', id: 'biyz', name: 'Eyyam-ı biyz orucu' };

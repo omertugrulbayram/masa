@@ -2,11 +2,12 @@
 // Her günde hicri tarih, kandiller (altın nokta), bayramlar (yeşil), Ramazan (mor), sünnet oruç günleri (turkuaz rakam).
 // Güne tıklayınca sağda o günün bilgisi; oklar / tekerlek / ←→ ay değiştirir, Esc ya da X kapatır.
 // Açılış: pixel karttaki takvim düğmesi, odadaki/sahnedeki takvim yaprağı ya da Dini günler kartındaki "Takvim".
-// Veri ui/dini.js'ten (window.Dini); harfler scenes.js'in 3×5 yazısı (PixelScenes.lib.text), rakamlar PixelRoom.kit.
+// Veri ui/dini.js'ten (window.Dini). Zemin, çizgiler, işaretler iri pikselde; yazılar (3.86.1) pixel yazı değil,
+// kartların yazı tipiyle tuvale keskin çizilir (Ömer: pixel yazı kötü duruyor).
 (() => {
   const D = window.Dini, PS = window.PixelScenes?.lib, KIT = window.PixelRoom?.kit;
   if (!D || !PS || !KIT) return;
-  const { hex, mix, text, textW } = PS;
+  const { hex, mix } = PS;
   const en = () => window.MasaLang?.get?.() === 'en';
   const L = (tr, e) => (en() ? e : tr);
 
@@ -26,12 +27,11 @@
     kadir: 'Night of Power', rarefe: 'Eve of Eid al-Fitr', rbayram: 'Eid al-Fitr', karefe: 'Day of Arafah', kbayram: 'Eid al-Adha',
     hicri: 'Islamic New Year', asure: 'Day of Ashura', mevlid: 'Mawlid',
   };
-  const FAST_EN = { bayram: 'Eid, no fasting', ramazan: 'Ramadan fast', arefe: 'Arafah fast', asure: 'Ashura fast', biyz: 'White days fast', sevval: 'Shawwal fast', zilhicce: 'First days of Dhul Hijjah', haftalik: 'Mon/Thu fast' };
+  const FAST_EN = { bayram: 'Eid, no fasting', ramazan: 'Ramadan fast', arefe: 'Arafah fast', asure: 'Ashura fast', biyz: 'White days fast', sevval: 'Shawwal fast', zilhicce: 'First days of Dhul Hijjah', haftalik: 'Mon/Thu fast', kandil: 'Holy night fast' };
   const evName = (e) => (en() ? `${EV_EN[e.id] || e.name}${e.day ? ` day ${e.day}` : ''}` : e.name);
-  // 3×5 yazıda parantez, kesme, virgül yok.
-  const clean = (s) => String(s).replace(/[()'’,]/g, '').replace(/\s+/g, ' ').trim();
+  const clean = (s) => String(s).replace(/\s+/g, ' ').trim();
 
-  let host = null, cv = null, g = null, buf = null;
+  let host = null, cv = null, g = null, buf = null, ops = [];
   let S = 2, W = 0, H = 0;
   let open = false, view = null, sel = null, hover = null, zones = [], born = 0, anim = 0, idle = null;
   const keyOf = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -50,13 +50,26 @@
     return B;
   }
 
-  // Satırlara böl (piksel genişliğe göre, sözcük sözcük).
-  function wrap(s, w) {
+  // Yazı: boy tampon pikseli cinsinden büyük harf yüksekliği; tuvale kartların yazı tipiyle çizilir (paint).
+  const FAMILY = () => getComputedStyle(document.body).fontFamily || 'sans-serif';
+  const fontOf = (size, bold) => `${bold ? 600 : 500} ${Math.round(size * S * 1.42)}px ${FAMILY()}`;
+  function textW(s, size = 4.4, bold = false) {
+    g.font = fontOf(size, bold);
+    return g.measureText(clean(s)).width / S;
+  }
+  // (B, KIT) eski imzayla uyum için; x, y sol üst köşe. Bitiş x'ini döndürür.
+  function text(B, KIT0, s, x, y, c, size = 4.4, bold = false) {
+    ops.push({ s: clean(s), x, y: y + size, c, size, bold });
+    return x + textW(s, size, bold);
+  }
+
+  // Satırlara böl (genişliğe göre, sözcük sözcük).
+  function wrap(s, w, size = 4.4, bold = false) {
     const out = [];
     let line = '';
     for (const word of clean(s).split(' ')) {
       const t = line ? `${line} ${word}` : word;
-      if (textW(t) <= w || !line) line = t;
+      if (textW(t, size, bold) <= w || !line) line = t;
       else { out.push(line); line = word; }
     }
     if (line) out.push(line);
@@ -85,6 +98,7 @@
     measure();
     const B = (buf = Buf(W, H));
     zones = [];
+    ops = [];
     const zone = (x, y, w, h, fn, id) => zones.push({ x, y, w, h, fn, id });
     B.rect(0, 0, W, H, C.paper);
     for (let x = 0; x < W; x++) B.set(x, H - 1, C.edge);
@@ -101,8 +115,8 @@
     let x = 3;
     if (canPrev) { arrow(B, x, 2, -1, hv('prev')); zone(x - 2, 0, 7, hb, () => step(-1), 'prev'); }
     x += 6;
-    text(B, KIT, title, x, 2, C.headInk);
-    x += textW(title) + 3;
+    text(B, KIT, title, x, 1.6, C.headInk, 5.4, true);
+    x += textW(title, 5.4, true) + 3;
     if (canNext) { arrow(B, x, 2, 1, hv('next')); zone(x - 2, 0, 7, hb, () => step(1), 'next'); }
     const xEnd = x + 6;
     // Kapat (X)
@@ -118,8 +132,8 @@
       const full = a.m === b.m ? `${a.name} ${a.y}` : a.y === b.y ? `${a.name} - ${b.name} ${b.y}` : `${a.name} ${a.y} - ${b.name} ${b.y}`;
       const mid = D.hijri(keyOf(vy, vm, 15));
       for (const t of [full, mid ? `${mid.name} ${mid.y}` : '']) {
-        const tw = textW(clean(t));
-        if (t && cx - 4 - tw >= xEnd) { text(B, KIT, clean(t), cx - 4 - tw, 2, mix(C.headInk, C.head, 0.3)); break; }
+        const tw = textW(t, 4.4);
+        if (t && cx - 4 - tw >= xEnd) { text(B, KIT, t, cx - 4 - tw, 2.3, mix(C.headInk, C.head, 0.25), 4.4); break; }
       }
     }
 
@@ -127,7 +141,7 @@
     const gx = 2, gy = hb + 2, cw = 10;
     const first = (new Date(vy, vm, 1).getDay() + 6) % 7;
     const rows = Math.ceil((first + last) / 7);
-    HEAD.forEach(([tr, e], i) => text(B, KIT, en() ? e : tr, gx + i * cw + 3, gy, i >= 5 ? C.red : C.dim));
+    HEAD.forEach(([tr, e], i) => { const t = en() ? e : tr; text(B, KIT, t, gx + i * cw + (cw - 1 - textW(t, 3.6, true)) / 2, gy + 0.6, i >= 5 ? C.red : C.dim, 3.6, true); });
     const top = gy + 7;
     const ch = Math.max(6, Math.min(9, Math.floor((H - top - 1) / rows)));
     const today = todayKey();
@@ -146,9 +160,10 @@
         for (let q = 0; q < ch - 1; q++) { B.set(x0, y0 + q, C.head); B.set(x0 + cw - 2, y0 + q, C.head); }
       }
       const n = String(d);
-      const sun = info.fast?.kind === 'sunnet' && info.fast.id !== 'haftalik';
+      const sun = (info.fast?.kind === 'sunnet' || info.fast?.kind === 'nafile') && info.fast.id !== 'haftalik';
       const ink = isSel ? C.paper : bay ? C.greenInk : sun ? C.teal : col >= 5 ? C.red : C.ink;
-      text(B, KIT, n, x0 + Math.floor((cw - 1 - textW(n)) / 2), y0 + Math.max(0, Math.floor((ch - 1 - 5) / 2)), ink);
+      const fs = Math.min(4.8, ch - 2.2);
+      text(B, KIT, n, x0 + (cw - 1 - textW(n, fs, true)) / 2, y0 + (ch - 1 - fs) / 2, ink, fs, true);
       // İşaretler: kandil (altın, sağ üst), önemli gün (kırmızı, sağ üst); sünnet oruç günlerinin rakamı turkuaz.
       const kan = info.events.some((e) => e.kind === 'kandil'), gun = info.events.some((e) => e.kind === 'gun' || e.kind === 'arefe');
       if (kan || gun) { const c = kan ? C.gold : C.red; B.set(x0 + cw - 3, y0, c); B.set(x0 + cw - 2, y0, c); B.set(x0 + cw - 2, y0 + 1, c); }
@@ -170,8 +185,8 @@
     const [yy, mm, dd] = k.split('-').map(Number);
     const wd = new Date(yy, mm - 1, dd).getDay();
     const lines = [];
-    const add = (s, c) => { for (const l of wrap(s, w)) lines.push([l, c]); };
-    add(`${dd} ${(en() ? MONTHS_EN : MONTHS)[mm - 1]} ${(en() ? WDAYS_EN : WDAYS)[wd]}`, C.ink);
+    const add = (s, c, bold = false) => { for (const l of wrap(s, w, 4.4, bold)) lines.push([l, c, bold]); };
+    add(`${dd} ${(en() ? MONTHS_EN : MONTHS)[mm - 1]} ${(en() ? WDAYS_EN : WDAYS)[wd]}`, C.ink, true);
     if (info.hijri) add(`${info.hijri.d} ${info.hijri.name} ${info.hijri.y}`, C.teal);
     const isToday = k === todayKey();
     for (const e of info.events) add(e.kind === 'kandil' && isToday ? `${L('Bu gece', 'Tonight')} ${evName(e)}` : evName(e), e.kind === 'kandil' ? C.goldInk : e.kind === 'bayram' ? C.greenInk : C.red);
@@ -179,19 +194,19 @@
     if (info.fast) {
       const f = info.fast;
       const name = en() ? FAST_EN[f.id] || f.name : f.name;
-      const tag = f.kind === 'farz' ? L('farz', 'obligatory') : f.kind === 'sunnet' ? L('sünnet', 'sunnah') : '';
+      const tag = f.kind === 'farz' ? L('farz', 'obligatory') : f.kind === 'sunnet' ? L('sünnet', 'sunnah') : f.kind === 'nafile' ? L('nafile', 'voluntary') : '';
       add(f.kind === 'haram' ? name : `${L('Oruç', 'Fast')}: ${name}${tag ? ` - ${tag}` : ''}`, f.kind === 'haram' ? C.red : f.kind === 'farz' ? C.ramInk : C.teal);
     }
     if (!en() && info.month && !info.events.length) add(info.month, C.dim);
     const max = Math.floor((h - 7) / 7);
-    lines.slice(0, Math.max(1, max)).forEach(([l, c], i) => text(B, KIT, l, x, y + i * 7, c));
+    lines.slice(0, Math.max(1, max)).forEach(([l, c, bold], i) => text(B, KIT, l, x, y + 0.6 + i * 7, c, 4.4, bold));
     // Alt satır: başka aydaysan "Bugün", değilsen işaretlerin anlamı.
     const by = y + h - 5;
     const [vy, vm] = view;
     const t = new Date();
     if (vy !== t.getFullYear() || vm !== t.getMonth() || (sel && sel !== todayKey())) {
-      const s = L('Bugüne dön', 'Today'), tw = textW(clean(s));
-      text(B, KIT, s, x, by, hover === 'today' ? C.head : C.dim);
+      const s = L('Bugüne dön', 'Today'), tw = textW(s, 4, true);
+      text(B, KIT, s, x, by, hover === 'today' ? C.head : C.dim, 4, true);
       zones.push({ x: x - 1, y: by - 1, w: tw + 2, h: 7, fn: () => { const n = new Date(); view = [n.getFullYear(), n.getMonth()]; sel = null; draw(); }, id: 'today' });
     } else if (lines.length < max) {
       let lx = x;
@@ -215,6 +230,16 @@
     const k = 1 - (1 - t) ** 3;
     const rows = Math.max(1, Math.round(H * k));
     g.drawImage(tmp, 0, 0, W, rows, 0, 0, W * S, rows * S);
+    // Yazılar tam çözünürlükte, kâğıdın indiği yere kadar.
+    g.save();
+    g.beginPath(); g.rect(0, 0, W * S, rows * S); g.clip();
+    g.textBaseline = 'alphabetic';
+    for (const o of ops) {
+      g.font = fontOf(o.size, o.bold);
+      g.fillStyle = `rgb(${o.c[0]},${o.c[1]},${o.c[2]})`;
+      g.fillText(o.s, Math.round(o.x * S), Math.round(o.y * S));
+    }
+    g.restore();
     if (t < 1) { cancelAnimationFrame(anim); anim = requestAnimationFrame(paint); }
   }
 
