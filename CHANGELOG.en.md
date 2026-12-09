@@ -2,6 +2,13 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.86.0
+
+- **Islamic days card:** Today's Hijri date, tonight's holy night, today's and (in the afternoon) tomorrow's fast, iftar and suhoor times in Ramadan, and the next holy nights and Eids with days left. Dates follow the Diyanet calendar (2026–2029) and work offline. Settings → Cards → "Islamic days".
+- **Pixel calendar:** Click the calendar button on the pixel card, or the wall calendar in the room or scene, and the scene turns into a chunky pixel wall calendar: holy nights get a gold dot, Eids are green, Ramadan purple, sunnah fasts (Arafah, Ashura, white days, Shawwal) teal. Click a day to see its Hijri date, holy night and fast. Arrows, the wheel or ←→ change the month; Esc or X closes it.
+- **Reminders:** A notification on holy nights and Eid, and the evening before Ramadan and sunnah fasts. The mascot says it too. Settings → Cards → "Islamic day reminders".
+- **Holy night decorations:** Lanterns and a crescent over the scene on holy nights; the wall calendar's header turns gold on Islamic days.
+
 ## 3.85.2
 
 - **The mascot stays put again:** Dragging is gone; it always sits below the cards on the right. A mascot you moved returns there by itself.

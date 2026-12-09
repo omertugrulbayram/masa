@@ -151,7 +151,7 @@ function render() {
   $('mascot').value = state.settings.mascot === 'yok' ? 'yok' : 'masa';
   $('mascotTalk').checked = state.settings.mascotTalk !== false;
   $('decor').checked = state.settings.decor !== false;
-  $('decorNote').textContent = `Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
+  $('decorNote').textContent = `Yılbaşı, Ramazan, kandiller, bayramlar, doğum günü ve 14 Şubat'ta sahnenin göğünden şerit sarkar${state.decor ? ` · bugün: ${state.decorName || state.decor}` : ''}`;
   $('arenaFighter').value = state.settings.arenaFighter || 'alp';
   $('arenaStage').value = state.settings.arenaStage || 'sira';
   $('wxWall').checked = state.settings.wxWall !== false;
@@ -159,6 +159,7 @@ function render() {
   $('ccNotify').checked = state.settings.ccNotify !== false;
   $('namazNotify').checked = state.settings.namazNotify !== false;
   $('cumaNotify').checked = state.settings.cumaNotify !== false;
+  $('diniNotify').checked = state.settings.diniNotify !== false;
   $('ccHook').checked = !!state.ccHook?.on;
   // Claude: bağlanırken düşülen not (özel durum çubuğu vb.) ve limit alınamıyorsa sebebi + ne yapılacağı.
   const cNote = state.claudeLinked ? state.settings.claudeNote || '' : '';
@@ -632,6 +633,7 @@ $('claudeLink').addEventListener('change', async (e) => {
 $('ccNotify').addEventListener('change', (e) => window.masa.setSetting('ccNotify', e.target.checked));
 $('namazNotify').addEventListener('change', (e) => window.masa.setSetting('namazNotify', e.target.checked));
 $('cumaNotify').addEventListener('change', (e) => window.masa.setSetting('cumaNotify', e.target.checked));
+$('diniNotify').addEventListener('change', (e) => window.masa.setSetting('diniNotify', e.target.checked));
 $('ccHook').addEventListener('change', async (e) => {
   const res = await window.masa.claudeHook(e.target.checked);
   $('ccErr').hidden = res.ok;

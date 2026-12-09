@@ -2,6 +2,13 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.86.0
+
+- **Dini günler kartı:** Bugünün hicri tarihi, bu gece kandil varsa "Bu gece Regaib Kandili", bugünün ve (öğleden sonra) yarının orucu, Ramazan'da iftar ve sahur saati, sıradaki kandil ve bayramlar kaç gün kaldığıyla. Tarihler Diyanet takviminden (2026–2029), internet gerekmez. Ayarlar → Kartlar → "Dini günler".
+- **Pixel takvim:** Pixel karttaki takvim düğmesine, odadaki ya da sahnedeki takvim yaprağına tıklayınca sahne iri pikselli bir duvar takvimine döner: kandiller altın noktalı, bayramlar yeşil, Ramazan mor, sünnet oruç günleri (arefe, aşure, eyyam-ı biyz, Şevval) turkuaz. Bir güne tıkla, o günün hicri tarihi, kandili, orucu sağda yazar. Oklar, tekerlek ya da ←→ ay değiştirir; Esc ya da X kapatır.
+- **Hatırlatmalar:** Kandil ve bayram günü bildirim; Ramazan'dan ve sünnet oruçlardan önceki akşam "sahura kalkmayı unutma". Maskot da söyler. Ayarlar → Kartlar → "Dini gün hatırlatmaları".
+- **Kandil süsü:** Kandil günlerinde sahnenin üstünde fenerler ve hilal; dini günlerde takvim yaprağının başlığı altın.
+
 ## 3.85.2
 
 - **Maskotun yeri yine sabit:** Sürükleyip taşıma kaldırıldı; maskot hep kartların altında, sağda durur. Taşınmış maskot da kendiliğinden yerine döner.

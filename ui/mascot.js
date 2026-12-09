@@ -167,7 +167,7 @@
     const bottom = innerHeight - r.top - r.height * 0.55;
     bubble.style.bottom = `${Math.min(innerHeight - bubble.offsetHeight - 8, Math.max(8, bottom))}px`;
   }
-  bact.addEventListener('click', () => { if (action?.go) window.masa.goSettings?.(action.go); hideBubble(); });
+  bact.addEventListener('click', () => { if (action?.go) window.masa.goSettings?.(action.go); if (action?.cal) window.PixelCal?.open(); hideBubble(); });
   bubble.addEventListener('pointerenter', () => clearTimeout(sayTimer));
   bubble.addEventListener('pointerleave', () => { sayTimer = setTimeout(hideBubble, 2500); });
 
@@ -224,6 +224,20 @@
       if (nv && !nv.tomorrow && nv.left <= 15) {
         const key = `yakin:${today}:${nv.v[0]}`;
         if (!was(key)) return { key, text: L(`${vName(nv.v)} vaktine ${leftText(nv.left)} kaldı (${nv.time}).`, `${vName(nv.v)} in ${leftText(nv.left)} (${nv.time}).`), pose: 'point', urgent: true };
+      }
+    }
+    // Dini günler (3.86, kart açıksa): kandil/bayram günü, akşam yarınki sünnet oruç.
+    const Dn = window.Dini;
+    if (Dn && !(state?.settings?.hidden || []).includes('dini')) {
+      const dn = Dn.day(today);
+      const kan = dn.events.find((e) => e.kind === 'kandil');
+      if (kan && h >= 9 && !was(`dini:${today}`)) return { key: `dini:${today}`, text: L(`Bu gece ${kan.name}. Kandiliniz mübarek olsun!`, `Tonight is a holy night (${kan.short}). Blessed night!`), pose: 'wave', act: { label: L('Takvim', 'Calendar'), cal: true } };
+      const bay = dn.events.find((e) => e.kind === 'bayram' && e.day === 1);
+      if (bay && h >= 7 && !was(`dini:${today}`)) return { key: `dini:${today}`, text: L('Bayramınız mübarek olsun!', 'Eid Mubarak!'), pose: 'wave' };
+      const tm = Dn.day(Dn.addDays(today, 1));
+      if (h >= 20 && tm.fast?.kind === 'sunnet' && tm.fast.id !== 'haftalik' && dn.fast?.id !== tm.fast.id && !was(`oruc:${today}`)) {
+        const im = nmz?.tomorrow?.imsak;
+        return { key: `oruc:${today}`, text: L(`Yarın ${tm.fast.name}.${im ? ` İmsak ${im}, sahura kalkacaksan alarm kur.` : ''}`, `Tomorrow is a sunnah fast.${im ? ` Suhoor ends ${im}.` : ''}`), pose: 'point' };
       }
     }
     const cs = classSoon(10);

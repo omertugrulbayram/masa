@@ -1,5 +1,6 @@
 // Saf veri mantığı: Electron'a bağlı değil, testten doğrudan çağrılır.
 const fs = require('fs');
+const Dini = require('./ui/dini'); // hicri takvim ve dini günler (sayfalarla ortak)
 
 // Milli takım + 4 büyükler (ESPN takım numaraları): Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor, Türkiye. Takımlar ayardan değişir.
 const NATIONAL_TEAMS = [{ id: '465', name: 'Türkiye' }];
@@ -140,7 +141,7 @@ function cleanPhoto(value = {}, old = PHOTO_DEFAULTS) {
   };
 }
 
-const DATA_VERSION = 4;
+const DATA_VERSION = 5;
 const DEFAULTS = () => ({
   v: DATA_VERSION,
   onboarded: false,
@@ -167,7 +168,7 @@ const DEFAULTS = () => ({
     cardStyle: 'cam', cardRadius: 'orta', cardAlpha: 100, font: 'outfit', clockStyle: 'ince', musicStyle: 'plak', focusMin: 25, breakMin: 5, breakEvery: 50, music: true, pixel: true, wxWall: true, lyrics: true, matches: true, deals: true,
     // Yeni kullanıcı sade başlar: pixel kart, müzik, sayaç, ekran süresi, hava, yapılacaklar, klasör aç (ders ve maç
     // kurulumdaki seçime göre). Diğerleri Düzen modundaki raftan ya da Ayarlar → Kartlar'dan eklenir.
-    hidden: ['limits', 'sys', 'fx', 'links', 'note', 'poem', 'etkinlik', 'deals', 'classes', 'abone', 'ses', 'namaz'], teams: [...DEFAULT_TEAMS],
+    hidden: ['limits', 'sys', 'fx', 'links', 'note', 'poem', 'etkinlik', 'deals', 'classes', 'abone', 'ses', 'namaz', 'dini'], teams: [...DEFAULT_TEAMS],
     lockClock: true, lockClockMin: 10, lockImage: true,
     focusView: 'ask', postcards: true, poemTheme: 'parsomen', holeStyle: 'cekmece', intro: true, notify: true,
     photo: { ...PHOTO_DEFAULTS }, recaps: true, arenaFighter: 'alp', arenaStage: 'sira',
@@ -202,6 +203,12 @@ function migrate(raw) {
     const s = raw.settings;
     if (s && Array.isArray(s.hidden) && !s.hidden.includes('namaz')) s.hidden.push('namaz');
     raw.v = 4;
+  }
+  if (raw.v < 5) {
+    // v5: Dini günler kartı (3.86) mevcut kurulumlarda da kapalı başlar.
+    const s = raw.settings;
+    if (s && Array.isArray(s.hidden) && !s.hidden.includes('dini')) s.hidden.push('dini');
+    raw.v = 5;
   }
   return raw;
 }
@@ -541,6 +548,30 @@ function dueCuma(data, days, now = new Date()) {
   return { key, title: 'Hayırlı cumalar', body: `Bugün cuma. Öğle ${ogle}, ${left} dk kaldı.`, ogle, left };
 }
 
+// ── Dini günler (3.86): kandil/bayram günü ve sünnet oruçtan önceki akşam hatırlatma (ui/dini.js) ──
+// Kandil ve önemli günler 10:00'dan, bayramın 1. günü 08:00'den sonra ilk bakışta; yarın Ramazan başlıyorsa ya da
+// sünnet bir oruç varsa (pazartesi/perşembe hariç) 20:00–23:59 arası. Her biri günde bir kez (anahtar dini:<gün>:<id>).
+function dueDini(data, now = new Date()) {
+  data.notified = data.notified || {};
+  const today = dayKey(now);
+  const tomorrow = Dini.addDays(today, 1);
+  for (const k of Object.keys(data.notified)) if (k.startsWith('dini:') && !k.startsWith(`dini:${today}`) && !k.startsWith(`dini:${tomorrow}`)) delete data.notified[k];
+  const h = now.getHours();
+  const out = [];
+  const push = (key, title, body) => { if (data.notified[key]) return; data.notified[key] = true; out.push({ key, title, body }); };
+  for (const e of Dini.day(today).events) {
+    if (e.kind === 'kandil' && h >= 10) push(`dini:${today}:${e.id}`, `Bu gece ${e.name}`, 'Kandiliniz mübarek olsun.');
+    else if (e.kind === 'bayram' && e.day === 1 && h >= 8) push(`dini:${today}:${e.id}`, e.name.replace(/ 1\. gün$/, ''), 'Bayramınız mübarek olsun.');
+    else if ((e.id === 'ucaylar' || e.id === 'hicri' || e.id === 'asure') && h >= 10) push(`dini:${today}:${e.id}`, e.name, e.id === 'ucaylar' ? 'Recep, Şaban ve Ramazan; hayırlı olsun.' : 'Hayırlı olsun.');
+  }
+  if (h >= 20) {
+    const t = Dini.day(tomorrow);
+    if (t.events.some((e) => e.id === 'ramazan')) push(`dini:${tomorrow}:ramazan`, 'Yarın Ramazan başlıyor', 'İlk teravih bu akşam, ilk sahur bu gece. Hayırlı Ramazanlar.');
+    else if (t.fast?.kind === 'sunnet' && t.fast.id !== 'haftalik' && Dini.day(today).fast?.id !== t.fast.id) push(`dini:${tomorrow}:oruc`, `Yarın ${t.fast.name}`, 'Tutacaksan sahura kalkmayı unutma.');
+  }
+  return out;
+}
+
 // ── Etkinlik yıldızı: yıldızlanan etkinlik kartta hep başta durur ──
 function toggleEtkStar(data, id) {
   const key = String(id || '').slice(0, 80);
@@ -855,11 +886,11 @@ function pickLyrics(list, dur) {
 // Masaüstü iki bölge: ana ızgara (main, 2 sütun; her kart yarım ya da tam) ve yanındaki dar sütun (side).
 // Yuvalar: birlikte taşınan kart grupları (ör. pix: oda + yerine geçen saat/hafta kartları). Yuva adları scene.html
 // data-slot ile aynı. Kayıtta bilinmeyen yuvalar atılır, eksikler varsayılan yerlerine eklenir.
-const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'pano', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek', 'abone', 'ses', 'namaz'];
+const LAYOUT_SLOTS = ['pix', 'music', 'dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'note', 'pano', 'tasks', 'finder', 'poem', 'matches', 'deals', 'classes', 'etkinlik', 'yemek', 'abone', 'ses', 'namaz', 'dini'];
 const DEFAULT_LAYOUT = {
   main: [['pix', 'full'], ['music', 'full'], ['dates', 'half'], ['usage', 'half'], ['focus', 'full'], ['weather', 'half'], ['sys', 'half'],
     ['fx', 'half'], ['links', 'half'], ['limits', 'full'], ['note', 'half'], ['tasks', 'half'], ['pano', 'full'], ['abone', 'half'], ['ses', 'half']].map(([id, size]) => ({ id, size })),
-  side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes', 'yemek', 'namaz'],
+  side: ['finder', 'poem', 'matches', 'deals', 'etkinlik', 'classes', 'yemek', 'namaz', 'dini'],
 };
 function cleanLayout(value) {
   const seen = new Set();
@@ -1745,8 +1776,8 @@ function roomEvents(state = {}) {
 // ── Süsler: pixel sahnelerin ve odanın üst kenarında özel gün süsü (ui/decor.js çizer) ──
 // Ramazan ayı (oruçların ilk ve son günü, Diyanet takvimi; bayram TR_HOLIDAYS'te). Yıl yıl uzatılmalı.
 const RAMADAN = [['2027-02-08', '2027-03-08'], ['2028-01-28', '2028-02-25'], ['2029-01-16', '2029-02-13']];
-const DECOR_NAMES = { dogum: 'Doğum günü', bayram: 'Bayram', milli: 'Milli bayram', ramazan: 'Ramazan', yilbasi: 'Yılbaşı', sevgili: 'Sevgililer Günü' };
-// Öncelik: doğum günü > bayram > milli bayram > Ramazan > yılbaşı (20 Aralık – 2 Ocak) > 14 Şubat.
+const DECOR_NAMES = { dogum: 'Doğum günü', bayram: 'Bayram', milli: 'Milli bayram', ramazan: 'Ramazan', kandil: 'Kandil', yilbasi: 'Yılbaşı', sevgili: 'Sevgililer Günü' };
+// Öncelik: doğum günü > bayram > milli bayram > Ramazan > kandil günü > yılbaşı (20 Aralık – 2 Ocak) > 14 Şubat.
 function decorOf(state = {}, now = new Date()) {
   if (state.settings?.decor === false) return null;
   const ev = roomEvents(state);
@@ -1755,6 +1786,7 @@ function decorOf(state = {}, now = new Date()) {
   if (ev.national) return 'milli';
   const key = dayKey(now);
   if (RAMADAN.some(([a, b]) => key >= a && key <= b)) return 'ramazan';
+  if (Dini.day(key).events.some((e) => e.kind === 'kandil')) return 'kandil';
   const m = now.getMonth(), d = now.getDate();
   if ((m === 11 && d >= 20) || (m === 0 && d <= 2)) return 'yilbasi';
   if (m === 1 && d === 14) return 'sevgili';
@@ -2157,7 +2189,7 @@ module.exports = {
   DEFAULT_TEAMS, NATIONAL_TEAMS, MAX_TEAMS, cleanTeams, parseTeams, parseMatch, matchShown, nextMatch, noteGoal, trTeam, compName,
   parseEpic, parseSteam, parseClaudeUsage, parseWeather, ETK_CATS, parseEtkinlikler,
   KYK_CITIES, parseKykMenu, kykView,
-  NAMAZ_VAKITLER, parseNamaz, namazMonths, namazView, dueNamaz, dueCuma, CUMA_ONCE,
+  NAMAZ_VAKITLER, parseNamaz, namazMonths, namazView, dueNamaz, dueCuma, CUMA_ONCE, dueDini, Dini,
   foldText, finderTerms, finderWant, fileKind, FILE_KINDS, rankFolders, useFolder, wideHit,
   poemIndex, addSongTime, topSong, postcardDue, POSTCARD_AT, isoWeek, weekDays, roomEvents, quietLine, weatherKind, decorOf, DECOR_NAMES, RAMADAN,
   EVENT_KINDS, TR_HOLIDAYS, ACADEMIC_PRESETS, academicEvents, setAcademicPreset, addEvent, removeEvent, eventKey,

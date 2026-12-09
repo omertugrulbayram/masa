@@ -253,6 +253,15 @@ app.whenReady().then(() => {
   setInterval(ctx.kyk.update, 3 * 3600000);
   setInterval(ctx.kyk.tick, 60000);
   setInterval(ctx.namaz.tick, 30000);
+  // Dini günler (3.86): kart açıksa kandil/bayram günü ve sünnet oruçtan önceki akşam bildirim (store.dueDini).
+  setInterval(() => {
+    const st = ctx.data.settings;
+    if ((st.hidden || []).includes('dini') || st.diniNotify === false) return;
+    const list = store.dueDini(ctx.data);
+    if (!list.length) return;
+    ctx.persist();
+    for (const n of list) ctx.notify(n.title, n.body);
+  }, 60000);
   setInterval(focus.checkRest, 15000);
   setInterval(reminders.checkBedtime, 60000);
   setInterval(lockClock.check, 1000);

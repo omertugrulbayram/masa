@@ -1,5 +1,5 @@
 // Özel gün süsleri: pixel kartın üst kenarından sarkan şerit (her sahnede ve odada aynı yerde).
-// Hangi gün olduğu ana süreçte hesaplanır (store.decorOf → state.decor): dogum, bayram, milli, ramazan, yilbasi, sevgili.
+// Hangi gün olduğu ana süreçte hesaplanır (store.decorOf → state.decor): dogum, bayram, milli, ramazan, kandil (fenerler, Ramazan'la aynı), yilbasi, sevgili.
 // draw(set, W, H, kind, now, k): set(x, y, [r,g,b]) tampona piksel koyar; k = bir süs pikselinin tampon pikseli
 // (iki kat sık ızgaralı sahnelerde 2, süs her sahnede aynı iri görünsün).
 (() => {
@@ -46,7 +46,7 @@
       }
       return;
     }
-    if (kind === 'ramazan') {
+    if (kind === 'ramazan' || kind === 'kandil') {
       // Sarkan küçük fenerler + sağ üstte hilal.
       const ys = rope(set, W, 22, 1);
       for (let x = 6, n = 0; x < W - 10; x += 14, n++) {

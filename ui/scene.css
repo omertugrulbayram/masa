@@ -783,3 +783,29 @@ body.editing .pin { pointer-events: none; }
 .pano-clear { border: 0; background: rgba(255,255,255,.08); color: inherit; font: inherit; font-size: .72em; font-weight: 600; padding: .2em .6em; border-radius: .6em; cursor: pointer; opacity: .65; }
 .pano-clear:hover { opacity: 1; background: rgba(255,255,255,.16); }
 .pano-key { margin-left: auto; }
+
+/* ── Dini günler (3.86): kart + pixel takvim ── */
+.pix .tool#calBtn { left: 5.6em; right: auto; }
+.tool#calBtn svg .moon { fill: #fff; stroke: none; }
+.pix-cal { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; image-rendering: pixelated; outline: none; border-radius: inherit; }
+.pix.cal-open .tool { visibility: hidden; }
+.dini { display: grid; padding: 1em 1.1em 1.05em; }
+.dini .dl-inner { gap: .5em; }
+.dn-hijri { margin: 0; display: flex; align-items: baseline; gap: .45em; flex-wrap: wrap; }
+.dn-hijri b { font-weight: 500; font-size: 1.05em; color: #9fe0d6; }
+.dn-hijri small { color: var(--dim); font-size: .74em; }
+.dn-today { display: grid; gap: .25em; }
+.dn-today:empty { display: none; }
+.dn-line { margin: 0; font-size: .82em; padding-left: .55em; border-left: .18em solid #9fe0d6; }
+.dn-line.kandil { border-left-color: #ffd59a; color: #ffe6bf; }
+.dn-line.bayram { border-left-color: #a6e3a0; }
+.dn-line.haram { border-left-color: #ff9c8f; }
+.dn-line small { color: var(--dim); }
+.dn-list { display: grid; gap: .2em; }
+.dn-row { display: grid; grid-template-columns: auto 1fr auto; gap: .5em; align-items: baseline; font-size: .8em; }
+.dn-row i { width: .45em; height: .45em; border-radius: 50%; background: #ff9c8f; align-self: center; }
+.dn-row.kandil i { background: #ffd59a; }
+.dn-row.bayram i { background: #a6e3a0; }
+.dn-row small { color: var(--dim); font-size: .9em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dn-row.soon small { color: #ffd59a; }
+.dini.open #dnSum { display: none; }

@@ -815,7 +815,7 @@ const room = window.PixelRoom.start($('pixCanvas'), () => {
   const media = window.masaShownMedia;
   const cover = media && coverImg.naturalWidth ? coverImg : null;
   return { state: state && { ...state, media }, level: window.masaLevel || 0, acc: acc ? acc.split(',').map(Number) : null, cover, lyric: window.masaLyric, matchDay: matchDay(), cheer, focusScene: focusMood(), room: state?.room || null };
-}, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty() }, { sleeping: () => dormant() || $('pix').hidden, motion: () => state?.settings?.pixelMotion || 'dongu' });
+}, { feed: () => window.masa.feedCat(), party: () => window.masa.weekParty(), calendar: () => { if (!(state?.settings?.hidden || []).includes('dini')) openCal(); } }, { sleeping: () => dormant() || $('pix').hidden, motion: () => state?.settings?.pixelMotion || 'dongu' });
 
 // Seçili takımların bugünkü maçları: ana süreç listeyi (logolarla) yalnızca değişince gönderir.
 let matchList = [];
@@ -1195,7 +1195,71 @@ function renderNamaz() {
   requestAnimationFrame(() => { fitAside(); publishRects(); });
 }
 const dayKeyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-window.masa.onNamaz?.((d) => { nmzData = d; window.Mascot?.namaz(d); renderNamaz(); });
+window.masa.onNamaz?.((d) => { nmzData = d; window.Mascot?.namaz(d); renderNamaz(); renderDini(); });
+
+// ── Dini günler (3.86, ui/dini.js): hicri tarih, bugün/bu gece, sıradaki kandil ve bayramlar ──
+// Hesap internetsiz (Diyanet tarihleri dini.js'te). Ramazan'da namaz kartının verisinden iftar ve sahur saati.
+// Pixel karttaki takvim düğmesi ve "Takvimi aç" pixel takvimi (ui/takvim.js) açar.
+let dnKey = '';
+const dnLeft = (n) => (n === 0 ? 'bugün' : n === 1 ? 'yarın' : `${n} gün`);
+const dnLoc = () => (window.MasaLang?.get?.() === 'en' ? 'en-GB' : 'tr-TR');
+const dnDate = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(dnLoc(), { day: 'numeric', month: 'long' }); };
+function renderDini() {
+  const card = $('dini');
+  const s = state?.settings;
+  const on = !!s && !(s.hidden || []).includes('dini') && !!window.Dini;
+  $('calBtn').hidden = !on || !window.PixelCal;
+  if (!on && window.PixelCal?.isOpen()) window.PixelCal.close();
+  const d = new Date();
+  const k = dayKeyOf(d);
+  const nm = nmzData && nmzData.date === k ? nmzData.today : null;
+  const key = JSON.stringify([on, k, d.getHours() >= 15, nm?.aksam, nm?.imsak, nmzData?.tomorrow?.imsak, window.MasaLang?.get?.()]);
+  if (key === dnKey) return;
+  dnKey = key;
+  const wasHidden = card.hidden;
+  card.hidden = !on;
+  if (wasHidden !== card.hidden) requestAnimationFrame(() => { fitAside(); publishRects(); });
+  if (!on) return;
+  const D = window.Dini;
+  const t = D.day(k), tm = D.day(D.addDays(k, 1));
+  const wd = d.toLocaleDateString(dnLoc(), { weekday: 'long' });
+  $('dnHijri').replaceChildren(...(t.hijri ? [el('b', '', `${t.hijri.d} ${t.hijri.name} ${t.hijri.y}`), el('small', '', t.month || wd)] : [el('small', '', 'Hicri tarih bu yıl için yok')]));
+  const lines = [];
+  const line = (cls, txt, small) => { const p = el('p', `dn-line ${cls}`, txt); if (small) p.append(' ', el('small', '', small)); lines.push(p); };
+  for (const e of t.events) {
+    if (e.kind === 'kandil') line('kandil', `Bu gece ${e.name}`, 'kandiliniz mübarek olsun');
+    else if (e.kind === 'bayram') line('bayram', e.name, e.day === 1 ? 'bayramınız mübarek olsun' : '');
+    else line('', e.name);
+  }
+  if (t.night && !t.events.some((e) => e.kind === 'kandil')) line('kandil', `Bu akşam: ${t.night}`);
+  if (t.fast) {
+    if (t.fast.kind === 'haram') line('haram', 'Bugün oruç tutulmaz (bayram)');
+    else if (t.fast.kind === 'farz') line('', t.fast.name, nm ? `iftar ${nm.aksam}` : '');
+    else if (t.fast.id !== 'haftalik') line('', `Bugün ${t.fast.name}`, 'sünnet');
+  }
+  // Yarının orucu (öğleden sonra): sahura kalkmak için. Pazartesi/perşembe her hafta, yazılmaz.
+  if (d.getHours() >= 15 && tm.fast && tm.fast.id !== 'haftalik' && tm.fast.kind !== 'haram' && tm.fast.id !== t.fast?.id) {
+    const sahur = nmzData?.tomorrow?.imsak;
+    line('', `Yarın ${tm.fast.name}`, sahur ? `imsak ${sahur}` : '');
+  } else if (t.fast?.kind === 'farz' && d.getHours() >= 15 && tm.fast?.kind === 'farz' && nmzData?.tomorrow?.imsak) {
+    line('', 'Sahur', `imsak ${nmzData.tomorrow.imsak}`);
+  }
+  $('dnToday').replaceChildren(...lines);
+  const next = D.upcoming(k, 4, 1);
+  $('dnList').replaceChildren(...next.map((e) => {
+    const row = el('div', `dn-row ${e.kind}${e.left <= 7 ? ' soon' : ''}`);
+    row.title = `${dnDate(e.key)}`;
+    row.append(el('i', ''), el('span', '', e.name), el('small', '', e.left <= 7 ? dnLeft(e.left) : dnDate(e.key)));
+    return row;
+  }));
+  const first = t.events.find((e) => e.kind === 'kandil' || e.kind === 'bayram') || next[0];
+  $('dnSum').textContent = first ? `${first.short}${first.left ? ` · ${dnLeft(first.left)}` : ''}` : '';
+  $('dnCal').hidden = !window.PixelCal || $('pix').hidden;
+  requestAnimationFrame(() => { fitAside(); publishRects(); });
+}
+const openCal = () => { if (window.PixelCal?.open()) requestAnimationFrame(publishRects); };
+$('calBtn').addEventListener('click', openCal);
+$('dnCal').addEventListener('click', openCal);
 
 function whenText(ms) {
   const d = new Date(ms), now = new Date();
@@ -1689,6 +1753,7 @@ function renderWords() {
   renderClasses();
   renderLimits();
   renderCC();
+  renderDini();
   renderSubs();
   renderFocus();
   renderNote();
@@ -1808,7 +1873,7 @@ $('focusCard').addEventListener('click', () => window.masa.focus('toggle'));
 // Oyun fırsatları, etkinlikler ve dersler başlığa tıklayınca açılır/kapanır (fırsatlar kapalı, diğerleri açık başlar;
 // son durum hatırlanır). Açılış sırasında aside'ın ResizeObserver'ı camı ve tıklama alanlarını izler;
 // bitince ders çizelgesi kalan yere göre yeniden ölçülür.
-for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinlik', 'etkToggle', 'etkBody'], ['yemek', 'kykToggle', 'kykBody'], ['namaz', 'nmzToggle', 'nmzBody'], ['classes', 'clsToggle', 'clsBody']]) {
+for (const [card, btn, body] of [['deals', 'dealsToggle', 'dealsBody'], ['etkinlik', 'etkToggle', 'etkBody'], ['yemek', 'kykToggle', 'kykBody'], ['namaz', 'nmzToggle', 'nmzBody'], ['dini', 'dnToggle', 'dnBody'], ['classes', 'clsToggle', 'clsBody']]) {
   const key = `masa.acik.${card}`;
   const set = (open) => { $(card).classList.toggle('open', open); $(btn).setAttribute('aria-expanded', String(open)); };
   try { const v = localStorage.getItem(key); if (v != null) set(v === '1'); } catch { /* depolama kapalı */ }
@@ -1845,7 +1910,7 @@ function minuteTick() {
   minuteTimer = null;
   if (dormant()) return;
   renderClock();
-  if (state) { renderDeals(); renderEtkinlik(); renderKyk(); renderNamaz(); renderCC(); }
+  if (state) { renderDeals(); renderEtkinlik(); renderKyk(); renderNamaz(); renderDini(); renderCC(); }
   minuteTimer = setTimeout(minuteTick, 60000 - (Date.now() % 60000) + 40);
 }
 function musicTick() {

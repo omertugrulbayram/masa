@@ -211,9 +211,10 @@
     else { const bl = now % 1000 < 520; B.set(x + 10, y + 3, bl ? on : ghost); B.set(x + 10, y + 5, bl ? on : ghost); }
     return { x, y, w: 21, h: 9 };
   }
-  // Takvim yaprağı (11×10): sıradaki tarihe kalan gün (kırmızı başlık), tarih yoksa ayın günü (gri başlık).
+  // Takvim yaprağı (11×10): sıradaki tarihe kalan gün (kırmızı başlık), tarih yoksa ayın günü (gri başlık; dini günde
+  // altın). Tıklayınca pixel takvim açılır (ctx.calendar).
   function calLeaf(B, kit, x, y, ctx) {
-    const paper = hex('#efe8d8'), head = ctx.calExam ? hex('#c0504d') : hex('#7b7f95'), ink = hex('#2a2331');
+    const paper = hex('#efe8d8'), head = ctx.calExam ? hex('#c0504d') : ctx.calDini ? hex('#d9962b') : hex('#7b7f95'), ink = hex('#2a2331');
     const n = String(Math.min(999, Math.max(0, ctx.calExam ? ctx.calNum : new Date(ctx.now).getDate())));
     const pad = n.length > 2 ? 1 : 0, w = 11 + pad * 2, x0 = x - pad;
     for (let j = 0; j < 10; j++) for (let i = 0; i < w; i++) B.set(x0 + i, y + j, j < 3 ? head : j === 9 ? hex('#c9bfa9') : paper);
@@ -1876,6 +1877,7 @@
       return B;
     }
     function click(nx, ny, ctx) {
+      if (inRect(cal, nx, ny) && ctx.calendar) { ctx.calendar(); return; }
       if (inRect(clock, nx, ny) || inRect(cal, nx, ny)) { dateUntil = ctx.now + 4000; return; }
       if (ny > G.py + 1) {
         for (let i = 0; i < 5; i++) food.push({ x: clamp(nx + (r() - 0.5) * 6, 2, W - 3), y: clamp(ny + (r() - 0.5) * 3, G.py + 3, H - 3), life: 300 });
@@ -1886,7 +1888,7 @@
         for (let i = 0; i < 16; i++) gust.push({ x: -2 - r() * 30, y: 2 + r() * (G.py + 8), vx: 0.9 + r() * 0.9, ph: r() * 9, life: 260, c: cols[i % cols.length] });
       }
     }
-    return { draw, click, title: 'Koi bahçesi: suya tıkla, yem at · karaya tıkla: rüzgâr essin · saate tıkla: tarih' };
+    return { draw, click, title: 'Koi bahçesi: suya tıkla, yem at · karaya tıkla: rüzgâr essin · saate tıkla: tarih · takvime tıkla: dini günler' };
   }
 
   // ════════════════════════════════════════════════════════════════════════════════════
@@ -2154,12 +2156,13 @@
       return B;
     }
     function click(nx, ny, ctx) {
+      if (inRect(cal, nx, ny) && ctx.calendar) { ctx.calendar(); return; }
       if (inRect(clock, nx, ny) || inRect(cal, nx, ny)) { dateUntil = ctx.now + 4000; return; }
       for (let i = 0; i < 18; i++) mist.push({ x: G.ax + (r() - 0.5) * 10, y: G.ay + 4, vx: (r() - 0.5) * 0.9, vy: 0.2 + r() * 0.5, life: 30 });
       for (const d of drops) if (r() < 0.4) d.v = 0.08;
       fly.wait = 0; fly.rest = 0;
     }
-    return { draw, click, title: 'Teraryum: tıkla, su püskürt · saate tıkla: tarih' };
+    return { draw, click, title: 'Teraryum: tıkla, su püskürt · saate tıkla: tarih · takvime tıkla: dini günler' };
   }
 
   const SCENES = { akvaryum, tren, kamp, koi, teraryum };

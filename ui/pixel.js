@@ -89,7 +89,7 @@
     books: [hex('#9e4a4a'), hex('#4a6e9e'), hex('#c99f55')], page: hex('#efe6d2'), ink: hex('#a39b8c'), fold: hex('#c9bfa9'),
     mug: hex('#ddd6c8'), mugLo: hex('#aaa293'), steam: hex('#e9e6f0'),
     bowl: hex('#e0675f'), bowlHi: hex('#f59a8a'), bowlLo: hex('#9c3f3d'), kib: hex('#a8703f'), kibHi: hex('#d29a5e'),
-    cal: hex('#efe8d8'), calHead: hex('#c0504d'), calGrey: hex('#7b7f95'), calRing: hex('#2a2331'), digit: hex('#2a2331'),
+    cal: hex('#efe8d8'), calHead: hex('#c0504d'), calGrey: hex('#7b7f95'), calRing: hex('#2a2331'), calDini: hex('#d9962b'), digit: hex('#2a2331'),
     tt: hex('#2b2630'), ttHi: hex('#4a4352'), rec: hex('#0e0d12'), recHi: hex('#4a4658'), arm: hex('#b9b2a6'),
     frame: hex('#2a2331'), bubble: hex('#f4f1ea'), fish: hex('#ff9f6a'), moonG: hex('#e0b84a'),
     cat: hex('#121018'), z: hex('#cfd3ea'), heart: hex('#ff7a9a'),
@@ -200,6 +200,9 @@
   const OPEN_BOOK = ['.pp..pp.', 'pipfpipp', 'ppifppip', 'cccccccc'];
 
   // Sahnelere giden ortak kedi ve sembol çizimleri.
+  // Takvim yaprağının başlığı kandil, bayram, arefe ve önemli günlerde altın (Dini günler kartı açıkken).
+  let diniOn = false;
+  const diniMark = (d) => !!(diniOn && window.Dini?.day(d).events.length);
   const KIT = { CAT_SIT, CAT_SLEEP, TAILS, HEAD, GLYPH, DIGITS };
 
   function geo(W, H) {
@@ -638,7 +641,7 @@
       const cx = G.calX, cy = G.calY;
       const digits = String(Math.min(999, Math.max(0, e.calNum)));
       const cp = digits.length > 2 ? 2 : 0, cw = 9 + cp * 2;
-      for (let j = 0; j < 10; j++) for (let i = 0; i < cw; i++) P(g, cx - cp + i, cy + j, j < 2 ? (e.calExam ? C.calHead : C.calGrey) : C.cal);
+      for (let j = 0; j < 10; j++) for (let i = 0; i < cw; i++) P(g, cx - cp + i, cy + j, j < 2 ? (e.calExam ? C.calHead : e.calDini ? C.calDini : C.calGrey) : C.cal);
       for (const i of [2, 6]) P(g, cx + i, cy - 1, C.calRing);
       const dw = digits.length * 4 - 1;
       [...digits].forEach((dch, k) => sprite(g, DIGITS[dch], cx - cp + Math.floor((cw - dw) / 2) + k * 4, cy + 3, C.digit, 'x'));
@@ -1036,7 +1039,7 @@
         W, H, now, frame, c, kind, sky: skyAt(c), night: c < 6.3 || c > 19, moon: moonPhase(d), hour, month: d.getMonth(),
         playing, beat, bob, tilt, tail, acc, phase, focusing: phase === 'work' && !!state.focus?.running,
         stage: plantStage(state.focus?.week ?? 0), fullness: clamp(1 - (now - fedAt) / FED_MS), coat,
-        calNum: next ? next.left : d.getDate(), calExam: !!next, poster: posterPix, state, matchDay: read.matchDay || null,
+        calNum: next ? next.left : d.getDate(), calExam: !!next, calDini: diniMark(d), poster: posterPix, state, matchDay: read.matchDay || null,
       });
       // pixelfx hava katmanı (yağmur, kar, kayan yıldız, ateş böceği, yaprak) ve oyunların/sahnelerin efektleri.
       if (AT) { AT.apply(B, { id: look.scene, kind, night: c < 6.3 || c > 19, month: d.getMonth(), dt: atmoLast ? (now - atmoLast) / 1000 : 0 }); atmoLast = now; }
@@ -1084,6 +1087,7 @@
       const { state, level, acc, cover, lyric = '', matchDay = null, cheer = null, focusScene = false, room: events = null } = input;
       if (!state) return;
       lite = !!state.lite;
+      diniOn = !(state.settings?.hidden || []).includes('dini');
       frame++;
       const dpr = devicePixelRatio;
       // Yüksek çözünürlüklü sahneler (PixelScenes.hd) kartı iki kat sık ızgarayla doldurur.
@@ -1121,6 +1125,7 @@
       const next = (state.dates || []).find((x) => x.left >= 0);
       const calNum = next ? next.left : d.getDate();
       const calExam = !!next;
+      const calDini = diniMark(d);
       if (lastWeek != null && week > lastWeek) for (let i = 0; i < 10; i++) sparks.push({ a: Math.random() * 6.28, r: 2 + Math.random() * 4, life: 18 + Math.floor(Math.random() * 10) });
       lastWeek = week;
       if (phase === 'break' && lastPhase === 'work') stretchUntil = now + 4000;
@@ -1149,12 +1154,12 @@
       if (look.scene !== 'oda') { sceneFrame(W, H, S, d, now, c, kind, input); return; }
       if (!opt.once && canvas.dataset.title && canvas.title !== canvas.dataset.title) canvas.title = canvas.dataset.title;
       const cc = opt.once ? '' : ccMode(state.cc, now);
-      const nextKey = [W, H, Math.floor(c * 12), kind, lamp, stage, focusing, calNum, calExam, lookKey].join('|');
+      const nextKey = [W, H, Math.floor(c * 12), kind, lamp, stage, focusing, calNum, calExam, calDini, lookKey].join('|');
       if (nextKey !== key) {
         const sizeChanged = !G || G.W !== W || G.H !== H;
         const kindChanged = !env || env.kind !== kind || env.night !== night;
         G = geo(W, H);
-        env = { c, kind, night, lamp, moon: moonPhase(d), stage, focusing, calNum, calExam };
+        env = { c, kind, night, lamp, moon: moonPhase(d), stage, focusing, calNum, calExam, calDini };
         native.width = W; native.height = H;
         buildOutside(env);
         buildRoom(env);
@@ -1327,10 +1332,12 @@
       const nx = Math.floor((ev.offsetX * dpr - OX) / S) - F, ny = Math.floor((ev.offsetY * dpr - OY) / S) - F;
       if (look.scene !== 'oda') {
         if (WK && WK.click(nx, ny, sceneClock())) return;
-        if (sc && sc.click(nx, ny, { now: sceneClock() }) === 'feed') actions.feed?.();
+        if (sc && sc.click(nx, ny, { now: sceneClock(), calendar: actions.calendar }) === 'feed') actions.feed?.();
         return;
       }
       if (!G) return;
+      // Takvim yaprağı: dini günler takvimi (ui/takvim.js).
+      if (actions.calendar && nx >= G.calX - 3 && nx <= G.calX + 11 && ny >= G.calY - 1 && ny <= G.calY + 10) { actions.calendar(); return; }
       if (nx >= G.clockX - 1 && nx <= G.clockX + 21 && ny >= G.clockY - 1 && ny <= G.clockY + 9) {
         dateUntil = sceneClock() + 4000;
         return;
@@ -1389,7 +1396,7 @@
       return JSON.stringify([b.width, b.height, devicePixelRatio, st.pixelScene, st.roomView, st.roomColor, st.catCoat, st.pixelFrame,
         st.pixelWalker, st.arenaFighter, st.arenaStage, d.getHours(), d.getMinutes(), kindOf(s.weather), s.weather?.sunrise,
         s.weather?.sunset, s.focus?.phase, !!s.focus?.running, s.focus?.week, s.media?.status === 'Playing', cover, r.acc, s.decor,
-        (s.dates || []).find((x) => x.left >= 0)?.left, s.room, s.rewards, s.focusTotal?.count, s.cat?.fedAt, s.classes?.weekEnd?.key,
+        (s.dates || []).find((x) => x.left >= 0)?.left, (s.settings?.hidden || []).includes('dini'), s.room, s.rewards, s.focusTotal?.count, s.cat?.fedAt, s.classes?.weekEnd?.key,
         r.matchDay, r.cheer?.key, r.focusScene, !!s.lite, opt.once ? '' : ccMode(s.cc, Date.now())]);
     }
     function startRec(k) {

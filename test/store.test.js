@@ -136,7 +136,7 @@ test('fotoğraf ayarları temizlenir; kaldırılan ambiyans ayarı yüklenirken 
   fs.writeFileSync(file, JSON.stringify({ v: 3, settings: { ambient: { on: true }, musicViz: 'dalga', hidden: ['ambient', 'fx'] } }));
   const loaded = store.load(file).settings;
   assert.ok(!('ambient' in loaded) && !('musicViz' in loaded));
-  assert.deepEqual(loaded.hidden, ['fx', 'namaz']); // v3 → v4: namaz kartı kapalı başlar
+  assert.deepEqual(loaded.hidden, ['fx', 'namaz', 'dini']); // v3 → v5: namaz ve dini günler kartları kapalı başlar
 });
 
 test('tarihler: doğrulama, sıralama, hatırlatma bir kez', () => {
@@ -1332,8 +1332,8 @@ test('namaz vakitleri: aladhan takvimi, Diyanet imsakı = Fajr, ay sonu, bildiri
   // Yeni kurulumda ve eski kurulumda kart kapalı başlar; yan sütunda yeri var.
   assert.ok(store.DEFAULTS().settings.hidden.includes('namaz'));
   const old = store.migrate({ v: 3, settings: { hidden: ['sys'] } });
-  assert.equal(old.v, 4);
-  assert.deepEqual(old.settings.hidden, ['sys', 'namaz']);
+  assert.equal(old.v, store.DATA_VERSION);
+  assert.deepEqual(old.settings.hidden, ['sys', 'namaz', 'dini']);
   assert.ok(store.LAYOUT_SLOTS.includes('namaz') && store.DEFAULT_LAYOUT.side.includes('namaz'));
 });
 
@@ -1349,4 +1349,53 @@ test('cuma hatırlatması: yalnız cuma, öğleden 45 dk önce (15 dk pencere), 
   assert.equal(store.dueCuma({}, days, new Date(2026, 11, 11, 12, 25)).left, 31); // geç uyanınca da gelir
   assert.equal(store.dueCuma({}, days, new Date(2026, 11, 11, 12, 27)), null); // pencere bitti
   assert.equal(store.dueCuma({}, null, new Date(2026, 11, 11, 12, 11)), null);
+});
+
+test('dini günler: Diyanet 2026–2029 tarihleri, hicri tarih, oruç günleri, bildirimler, kandil süsü', () => {
+  const D = store.Dini;
+  // Diyanet "Dini Günler" listeleri (vakithesaplama.diyanet.gov.tr): gün → olay.
+  const DIYANET = {
+    '2026-01-15': 'mirac', '2026-02-02': 'berat', '2026-02-19': 'ramazan', '2026-03-16': 'kadir', '2026-03-19': 'rarefe', '2026-03-20': 'rbayram',
+    '2026-05-26': 'karefe', '2026-05-27': 'kbayram', '2026-06-16': 'hicri', '2026-06-25': 'asure', '2026-08-24': 'mevlid', '2026-12-10': 'regaib',
+    '2027-01-04': 'mirac', '2027-01-22': 'berat', '2027-02-08': 'ramazan', '2027-03-05': 'kadir', '2027-03-08': 'rarefe', '2027-03-09': 'rbayram',
+    '2027-05-15': 'karefe', '2027-05-16': 'kbayram', '2027-06-06': 'hicri', '2027-06-15': 'asure', '2027-08-13': 'mevlid', '2027-11-29': 'ucaylar',
+    '2027-12-02': 'regaib', '2027-12-24': 'mirac', '2028-01-11': 'berat', '2028-01-28': 'ramazan', '2028-02-22': 'kadir', '2028-02-25': 'rarefe',
+    '2028-02-26': 'rbayram', '2028-05-04': 'karefe', '2028-05-05': 'kbayram', '2028-05-25': 'hicri', '2028-06-03': 'asure', '2028-08-02': 'mevlid',
+    '2028-11-18': 'ucaylar', '2028-11-23': 'regaib', '2028-12-13': 'mirac', '2028-12-30': 'berat', '2029-01-16': 'ramazan', '2029-02-10': 'kadir',
+    '2029-02-13': 'rarefe', '2029-02-14': 'rbayram', '2029-04-23': 'karefe', '2029-04-24': 'kbayram', '2029-05-14': 'hicri', '2029-05-23': 'asure',
+    '2029-07-23': 'mevlid', '2029-11-07': 'ucaylar', '2029-11-08': 'regaib', '2029-12-02': 'mirac', '2029-12-20': 'berat',
+  };
+  for (const [k, id] of Object.entries(DIYANET)) assert.ok(D.eventsOf(k).some((e) => e.id === id), `${k} ${id}`);
+  // Ramazan ayları store.RAMADAN ile aynı (ilk ve son oruç günü).
+  for (const [a, b] of store.RAMADAN) {
+    assert.equal(D.hijri(a).m, 9); assert.equal(D.hijri(a).d, 1);
+    assert.equal(D.hijri(b).m, 9); assert.equal(D.day(D.addDays(b, 1)).fast.kind, 'haram');
+  }
+  assert.deepEqual(D.hijri('2026-12-09'), { y: 1448, m: 6, d: 29, name: 'Cemaziyelahir', len: 29 });
+  assert.equal(D.hijri('2025-12-20'), null);
+  assert.equal(D.hijri(D.LAST), null);
+  // Oruç: Ramazan farz, bayram haram, arefe/aşure/eyyam-ı biyz sünnet, pazartesi/perşembe.
+  assert.equal(D.fastOf('2027-02-20').kind, 'farz');
+  assert.equal(D.fastOf('2027-05-17').kind, 'haram'); // Kurban Bayramı 2. gün
+  assert.equal(D.fastOf('2027-05-15').id, 'arefe');
+  assert.equal(D.fastOf('2027-06-14').id, 'asure'); // 9 Muharrem
+  assert.equal(D.fastOf('2026-12-22').id, 'biyz'); // 13 Recep
+  assert.equal(D.fastOf('2026-12-14').id, 'haftalik'); // pazartesi
+  assert.equal(D.fastOf('2027-05-19').kind, 'haram'); // 13 Zilhicce: eyyam-ı biyz değil, bayramın 4. günü
+  assert.equal(D.nightOf('2027-02-07'), 'İlk teravih ve sahur');
+  assert.deepEqual(D.upcoming('2026-12-09', 2).map((e) => [e.id, e.left]), [['ucaylar', 1], ['regaib', 1]]);
+  // Bildirimler: kandil günü 10'dan sonra bir kez; sünnet oruçtan önceki akşam; pazartesi/perşembe yok.
+  const data = {};
+  assert.deepEqual(store.dueDini(data, new Date(2026, 11, 10, 9)), []);
+  assert.deepEqual(store.dueDini(data, new Date(2026, 11, 10, 11)).map((n) => n.title), ['Üç ayların başlangıcı', 'Bu gece Regaib Kandili']);
+  assert.deepEqual(store.dueDini(data, new Date(2026, 11, 10, 12)), []);
+  assert.deepEqual(store.dueDini({}, new Date(2026, 11, 13, 21)), []); // yarın pazartesi
+  assert.equal(store.dueDini({}, new Date(2026, 11, 21, 21))[0].title, 'Yarın Eyyam-ı biyz orucu');
+  assert.equal(store.dueDini({}, new Date(2027, 1, 7, 20, 30))[0].title, 'Yarın Ramazan başlıyor');
+  assert.equal(store.dueDini({}, new Date(2027, 2, 9, 9))[0].title, 'Ramazan Bayramı');
+  // Süs: kandil günü fener, Ramazan önce gelir; kart kapalı yeni kurulum.
+  assert.equal(store.decorOf({}, new Date(2027, 0, 22, 12)), 'kandil');
+  assert.equal(store.decorOf({}, new Date(2027, 2, 5, 12)), 'ramazan');
+  assert.ok(store.DEFAULTS().settings.hidden.includes('dini'));
+  assert.ok(store.LAYOUT_SLOTS.includes('dini') && store.DEFAULT_LAYOUT.side.includes('dini'));
 });

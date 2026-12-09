@@ -334,7 +334,7 @@
             <label class="set"><span>Hareket<small id="pixelMotionNote">Döngü: dokunmadığın sürece sahne GIF gibi döner, yarı yarıya az işlemci yer; fareyle üstüne gelince canlanır, kedi ve oyunlar oynanır. Hep canlı: her kare hesaplanır</small></span><select id="pixelMotion"><option value="dongu">Döngü, dokununca canlı</option><option value="canli">Hep canlı</option></select></label>
             <label class="set"><span>Gezgin<small>Ara sıra kartın dibinden geçer; tıklayınca durur. Kedi yalnız tren ve kütüphanede</small></span><select id="pixelWalker"><option value="kedi">Kedi</option><option value="kervan">Deveyle yolcu</option><option value="yok">Yok</option></select></label>
             <label class="set"><span>İkinci ekran<small id="screen2Note">Öbür ekranın sağ altında pixel sahnen ve büyük bir saat; birden çok ekran takılıyken çalışır</small></span><select id="screen2"><option value="yok">Kapalı</option><option value="oda">Pixel sahne ve saat</option></select></label>
-            <label class="set"><span>Özel gün süsleri<small id="decorNote">Yılbaşı, Ramazan, bayramlar, doğum günü ve 14 Şubat'ta sahnenin üstünden şerit sarkar</small></span><input id="decor" type="checkbox"></label>
+            <label class="set"><span>Özel gün süsleri<small id="decorNote">Yılbaşı, Ramazan, kandiller, bayramlar, doğum günü ve 14 Şubat'ta sahnenin üstünden şerit sarkar</small></span><input id="decor" type="checkbox"></label>
             <label class="set"><span>Dövüş arenasında senin dövüşçün<small>Odak turu bitirdikçe seviye atlar, yeni hamleler açar</small></span><select id="arenaFighter"><option value="alp">Alp (yumruk)</option><option value="kuzgun">Kuzgun (kılıç)</option><option value="kor">Kor (çekiç)</option><option value="ayaz">Ayaz (mızrak)</option><option value="boz">Boz (pençe)</option><option value="seher">Seher (tırpan)</option></select></label>
             <label class="set"><span>Arena</span><select id="arenaStage"><option value="sira">Sırayla</option><option value="kervansaray">Kervansaray</option><option value="kapadokya">Kapadokya</option><option value="galata">Galata (gece Boğaz)</option></select></label>
           </div>
@@ -403,6 +403,8 @@
             <label class="set"><span>Namaz vakitleri<small>Hava durumundaki şehre göre, Diyanet hesabıyla; sıradaki vakit ve kalan süre · solda</small></span><input data-card="namaz" type="checkbox"></label>
             <label class="set"><span>Vakit girince bildir<small>Namaz vakitleri kartı açıkken imsak, öğle, ikindi, akşam ve yatsıda bildirim</small></span><input id="namazNotify" type="checkbox"></label>
             <label class="set"><span>Cuma hatırlatması<small>Cuma günü öğle vaktinden 45 dk önce bildirim (maskot da söyler)</small></span><input id="cumaNotify" type="checkbox"></label>
+            <label class="set"><span>Dini günler<small>Hicri tarih, kandiller, bayramlar ve oruç günleri (Diyanet takvimi); pixel kartta takvim düğmesi, takvim yaprağına tıklayınca aylık pixel takvim · solda</small></span><input data-card="dini" type="checkbox"></label>
+            <label class="set"><span>Dini gün hatırlatmaları<small>Kandil ve bayram günü, Ramazan'dan ve sünnet oruçlardan (arefe, aşure, eyyam-ı biyz…) önceki akşam bildirim</small></span><input id="diniNotify" type="checkbox"></label>
           </div>
         </div>
       </section>
