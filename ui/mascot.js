@@ -10,7 +10,7 @@
 //     varsa ilgili ayar sayfası açılır.
 //   • Canlı: pozlar yumuşak geçer, üstüne gelince el sallar ve imlece doğru eğilir, bir karta tıklayınca o yöne bakar.
 //   • Sürüklenir: bırakılan yer settings.mascotPos'a (pencereye göre oran) yazılır; Ayarlar → Maskotun yeri → Yerine koy.
-//   • Tıklayınca o an işe yarar bir cümle + soru kutusu: hava, vakit, cuma, ders, maç, sınav, yapılacaklar, saat, şarkı.
+//   • Tıklayınca o an işe yarar bir cümle söyler (soru kutusu 3.85.1'de kaldırıldı).
 // API (scene.js): sync(state), place(stack), reserve(u), rect(), rects(), matches(list), namaz(d), goal(), attach({ publish }).
 (function () {
   const FILES = {
@@ -33,7 +33,7 @@
   document.body.appendChild(cv);
   const g = cv.getContext('2d');
 
-  // Balon: yazı + (varsa) düğme + (konuşmada) soru kutusu.
+  // Balon: yazı + (varsa) düğme.
   const bubble = document.createElement('div');
   bubble.className = 'mascot-say';
   bubble.hidden = true;
@@ -43,15 +43,7 @@
   bact.type = 'button';
   bact.className = 'ms-act';
   bact.hidden = true;
-  const bform = document.createElement('form');
-  bform.className = 'ms-ask';
-  bform.hidden = true;
-  const binput = document.createElement('input');
-  binput.maxLength = 80;
-  binput.autocomplete = 'off';
-  binput.setAttribute('aria-label', 'Maskota sor');
-  bform.append(binput);
-  bubble.append(btext, bact, bform);
+  bubble.append(btext, bact);
   document.body.appendChild(bubble);
 
   let on = false;
@@ -69,7 +61,6 @@
   let sayTimer = null;
   let publish = () => {};
   let action = null; // balondaki düğmenin gideceği ayar sayfası
-  let asking = false;
   // Canlılık: imlece/tıklanan karta eğilme, poz geçişi.
   let lean = 0, leanTo = 0, glanceUntil = 0, hovering = false, lastHoverWave = 0;
   let shownImg = null, prevImg = null, fadeAt = 0;
@@ -139,14 +130,11 @@
   }
 
   // ── Balon ──
-  function show(text, { ms = 5200, act = null, ask = false } = {}) {
+  function show(text, { ms = 5200, act = null } = {}) {
     btext.textContent = text;
     action = act;
     bact.hidden = !act;
     if (act) bact.textContent = act.label;
-    asking = ask;
-    bform.hidden = !ask;
-    bubble.classList.toggle('asking', ask);
     bubble.hidden = false;
     bubble.classList.remove('pop');
     void bubble.offsetWidth;
@@ -160,7 +148,6 @@
     clearTimeout(sayTimer);
     if (bubble.hidden) return;
     bubble.hidden = true;
-    asking = false;
     action = null;
     publish();
   }
@@ -184,23 +171,7 @@
   }
   bact.addEventListener('click', () => { if (action?.go) window.masa.goSettings?.(action.go); hideBubble(); });
   bubble.addEventListener('pointerenter', () => clearTimeout(sayTimer));
-  bubble.addEventListener('pointerleave', () => { if (!asking || document.activeElement !== binput) sayTimer = setTimeout(hideBubble, asking ? 6000 : 2500); });
-  binput.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); hideBubble(); } });
-  binput.addEventListener('blur', () => { if (asking) { clearTimeout(sayTimer); sayTimer = setTimeout(hideBubble, 6000); } });
-  bform.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const q = binput.value.trim();
-    if (!q) return;
-    binput.value = '';
-    const a = answer(q);
-    btext.textContent = a.text;
-    action = a.act || null;
-    bact.hidden = !action;
-    if (action) bact.textContent = action.label;
-    flash(a.pose || 'point', 1800, false);
-    placeBubble();
-    publish();
-  });
+  bubble.addEventListener('pointerleave', () => { sayTimer = setTimeout(hideBubble, 2500); });
 
   // ── Tıklayınca söylenen: o an en işe yarar şey ──
   function line() {
@@ -220,80 +191,6 @@
     const greet = h < 12 ? L('Günaydın!', 'Good morning!') : h < 18 ? L('Kolay gelsin!', 'Hope work goes well!') : L('İyi akşamlar!', 'Good evening!');
     const w = state?.weather?.temp;
     return typeof w === 'number' ? `${greet} ${L(`Dışarısı ${Math.round(w)}°.`, `It's ${Math.round(w)}° outside.`)}` : greet;
-  }
-
-  // ── Soru cevap (internetsiz, anahtar sözcükle) ──
-  const fold = (t) => String(t).toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
-  const has = (q, words) => words.some((w) => q.includes(w));
-  function weatherText() {
-    const w = state?.weather;
-    if (!w || typeof w.temp !== 'number') return L('Hava durumunu henüz alamadım.', "I don't have the weather yet.");
-    const range = Number.isFinite(w.min) && Number.isFinite(w.max) ? L(` (bugün ${w.min}°–${w.max}°)`, ` (today ${w.min}°–${w.max}°)`) : '';
-    let rain = '';
-    const r = state.rain;
-    if (r?.now) rain = L(` ${r.kind === 'kar' ? 'Kar' : 'Yağmur'} yağıyor${r.until ? `, ${r.until} gibi diner` : ''}.`, ` It's ${r.kind === 'kar' ? 'snowing' : 'raining'}${r.until ? `, stops around ${r.until}` : ''}.`);
-    else if (r && !r.tomorrow) rain = L(` ${r.at} civarı ${r.kind === 'kar' ? 'kar' : 'yağmur'} bekleniyor.`, ` ${r.kind === 'kar' ? 'Snow' : 'Rain'} expected around ${r.at}.`);
-    return L(`${w.city || 'Dışarısı'}: ${Math.round(w.temp)}°${range}.${rain}`, `${w.city || 'Outside'}: ${Math.round(w.temp)}°${range}.${rain}`);
-  }
-  function answer(raw) {
-    const q = fold(raw);
-    if (has(q, ['cuma', 'friday'])) {
-      const t = nmzToday();
-      if (!t) return { text: L('Namaz vakitleri kartı kapalı; Ayarlar → Kartlar\'dan açarsan söyleyebilirim.', 'The prayer times card is off; turn it on in Settings → Cards and I can tell you.'), act: { label: L('Aç', 'Open'), go: 'cards' } };
-      if (isFriday()) { const left = hm(t.ogle) - nowMins(); return { text: left > 0 ? L(`Bugün cuma! Öğle ${t.ogle}, ${leftText(left)} kaldı.`, `It's Friday! Dhuhr at ${t.ogle}, ${leftText(left)} left.`) : L(`Bugün cuma, öğle ${t.ogle}'de girdi. Hayırlı cumalar!`, `It's Friday, dhuhr was at ${t.ogle}. Blessed Friday!`), pose: 'wave' }; }
-      const days = (5 - new Date().getDay() + 7) % 7;
-      return { text: L(`Cumaya ${days} gün var.`, `${days} days until Friday.`) };
-    }
-    const named = VAKIT.find((v) => has(q, [fold(v[1]), v[2].toLowerCase()]) || (v[0] === 'aksam' && has(q, ['iftar'])) || (v[0] === 'imsak' && has(q, ['sahur'])));
-    if (named || has(q, ['namaz', 'vakit', 'ezan', 'prayer'])) {
-      const t = nmzToday();
-      if (!t) return { text: L('Namaz vakitleri kartı kapalı; Ayarlar → Kartlar\'dan açarsan söyleyebilirim.', 'The prayer times card is off; turn it on in Settings → Cards and I can tell you.'), act: { label: L('Aç', 'Open'), go: 'cards' } };
-      if (named) {
-        const left = hm(t[named[0]]) - nowMins();
-        return { text: left > 0 ? L(`${vName(named)} ${t[named[0]]}, ${leftText(left)} kaldı.`, `${vName(named)} at ${t[named[0]]}, ${leftText(left)} left.`) : L(`${vName(named)} bugün ${t[named[0]]}'de girdi.`, `${vName(named)} was at ${t[named[0]]} today.`) };
-      }
-      const nv = nextVakit();
-      return { text: nv ? L(`Sıradaki: ${vName(nv.v)}${nv.tomorrow ? ' (yarın)' : ''} ${nv.time}, ${leftText(nv.left)} kaldı.`, `Next: ${vName(nv.v)}${nv.tomorrow ? ' (tomorrow)' : ''} at ${nv.time}, ${leftText(nv.left)} left.`) : L('Bugünün vakitleri bitti.', "Today's prayers are over.") };
-    }
-    if (has(q, ['hava', 'yagmur', 'kar ', 'sicak', 'soguk', 'derece', 'semsiye', 'weather', 'rain'])) return { text: weatherText(), pose: 'point' };
-    if (has(q, ['ders', 'sinif', 'class'])) {
-      const c = state?.classes;
-      if (!c || !(state.schedule || []).length) return { text: L('Ders programın boş. Ayarlar → Dersler\'den eklersen takip ederim.', "Your timetable is empty. Add it in Settings → Classes and I'll keep track."), act: { label: L('Ekle', 'Add'), go: 'classes' } };
-      if (c.current) return { text: L(`Şu an ${className(c.current)}, ${c.current.end}'de bitiyor.${c.next ? ` Sonra ${className(c.next)} ${c.next.start}.` : ''}`, `Now: ${className(c.current)}, ends at ${c.current.end}.${c.next ? ` Then ${className(c.next)} at ${c.next.start}.` : ''}`), pose: 'student' };
-      if (c.next) return { text: L(`Sıradaki ders ${className(c.next)} ${c.next.start}${c.next.room ? ` · ${c.next.room}` : ''}.`, `Next class: ${className(c.next)} at ${c.next.start}${c.next.room ? ` · ${c.next.room}` : ''}.`), pose: 'student' };
-      if (c.later) return { text: L(`Bugün ders yok. Sıradaki ${c.later.inDays === 1 ? 'yarın' : `${c.later.inDays} gün sonra`} ${c.later.start}: ${className(c.later)}.`, `No classes today. Next ${c.later.inDays === 1 ? 'tomorrow' : `in ${c.later.inDays} days`} at ${c.later.start}: ${className(c.later)}.`), pose: 'student' };
-      return { text: L('Yakında ders görünmüyor.', 'No classes coming up.') };
-    }
-    if (has(q, ['mac', 'skor', 'gol', 'match', 'score'])) {
-      const m = liveMatch() || matchList.find((x) => x.state === 'in');
-      if (m) return { text: `${m.home.name} ${m.home.score ?? 0}-${m.away.score ?? 0} ${m.away.name}${m.clock ? ` · ${m.clock}` : ''}`, pose: 'football' };
-      const next = matchList.filter((x) => x.state === 'pre' && x.at > Date.now()).sort((a, b) => a.at - b.at)[0];
-      if (!next) return { text: L('Yakında takımlarının maçı yok.', 'No matches for your teams soon.') };
-      const d = new Date(next.at);
-      const when = d.toLocaleDateString(en() ? 'en-GB' : 'tr-TR', { weekday: 'long' });
-      return { text: `${next.home.name} – ${next.away.name} · ${dayKey(d) === dayKey() ? L('bugün', 'today') : when} ${pad(d.getHours())}:${pad(d.getMinutes())}`, pose: 'football' };
-    }
-    if (has(q, ['sinav', 'vize', 'final', 'tarih', 'teslim', 'odev', 'exam', 'deadline'])) {
-      const d = (state?.dates || []).find((x) => x.left >= 0);
-      if (!d) return { text: L('Sayacında yaklaşan bir tarih yok.', 'No upcoming dates on your countdown.'), act: { label: L('Tarih ekle', 'Add date'), go: 'dates#dateTitle' } };
-      return { text: d.left === 0 ? L(`Bugün ${d.title}! Başarılar.`, `${d.title} is today! Good luck.`) : L(`${d.title}: ${d.left} gün kaldı.`, `${d.title}: ${d.left} days left.`), pose: 'student', act: { label: L('Tarihler', 'Dates'), go: 'dates' } };
-    }
-    if (has(q, ['yapilacak', 'is ', 'isler', 'gorev', 'todo', 'task'])) {
-      const open = (state?.todos || []).filter((x) => !x.done);
-      if (!open.length) return { text: L('Bekleyen işin yok, harika!', 'Nothing left to do, great!'), pose: 'thumbs' };
-      return { text: L(`${open.length} iş bekliyor: ${open.slice(0, 3).map((x) => x.text).join(', ')}.`, `${open.length} to do: ${open.slice(0, 3).map((x) => x.text).join(', ')}.`), act: { label: L('Yapılacaklar', 'To-do'), go: 'todos#todoText' } };
-    }
-    if (has(q, ['saat', 'bugun', 'gunlerden', 'time', 'date', 'today'])) {
-      const d = new Date();
-      return { text: `${pad(d.getHours())}:${pad(d.getMinutes())} · ${d.toLocaleDateString(en() ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}` };
-    }
-    if (has(q, ['sarki', 'muzik', 'calan', 'song', 'music'])) {
-      const m = state?.media;
-      return m?.title ? { text: `${m.title}${m.artist ? ` · ${m.artist}` : ''}`, pose: 'music' } : { text: L('Şu an bir şey çalmıyor.', 'Nothing is playing right now.') };
-    }
-    if (has(q, ['tesekkur', 'sagol', 'eyv', 'thanks', 'thank'])) return { text: L('Ne demek! 💜', 'Anytime! 💜'), pose: 'thumbs' };
-    if (has(q, ['selam', 'merhaba', 'naber', 'nasilsin', 'hello', 'hi'])) return { text: L('Selam! İyiyim, masanı topluyorum. Sen nasılsın?', "Hi! I'm good, keeping your desk tidy. How are you?"), pose: 'wave' };
-    return { text: L('Bunu bilmiyorum ama şunları sorabilirsin: hava, vakit, cuma, ders, maç, sınav, yapılacaklar, saat.', "I don't know that one, but you can ask about: weather, prayer, Friday, class, match, exam, to-do, time.") };
   }
 
   // ── Kendiliğinden haber ──
@@ -365,7 +262,7 @@
     return null;
   }
   function checkNotices() {
-    if (!on || cv.hidden || document.hidden || drag || asking || state?.settings?.mascotTalk === false) return;
+    if (!on || cv.hidden || document.hidden || drag || state?.settings?.mascotTalk === false) return;
     if (focusing() || night() || offline() || document.body.classList.contains('away') || document.body.classList.contains('editing')) return;
     const n = pickNotice();
     if (!n) return;
@@ -415,12 +312,10 @@
       publish();
       return;
     }
-    // Tıklama: işe yarar bir cümle + soru kutusu.
-    if (asking && !bubble.hidden) { hideBubble(); return; }
-    binput.placeholder = L('Bir şey sor… (hava, vakit, ders)', 'Ask me… (weather, prayer, class)');
-    show(line(), { ms: 12000, ask: true });
+    // Tıklama: o an işe yarar bir cümle (açık balona tıklamak kapatır).
+    if (!bubble.hidden) { hideBubble(); return; }
+    show(line(), { ms: 7000 });
     flash(night() ? 'wave' : basePose() === 'idle' ? 'wave' : basePose(), 2000);
-    setTimeout(() => binput.focus({ preventScroll: true }), 50);
   });
   cv.addEventListener('pointercancel', () => { drag = null; cv.classList.remove('dragging'); publish(); });
   cv.addEventListener('dblclick', () => { if (on) flash('cheer', 2200); });

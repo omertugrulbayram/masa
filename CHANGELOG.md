@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.85.1
+
+- **Maskotun soru kutusu kaldırıldı:** Tıklayınca yine o an işe yarar bir şey söyler, ama altında soru kutusu açılmaz. Açık balona tekrar tıklamak onu kapatır.
+
 ## 3.85.0
 
 - **Cuma hatırlatması:** Cuma günü öğle vaktinden 45 dk önce "Hayırlı cumalar" bildirimi gelir (Namaz vakitleri kartı açıkken; Ayarlar → Kartlar'dan kapatılabilir).

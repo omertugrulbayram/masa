@@ -752,10 +752,6 @@ body.away .mascot, body.swallowed .mascot, body.editing .mascot { opacity: 0; tr
 .mascot-say p { margin: 0; }
 .mascot-say .ms-act { margin-top: .45em; padding: .25em .7em; border: 0; border-radius: 99em; background: #23203a; color: #f4f2ff; font: inherit; font-size: .82em; cursor: pointer; }
 .mascot-say .ms-act:hover { background: #3a3560; }
-.mascot-say.asking { min-width: 13em; }
-.mascot-say .ms-ask { margin-top: .5em; }
-.mascot-say .ms-ask input { width: 100%; box-sizing: border-box; padding: .35em .6em; border: 1px solid rgba(35,32,58,.18); border-radius: .6em; background: #fff; color: #23203a; font: inherit; font-weight: 500; font-size: .86em; outline: none; }
-.mascot-say .ms-ask input:focus { border-color: #8b7cf6; }
 .mascot.dragging { cursor: grabbing; transition: opacity .35s ease; }
 .mascot-say.pop { animation: mascotPop .28s cubic-bezier(.2,1.4,.4,1); }
 @keyframes mascotPop { from { opacity: 0; transform: translateY(.4em) scale(.85); } }

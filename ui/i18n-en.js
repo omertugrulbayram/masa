@@ -333,7 +333,7 @@
     ["Yazı panoya geri kopyalandı, istediğin yere yapıştırabilirsin.", "The text is back on your clipboard, paste it anywhere."],
     ["Resim dosyası bulunamadı.", "Image file not found."],
     ["Maskot", "Mascot"],
-    ["Kartların altında yaşar; sürükleyip istediğin yere koyabilirsin. Vakit, yağmur, ders ve sınav yaklaşınca kendisi haber verir. Tıkla: konuşur ve soru sorabilirsin (hava, vakit, ders, maç, sınav, yapılacaklar)", "Lives below the cards; drag it anywhere you like. It tells you when a prayer time, rain, a class or an exam is coming. Click it to chat and ask (weather, prayer, class, match, exam, to-do)"],
+    ["Kartların altında yaşar; sürükleyip istediğin yere koyabilirsin. Vakit, yağmur, ders ve sınav yaklaşınca kendisi haber verir. Tıkla, o an işe yarar bir şey söylesin", "Lives below the cards; drag it anywhere you like. It tells you when a prayer time, rain, a class or an exam is coming. Click it for something useful right now"],
     ["Maskotun yeri", "Mascot position"], ["Kartların altında", "Below the cards"], ["Senin koyduğun yerde", "Where you put it"], ["Yerine koy", "Put it back"],
     ["Maskot kendiliğinden konuşsun", "Mascot speaks up on its own"], ["Vakit, cuma, yağmur, ders, sınav ve sabah özeti için balon; odaktayken ve gece susar", "A bubble for prayer times, Friday, rain, classes, exams and a morning summary; quiet during focus and at night"],
     ["Tıkla, konuşsun · sürükle, taşı", "Click to chat · drag to move"],

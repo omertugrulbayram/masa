@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.85.1
+
+- **Mascot question box removed:** Clicking it still tells you something useful right now, but no question box opens below. Clicking again closes the bubble.
+
 ## 3.85.0
 
 - **Friday reminder:** On Fridays you get a "Blessed Friday" notification 45 min before dhuhr (while the prayer times card is on; can be turned off in Settings → Cards).
