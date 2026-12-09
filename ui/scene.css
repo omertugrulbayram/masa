@@ -809,3 +809,20 @@ body.editing .pin { pointer-events: none; }
 .dn-row small { color: var(--dim); font-size: .9em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dn-row.soon small { color: #ffd59a; }
 .dini.open #dnSum { display: none; }
+
+/* ── Güncelleme şeridi (3.87) ── */
+.upd-pill { position: fixed; bottom: 1.2em; right: 1.2em; z-index: 40; display: flex; align-items: center; gap: .8em; padding: .6em .7em .6em 1em; border-radius: 999px; background: rgba(20,18,32,.95); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 30px rgba(0,0,0,.35); color: var(--ink, #fff); animation: upd-in .5s cubic-bezier(.2,.9,.3,1.2); }
+.upd-pill span { display: grid; gap: .1em; }
+.upd-pill b { font-weight: 600; font-size: .92em; }
+.upd-pill small { font-size: .7em; color: var(--dim); white-space: nowrap; }
+.upd-pill b { white-space: nowrap; }
+.upd-dot { width: .6em; height: .6em; border-radius: 50%; background: #7ee2a8; box-shadow: 0 0 0 0 rgba(126,226,168,.6); animation: upd-ping 1.8s infinite; }
+.upd-go { border: 0; border-radius: 999px; padding: .45em 1.1em; background: #7ee2a8; color: #10241a; font: inherit; font-weight: 600; font-size: .85em; cursor: pointer; }
+.upd-go:hover { background: #9af0be; }
+.upd-go:disabled { opacity: .6; cursor: default; }
+.upd-later { border: 0; background: none; color: var(--dim); font: inherit; font-size: .78em; cursor: pointer; padding: .3em .4em; }
+.upd-later:hover { color: var(--ink, #fff); }
+body.swallowed .upd-pill, body.away .upd-pill { visibility: hidden; }
+@keyframes upd-in { from { opacity: 0; transform: translateY(1.2em); } }
+@keyframes upd-ping { 70% { box-shadow: 0 0 0 .55em rgba(126,226,168,0); } 100% { box-shadow: 0 0 0 0 rgba(126,226,168,0); } }
+@media (prefers-reduced-motion: reduce) { .upd-pill, .upd-dot { animation: none; } }

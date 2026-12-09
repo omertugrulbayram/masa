@@ -49,6 +49,7 @@ function createState(ctx) {
       looks: LOOKS_LIST,
       lookCode: store.encodeLook(data.settings),
       logos: LOGOS, // Ayarlar → Logo seçenekleri [id, ad]
+      tour: ctx.news?.tourPending() || false, // rehber (3.87): kurulumdan sonra ve eski kullanıcılara bir kez
       news: ctx.news?.pending() || null, // güncellemeden sonra gösterilecek sürüm notları (main/news.js)
       displays: ctx.screen2?.count() || 1, // ekran sayısı: ikinci ekran seçeneği yalnız birden çok ekranda görünür
       layout: store.cleanLayout(data.settings.layout), // kartların yeri (Düzen modu); kayıt yoksa varsayılan

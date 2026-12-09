@@ -2,6 +2,12 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.87.0
+
+- **Rehber:** Masa'da nerede ne var, maskotla adım adım: masaüstündeki düğmeler, Masam bölümleri, Görünüm, Kartlar, kartların yerini değiştirme, ayarlarda arama. İlk açılışta bir kez gelir; Ayarlar → Genel → "Rehberi başlat" ile istediğin zaman yeniden.
+- **Güncellemeler kendiliğinden kurulur:** Yeni sürüm inince bilgisayar 5 dakika boşta kalınca Masa kendini günceller ve birkaç saniyede yeniden açılır; kartların yerinde kalır. Ayarlar → Genel → "Güncellemeleri kendiliğinden kur" ile kapatılabilir.
+- **Güncelleme hatırlatması:** Kurulmayı bekleyen sürüm varsa masaüstünün sağ altında "Güncelle" düğmesi çıkar ve 3 saatte bir hatırlatılır. Güncellemelere artık 2 saatte bir ve bilgisayar uykudan uyanınca bakılır.
+
 ## 3.86.1
 
 - **Pixel takvimde yazılar okunaklı:** Ay adı, günler ve gün bilgisi artık kartların yazı tipiyle, net çiziliyor; zemin ve işaretler yine pixel.

@@ -865,3 +865,28 @@ textarea { width: 100%; min-height: 56vh; resize: none; padding: 12px; border: 0
 .cp-pins i { flex: 1; min-width: 0; height: 40px; padding: 8px 4px 3px; box-sizing: border-box; border-radius: 2px; background: #fbf3cf; color: #3d3418; font-style: normal; font-size: 8px; line-height: 1.2; overflow: hidden; transform: rotate(-3deg); box-shadow: 0 2px 4px rgba(0,0,0,.35); }
 .cp-pins i.l { background: #dcecff; color: #17324f; transform: rotate(2deg); }
 .cp-pins i.m { background: linear-gradient(160deg, #8fb4ff, #b98cff); transform: rotate(-1deg); }
+
+/* ── Rehber (3.87) ── */
+.tour { position: fixed; inset: 0; z-index: 20; }
+.tour[hidden] { display: none; }
+.tour::before { content: ""; position: absolute; inset: 0; background: rgba(6,8,18,.62); }
+.tour:has(.tour-hole:not([hidden]))::before { display: none; }
+.tour-hole { position: absolute; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(6,8,18,.62), 0 0 0 2px #ffd59a, 0 0 24px 4px rgba(255,213,154,.35); transition: left .35s cubic-bezier(.3,.8,.3,1), top .35s cubic-bezier(.3,.8,.3,1), width .35s cubic-bezier(.3,.8,.3,1), height .35s cubic-bezier(.3,.8,.3,1); pointer-events: none; }
+.tour-card { position: absolute; width: min(420px, calc(100vw - 24px)); display: grid; grid-template-columns: 84px 1fr; gap: 14px; padding: 18px 20px 16px 14px; background: var(--raise); border: 1px solid rgba(255,255,255,.12); border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); transition: left .35s cubic-bezier(.3,.8,.3,1), top .35s cubic-bezier(.3,.8,.3,1); animation: tour-in .35s ease-out; }
+.tour-card.center { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 24px)); }
+.tour-guide { width: 84px; height: 84px; align-self: start; }
+.tour-body { display: grid; gap: 8px; min-width: 0; }
+.tour-body h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.tour-body p { margin: 0; color: var(--muted); line-height: 1.45; font-size: 13.5px; }
+.tour-step { color: #ffd59a; font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+.tour-extra { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 9px; }
+.tour-extra[hidden] { display: none; }
+.tour-extra li { display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; align-items: start; font-size: 13px; }
+.tour-extra svg { grid-row: span 2; width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: rgba(255,255,255,.12); fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tour-extra b { font-weight: 600; }
+.tour-extra span { color: var(--muted); line-height: 1.4; }
+.tour-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.tour-skip { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 0; }
+.tour-skip:hover { color: var(--text); text-decoration: underline; }
+@keyframes tour-in { from { opacity: 0; translate: 0 8px; } }
+@media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card { transition: none; animation: none; } }

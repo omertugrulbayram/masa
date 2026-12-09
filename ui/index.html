@@ -450,6 +450,8 @@
           <div class="box rows">
             <h3>Sürüm ve yardım</h3>
             <p class="set"><span>Sürüm<small id="version"></small></span><button id="updateNow" type="button" class="go" data-app="update" hidden>Şimdi güncelle</button></p>
+            <label class="set"><span>Güncellemeleri kendiliğinden kur<small>Yeni sürüm inince bilgisayar 5 dk boşta kalınca kurulur, Masa birkaç saniyede yeniden açılır. Kapalıyken masaüstünde "Güncelle" düğmesi ve hatırlatma çıkar</small></span><input id="autoUpdate" type="checkbox"></label>
+            <p class="set"><span>Rehber<small>Masa'da nerede ne var, adım adım yeniden göster</small></span><button id="tourAgain" type="button" class="try">Rehberi başlat</button></p>
             <div class="set-col report" id="reportBox">
               <span>Bir sorun mu var?<small>Ne olduğunu yaz. Sürüm, ekran ve günlük bilgisiyle birlikte İndirilenler'e tek dosya olarak hazırlanır; dosyayı Masa'yı yapan kişiye gönder. Hiçbir şey kendiliğinden gönderilmez.</small></span>
               <textarea id="repNote" aria-label="Sorunu anlat" maxlength="2000" rows="3" spellcheck="false" placeholder="Ör. şarkı değişince müzik kartı kayboluyor"></textarea>
@@ -537,6 +539,21 @@
     <h2 id="newsTitle">Masa'da yeni</h2>
     <ol class="news-list" id="newsList"></ol>
     <div class="row news-foot"><small id="newsMore"></small><button type="button" class="go" id="newsOk">Harika</button></div>
+  </div>
+</div>
+
+<!-- Rehber (3.87): ilk açılışta ve güncellemeden sonra bir kez; Genel → Rehber'den yeniden. renderer.js TOUR. -->
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle" hidden>
+  <div class="tour-hole" id="tourHole" aria-hidden="true"></div>
+  <div class="tour-card" id="tourCard">
+    <canvas class="tour-guide" id="tourGuide" width="96" height="96" aria-hidden="true"></canvas>
+    <div class="tour-body">
+      <small class="tour-step" id="tourStep"></small>
+      <h3 id="tourTitle"></h3>
+      <p id="tourText"></p>
+      <ul class="tour-extra" id="tourExtra" hidden></ul>
+      <div class="tour-nav"><button type="button" class="tour-skip" id="tourSkip">Rehberi geç</button><span class="pair"><button type="button" class="try" id="tourBack">Geri</button><button type="button" class="go" id="tourNext">İleri</button></span></div>
+    </div>
   </div>
 </div>
 

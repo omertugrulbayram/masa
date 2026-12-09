@@ -120,6 +120,8 @@ function registerIpc(ctx) {
 
   // Yenilikler penceresi kapatıldı
   ipcMain.on('news:seen', () => ctx.news.seen());
+  // Rehber bitti ya da geçildi (3.87): bir daha kendiliğinden açılmaz.
+  ipcMain.on('tour:done', () => { if (ctx.data.tourDone) return; ctx.data.tourDone = true; ctx.persist(); ctx.pushState(); });
 
   // Takımlar, ilk açılış
   ipcMain.handle('teams:list', () => ctx.matches.teamList());

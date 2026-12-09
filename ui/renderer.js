@@ -1853,6 +1853,8 @@ window.masa.onState((s) => {
   }
   if (!s.onboarded && !setup.started) openSetup();
   renderNews();
+  renderTour();
+  $('autoUpdate').checked = state.settings.autoUpdate !== false;
   renderLogos();
   renderHoles();
 });
@@ -1937,8 +1939,125 @@ function closeNews() {
   if ($('news').hidden) return;
   $('news').hidden = true;
   window.masa.newsSeen();
+  renderTour();
 }
 $('newsOk').addEventListener('click', closeNews);
+
+// ── Rehber (3.87): ilk kurulumdan sonra ve güncelleyen eski kullanıcılara bir kez (state.tour, main/news.js).
+// Ayar penceresinin üstünde karartma + vurgulanan yer + maskotlu balon. Genel → Rehber'den yeniden başlar.
+// Bitirince ya da geçince tour:done (bir daha kendiliğinden açılmaz). Masaüstündeki düğmeler bu pencerede
+// görünmediği için ikinci adımda simgeleriyle anlatılır.
+const ICON = {
+  open: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  hole: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 12h16M10 8h4M10 16h4"/>',
+  pix: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/><circle cx="16" cy="9" r="1.5"/>',
+  card: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16M15 6.5l1.5 1 1.5-1"/>',
+  tray: '<rect x="3" y="15" width="18" height="5" rx="1.5"/><circle cx="16" cy="17.5" r="1"/><circle cx="12.5" cy="17.5" r="1"/><path d="M12 4v7M9 8l3 3 3-3"/>',
+};
+const TOUR = [
+  { pose: 'wave', title: "Masa'ya hoş geldin", text: "Masa masaüstüne kartlar koyar: saat, hava, tarihler, müzik, pixel sahne… Seçenek çok; bir dakikada nerede ne var göstereyim.", next: 'Başlayalım' },
+  {
+    pose: 'point', title: 'Masaüstündeki düğmeler', text: 'Kartların üstünde birkaç küçük düğme var:',
+    extra: [
+      ['open', 'Ayarlar', "Bu pencereyi açar. Kısayol: Ctrl+Alt+M. Esc ile kapanır, kartlar geri gelir."],
+      ['hole', 'Gizle', "Kartları kaldırır, masaüstün boşalır. Sağ üstteki küçük Masa logosuna tıkla, geri gelirler."],
+      ['card', 'Kart başlıkları', 'Etkinlikler, namaz vakitleri gibi kartların başlığına tıklayınca kart açılır ya da kapanır.'],
+      ['pix', 'Pixel sahne', 'Fareyle üstüne gel, canlanır; tıklayınca tepki verir. Bazı sahneler oyun, klavyeyle oynanır.'],
+      ['tray', 'Saatin yanındaki simge', 'Masa orada yaşar: sağ tıkla menü, güncelleme ve çıkış.'],
+    ],
+  },
+  { cat: 'dates', target: () => groupRect('dates', 'recap'), pose: 'student', title: 'Masam: senin bilgilerin', text: 'Sınav ve doğum günü geri sayımları, ders programı, yapılacaklar, abonelikler, odak sayacı, not… Bir şey eklemek istediğinde buradan.' },
+  { cat: 'looks', target: () => navRect('looks'), pose: 'paint', title: 'Görünüm', text: 'Duvar kağıdı, renkler, pixel sahne, kart tarzı, saat ve yazı tipi. Bir seçeneğin üstüne gelince önizlenir, tıklayınca masaüstüne uygulanır.' },
+  { cat: 'cards', target: () => navRect('cards'), pose: 'point', title: 'Kartlar', text: 'Hangi kartlar görünsün? Hepsini buradan açıp kapatırsın: maçlar, namaz vakitleri, yemekhane, dini günler… Her kartın kendi ayarı hemen altında.' },
+  { cat: 'cards', target: () => elRect('layoutEdit', 6), pose: 'think', title: 'Kartların yerini değiştir', text: '"Düzeni değiştir"e bas: kartları masaüstünde sürükleyip yerleştirirsin, boyutlarını seçersin ya da hazır düzenlerden birini denersin. Bitince "Bitti".' },
+  { target: () => elRect('setSearch', 8), pose: 'think', title: 'Bulamadığını ara', text: 'Bir ayarın yerini bilmiyorsan buraya yaz: "hava", "duvar", "maç", "şehir"… Kısayol Ctrl+F.' },
+  { cat: 'general', target: () => navRect('general'), pose: 'idle', title: 'Genel', text: 'Şehir, dil, Windows ile başlama, bildirimler ve güncellemeler. Bu rehberi de buradan yeniden açabilirsin.' },
+  { pose: 'cheer', title: 'Hazırsın!', text: 'Ayarları Esc ile kapatınca kartlar masaüstüne döner. Güncellemeler kendiliğinden gelir; yeni bir şey eklenince burada anlatırım.', next: 'Bitir' },
+];
+let tourAt = -1, tourGuide = null, tourAsked = false;
+const tourPad = (r, p) => r && { left: r.left - p, top: r.top - p, right: r.right + p, bottom: r.bottom + p };
+function navRect(cat) { const b = document.querySelector(`.side .nav[data-cat="${cat}"]`); return b ? tourPad(b.getBoundingClientRect(), 4) : null; }
+function groupRect(a, b) {
+  const x = navRect(a), y = navRect(b);
+  return x && y ? { left: Math.min(x.left, y.left), top: x.top, right: Math.max(x.right, y.right), bottom: y.bottom } : x;
+}
+function elRect(id, p) {
+  const el = $(id);
+  if (!el) return null;
+  const host = el.closest('.set, .search') || el;
+  host.scrollIntoView?.({ block: 'center' });
+  return tourPad(host.getBoundingClientRect(), p);
+}
+function svgIcon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = ICON[name];
+  return svg;
+}
+function startTour() {
+  if (!$('setup').hidden) return;
+  if (!$('news').hidden) return; // önce yenilikler
+  tourAt = 0;
+  $('tour').hidden = false;
+  if (!tourGuide && window.MasaGuide) tourGuide = window.MasaGuide.create($('tourGuide'));
+  showTourStep();
+  setTimeout(() => $('tourNext').focus(), 60);
+}
+function showTourStep() {
+  const st = TOUR[tourAt];
+  if (!st) return endTour();
+  if (st.cat) setCat(st.cat);
+  $('tourStep').textContent = `${tourAt + 1} / ${TOUR.length}`;
+  $('tourTitle').textContent = window.MasaLang?.t(st.title) ?? st.title;
+  $('tourText').textContent = window.MasaLang?.t(st.text) ?? st.text;
+  const ex = $('tourExtra');
+  ex.hidden = !st.extra;
+  ex.replaceChildren(...(st.extra || []).map(([ic, b, t]) => { const li = document.createElement('li'); li.append(svgIcon(ic), tag('b', '', b), tag('span', '', t)); return li; }));
+  $('tourBack').hidden = tourAt === 0;
+  $('tourNext').textContent = st.next || 'İleri';
+  tourGuide?.pose(st.pose || 'idle');
+  // Bölüm değişince düzen oturduktan sonra ölç.
+  requestAnimationFrame(() => requestAnimationFrame(() => placeTour(st)));
+}
+function placeTour(st) {
+  const hole = $('tourHole'), card = $('tourCard');
+  const r = st.target ? st.target() : null;
+  const W = innerWidth, H = innerHeight;
+  card.classList.toggle('center', !r);
+  hole.hidden = !r;
+  if (!r) { card.style.left = card.style.top = ''; return; }
+  Object.assign(hole.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.right - r.left}px`, height: `${r.bottom - r.top}px` });
+  const cw = card.offsetWidth, chh = card.offsetHeight, gap = 18;
+  let x, y;
+  if (r.right + gap + cw < W - 12) { x = r.right + gap; y = r.top + (r.bottom - r.top) / 2 - chh / 2; } // sağında
+  else if (r.bottom + gap + chh < H - 12) { x = r.left + (r.right - r.left) / 2 - cw / 2; y = r.bottom + gap; } // altında
+  else { x = r.left + (r.right - r.left) / 2 - cw / 2; y = r.top - gap - chh; } // üstünde
+  card.style.left = `${Math.round(Math.max(12, Math.min(W - cw - 12, x)))}px`;
+  card.style.top = `${Math.round(Math.max(12, Math.min(H - chh - 12, y)))}px`;
+}
+function endTour() {
+  if (tourAt < 0) return;
+  tourAt = -1;
+  $('tour').hidden = true;
+  window.masa.tourDone?.();
+}
+$('tourNext').addEventListener('click', () => { tourAt++; showTourStep(); });
+$('tourBack').addEventListener('click', () => { tourAt = Math.max(0, tourAt - 1); showTourStep(); });
+$('tourSkip').addEventListener('click', endTour);
+$('tourAgain').addEventListener('click', startTour);
+document.addEventListener('keydown', (e) => {
+  if (tourAt < 0) return;
+  if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); endTour(); } else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('tourNext').click(); } else if (e.key === 'ArrowLeft' && tourAt > 0) { e.preventDefault(); $('tourBack').click(); }
+}, true);
+addEventListener('resize', () => { if (tourAt >= 0) placeTour(TOUR[tourAt]); });
+// Kendiliğinden: kurulum bitmiş, yenilikler kapanmış, rehber görülmemişse bu pencerede bir kez.
+function renderTour() {
+  if (!state?.tour || tourAsked || tourAt >= 0 || !$('setup').hidden || !$('news').hidden) return;
+  tourAsked = true;
+  setTimeout(startTour, 500);
+}
 $('news').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeNews(); } });
 
 // ── Kendi fotoğrafın (Görünüm): seç, kaldır, pixel seçenekleri, küçük önizleme.
@@ -2072,3 +2191,5 @@ function renderFinderRoots(roots) {
 }
 const showFdErr = (res) => { $('fdErr').hidden = !!res?.ok; $('fdErr').textContent = res?.error || ''; };
 $('fdAdd').addEventListener('click', async () => showFdErr(await window.masa.finderAddRoot()));
+
+$('autoUpdate').addEventListener('change', (e) => window.masa.setSetting('autoUpdate', e.target.checked));

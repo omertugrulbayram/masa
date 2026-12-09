@@ -2,6 +2,12 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.87.0
+
+- **Guide:** A step-by-step tour with the mascot: the buttons on the desktop, My desk sections, Look, Cards, moving cards around and searching settings. It shows once on first launch; start it again any time from Settings → General → "Start guide".
+- **Updates install themselves:** Once a new version is downloaded, Masa updates itself after the PC has been idle for 5 minutes and reopens in a few seconds; your cards stay put. Turn it off in Settings → General → "Install updates automatically".
+- **Update reminders:** While an update is waiting, an "Update" button appears at the bottom right of the desktop, with a reminder every 3 hours. Masa now checks for updates every 2 hours and when the PC wakes from sleep.
+
 ## 3.86.1
 
 - **Readable text in the pixel calendar:** Month, days and day details now use the cards' font, drawn sharp; the background and marks stay pixel.

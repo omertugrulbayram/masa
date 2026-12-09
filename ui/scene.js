@@ -1257,6 +1257,24 @@ function renderDini() {
   $('dnCal').hidden = !window.PixelCal || $('pix').hidden;
   requestAnimationFrame(() => { fitAside(); publishRects(); });
 }
+// ── Güncelleme şeridi (3.87): indirilmiş sürüm kurulana kadar masaüstünün üstünde. "Sonra" 3 saat susturur.
+const UPD_LATER = 'masa.guncelleme.sonra', UPD_LATER_MS = 3 * 3600000;
+function renderUpdate() {
+  const v = state?.update;
+  let later = 0;
+  try { later = Number(localStorage.getItem(UPD_LATER)) || 0; } catch { /* depolama kapalı */ }
+  const show = !!v && Date.now() - later > UPD_LATER_MS;
+  if (show) $('updText').textContent = `Masa ${String(v).replace(/\.0$/, '')} hazır`;
+  if ($('updPill').hidden === !show) return;
+  $('updPill').hidden = !show;
+  requestAnimationFrame(publishRects);
+}
+$('updGo').addEventListener('click', () => { $('updGo').disabled = true; $('updText').textContent = 'Kuruluyor…'; window.masa.appDo('update'); });
+$('updLater').addEventListener('click', () => {
+  try { localStorage.setItem(UPD_LATER, String(Date.now())); } catch { /* depolama kapalı */ }
+  renderUpdate();
+});
+setInterval(() => { if (state?.update) renderUpdate(); }, 10 * 60000);
 const openCal = () => { if (window.PixelCal?.open()) requestAnimationFrame(publishRects); };
 $('calBtn').addEventListener('click', openCal);
 $('dnCal').addEventListener('click', openCal);
@@ -1754,6 +1772,7 @@ function renderWords() {
   renderLimits();
   renderCC();
   renderDini();
+  renderUpdate();
   renderSubs();
   renderFocus();
   renderNote();
@@ -1856,6 +1875,8 @@ function publishRects() {
   window.Mascot?.place(document.querySelector('.stack'));
   if (!swallowed && !away) rects.push(...(window.Mascot?.rects() || []));
   // Logo belirirken ölçeği 0'dan başlar; tıklama alanı ölçeksiz boyuttan (left/top logonun merkezi).
+  const up = $('updPill');
+  if (!up.hidden && !swallowed && !away) { const r = up.getBoundingClientRect(); rects.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }); }
   const st = $('star');
   if (!st.hidden) { const x = parseFloat(st.style.left), y = parseFloat(st.style.top), w = st.offsetWidth / 2 + 4; rects.push({ left: x - w, top: y - w, right: x + w, bottom: y + w }); }
   const text = JSON.stringify(rects);

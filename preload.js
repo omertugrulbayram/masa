@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('masa', {
   toggleControl: () => ipcRenderer.send('control:toggle'),
   goSettings: (target) => ipcRenderer.send('control:go', target),
   newsSeen: () => ipcRenderer.send('news:seen'),
+  tourDone: () => ipcRenderer.send('tour:done'),
   getLang: () => ipcRenderer.invoke('lang:get'),
   onLookIncoming: (cb) => ipcRenderer.on('look:incoming', (_e, x) => cb(x)),
   onRedraw: (cb) => ipcRenderer.on('redraw', () => cb()),

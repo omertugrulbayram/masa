@@ -35,10 +35,13 @@ function createNews(ctx) {
     ctx.persist();
     ctx.pushState();
   }
+  // Rehber (3.87): kurulumu bitmiş ve rehberi görmemiş herkese (güncelleyen eski kullanıcılar dahil) bir kez.
+  // Geliştirme/test kopyasında yalnız MASA_TOUR=1 ile.
+  const tourPending = () => !!ctx.data?.onboarded && !ctx.data.tourDone && (!ctx.dev || process.env.MASA_TOUR === '1');
   function start() {
-    if (pending()) setTimeout(() => { if (pending() && !ctx.flags.quitting) ctx.windows.openControl(''); }, OPEN_AFTER_MS);
+    if (pending() || tourPending()) setTimeout(() => { if ((pending() || tourPending()) && !ctx.flags.quitting) ctx.windows.openControl(''); }, OPEN_AFTER_MS);
   }
-  return { pending, seen, start };
+  return { pending, seen, start, tourPending };
 }
 
 module.exports = { createNews };

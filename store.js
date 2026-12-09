@@ -145,6 +145,7 @@ const DATA_VERSION = 5;
 const DEFAULTS = () => ({
   v: DATA_VERSION,
   onboarded: false,
+  tourDone: false, // rehber (3.87) görüldü mü
   usage: {},
   dates: [],
   todos: [],

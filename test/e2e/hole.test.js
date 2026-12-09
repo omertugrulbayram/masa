@@ -12,7 +12,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('gizle düğmesi: kartlar işarete girer, işaretten geri çıkar', { timeout: 150000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'masa-e2e-'));
-  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: { hidden: ['limits'] } }));
+  // Maskot kendiliğinden konuşmasın: sabah 07–12 arası "Günaydın" balonu açılıp tıklama alanı sayısını 1 artırıyordu
+  // (GitHub'da UTC sabahı çalışan 3.86.0/3.86.1 yayın hattı bu yüzden düştü).
+  fs.writeFileSync(path.join(dir, 'veri.json'), JSON.stringify({ v: 3, onboarded: true, settings: { hidden: ['limits'], mascotTalk: false } }));
   const app = await electron.launch({ args: ['.'], cwd: ROOT, env: { ...process.env, MASA_DATA_DIR: dir, MASA_FINDER_ROOTS: dir } });
   try {
     await app.evaluate(({ ipcMain }) => { global.__rects = null; ipcMain.on('panel:rects', (_e, r) => { global.__rects = r; }); });

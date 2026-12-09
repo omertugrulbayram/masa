@@ -4,7 +4,7 @@ const store = require('../store');
 
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'pano', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik', 'yemek', 'abone', 'ses', 'namaz', 'dini'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify', 'intro', 'namazNotify', 'cumaNotify', 'mascotTalk', 'diniNotify'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify', 'intro', 'namazNotify', 'cumaNotify', 'mascotTalk', 'diniNotify', 'autoUpdate'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 const HOLE_STYLES = ['cekmece', 'dither', 'ucak']; // ui/holes.js ile aynı sıra
 

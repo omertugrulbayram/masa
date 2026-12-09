@@ -1,16 +1,24 @@
-// Otomatik güncelleme: GitHub Releases'taki son sürüm (electron-updater). Açılışta ve 6 saatte bir bakılır,
-// yeni sürüm arka planda iner; Masa kapanınca (ya da tepsiden "Yeniden başlat ve güncelle") kurulur.
+// Otomatik güncelleme: GitHub Releases'taki son sürüm (electron-updater). Açılışta, 2 saatte bir ve bilgisayar
+// uykudan uyanınca bakılır; yeni sürüm arka planda iner. 3.87: inince kullanıcı kurmaya itilir:
+//   • bildirim (tıklayınca kurulur), kurulana kadar 3 saatte bir yeniden hatırlatır,
+//   • masaüstünde "Güncelle" şeridi (state.update → ui/scene.js),
+//   • ayar "Güncellemeleri kendiliğinden kur" (autoUpdate, varsayılan açık): bilgisayar 5 dk boşta kalınca (odak
+//     sürmüyorsa) kendisi kurar, Masa birkaç saniyede yeniden açılır; 24 saat kurulamadıysa 1 dk boşta yeter,
+//   • tepsi ve Ayarlar → Genel'de "Şimdi güncelle", Masa kapanınca da kurulur.
 // Yalnızca kurulum dosyasıyla kurulmuş Masa'da çalışır; geliştirme kopyasında ve testte kapalı.
-const { app } = require('electron');
+const { app, powerMonitor } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
-const EVERY_MS = 6 * 3600000;
+const EVERY_MS = 2 * 3600000;
+const REMIND_MS = 3 * 3600000;
+const IDLE_S = 5 * 60, IDLE_LATE_S = 60, LATE_MS = 24 * 3600000;
 
 function createUpdater(ctx) {
   let updater = null;
   let ready = null; // indirilmiş, kurulmayı bekleyen sürüm
   let downloading = false;
+  let readyAt = 0, remindedAt = 0;
 
   const enabled = () => app.isPackaged && !ctx.dev && process.platform === 'win32';
 
@@ -53,6 +61,7 @@ function createUpdater(ctx) {
     updater.on('update-available', (info) => { downloading = true; ctx.log(`yeni sürüm bulundu, iniyor: ${info.version}`); });
     updater.on('update-downloaded', (info) => {
       ready = info.version;
+      readyAt = remindedAt = Date.now();
       downloading = false;
       ctx.log(`güncelleme indi: ${info.version}`);
       // Bildirime tıklayınca hemen kurulur ve Masa yeniden açılır; tıklanmazsa Masa kapanınca kendiliğinden kurulur.
@@ -63,6 +72,25 @@ function createUpdater(ctx) {
     updater.on('error', (e) => { downloading = false; ctx.logOnce(`güncelleme denetlenemedi: ${String(e?.message || e).split('\n')[0].trim()}`); });
     check();
     setInterval(check, EVERY_MS);
+    try { powerMonitor.on('resume', () => setTimeout(check, 30000)); } catch { /* güç izleyici yok */ }
+    setInterval(nudge, 60000);
+  }
+
+  // Dakikada bir: hazır güncelleme varsa boşta kurar, yoksa arada bir hatırlatır.
+  function nudge() {
+    if (!ready || ctx.flags.quitting) return;
+    const auto = ctx.data.settings.autoUpdate !== false;
+    let idle = 0;
+    try { idle = powerMonitor.getSystemIdleTime(); } catch { /* bilinmiyor */ }
+    const busy = !!ctx.focus?.locked?.();
+    if (auto && !busy && idle >= (Date.now() - readyAt > LATE_MS ? IDLE_LATE_S : IDLE_S)) {
+      ctx.log(`güncelleme boşta kendiliğinden kuruluyor: ${ready}`);
+      return installNow();
+    }
+    if (Date.now() - remindedAt >= REMIND_MS && idle < 60) {
+      remindedAt = Date.now();
+      ctx.notify(`Masa ${ready} seni bekliyor`, 'Kurmak için tıkla; birkaç saniye sürer, kartların yerinde kalır.', installNow);
+    }
   }
 
   // Sessiz kur ve Masa'yı yeniden aç.
