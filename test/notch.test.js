@@ -11,7 +11,7 @@ Module._load = function (req, ...rest) {
 const { createNotch } = require('../main/notch');
 Module._load = load;
 
-function setup(media = null) {
+function setup(media = null, answers = {}) {
   const calls = [];
   const ctx = {
     data: { settings: { lang: 'tr', city: { name: 'Sakarya', lat: 40.77, lon: 30.39 } } },
@@ -19,7 +19,7 @@ function setup(media = null) {
     persist() { this.persisted++; }, log() {}, logOnce() {},
     media: { current: () => media, command: (w) => calls.push(['media', w]) },
     mixer: { set: (w) => calls.push(['mixer', w]) },
-    sampler: { live: { cpuTotal: 17.4 }, command: () => {} },
+    sampler: { live: { cpuTotal: 17.4 }, command: (...a) => { calls.push(['cmd', ...a]); return true; }, ask: async (key, _ms, ...a) => { calls.push(['ask', key, ...a]); return answers[key] ?? null; } },
     windows: { openControl: (c) => calls.push(['open', c]) },
     win: {}, file: (...p) => p.join('/'),
   };
@@ -58,8 +58,8 @@ test('müzik yokken has_media false', () => {
 
 test('bilinmeyen ve Masa\'da olmayan komutlar hata vermez', () => {
   const { n } = setup();
-  assert.equal(n.invoke('wifi_connect', { ssid: 'x' }), null);
-  assert.deepEqual(n.invoke('bluetooth_devices'), []);
+  assert.equal(n.invoke('set_live_thumbnails', { enabled: true }), null);
+  assert.deepEqual(n.invoke('get_attention_windows'), []);
   assert.equal(n.invoke('__proto__'), null);
   assert.equal(n.invoke('save_setting', { key: 'x'.repeat(200), value: 1 }), null);
 });
@@ -85,4 +85,41 @@ test('Claude Code: Masa durumu → Nectar ajan durumu', () => {
   assert.equal(agentActivity([{ state: 'bitti', project: 'p' }]).state, 'done');
   assert.equal(agentActivity([{ state: 'durdu', project: 'p' }]), null);
   assert.equal(agentActivity(null), null);
+});
+
+test('takvim: Masa tarihleri ve dini günler bütün gün etkinliği; yapılacaklar ortak liste', () => {
+  const { calendarState, todoList } = require('../main/notch');
+  const st = calendarState({ dates: [{ id: 'a', title: 'Vize', date: '2026-12-20' }, { id: 'b', title: 'bozuk', date: 'x' }] }, new Date(2026, 11, 10));
+  assert.equal(st.connected, true);
+  const vize = st.events.find((e) => e.title === 'Vize');
+  assert.equal(vize.allDay, true);
+  assert.equal(new Date(vize.start).getDate(), 20);
+  assert.ok(!st.events.some((e) => e.title === 'bozuk'));
+  assert.ok(st.events.some((e) => e.calendar === 'Dini günler' && /Kandil/.test(e.title)), 'kandil yok');
+  assert.deepEqual(todoList({ todos: [{ id: '1', text: 'Çay', done: true }] }), [{ id: '1', text: 'Çay', done: true, due: null, createdAt: 0 }]);
+});
+
+test('yapılacak çentikten eklenir, işaretlenir, silinir', () => {
+  const { ctx, n } = setup();
+  ctx.data.todos = [];
+  ctx.pushState = () => {};
+  n.invoke('todo_add', { text: 'Ödev' });
+  assert.equal(ctx.data.todos[0].text, 'Ödev');
+  n.invoke('todo_set_done', { id: ctx.data.todos[0].id, done: true });
+  assert.equal(ctx.data.todos[0].done, true);
+  n.invoke('todo_clear_done');
+  assert.equal(ctx.data.todos.length, 0);
+});
+
+test('bağlantılar: Wi-Fi ve Bluetooth yardımcıya, parola yanlışsa hata', async () => {
+  const { n, calls } = setup(null, { wifistatus: { on: true, ssid: 'Ev' }, radios: { wifi: true, bt: false }, wificonnect: 'InvalidCredential', bright: 80 });
+  assert.deepEqual(await n.invoke('get_wifi_status'), { enabled: true, connected: true });
+  assert.equal(await n.invoke('get_bluetooth_state'), false);
+  assert.equal(await n.invoke('get_brightness'), 80);
+  await n.invoke('set_bluetooth_state', { enabled: true });
+  assert.deepEqual(calls.at(-1), ['ask', 'radios', 'radio', 'bt', 1]);
+  await assert.rejects(n.invoke('wifi_connect', { ssid: 'Ev', password: 'yanlis' }), /Parola yanlış/);
+  await assert.rejects(n.invoke('wifi_connect', { ssid: '' }), /Geçersiz/);
+  n.invoke('set_brightness', { brightness: 150 });
+  assert.notDeepEqual(calls.at(-1)?.[1], 'setbright');
 });

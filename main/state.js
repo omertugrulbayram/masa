@@ -10,6 +10,7 @@ const LOGOS = Object.entries(store.LOGO_NAMES);
 function createState(ctx) {
   function pushState() {
     const { data } = ctx;
+    ctx.notch?.onState(); // çentiğin takvimi ve yapılacakları (yalnız değiştiyse gönderir)
     const state = {
       today: store.today(data),
       week: store.week(data),
@@ -46,6 +47,7 @@ function createState(ctx) {
       ccHook: ctx.claudeCode?.hook() || null,
       live: ctx.sampler.live,
       settings: data.settings,
+      nectarModes: { notch: data.nectar?.['nectar-notch-mode'] || 'smart', dock: data.nectar?.['nectar-dock-mode'] || 'smart' },
       looks: LOOKS_LIST,
       lookCode: store.encodeLook(data.settings),
       logos: LOGOS, // Ayarlar → Logo seçenekleri [id, ad]

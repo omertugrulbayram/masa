@@ -803,6 +803,13 @@
     ["Güncellemeleri kendiliğinden kur", "Install updates automatically"],
     // 3.88 çentik (Nectar)
     ["Çentik", "Notch"], ["Masa çentik", "Masa notch"], ["çentik", "notch"], ["Ekranın üstünde çentik", "Notch at the top of the screen"],
+    ["Çentik davranışı", "Notch behavior"], ["Sabit", "Fixed"], ["Akıllı", "Smart"], ["Göz atma", "Peek"], ["Dock davranışı", "Dock behavior"],
+    ["Sabit: hep görünür · Akıllı: pencere üstüne gelince küçülür · Göz atma: yalnız üst kenara gelince", "Fixed: always visible · Smart: shrinks when a window covers it · Peek: only when you reach the top edge"],
+    ["Sabit: hep görünür · Akıllı: pencere üstüne gelince gizlenir · Göz atma: yalnız alt kenara gelince", "Fixed: always visible · Smart: hides when a window covers it · Peek: only when you reach the bottom edge"],
+    ["Görev çubuğu yerine dock", "Dock instead of the taskbar"], ["Masa dock", "Masa dock"],
+    ["Uygulamalar ekranın altında yaylı bir çubukta; Windows görev çubuğu dock açıkken gizlenir, kapatınca geri gelir", "Apps in a springy bar at the bottom of the screen; the Windows taskbar is hidden while the dock is on and comes back when you turn it off"],
+    ["Çentiğe dosya bırak", "Drop files on the notch"], ["Sürüklediğin dosya ya da yazı çentikteki rafta durur; oradan başka yere sürükleyebilir ya da açabilirsin", "A file or text you drag onto the notch stays on its shelf; drag it elsewhere or open it from there"],
+    ["Dock'a program ekle", "Add a program to the dock"],
     ["Müzik, ses, hava, saat ve Claude Code tek adada; üst kenara gelince açılır, tam ekranda gizlenir. Nectar'dan (kua8/Nectar)", "Music, volume, weather, clock and Claude Code in one island; opens when you reach the top edge, hides in fullscreen. From Nectar (kua8/Nectar)"],
     ["Yeni sürüm inince bilgisayar 5 dk boşta kalınca kurulur, Masa birkaç saniyede yeniden açılır. Kapalıyken masaüstünde \"Güncelle\" düğmesi ve hatırlatma çıkar", "When a new version is downloaded it installs once the PC has been idle for 5 min; Masa reopens in a few seconds. When off, an \"Update\" button and reminders appear on the desktop"],
     ["Rehber", "Guide"], ["Masa'da nerede ne var, adım adım yeniden göster", "Show again, step by step, where everything is in Masa"], ["Rehberi başlat", "Start guide"],

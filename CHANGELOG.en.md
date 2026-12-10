@@ -2,6 +2,15 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.89.0
+
+- **Dock:** Optionally replace the Windows taskbar with a springy dock at the bottom of the screen. Open apps, your pinned apps (the first time it takes the ones pinned to the taskbar), window previews, right-click to close or pin; Masa's logo on the start button. The taskbar is hidden while the dock is on and comes back when you turn it off or Masa quits. Settings → General → Notch → "Dock instead of the taskbar" (off by default).
+- **Connections in the notch:** Wi-Fi (network list, connect, password), Bluetooth (on/off, paired devices) and screen brightness now work.
+- **Calendar and to-dos in the notch:** The calendar shows the dates you added to Masa and religious days; the to-do list is Masa's.
+- **Shelf:** Drop a file or text on the notch; it stays on the shelf, and you can drag it somewhere else or open it from there.
+- **Masa look:** The notch uses Masa's font, the theme's accent colour and Masa's mascot for Claude Code; "Nectar" is now "Masa" in its texts.
+- **Settings:** Notch and dock behaviour (Fixed / Smart / Peek) can be chosen in Settings → General → Notch.
+
 ## 3.88.1
 
 - **Notch:** A Claude Code session that is already running shows up right away, and the album cover appears even if the notch opened after the song started.

@@ -2,6 +2,15 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.89.0
+
+- **Dock:** İstersen Windows görev çubuğunun yerine ekranın altında yaylı bir dock. Açık uygulamalar, sabitlediklerin (ilk açılışta görev çubuğundakiler gelir), pencere önizlemesi, sağ tıkla kapat/sabitle; başlat düğmesinde Masa'nın logosu. Dock açıkken görev çubuğu gizlenir, kapatınca ya da Masa kapanınca geri gelir. Ayarlar → Genel → Çentik → "Görev çubuğu yerine dock" (varsayılan kapalı).
+- **Çentikte bağlantılar:** Wi-Fi (ağ listesi, bağlan, parola), Bluetooth (aç/kapa, eşli cihazlar) ve ekran parlaklığı artık çalışıyor.
+- **Çentikte takvim ve yapılacaklar:** Takvimde Masa'ya eklediğin tarihler ve dini günler görünür; yapılacaklar listesi Masa'nınkiyle aynı.
+- **Raf:** Çentiğe dosya ya da yazı bırak; rafta durur, oradan başka bir yere sürükleyebilir ya da açabilirsin.
+- **Masa'nın görünümü:** Çentik Masa'nın yazı tipini, temanın vurgu rengini ve Claude Code durumunda Masa'nın maskotunu kullanıyor; yazılarda "Nectar" yerine "Masa".
+- **Ayarlar:** Çentik ve dock davranışı (Sabit / Akıllı / Göz atma) Ayarlar → Genel → Çentik'ten seçilebilir.
+
 ## 3.88.1
 
 - **Çentik:** Açılışta o an çalışan Claude Code oturumu hemen görünür; şarkı kapağı çentik sonradan açılsa da gelir.

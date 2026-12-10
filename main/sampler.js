@@ -84,7 +84,7 @@ function createSampler(ctx) {
     lastCount = now;
     live.status = 'ok';
     fails = 0;
-    if (s.busy) { busy = s.busy; ctx.notch?.onBusy(busy); }
+    if (s.busy) { busy = s.busy; ctx.notch?.onBusy(busy); ctx.dock?.onBusy(busy); }
     if (s.fg) fgExe = s.fg.exe || '';
     if (s.fg && s.fg.exe !== 'Masa' && !ctx.flags.locked && powerMonitor.getSystemIdleTime() < IDLE_LIMIT) {
       store.addUsage(data, s.fg.name, secs);
@@ -157,7 +157,7 @@ function createSampler(ctx) {
   function onLine(j) {
     if ('media' in j || 'lv' in j) ctx.media.onLine(j);
     else if ('ping' in j) { pings = Date.now(); ctx.feeds.onPing(j.ping); } else if ('audio' in j) ctx.mixer?.onAudio(j.audio);
-    else if ('windows' in j) { const w = waiters.shift(); if (w) w(j.windows); } else onSample(j);
+    else if ('windows' in j) { const w = waiters.shift(); if (w) w(j.windows); } else if (!answer(j)) onSample(j);
   }
   // Komut kanalı (yalnız exe; PowerShell yedeğinde yok): satır satır, sekmeyle ayrılmış (Commands.cs).
   const canCommand = () => !!helper?.native && !!helper.stdin?.writable;
@@ -175,6 +175,30 @@ function createSampler(ctx) {
       waiters.push(fn);
       setTimeout(() => { const i = waiters.indexOf(fn); if (i >= 0) waiters.splice(i, 1); fn(null); }, 1500);
     });
+  }
+  // Çentik/dock komutları (Sistem.cs): cevap satırının anahtarı beklenir ({"radios":…}, {"wifi":…}…). Yardımcı yoksa
+  // ya da süre dolarsa null döner.
+  const ASK_KEYS = ['radios', 'bright', 'btdevs', 'dockwin', 'wifi', 'wifistatus', 'wificonnect'];
+  const asks = new Map(); // anahtar → [resolve]
+  function ask(key, ms, ...parts) {
+    return new Promise((resolve) => {
+      if (!ASK_KEYS.includes(key) || !command(...parts)) return resolve(null);
+      let done = false;
+      const fn = (v) => { if (!done) { done = true; resolve(v); } };
+      if (!asks.has(key)) asks.set(key, []);
+      asks.get(key).push(fn);
+      setTimeout(() => { const l = asks.get(key) || []; const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); fn(null); }, ms);
+    });
+  }
+  function answer(j) {
+    for (const k of ASK_KEYS) {
+      if (!(k in j)) continue;
+      const l = asks.get(k) || [];
+      asks.set(k, []);
+      for (const fn of l) fn(j[k]);
+      return true;
+    }
+    return false;
   }
   let pings = 0; // yardımcı ping gönderiyorsa (exe ve yeni sampler.ps1) main.js ping.exe açmaz
   const pingFresh = () => Date.now() - pings < 25000;
@@ -273,6 +297,7 @@ function createSampler(ctx) {
 
   return {
     live,
+    ask,
     get busy() { return busy; },
     start,
     stop,

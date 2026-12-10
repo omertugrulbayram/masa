@@ -1856,6 +1856,11 @@ window.masa.onState((s) => {
   renderTour();
   $('autoUpdate').checked = state.settings.autoUpdate !== false;
   $('notch').checked = state.settings.notch !== false;
+  $('dock').checked = state.settings.dock === true;
+  $('notchMode').value = state.nectarModes?.notch || 'smart';
+  $('dockMode').value = state.nectarModes?.dock || 'smart';
+  $('notchMode').disabled = !$('notch').checked;
+  $('dockMode').disabled = !$('dock').checked;
   renderLogos();
   renderHoles();
 });
@@ -2195,3 +2200,6 @@ $('fdAdd').addEventListener('click', async () => showFdErr(await window.masa.fin
 
 $('autoUpdate').addEventListener('change', (e) => window.masa.setSetting('autoUpdate', e.target.checked));
 $('notch').addEventListener('change', (e) => window.masa.setSetting('notch', e.target.checked));
+$('dock').addEventListener('change', (e) => window.masa.setSetting('dock', e.target.checked));
+$('notchMode').addEventListener('change', (e) => window.masa.setSetting('notchMode', e.target.value));
+$('dockMode').addEventListener('change', (e) => window.masa.setSetting('dockMode', e.target.value));

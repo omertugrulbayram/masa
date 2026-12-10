@@ -5,8 +5,14 @@
 //
 // Pencere ekranın üst kenarı boyunca saydamdır; tıklamalar yalnız adanın üstündeyken alınır, geri kalanı alttaki
 // pencerelere geçer (Nectar'ın services.rs hit_test döngüsünün karşılığı: imleç 30 Hz izlenir).
-const { BrowserWindow, screen, shell, powerMonitor } = require('electron');
+const { app, BrowserWindow, nativeImage, screen, shell, powerMonitor } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFile } = require('child_process');
 const os = require('os');
+const store = require('../store');
+const Dini = require('../ui/dini');
 
 const WIN_H = 420;
 const EDGE_BAND = 8; // ekranın üst kenarı (px): imleç burada durunca ada açılır
@@ -20,16 +26,47 @@ const DEFAULTS = {
   'nectar-tour-seen': '1',
   'nectar-language': 'tr',
   'nectar-time-format-24h': 'true',
+  'nectar-theme-accent': 'system',
+  'nectar-shelf-persist': 'true',
+};
+// Çentikten dock'a giden komutlar (Dock Modu düğmesi, Nectar ayarları).
+const DOCK_CMDS = ['init_dock', 'toggle_dock', 'change_dock_mode', 'get_dock_mode_for_window', 'set_dock_mode_for_window', 'sync_appbar'];
+// Masa'nın renk temaları → çentiğin vurgu rengi (Nectar "Sistem" vurgusu Windows yerine Masa temasından).
+const THEME_ACCENT = {
+  dark: '#aebcff', flow: '#ffb86b', ocean: '#5ec8f0', ember: '#ff8a5c', forest: '#7fd39a', aurora: '#7ff0c8',
+  rose: '#ff8fb1', mono: '#c9c9d2', dusk: '#ffa46b', lavender: '#b9a3ff', sand: '#e8c98f', mint: '#8ff0d0',
 };
 
 // Masa'da karşılığı olmayan (ya da dock/ayar penceresine ait) komutların dönüşü.
 const NOOP = {
-  get_autostart: false, get_battery_saver_state: false, get_bluetooth_state: false, get_brightness: 100,
-  get_lan_status: { connected: false }, get_update_state: { available: false }, get_dock_mode_for_window: 'hidden',
-  get_wallpaper_backdrop: null, is_backdrop_covered: false, caldav_get_cache: [], todo_list: [], get_app_media_sessions: [],
-  bluetooth_devices: [], wifi_scan: [], wifi_needs_sign_in: false, get_attention_windows: [], agent_sound_data: null,
-  get_audio_devices: [], shelf_prune: [],
+  get_autostart: false, get_battery_saver_state: false, get_update_state: { available: false },
+  get_wallpaper_backdrop: null, is_backdrop_covered: false, get_app_media_sessions: [],
+  wifi_needs_sign_in: false, get_attention_windows: [], agent_sound_data: null, setup_shelf_drop: null, set_autostart: null,
 };
+
+// Takvim: Masa'nın sayaçlı tarihleri + Diyanet takviminden kandil ve bayramlar → Nectar'ın takvim biçimi (CaldavState).
+// Tarih "YYYY-AA-GG" yerel gün; bütün gün etkinliği olarak verilir.
+const CAL = { dates: { name: 'Tarihlerim', color: '#e8c98f' }, dini: { name: 'Dini günler', color: '#6fcf97' } };
+function localDay(key) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }
+function calendarState(data, now = new Date()) {
+  const events = [];
+  for (const d of data?.dates || []) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d?.date || '')) continue;
+    const start = localDay(d.date);
+    events.push({ uid: `masa-${d.id}`, calendar: CAL.dates.name, color: CAL.dates.color, title: d.title, location: null, allDay: true, start, end: start + 864e5 });
+  }
+  const from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  for (const e of Dini.upcoming(from, 40)) {
+    const start = localDay(e.key);
+    events.push({ uid: `dini-${e.key}-${e.id}`, calendar: CAL.dini.name, color: CAL.dini.color, title: e.name, location: null, allDay: true, start, end: start + 864e5 });
+  }
+  events.sort((a, b) => a.start - b.start);
+  return { connected: true, syncedAt: Date.now(), account: null, links: [], calendars: Object.values(CAL), events };
+}
+// Yapılacaklar: Masa'nın listesi (veri.json todos) → Nectar Todo.
+function todoList(data) {
+  return (data?.todos || []).map((t, i) => ({ id: t.id, text: t.text, done: !!t.done, due: null, createdAt: i }));
+}
 
 // Claude Code kartının listesi (store.ccView, önce seni bekleyenler) → Nectar'ın ajan durumu (AgentActivity).
 const AGENT_STATE = { calisiyor: 'working', soru: 'needs_input', onay: 'needs_input', bitti: 'done' };
@@ -50,13 +87,14 @@ function createNotch(ctx) {
   let fullscreen = false; // öndeki uygulama tam ekran (Windows QUNS: 2 meşgul, 3 D3D tam ekran, 4 sunum)
 
   const on = () => ctx.data?.settings?.notch !== false;
-  const store = () => {
+  const prefs = () => {
     if (!ctx.data.nectar || typeof ctx.data.nectar !== 'object') ctx.data.nectar = {};
     return ctx.data.nectar;
   };
-  const setting = (k) => (k in store() ? store()[k] : DEFAULTS[k]);
+  const setting = (k) => (k in prefs() ? prefs()[k] : DEFAULTS[k]);
   const alive = () => win && !win.isDestroyed();
-  const emit = (event, payload) => { if (alive()) win.webContents.send('nectar:event', event, payload); };
+  // Olaylar dock'a da gider (ayar, takvim, ses değişiklikleri iki sayfada ortak).
+  const emit = (event, payload) => { if (alive()) win.webContents.send('nectar:event', event, payload); ctx.dock?.emit(event, payload); };
 
   // ── Müzik: Masa'nın medya satırları (helper Media.cs) Nectar'ın MediaInfo biçimine. ──
   function mediaInfo() {
@@ -111,18 +149,89 @@ function createNotch(ctx) {
     return { cpu: Math.round(live.cpuTotal || 0), ram: Math.round((1 - os.freemem() / os.totalmem()) * 1000) / 10, disk_free_gb: 0, net_up: 0, net_down: 0 };
   }
 
+  // Masa'da (kartlardan) ya da çentikten yapılacaklar/tarihler değişti: ikisi de güncellenir.
+  function changed() { ctx.persist(); ctx.pushState(); }
+  let dataKey = '';
+  let lastTheme;
+  function onState() {
+    const theme = ctx.data?.settings?.theme;
+    if (theme !== lastTheme) { const first = lastTheme === undefined; lastTheme = theme; if (!first) emit('system-accent-changed', THEME_ACCENT[theme] || THEME_ACCENT.dark); }
+    const key = JSON.stringify([ctx.data?.todos, ctx.data?.dates]);
+    if (key === dataKey) return;
+    dataKey = key;
+    emit('todos-updated', todoList(ctx.data));
+    emit('caldav-updated', calendarState(ctx.data));
+  }
+
+  // ── Raf: yalnız kullanıcının çentiğe bıraktığı dosyalar (preload shelf_register) açılır/sürüklenir/önizlenir. ──
+  const shelfPaths = () => {
+    if (!Array.isArray(ctx.data.nectarShelf)) ctx.data.nectarShelf = [];
+    return ctx.data.nectarShelf;
+  };
+  const onShelf = (p) => typeof p === 'string' && shelfPaths().some((x) => x.toLowerCase() === p.toLowerCase());
+  const TEXT_EXT = /\.(txt|md|json|js|ts|css|html?|csv|log|ini|ya?ml|py|cs|xml)$/i;
+  async function thumbnail(p) {
+    try { const img = await nativeImage.createThumbnailFromPath(p, { width: 160, height: 160 }); if (!img.isEmpty()) return img.toDataURL(); } catch {}
+    try { return (await app.getFileIcon(p, { size: 'large' })).toDataURL(); } catch { return null; }
+  }
+
   // ── Komutlar ──
   const COMMANDS = {
     nectar_version: () => '1.12.1',
+    shelf_register: ({ paths }) => {
+      const list = shelfPaths();
+      for (const p of (Array.isArray(paths) ? paths : []).slice(0, 10)) {
+        if (typeof p !== 'string' || !path.isAbsolute(p) || p.length > 500 || onShelf(p)) continue;
+        list.unshift(p);
+      }
+      ctx.data.nectarShelf = list.slice(0, 40);
+      ctx.persist();
+      return null;
+    },
+    shelf_prune: ({ paths }) => (Array.isArray(paths) ? paths : []).filter((p) => onShelf(p) && fs.existsSync(p)),
+    shelf_thumbnail: ({ path: p }) => (onShelf(p) && !TEXT_EXT.test(p) ? thumbnail(p) : null),
+    shelf_text_preview: ({ path: p }) => {
+      if (!onShelf(p) || !TEXT_EXT.test(p)) return null;
+      try { const fd = fs.openSync(p, 'r'); try { const b = Buffer.alloc(600); const n = fs.readSync(fd, b, 0, 600, 0); return b.toString('utf8', 0, n); } finally { fs.closeSync(fd); } } catch { return null; }
+    },
+    shelf_open: ({ path: p }) => { if (onShelf(p)) shell.openPath(p); return null; },
+    shelf_drag_icon: () => { try { return nativeImage.createFromPath(ctx.iconPath()).resize({ width: 48 }).toDataURL(); } catch { return null; } },
+    shelf_text_file: ({ text }) => {
+      const dir = ctx.userFile('raf');
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        const f = path.join(dir, `metin-${Date.now()}.txt`);
+        fs.writeFileSync(f, String(text || '').slice(0, 200000));
+        COMMANDS.shelf_register({ paths: [f] });
+        return f;
+      } catch { return null; }
+    },
+    shelf_start_drag: ({ path: p, icon }) => {
+      if (!alive() || !onShelf(p) || !fs.existsSync(p)) return null;
+      let img = null;
+      try { if (typeof icon === 'string' && icon.startsWith('data:image/')) img = nativeImage.createFromDataURL(icon); } catch {}
+      if (!img || img.isEmpty()) img = nativeImage.createFromPath(ctx.iconPath()).resize({ width: 48 });
+      win.webContents.startDrag({ file: p, icon: img.resize({ width: 64 }) });
+      return null;
+    },
+    caldav_get_cache: () => calendarState(ctx.data),
+    caldav_sync_now: () => { emit('caldav-updated', calendarState(ctx.data)); return null; },
+    todo_list: () => todoList(ctx.data),
+    todo_add: ({ text }) => { store.addTodo(ctx.data, text, crypto.randomUUID()); changed(); return null; },
+    todo_set_done: ({ id, done }) => { const t = ctx.data.todos.find((x) => x.id === String(id)); if (t) t.done = !!done; changed(); return null; },
+    todo_delete: ({ id }) => { store.removeTodo(ctx.data, String(id)); changed(); return null; },
+    todo_clear_done: () => { ctx.data.todos = ctx.data.todos.filter((t) => !t.done); changed(); return null; },
+    open_calendar_window: () => { ctx.windows.openControl('desk'); return null; },
     load_settings: () => {
       // Hava durumu Masa'nın şehriyle (Nectar IP'den konum aramasın).
       const c = ctx.data.settings.city;
       const city = c && Number.isFinite(c.lat) ? { 'nectar-weather-city': c.name, 'nectar-weather-lat': String(c.lat), 'nectar-weather-lon': String(c.lon) } : {};
-      return { ...DEFAULTS, 'nectar-language': ctx.data.settings.lang === 'en' ? 'en' : 'tr', ...city, ...store() };
+      return { ...DEFAULTS, ...ctx.dock?.DEFAULTS, 'nectar-language': ctx.data.settings.lang === 'en' ? 'en' : 'tr', ...city, ...prefs(), 'nectar-dock-enabled': String(ctx.data.settings.dock === true) };
     },
     save_setting: ({ key, value }) => {
       if (typeof key !== 'string' || !/^[\w.-]{1,80}$/.test(key) || ['__proto__', 'constructor', 'prototype'].includes(key)) return null;
-      if (value == null) delete store()[key]; else store()[key] = value;
+      if (key === 'nectar-dock-enabled') { ctx.settings?.set('dock', value === true || value === 'true'); emit('settings-changed', { key, value }); return null; }
+      if (value == null) delete prefs()[key]; else prefs()[key] = value;
       ctx.persist();
       emit('settings-changed', { key, value });
       return null;
@@ -155,8 +264,42 @@ function createNotch(ctx) {
     get_system_metrics: () => metrics(),
     get_ping_ms: () => null,
     has_battery: () => { try { return powerMonitor.isOnBatteryPower() || false; } catch { return false; } },
-    get_wifi_status: () => ({ enabled: true, connected: true }),
-    get_system_accent_color: () => '#8b7cf6',
+    // Bağlantılar (yardımcı Sistem.cs: Windows.Devices.Radios / WiFi / Enumeration, WMI parlaklık)
+    get_wifi_status: async () => {
+      const w = await ctx.sampler?.ask('wifistatus', 4000, 'wifistatus');
+      return w ? { enabled: w.on !== false, connected: !!w.ssid } : { enabled: false, connected: false };
+    },
+    set_wifi_state: async ({ enabled }) => { await ctx.sampler?.ask('radios', 6000, 'radio', 'wifi', enabled ? 1 : 0); return null; },
+    get_bluetooth_state: async () => !!(await ctx.sampler?.ask('radios', 4000, 'radios'))?.bt,
+    set_bluetooth_state: async ({ enabled }) => { await ctx.sampler?.ask('radios', 6000, 'radio', 'bt', enabled ? 1 : 0); return null; },
+    get_brightness: async () => { const b = await ctx.sampler?.ask('bright', 3000, 'bright'); return Number.isFinite(b) ? b : 100; },
+    set_brightness: ({ brightness }) => { const v = Math.round(Number(brightness)); if (v >= 0 && v <= 100) ctx.sampler?.command('setbright', v); return null; },
+    wifi_scan: async () => (await ctx.sampler?.ask('wifi', 12000, 'wifi'))?.nets || [],
+    wifi_connect: async ({ ssid, password }) => {
+      if (typeof ssid !== 'string' || !ssid || ssid.length > 64) throw new Error('Geçersiz ağ');
+      const pw = typeof password === 'string' ? password.slice(0, 128) : '';
+      const r = await ctx.sampler?.ask('wificonnect', 20000, 'wificonnect', ssid, ...(pw ? [pw] : []));
+      if (r !== 'Success') throw new Error(r === 'InvalidCredential' ? 'Parola yanlış' : `Bağlanılamadı (${r || 'cevap yok'})`);
+      return null;
+    },
+    wifi_disconnect: () => { ctx.sampler?.command('wifidisconnect'); return null; },
+    wifi_forget: ({ ssid }) => new Promise((resolve) => {
+      if (typeof ssid !== 'string' || !ssid || ssid.length > 64) return resolve(null);
+      execFile('netsh', ['wlan', 'delete', 'profile', `name=${ssid}`], { windowsHide: true }, () => resolve(null));
+    }),
+    wifi_open_sign_in: () => { shell.openExternal('http://www.msftconnecttest.com/redirect'); return null; },
+    bluetooth_devices: async () => (await ctx.sampler?.ask('btdevs', 6000, 'btdevs')) || [],
+    bluetooth_unpair: async ({ id }) => { if (typeof id === 'string' && id.length < 300) await ctx.sampler?.ask('btdevs', 8000, 'btunpair', id); return null; },
+    bluetooth_add_device: () => { shell.openExternal('ms-settings:connecteddevices'); return null; },
+    get_audio_devices: () => (lastAudio?.devs || []).map((d) => ({ id: d.id, name: d.name, is_default: d.id === lastAudio.dev })),
+    set_default_audio_device: ({ id }) => { ctx.mixer?.set({ kind: 'dev', id: String(id) }); return null; },
+    get_lan_status: () => {
+      const nets = os.networkInterfaces();
+      const name = Object.keys(nets).find((n) => /ethernet/i.test(n) && !/vEthernet|virtual|vmware|hyper-v/i.test(n));
+      const up = name && nets[name].some((a) => a.family === 'IPv4' && !a.internal);
+      return { present: !!name, connected: !!up, name: name || '' };
+    },
+    get_system_accent_color: () => THEME_ACCENT[ctx.data.settings.theme] || THEME_ACCENT.dark,
     open_settings_window: () => { ctx.windows.openControl('general#notchBox'); return null; },
     open_sound_settings: () => { shell.openExternal('ms-settings:sound'); return null; },
     open_wifi_settings: () => { shell.openExternal('ms-settings:network-wifi'); return null; },
@@ -171,6 +314,7 @@ function createNotch(ctx) {
     const a = args && typeof args === 'object' ? args : {};
     if (Object.prototype.hasOwnProperty.call(COMMANDS, cmd)) return COMMANDS[cmd](a);
     if (Object.prototype.hasOwnProperty.call(NOOP, cmd)) return NOOP[cmd];
+    if (DOCK_CMDS.includes(cmd)) return ctx.dock?.invoke(cmd, a) ?? null;
     ctx.logOnce?.(`çentik: Masa'da karşılığı olmayan komut: ${cmd}`);
     return null;
   }
@@ -251,7 +395,7 @@ function createNotch(ctx) {
   function sync() { if (on()) create(); else close(); }
   function onDisplayChange() { if (alive()) win.setBounds(bounds()); }
 
-  return { create, close, sync, rebuild, invoke, onMedia, onLevel, onAudio, onAgents, onBusy, onDisplayChange, emit, alive: () => alive() };
+  return { prefs, create, close, sync, rebuild, invoke, onState, onMedia, onLevel, onAudio, onAgents, onBusy, onDisplayChange, emit, alive: () => alive() };
 }
 
-module.exports = { createNotch, agentActivity, DEFAULTS };
+module.exports = { createNotch, agentActivity, calendarState, todoList, DEFAULTS };

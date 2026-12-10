@@ -566,7 +566,8 @@ public static class MasaSampler {
                 Thread.Sleep(2000);
             }
         } catch (System.IO.IOException) { }
-        // Masa kapaninca eski duvar kagidini geri koyar.
+        // Masa kapaninca (ya da coker) dock icin gizlenen gorev cubugu geri gelir, eski duvar kagidi geri konur.
+        MasaSistem.RestoreTaskbar();
         try {
             if (!string.IsNullOrEmpty(restore) && System.IO.File.Exists(restore)) ApplyFrom(restore);
         } catch { }

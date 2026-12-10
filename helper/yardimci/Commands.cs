@@ -336,6 +336,23 @@ public static class MasaCommands {
                         case "mastermute": SetMaster(null, a[1] == "1"); break;
                         case "dev": SetDevice(a[1]); MasaSampler.Line(Audio()); break;
                         case "windows": MasaSampler.Line(Windows((uint)parentPid)); break;
+                        case "radios": MasaSampler.Line(MasaSistem.Radios()); break;
+                        case "radiolist": MasaSampler.Line(MasaSistem.RadioList()); break;
+                        case "radio": MasaSistem.SetRadio(a[1], a[2] == "1"); MasaSampler.Line(MasaSistem.Radios()); break;
+                        case "bright": MasaSampler.Line(MasaSistem.Brightness()); break;
+                        case "setbright": MasaSistem.SetBrightness(int.Parse(a[1])); break;
+                        case "btdevs": MasaSampler.Line(MasaSistem.BtDevices()); break;
+                        case "dockwin": MasaSampler.Line(MasaSistem.DockWindows((uint)parentPid)); break;
+                        case "focus": MasaSistem.Focus(new IntPtr(long.Parse(a[1]))); break;
+                        case "minimize": MasaSistem.Minimize(new IntPtr(long.Parse(a[1]))); break;
+                        case "close": MasaSistem.Close(new IntPtr(long.Parse(a[1]))); break;
+                        case "taskbar": MasaSistem.Taskbar(a[1] == "1"); break;
+                        case "keys": MasaSistem.Keys(a[1]); break;
+                        case "wifi": MasaSampler.Line(MasaSistem.Wifi()); break;
+                        case "wifistatus": MasaSampler.Line(MasaSistem.WifiStatus()); break;
+                        case "wificonnect": MasaSampler.Line(MasaSistem.WifiConnect(a[1], a.Length > 2 ? a[2] : null)); break;
+                        case "wifidisconnect": MasaSistem.WifiDisconnect(); break;
+                        case "btunpair": MasaSistem.BtUnpair(a[1]); MasaSampler.Line(MasaSistem.BtDevices()); break;
                         case "place": Place(new IntPtr(long.Parse(a[1])), D(a[2]), D(a[3]), D(a[4]), D(a[5]), a.Length > 6 ? new IntPtr(long.Parse(a[6])) : IntPtr.Zero); break;
                     }
                 } catch (Exception e) { Err("komut (" + a[0] + "): " + e.Message); }

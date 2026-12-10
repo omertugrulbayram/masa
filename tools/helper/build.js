@@ -26,7 +26,7 @@ if (!process.argv.includes('--force') && fs.existsSync(out) && fs.statSync(out).
 }
 const refs = [
   path.join(fw, 'System.Management.dll'), path.join(fw, 'System.Runtime.dll'),
-  ...['Windows.Foundation', 'Windows.Media', 'Windows.Storage'].map((n) => path.join(md, `${n}.winmd`)),
+  ...['Windows.Foundation', 'Windows.Media', 'Windows.Storage', 'Windows.Devices', 'Windows.Networking', 'Windows.Security'].map((n) => path.join(md, `${n}.winmd`)),
 ];
 try {
   execFileSync(csc, ['-nologo', '-optimize+', '-platform:anycpu', '-target:exe', '-codepage:65001', `-out:${out}`,

@@ -101,6 +101,7 @@ ctx.arrange = createArrange(ctx);
 ctx.news = createNews(ctx);
 ctx.screen2 = createScreen2(ctx);
 ctx.notch = createNotch(ctx);
+ctx.dock = require('./main/dock').createDock(ctx);
 ctx.focus = createFocus(ctx);
 ctx.hang = createHang(ctx);
 ctx.full = createFull(ctx);
@@ -211,6 +212,7 @@ app.whenReady().then(() => {
   ctx.news.start();
   ctx.screen2.sync();
   ctx.notch.sync(); // Nectar çentiği (Ayarlar → Genel → Çentik)
+  ctx.dock.sync(); // Nectar dock'u (Ayarlar → Genel → Dock), varsayılan kapalı
   setTimeout(() => ctx.logoIcon.apply(), 8000); // kurulum/güncelleme kısayolları exe simgesiyle yazar: seçili logo yeniden işlenir
   { const look = lookArg(process.argv); if (look) setTimeout(() => ctx.settings.offerLook(look), 1500); }
 
@@ -286,7 +288,7 @@ app.whenReady().then(() => {
   ctx.pano.setKey(DEV ? 'Control+Alt+Shift+V' : 'Control+Alt+V');
   ctx.pano.prune();
   setInterval(ctx.pano.prune, 3600000);
-  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => { windows.onDisplayChange(); ctx.screen2.onDisplayChange(); ctx.notch.onDisplayChange(); });
+  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => { windows.onDisplayChange(); ctx.screen2.onDisplayChange(); ctx.notch.onDisplayChange(); ctx.dock.onDisplayChange(); });
   powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; ctx.visibility.refresh(); lockClock.onLock(); ctx.screen2.sleep(true); });
   powerMonitor.on('unlock-screen', () => {
     ctx.screen2.sleep(false);

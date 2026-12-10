@@ -4,7 +4,7 @@ const store = require('../store');
 
 const POEM_THEMES = ['parsomen', 'masa', 'gece', 'ebru', 'ferman', 'papirus', 'washi', 'defter', 'hazine', 'ayaz', 'sakura', 'orman', 'kadife', 'tebesir'];
 const CARD_IDS = ['dates', 'usage', 'focus', 'weather', 'sys', 'fx', 'links', 'limits', 'classes', 'note', 'pano', 'tasks', 'finder', 'poem', 'music', 'matches', 'deals', 'etkinlik', 'yemek', 'abone', 'ses', 'namaz', 'dini'];
-const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify', 'intro', 'namazNotify', 'cumaNotify', 'mascotTalk', 'diniNotify', 'autoUpdate', 'notch'];
+const FLAGS = ['pixel', 'wxWall', 'lockClock', 'postcards', 'notify', 'iconGuard', 'recaps', 'decor', 'ccNotify', 'intro', 'namazNotify', 'cumaNotify', 'mascotTalk', 'diniNotify', 'autoUpdate', 'notch', 'dock'];
 const FOCUS_VIEWS = ['ask', 'hang', 'full'];
 const HOLE_STYLES = ['cekmece', 'dither', 'ucak']; // ui/holes.js ile aynı sıra
 
@@ -39,6 +39,11 @@ function createSettings(ctx) {
       if (key === 'iconGuard') ctx.windows.refreshCards();
       if (key === 'pixel') ctx.windows.rebuild(); // geniş pixel kart kartlar penceresini genişletir
       if (key === 'notch') ctx.notch?.sync();
+      if (key === 'dock') ctx.dock?.sync();
+    } else if (key === 'notchMode' || key === 'dockMode') {
+      // Çentik/dock davranışı Nectar ayarlarında (veri.json → nectar); iki sayfaya settings-changed gider.
+      if (!['fixed', 'smart', 'peek'].includes(value)) return { ok: false, error: 'Bilinmeyen seçim.' };
+      ctx.notch?.invoke('save_setting', { key: key === 'notchMode' ? 'nectar-notch-mode' : 'nectar-dock-mode', value });
     } else if (key === 'scene') {
       s.mode = value ? 'scene' : 'text';
       if (value) ctx.windows.redrawWall();

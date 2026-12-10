@@ -20,3 +20,10 @@ taken from version 1.12.1 (commit e4f7763). Changes made for Masa:
 - Public asset paths are relative (`./mascot/`, `./sounds/`, `./nectar.png`) so the page loads from Masa's files.
 - `nectar/masa-entry.ts` turns off Nectar's own first-run tour and starts with a 24-hour clock.
 - Remote font imports are removed at build time (`tools/nectar/build.js`).
+- 3.89.0: the dock (`nectar/src/Dock.tsx`) is built as a second page (`nectar/masa-dock.ts`, `main/dock.js`); window
+  list, focus, taskbar hiding, Wi-Fi, Bluetooth and brightness come from Masa's helper (`helper/yardimci/Sistem.cs`).
+  The shelf uses HTML5 drag and drop in `preload-notch.js` and Electron's `startDrag` (`nectar/shim/drag.ts`).
+- 3.89.0 Masa look: Masa's Outfit font and accent colours (`nectar/masa.css`), Masa's mascot instead of Nectar's cat
+  in `components/AgentStatus.tsx`, Masa's logo in place of `nectar.png`, and "Nectar" replaced by "Masa" (and
+  "notch" by "çentik" in Turkish) in the user-visible strings of `src/locales/`. Nectar's calendar shows Masa's dates
+  and religious days; its to-do list is Masa's.

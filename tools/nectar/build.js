@@ -47,16 +47,18 @@ export default function Svg(props) { return createElement('svg', { ...A, ...prop
 async function build({ quiet } = {}) {
   fs.mkdirSync(OUT, { recursive: true });
   await esbuild.build({
-    entryPoints: { notch: path.join(SRC, 'masa-entry.ts') },
+    entryPoints: { notch: path.join(SRC, 'masa-entry.ts'), dock: path.join(SRC, 'masa-dock.ts') },
     bundle: true, minify: true, jsx: 'automatic', format: 'iife', target: 'chrome130', outdir: OUT, plugins: [plugin],
     loader: { '.png': 'file', '.svg': 'file', '.woff2': 'file', '.wav': 'file' }, assetNames: 'varlik/[name]-[hash]',
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', 'import.meta.env.MODE': '"production"' },
-    legalComments: 'none', logLevel: quiet ? 'error' : 'warning',
+    legalComments: 'none', logLevel: quiet ? 'error' : 'warning', external: ['../fonts/*'],
   });
   // Nectar'ın public/ klasörü (maskot, sesler, logo) sayfanın yanına.
   fs.cpSync(path.join(SRC, 'public'), OUT, { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'assets', 'logo', 'masa.png'), path.join(OUT, 'nectar.png')); // Nectar logosu yerine Masa'nınki
+  fs.cpSync(path.join(ROOT, 'ui', 'img', 'maskot'), path.join(OUT, 'maskot'), { recursive: true }); // Masa'nın maskotu
   fs.copyFileSync(path.join(SRC, 'LICENSE'), path.join(OUT, 'LICENSE'));
-  fs.copyFileSync(path.join(SRC, 'notch.html'), path.join(OUT, 'notch.html'));
+  for (const f of ['notch.html', 'dock.html']) fs.copyFileSync(path.join(SRC, f), path.join(OUT, f));
 }
 
 if (require.main === module) build().catch((e) => { console.error(e.message); process.exit(1); });

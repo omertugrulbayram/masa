@@ -20,7 +20,7 @@ function createContext({ dev }) {
     data: null,
     dataFile: null,
     // Açık pencereler: duvar kağıdı (görünmez), masaüstü kartları, ayar penceresi, kilit saati.
-    win: { wall: null, panels: null, control: null, clock: null, finder: null, hang: null, full: null, chooser: null, arrange: null, notch: null },
+    win: { wall: null, panels: null, control: null, clock: null, finder: null, hang: null, full: null, chooser: null, arrange: null, notch: null, dock: null },
     flags: { quitting: false, locked: false },
     userFile,
     file: (...parts) => path.join(ROOT, ...parts),

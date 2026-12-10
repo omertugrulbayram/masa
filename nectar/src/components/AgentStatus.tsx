@@ -13,12 +13,13 @@ export interface AgentActivity {
   cancelled?: number;
 }
 
+// Masa: Nectar'ın kedisi yerine Masa'nın maskotu (ui/img/maskot, build'de ./maskot/ olarak kopyalanır).
 const MASCOT: Record<AgentState, string> = {
-  working: "working",
-  tool: "working",
-  needs_input: "needs-input",
-  done: "done",
-  error: "error",
+  working: "05-think",
+  tool: "13-carry",
+  needs_input: "04-point",
+  done: "06-cheer",
+  error: "14-sad",
 };
 
 export function useAgentLabel(activity: AgentActivity) {
@@ -33,7 +34,7 @@ export function AgentMascot({ activity }: { activity: AgentActivity }) {
     <motion.img
       className="agent-mascot"
       key={activity.state}
-      src={`./mascot/${MASCOT[activity.state]}.svg`}
+      src={`./maskot/${MASCOT[activity.state]}.png`}
       title={useAgentLabel(activity)}
       alt=""
       draggable={false}
@@ -72,7 +73,7 @@ export function AgentPanel({ activity, picks, onPick, onOpen, onDismiss, onAnswe
   return (
     <>
       <div className="agent-panel-head">
-        <img className="agent-panel-mascot" src={`./mascot/${MASCOT[activity.state]}.svg`} alt="" draggable={false} />
+        <img className="agent-panel-mascot" src={`./maskot/${MASCOT[activity.state]}.png`} alt="" draggable={false} />
         <div className="agent-panel-text">
           <b>{activity.name ?? t("agent.default")}</b>
           <span>{activity.project ? `${t(`agent.${activity.state}`)} · ${activity.project}` : t(`agent.${activity.state}`)}</span>
