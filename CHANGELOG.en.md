@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.88.1
+
+- **Notch:** A Claude Code session that is already running shows up right away, and the album cover appears even if the notch opened after the song started.
+
 ## 3.88.0
 
 - **Notch (Nectar):** A spring-animated island at the top center of the screen. Reach the top edge to open it: the song that's playing (cover, play/pause, next/previous), volume, weather, clock, calendar and what Claude Code is doing right now (a mascot and an orange dot while it waits for you). It hides in fullscreen games, videos and presentations and never blocks your clicks. The interface comes from the open-source [Nectar](https://github.com/kua8/Nectar) by kua8; Masa supplies the music, volume and Claude Code data. Turn it off in Settings → General → Notch.

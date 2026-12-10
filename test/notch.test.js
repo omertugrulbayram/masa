@@ -76,3 +76,13 @@ test('ayar anahtarı prototipi kirletemez', () => {
   assert.equal(({}).polluted, undefined);
   assert.deepEqual(Object.keys(ctx.data.nectar || {}), []);
 });
+
+test('Claude Code: Masa durumu → Nectar ajan durumu', () => {
+  const { agentActivity } = require('../main/notch');
+  assert.deepEqual(agentActivity([{ state: 'onay', project: 'masa', text: 'Bash için onayını bekliyor' }, { state: 'calisiyor', project: 'x' }]),
+    { state: 'needs_input', name: 'Claude Code', project: 'masa', detail: 'Bash için onayını bekliyor' });
+  assert.equal(agentActivity([{ state: 'calisiyor', project: 'p', text: 'Düşünüyor' }]).state, 'working');
+  assert.equal(agentActivity([{ state: 'bitti', project: 'p' }]).state, 'done');
+  assert.equal(agentActivity([{ state: 'durdu', project: 'p' }]), null);
+  assert.equal(agentActivity(null), null);
+});

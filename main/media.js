@@ -67,6 +67,7 @@ function createMedia(ctx) {
     sendArt,
     commandFile,
     current: () => media,
+    art: () => art,
     state: () => (media ? { ...media, artId } : null),
   };
 }

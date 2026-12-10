@@ -31,6 +31,13 @@ const NOOP = {
   get_audio_devices: [], shelf_prune: [],
 };
 
+// Claude Code kartının listesi (store.ccView, önce seni bekleyenler) → Nectar'ın ajan durumu (AgentActivity).
+const AGENT_STATE = { calisiyor: 'working', soru: 'needs_input', onay: 'needs_input', bitti: 'done' };
+function agentActivity(view) {
+  const top = (Array.isArray(view) ? view : []).find((v) => AGENT_STATE[v?.state]);
+  return top ? { state: AGENT_STATE[top.state], name: 'Claude Code', project: top.project, detail: top.text } : null;
+}
+
 function createNotch(ctx) {
   let win = null;
   let rect = null; // adanın pencere içindeki dikdörtgeni (CSS px), Nectar update_notch_rect
@@ -52,9 +59,9 @@ function createNotch(ctx) {
   const emit = (event, payload) => { if (alive()) win.webContents.send('nectar:event', event, payload); };
 
   // ── Müzik: Masa'nın medya satırları (helper Media.cs) Nectar'ın MediaInfo biçimine. ──
-  let art = '';
   function mediaInfo() {
     const m = ctx.media?.current();
+    const art = ctx.media?.art?.() || '';
     if (!m) return { title: '', artist: '', is_playing: false, has_media: false, artwork: null, position_ms: 0, duration_ms: 0, seek_enabled: false, position_updated_at: Date.now(), source_id: '' };
     return {
       title: m.title || '', artist: m.artist || '', is_playing: m.status === 'Playing', has_media: true,
@@ -62,8 +69,7 @@ function createNotch(ctx) {
       seek_enabled: false, position_updated_at: m.at || Date.now(), source_id: m.app || '',
     };
   }
-  function onMedia(j) {
-    if ('art' in j) art = j.art || '';
+  function onMedia() {
     emit('media-update', mediaInfo());
   }
   // Ses seviyesi (tek sayı) → görselleştirici çubukları (Nectar frekans dizisi bekler).
@@ -85,10 +91,8 @@ function createNotch(ctx) {
   const audioSessions = () => (lastAudio?.apps || []).map((x) => ({ pid: x.pid, name: x.name, process_path: x.path || null, volume: x.v ?? x.vol ?? 1, is_muted: !!(x.m ?? x.mute) }));
 
   // ── Claude Code: Masa'nın Claude Code izleyicisi (claudecode.js) → Nectar ajan durumu. ──
-  const AGENT_STATE = { calisiyor: 'working', soru: 'needs_input', onay: 'needs_input', bitti: 'done' };
   function onAgents(view) {
-    const top = (view || []).find((v) => AGENT_STATE[v.state]);
-    const next = top ? { state: AGENT_STATE[top.state], name: 'Claude Code', project: top.project, detail: top.text } : null;
+    const next = agentActivity(view);
     const key = next ? `${next.state}|${next.project}|${next.detail}` : '';
     if (key === lastAgentKey) return;
     lastAgentKey = key;
@@ -228,7 +232,13 @@ function createNotch(ctx) {
     ctx.guard?.watch(win, 'çentik');
     win.once('ready-to-show', () => { win.showInactive(); tick(); });
     // Nectar'ın açılış ekranı yok: sayfa yüklenince çentik hemen açılış animasyonuna başlar.
-    win.webContents.on('did-finish-load', () => setTimeout(() => { emit('splash-done'); if (fullscreen) emit('notch-fullscreen', true); }, 150));
+    win.webContents.on('did-finish-load', () => setTimeout(() => {
+      emit('splash-done');
+      if (fullscreen) emit('notch-fullscreen', true);
+      // Sayfa (yeniden) açıldı: o an süren Claude Code oturumu hemen görünsün (yalnız değişince gönderiliyordu).
+      lastAgentKey = null;
+      onAgents(ctx.claudeCode?.view());
+    }, 150));
     win.on('closed', () => { if (ctx.win.notch === win) ctx.win.notch = null; win = null; clearTimeout(timer); timer = null; });
     win.loadFile(ctx.file('ui', 'nectar', 'notch.html'));
   }
@@ -244,4 +254,4 @@ function createNotch(ctx) {
   return { create, close, sync, rebuild, invoke, onMedia, onLevel, onAudio, onAgents, onBusy, onDisplayChange, emit, alive: () => alive() };
 }
 
-module.exports = { createNotch, DEFAULTS };
+module.exports = { createNotch, agentActivity, DEFAULTS };
