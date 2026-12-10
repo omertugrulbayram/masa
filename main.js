@@ -44,6 +44,7 @@ const { createMixer } = require('./main/mixer');
 const { createArrange } = require('./main/arrange');
 const { createNews } = require('./main/news');
 const { createScreen2 } = require('./main/screen2');
+const { createNotch } = require('./main/notch');
 const { createIntro } = require('./main/intro');
 const { createLogoIcon } = require('./main/logoicon');
 
@@ -99,6 +100,7 @@ ctx.mixer = createMixer(ctx);
 ctx.arrange = createArrange(ctx);
 ctx.news = createNews(ctx);
 ctx.screen2 = createScreen2(ctx);
+ctx.notch = createNotch(ctx);
 ctx.focus = createFocus(ctx);
 ctx.hang = createHang(ctx);
 ctx.full = createFull(ctx);
@@ -208,6 +210,7 @@ app.whenReady().then(() => {
   ctx.updater.start();
   ctx.news.start();
   ctx.screen2.sync();
+  ctx.notch.sync(); // Nectar çentiği (Ayarlar → Genel → Çentik)
   setTimeout(() => ctx.logoIcon.apply(), 8000); // kurulum/güncelleme kısayolları exe simgesiyle yazar: seçili logo yeniden işlenir
   { const look = lookArg(process.argv); if (look) setTimeout(() => ctx.settings.offerLook(look), 1500); }
 
@@ -283,7 +286,7 @@ app.whenReady().then(() => {
   ctx.pano.setKey(DEV ? 'Control+Alt+Shift+V' : 'Control+Alt+V');
   ctx.pano.prune();
   setInterval(ctx.pano.prune, 3600000);
-  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => { windows.onDisplayChange(); ctx.screen2.onDisplayChange(); });
+  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => { windows.onDisplayChange(); ctx.screen2.onDisplayChange(); ctx.notch.onDisplayChange(); });
   powerMonitor.on('lock-screen', () => { ctx.flags.locked = true; ctx.visibility.refresh(); lockClock.onLock(); ctx.screen2.sleep(true); });
   powerMonitor.on('unlock-screen', () => {
     ctx.screen2.sleep(false);

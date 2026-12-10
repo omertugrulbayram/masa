@@ -3,7 +3,7 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 module.exports = [
-  { ignores: ['node_modules/', 'dist/', 'ui/arena.js', 'tools/arena/pixelfx/', 'docs/app/'] }, // arena.js derlenmiş çıktı (kaynağı tools/arena/arena.js)
+  { ignores: ['node_modules/', 'dist/', 'ui/arena.js', 'tools/arena/pixelfx/', 'docs/app/', 'ui/nectar/', 'nectar/'] }, // arena.js derlenmiş çıktı (kaynağı tools/arena/arena.js)
   js.configs.recommended,
   {
     files: ['**/*.js'],

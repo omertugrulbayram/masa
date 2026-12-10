@@ -84,7 +84,7 @@ function createSampler(ctx) {
     lastCount = now;
     live.status = 'ok';
     fails = 0;
-    if (s.busy) busy = s.busy;
+    if (s.busy) { busy = s.busy; ctx.notch?.onBusy(busy); }
     if (s.fg) fgExe = s.fg.exe || '';
     if (s.fg && s.fg.exe !== 'Masa' && !ctx.flags.locked && powerMonitor.getSystemIdleTime() < IDLE_LIMIT) {
       store.addUsage(data, s.fg.name, secs);

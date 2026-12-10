@@ -22,6 +22,11 @@ const ipcMain = {
 };
 
 function registerIpc(ctx) {
+  // Çentik (Nectar): Tauri invoke'larının karşılığı (main/notch.js); sayfadan sayfaya olaylar (emit) yine çentiğe döner.
+  ipcMain.handle('nectar:invoke', (_e, cmd, args) => {
+    try { return ctx.notch.invoke(String(cmd), args); } catch (e) { ctx.log(`çentik komutu ${cmd}: ${e.message}`); return null; }
+  });
+  ipcMain.on('nectar:emit', (_e, event, payload) => ctx.notch.emit(String(event), payload));
   ctx.ipcRejected = () => rejected; // güvenlik testi (test/e2e/security.test.js)
   // Veriyi değiştiren işlem: kaydet, pencereleri güncelle, hatayı sayfaya mesaj olarak döndür.
   const action = (fn) => (_e, ...args) => {

@@ -1855,6 +1855,7 @@ window.masa.onState((s) => {
   renderNews();
   renderTour();
   $('autoUpdate').checked = state.settings.autoUpdate !== false;
+  $('notch').checked = state.settings.notch !== false;
   renderLogos();
   renderHoles();
 });
@@ -2193,3 +2194,4 @@ const showFdErr = (res) => { $('fdErr').hidden = !!res?.ok; $('fdErr').textConte
 $('fdAdd').addEventListener('click', async () => showFdErr(await window.masa.finderAddRoot()));
 
 $('autoUpdate').addEventListener('change', (e) => window.masa.setSetting('autoUpdate', e.target.checked));
+$('notch').addEventListener('change', (e) => window.masa.setSetting('notch', e.target.checked));

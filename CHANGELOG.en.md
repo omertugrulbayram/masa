@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.88.0
+
+- **Notch (Nectar):** A spring-animated island at the top center of the screen. Reach the top edge to open it: the song that's playing (cover, play/pause, next/previous), volume, weather, clock, calendar and what Claude Code is doing right now (a mascot and an orange dot while it waits for you). It hides in fullscreen games, videos and presentations and never blocks your clicks. The interface comes from the open-source [Nectar](https://github.com/kua8/Nectar) by kua8; Masa supplies the music, volume and Claude Code data. Turn it off in Settings → General → Notch.
+- **License is now GPL-3.0:** Nectar is GPL-3.0, so Masa is too from this version on. The code is still open and free; earlier versions stay MIT.
+
 ## 3.87.1
 
 - **Picking a wallpaper works again:** After you set your own wallpaper, Masa turned its background off, and picking a Masa wallpaper (or a pixel wallpaper from your photo) in Look then changed nothing. Now picking one turns Masa's background back on and applies it right away.

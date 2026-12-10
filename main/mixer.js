@@ -33,6 +33,7 @@ function createMixer(ctx) {
 
   function onAudio(a) {
     if (!a || typeof a !== 'object') return;
+    ctx.notch?.onAudio(a);
     // Ses çalanlar önce, sonra ada göre; Masa'nın kendisi listede yok.
     const apps = (Array.isArray(a.apps) ? a.apps : []).filter((x) => !/^(Masa|electron)$/i.test(String(x.path || '').split(/[\\/]/).pop().replace(/\.exe$/i, '')))
       .sort((x, y) => (y.active - x.active) || String(x.name).localeCompare(String(y.name), 'tr'));

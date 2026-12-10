@@ -25,6 +25,7 @@ function createMedia(ctx) {
   function onLine(j) {
     // Ses seviyesi saniyede 20 kez gelir: state'e girmez, doğrudan panele gider.
     if ('lv' in j) {
+      ctx.notch?.onLevel(j.lv); // çentiğin görselleştiricisi kartlar görünmese de çalışır
       // Hafif modda saniyede en çok 10 kez.
       // Kartlar görünmüyorsa (örtülü, kilitli) sayfaya gitmez; yardımcı da ölçmeyi bırakır (quiet bayrağı).
       if (ctx.visibility && !ctx.visibility.visible()) return;
@@ -43,6 +44,7 @@ function createMedia(ctx) {
       sendArt();
     }
     ctx.pushState();
+    ctx.notch?.onMedia(j);
     ctx.lyrics.check();
   }
 

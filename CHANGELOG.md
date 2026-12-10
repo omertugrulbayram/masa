@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.88.0
+
+- **Çentik (Nectar):** Ekranın üstünde, ortada yaylı animasyonlu bir ada. Üst kenara gelince açılır: çalan şarkı (kapak, oynat/duraklat, ileri/geri), ses seviyesi, hava durumu, saat, takvim ve Claude Code'un o an ne yaptığı (onayını beklerken maskot ve turuncu nokta). Tam ekran oyun, video ve sunumda gizlenir, tıklamaları engellemez. Arayüz açık kaynak [Nectar](https://github.com/kua8/Nectar)'dan (kua8); müzik, ses ve Claude Code bilgisini Masa verir. Ayarlar → Genel → Çentik ile kapatılabilir.
+- **Lisans GPL-3.0 oldu:** Nectar GPL-3.0 olduğu için Masa da bu sürümden itibaren GPL-3.0. Kod yine açık ve ücretsiz; önceki sürümler MIT olarak kalır.
+
 ## 3.87.1
 
 - **Duvar kağıdı seçimi yine çalışıyor:** Kendi duvar kağıdını koyduğunda Masa arka planını kapatıyordu; sonra Görünüm'den bir Masa duvar kağıdı (ya da kendi fotoğrafından pixel duvar kağıdı) seçince hiçbir şey değişmiyordu. Artık seçtiğin anda Masa arka planı yeniden açılır ve duvar kağıdı uygulanır.

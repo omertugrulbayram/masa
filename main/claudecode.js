@@ -99,6 +99,7 @@ function createClaudeCode(ctx) {
       view = next;
       viewKey = key;
       notify(next);
+      ctx.notch?.onAgents(next);
       ctx.pushState();
     }
     // Uzun süredir yazılmayan dosyalar unutulur (bellek).

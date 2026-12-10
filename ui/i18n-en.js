@@ -801,6 +801,9 @@
     ["Masa güncellemesi hazır", "Masa update ready"], ["Birkaç saniye sürer, kartların yerinde kalır", "Takes a few seconds, your cards stay put"],
     ["Güncelle", "Update"], ["Sonra", "Later"], ["Sonra hatırlat", "Remind me later"], ["3 saat sonra yine hatırlatır", "Reminds you again in 3 hours"], ["Kuruluyor…", "Installing…"],
     ["Güncellemeleri kendiliğinden kur", "Install updates automatically"],
+    // 3.88 çentik (Nectar)
+    ["Çentik", "Notch"], ["Masa çentik", "Masa notch"], ["çentik", "notch"], ["Ekranın üstünde çentik", "Notch at the top of the screen"],
+    ["Müzik, ses, hava, saat ve Claude Code tek adada; üst kenara gelince açılır, tam ekranda gizlenir. Nectar'dan (kua8/Nectar)", "Music, volume, weather, clock and Claude Code in one island; opens when you reach the top edge, hides in fullscreen. From Nectar (kua8/Nectar)"],
     ["Yeni sürüm inince bilgisayar 5 dk boşta kalınca kurulur, Masa birkaç saniyede yeniden açılır. Kapalıyken masaüstünde \"Güncelle\" düğmesi ve hatırlatma çıkar", "When a new version is downloaded it installs once the PC has been idle for 5 min; Masa reopens in a few seconds. When off, an \"Update\" button and reminders appear on the desktop"],
     ["Rehber", "Guide"], ["Masa'da nerede ne var, adım adım yeniden göster", "Show again, step by step, where everything is in Masa"], ["Rehberi başlat", "Start guide"],
     ["Rehberi geç", "Skip guide"], ["Geri", "Back"], ["İleri", "Next"], ["Başlayalım", "Let's go"], ["Bitir", "Finish"],
@@ -1233,6 +1236,11 @@
     [/^Ekran kartı (\d+)°C$/, (m) => `GPU ${m[1]}°C`],
     [/^İşlemci (≈?)(\d+)°$/, (m) => `CPU ${m[1]}${m[2]}°`],
     [/^Ekran kartı (\d+)°$/, (m) => `GPU ${m[1]}°`],
+    // Düzen modu: sığmayan sütun uyarısı (layout.js)
+    [/^⚠ (sağ sütun|sol sütun)(?: ve (sağ sütun|sol sütun))? ekrana sığmıyor: bir kartı yarım yap ya da rafa at\.$/, (m) => {
+      const c = { 'sağ sütun': 'right column', 'sol sütun': 'left column' };
+      return `⚠ ${m[2] ? `The ${c[m[1]]} and ${c[m[2]]} don't` : `The ${c[m[1]]} doesn't`} fit on screen: make a card half width or put it on the shelf.`;
+    }],
     // 3.87 güncelleme
     [/^Masa ([\d.]+) hazır$/, (m) => `Masa ${m[1]} is ready`],
     [/^(\d+) \/ (\d+)$/, (m) => `${m[1]} / ${m[2]}`],

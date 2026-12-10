@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/hesap-gerekmez-9fe0c4?style=flat-square" alt="Hesap gerekmez">
   <img src="https://img.shields.io/badge/dil-T%C3%BCrk%C3%A7e-ff9f7f?style=flat-square" alt="Türkçe">
   <img src="https://img.shields.io/badge/veri-bilgisayar%C4%B1nda%20kal%C4%B1r-b9b6ff?style=flat-square" alt="Veri bilgisayarında kalır">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-MIT-e8c98f?style=flat-square" alt="MIT lisansı"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-GPL--3.0-e8c98f?style=flat-square" alt="GPL-3.0 lisansı"></a>
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@
 Masa ("desk" in Turkish) turns the Windows desktop into a living workspace: glass cards for your music with synced
 lyrics, weather, classes, football scores and countdowns, wallpapers drawn in code that follow the time of day and the
 weather, and a pixel room with a cat. No account, no ads, no tracking; your data stays on your computer. Windows only,
-and the interface is in Turkish for now. Free and open source under the MIT license.
+and the interface is in Turkish for now. Free and open source under the GPL-3.0 license.
 
 </details>
 
@@ -693,7 +693,7 @@ ve dosya adlarını okur, dosyaların içine bakmaz. Kapattığın kartın servi
 <details>
 <summary><b>Ücretsiz mi?</b></summary>
 <br>
-Evet. Reklam, abonelik ya da hesap yok. Kodu MIT lisansıyla açık.
+Evet. Reklam, abonelik ya da hesap yok. Kodu GPL-3.0 lisansıyla açık.
 </details>
 
 <details>
@@ -875,7 +875,10 @@ Modüller birbirini `require` etmez; `ctx.media`, `ctx.matches` gibi `ctx` üzer
 
 ## Lisans ve teşekkürler
 
-Masa [MIT lisansı](LICENSE) ile açık kaynaktır.
+Masa [GPL-3.0 lisansı](LICENSE) ile açık kaynaktır (3.87.1'e kadarki sürümler MIT'ti; ayrıntı [NOTICE.md](NOTICE.md)).
+
+Ekranın üstündeki çentik [Nectar](https://github.com/kua8/Nectar)'dır (kua8, GPL-3.0). Nectar'ın arayüzü Masa'nın
+içinde çalışır; sistem tarafını (müzik, ses, Claude Code, hava) Masa sağlar. Yapılan değişiklikler NOTICE.md'de.
 
 Hava durumu verisi [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
 şarkı sözleri [LRCLIB](https://lrclib.net/), yazı tipi [Outfit](https://github.com/Outfitio/Outfit-Fonts)
