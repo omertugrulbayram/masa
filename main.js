@@ -212,7 +212,7 @@ app.whenReady().then(() => {
   ctx.news.start();
   ctx.screen2.sync();
   ctx.notch.sync(); // Nectar çentiği (Ayarlar → Genel → Çentik)
-  ctx.dock.sync(); // Nectar dock'u (Ayarlar → Genel → Dock), varsayılan kapalı
+  ctx.dock.sync(); // Nectar dock'u (Ayarlar → Genel → Çentik), varsayılan açık
   setTimeout(() => ctx.logoIcon.apply(), 8000); // kurulum/güncelleme kısayolları exe simgesiyle yazar: seçili logo yeniden işlenir
   { const look = lookArg(process.argv); if (look) setTimeout(() => ctx.settings.offerLook(look), 1500); }
 

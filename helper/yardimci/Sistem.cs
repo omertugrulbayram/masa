@@ -265,7 +265,7 @@ public static class MasaSistem {
     }
     // Kabuk tuslari: start (Baslat menusu), search (Win+S), taskview (Win+Tab), desktop (Win+D).
     public static void Keys(string what) {
-        byte k = what == "search" ? (byte)0x53 : what == "taskview" ? (byte)0x09 : what == "desktop" ? (byte)0x44 : (byte)0;
+        byte k = what == "search" ? (byte)0x53 : what == "taskview" ? (byte)0x09 : what == "desktop" ? (byte)0x44 : what == "tray" ? (byte)0x42 : (byte)0;
         keybd_event(0x5B, 0, 0, UIntPtr.Zero); // sol Windows
         if (k != 0) { keybd_event(k, 0, 0, UIntPtr.Zero); keybd_event(k, 0, 2, UIntPtr.Zero); }
         keybd_event(0x5B, 0, 2, UIntPtr.Zero);
@@ -280,11 +280,24 @@ public static class MasaSistem {
         var d = new APPBARDATA { cbSize = Marshal.SizeOf(typeof(APPBARDATA)) };
         if (originalState < 0) originalState = (int)SHAppBarMessage(4, ref d); // ABM_GETSTATE
         IntPtr tray = FindWindow("Shell_TrayWnd", null);
+        // Dock her saniye yeniden ister: zaten gizliyse hicbir sey yapma (Explorer yeniden baslarsa yine gizler).
+        if (hide && TaskbarHidden && (tray == IntPtr.Zero || !IsWindowVisible(tray))) return;
         // Gizlerken otomatik gizle (calisma alani ekranin altina kadar uzar) + pencereyi gizle; geri getirirken eski durum.
         d.lParam = new IntPtr(hide ? 1 : originalState);
         SHAppBarMessage(10, ref d); // ABM_SETSTATE
         if (tray != IntPtr.Zero) ShowWindow(tray, hide ? 0 : 5);
         TaskbarHidden = hide;
+    }
+    // Dock'un simge alani dugmesi: gizli gorev cubugunu (otomatik gizlede) bir an gosterip Win+B ile bildirim alanina odaklar.
+    public static void TrayPeek(bool show) {
+        if (!TaskbarHidden) return;
+        IntPtr tray = FindWindow("Shell_TrayWnd", null);
+        if (tray == IntPtr.Zero) return;
+        ShowWindow(tray, show ? 5 : 0);
+        if (show) {
+            keybd_event(0x5B, 0, 0, UIntPtr.Zero); keybd_event(0x42, 0, 0, UIntPtr.Zero);
+            keybd_event(0x42, 0, 2, UIntPtr.Zero); keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+        }
     }
     // Masa kapanirken (yardimci kapanmadan once) cagrilir.
     public static void RestoreTaskbar() { if (TaskbarHidden) { try { Taskbar(false); } catch { } } }

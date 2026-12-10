@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.89.1
+
+- **Dock görev çubuğunun yerini alıyor:** Dock artık varsayılan olarak açık; Windows görev çubuğu gizlenir, Masa kapanınca geri gelir. Masa'nın yardımcısı yeniden başlasa ya da Explorer çökse de görev çubuğu yine gizlenir. İstemezsen Ayarlar → Genel → Çentik → "Görev çubuğu yerine dock".
+- **Simge alanı:** Dock'taki ˄ düğmesi gizli görev çubuğunu bir an gösterip saatin yanındaki simgelere (Discord, Steam…) götürür; fareyi uzaklaştırınca yine gizlenir.
+
 ## 3.89.0
 
 - **Dock:** İstersen Windows görev çubuğunun yerine ekranın altında yaylı bir dock. Açık uygulamalar, sabitlediklerin (ilk açılışta görev çubuğundakiler gelir), pencere önizlemesi, sağ tıkla kapat/sabitle; başlat düğmesinde Masa'nın logosu. Dock açıkken görev çubuğu gizlenir, kapatınca ya da Masa kapanınca geri gelir. Ayarlar → Genel → Çentik → "Görev çubuğu yerine dock" (varsayılan kapalı).

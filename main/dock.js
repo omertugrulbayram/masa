@@ -19,7 +19,7 @@ const HOSTS = /\\(msedge|chrome|brave|applicationframehost)\.exe$/i;
 
 const DEFAULTS = {
   'nectar-dock-mode': 'smart', // pencere dock'un üstüne gelince gizlenir, alt kenara gelince açılır
-  'nectar-dock-tray-enabled': 'false', // görev çubuğunun bildirim alanı gizliyken açılamıyor
+  'nectar-dock-tray-enabled': 'true', // gizli görev çubuğunu bir an gösterir (yardımcı traypeek)
   'nectar-dock-calendar-enabled': 'true',
   'nectar-dock-search-enabled': 'true',
 };
@@ -99,9 +99,10 @@ function createDock(ctx) {
   let windows = [], running = [], runKey = '';
   let overlapSent = null, maxSent = null, fsSent = null;
   let taskbarHidden = false;
+  let trayPeek = 0, trayAway = 0; // simge alanı için görev çubuğu bir an görünür
   const icons = new Map();
 
-  const on = () => ctx.data?.settings?.dock === true;
+  const on = () => ctx.data?.settings?.dock !== false; // 3.89.1: varsayılan açık (görev çubuğunun yerini alır)
   const alive = () => win && !win.isDestroyed();
   const emit = (event, payload) => { if (alive()) win.webContents.send('nectar:event', event, payload); };
   const prefs = () => ctx.notch.prefs();
@@ -160,7 +161,7 @@ function createDock(ctx) {
       const max = visible.some((w) => w.max);
       if (max !== maxSent) { maxSent = max; emit('dock-maximized', max); }
     }
-    if (alive()) pollTimer = setTimeout(poll, 1000);
+    if (alive()) { hideTaskbar(true); pollTimer = setTimeout(poll, 1000); }
   }
 
   // Dock dikdörtgeni ekran pikselinde (yardımcının pencere konumları fiziksel piksel).
@@ -193,13 +194,21 @@ function createDock(ctx) {
     const inRect = (r, pad) => r && p.x >= b.x + r.x - pad && p.x <= b.x + r.x + r.width + pad && p.y >= b.y + r.y - pad && p.y <= b.y + r.y + r.height + pad;
     const interactive = !fsSent && (menuOpen || dragging || inRect(rect, ignoring ? PAD : PAD + 10) || (menuRect && inRect(menuRect, 6)) || (inBand && hover));
     if (interactive === ignoring) { ignoring = !interactive; win.setIgnoreMouseEvents(ignoring, { forward: true }); }
+    if (trayPeek) {
+      // Fare alttaki 400 px'ten 1,5 sn uzak kalınca görev çubuğu yine gizlenir.
+      const away = p.y < bottom - 400 && now - trayPeek > 1500;
+      if (!away) trayAway = 0; else if (!trayAway) trayAway = now; else if (now - trayAway > 1500) { trayPeek = trayAway = 0; ctx.sampler?.command('traypeek', 0); }
+    }
     const near = rect && p.y >= b.y + rect.y - 200;
-    timer = setTimeout(tick, near || hover || menuOpen ? 33 : 150);
+    timer = setTimeout(tick, near || hover || menuOpen ? 33 : trayPeek ? 100 : 150);
   }
 
+  // Gizleme her yoklamada yeniden istenir: yardımcı yeniden başlarsa (müzik aç/kapa) ya da Explorer çökerse görev
+  // çubuğu geri gelmiş olur; yardımcı zaten gizliyse bir şey yapmaz.
   function hideTaskbar(hide) {
     if (ctx.dev && !process.env.MASA_DOCK_TASKBAR) return; // geliştirme/test kopyası görev çubuğuna dokunmaz
-    if (hide === taskbarHidden) return;
+    if (!hide && !taskbarHidden) return;
+    if (hide && trayPeek) return;
     if (ctx.sampler?.command('taskbar', hide ? 1 : 0)) taskbarHidden = hide;
   }
 
@@ -302,7 +311,12 @@ function createDock(ctx) {
       else if (/^[A-Za-z]$/.test(t)) shell.openPath(`${t.toUpperCase()}:\\`);
       return null;
     },
-    open_tray_from_button: () => { ctx.windows.openControl(); return null; },
+    open_tray_from_button: () => {
+      if (!taskbarHidden) { ctx.sampler?.command('keys', 'tray'); return null; }
+      ctx.sampler?.command('traypeek', 1);
+      trayPeek = Date.now();
+      return null;
+    },
     capture_window_thumbnail: async ({ hwnd, maxWidth, maxHeight }) => {
       if (!knownHwnd(hwnd)) return null;
       const w = Math.max(80, Math.min(800, Number(maxWidth) || 320)), h = Math.max(60, Math.min(600, Number(maxHeight) || 200));

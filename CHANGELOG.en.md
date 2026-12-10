@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.89.1
+
+- **The dock replaces the taskbar:** The dock is now on by default; the Windows taskbar is hidden and comes back when Masa quits. It stays hidden even if Masa's helper restarts or Explorer crashes. To turn it off: Settings → General → Notch → "Dock instead of the taskbar".
+- **Notification area:** The ˄ button on the dock briefly shows the hidden taskbar and takes you to the icons next to the clock (Discord, Steam…); it hides again when you move the mouse away.
+
 ## 3.89.0
 
 - **Dock:** Optionally replace the Windows taskbar with a springy dock at the bottom of the screen. Open apps, your pinned apps (the first time it takes the ones pinned to the taskbar), window previews, right-click to close or pin; Masa's logo on the start button. The taskbar is hidden while the dock is on and comes back when you turn it off or Masa quits. Settings → General → Notch → "Dock instead of the taskbar" (off by default).

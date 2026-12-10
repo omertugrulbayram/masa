@@ -1856,7 +1856,7 @@ window.masa.onState((s) => {
   renderTour();
   $('autoUpdate').checked = state.settings.autoUpdate !== false;
   $('notch').checked = state.settings.notch !== false;
-  $('dock').checked = state.settings.dock === true;
+  $('dock').checked = state.settings.dock !== false;
   $('notchMode').value = state.nectarModes?.notch || 'smart';
   $('dockMode').value = state.nectarModes?.dock || 'smart';
   $('notchMode').disabled = !$('notch').checked;

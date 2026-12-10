@@ -348,6 +348,7 @@ public static class MasaCommands {
                         case "close": MasaSistem.Close(new IntPtr(long.Parse(a[1]))); break;
                         case "taskbar": MasaSistem.Taskbar(a[1] == "1"); break;
                         case "keys": MasaSistem.Keys(a[1]); break;
+                        case "traypeek": MasaSistem.TrayPeek(a[1] == "1"); break;
                         case "wifi": MasaSampler.Line(MasaSistem.Wifi()); break;
                         case "wifistatus": MasaSampler.Line(MasaSistem.WifiStatus()); break;
                         case "wificonnect": MasaSampler.Line(MasaSistem.WifiConnect(a[1], a.Length > 2 ? a[2] : null)); break;
