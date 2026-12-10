@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.87.1
+
+- **Duvar kağıdı seçimi yine çalışıyor:** Kendi duvar kağıdını koyduğunda Masa arka planını kapatıyordu; sonra Görünüm'den bir Masa duvar kağıdı (ya da kendi fotoğrafından pixel duvar kağıdı) seçince hiçbir şey değişmiyordu. Artık seçtiğin anda Masa arka planı yeniden açılır ve duvar kağıdı uygulanır.
+
 ## 3.87.0
 
 - **Rehber:** Masa'da nerede ne var, maskotla adım adım: masaüstündeki düğmeler, Masam bölümleri, Görünüm, Kartlar, kartların yerini değiştirme, ayarlarda arama. İlk açılışta bir kez gelir; Ayarlar → Genel → "Rehberi başlat" ile istediğin zaman yeniden.

@@ -16,6 +16,17 @@ function createSettings(ctx) {
     if (app.isPackaged && !ctx.dev) app.setLoginItemSettings({ openAtLogin: !!ctx.data.settings.startup });
   }
 
+  // Masa arka planı kapalıyken (ör. kullanıcı kendi duvar kağıdını koyunca otomatik kapanmıştı) Masa'nın bir duvar
+  // kağıdı ya da fotoğrafı seçilirse arka plan yeniden açılır: seçim yapıp hiçbir şeyin değişmemesi kafa karıştırıyordu.
+  function enableScene() {
+    const s = ctx.data.settings;
+    if (s.mode === 'scene') return false;
+    s.mode = 'scene';
+    ctx.log('duvar kağıdı seçildi, Masa arka planı yeniden açıldı');
+    ctx.windows.redrawWall();
+    return true;
+  }
+
   function set(key, value) {
     const s = ctx.data.settings;
     if (key in RANGES) {
@@ -139,6 +150,7 @@ function createSettings(ctx) {
       // Görünüm: duvar kağıdı tarzı ve renk teması, pixel odanın manzarası, renkleri ve kedisi.
       if (!(value in store.LOOKS[key][1])) return { ok: false, error: 'Bilinmeyen seçenek.' };
       s[key] = value;
+      if (key === 'wallStyle') enableScene();
     } else if (key === 'startup') {
       s.startup = !!value;
       applyStartup();
@@ -159,7 +171,7 @@ function createSettings(ctx) {
     ctx.windows.openControl('looks', (win) => win.webContents.send('look:incoming', { code, look }));
   }
 
-  return { set, applyStartup, offerLook };
+  return { set, applyStartup, offerLook, enableScene };
 }
 
 module.exports = { createSettings, CARD_IDS };

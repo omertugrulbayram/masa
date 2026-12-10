@@ -31,6 +31,7 @@ function createPhoto(ctx) {
     s.photo = store.cleanPhoto({ id: Date.now().toString(36) }, s.photo);
     s.wallStyle = 'foto';
     cache = null;
+    ctx.settings?.enableScene();
     ctx.persist();
     ctx.pushState();
     return { ok: true };

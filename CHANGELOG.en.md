@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.87.1
+
+- **Picking a wallpaper works again:** After you set your own wallpaper, Masa turned its background off, and picking a Masa wallpaper (or a pixel wallpaper from your photo) in Look then changed nothing. Now picking one turns Masa's background back on and applies it right away.
+
 ## 3.87.0
 
 - **Guide:** A step-by-step tour with the mascot: the buttons on the desktop, My desk sections, Look, Cards, moving cards around and searching settings. It shows once on first launch; start it again any time from Settings → General → "Start guide".

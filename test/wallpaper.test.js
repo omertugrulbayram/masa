@@ -96,3 +96,29 @@ test('arka plan kapalıyken Masa resmi duruyorsa kullanıcının resmi geri konu
   assert.equal(ctx.data.settings.mode, 'text');
   fs.rmSync(target, { force: true });
 });
+
+// Arka plan kendi duvar kağıdın yüzünden kapandıktan sonra Ayarlar'dan bir Masa duvar kağıdı seçilirse yeniden açılır.
+test('arka plan kapalıyken duvar kağıdı seçmek Masa arka planını yeniden açar', () => {
+  const ModuleL = require('node:module');
+  const orig = ModuleL._load;
+  ModuleL._load = function (req, ...rest) {
+    if (req === 'electron') return { app: { isPackaged: false } };
+    return orig.call(this, req, ...rest);
+  };
+  const { createSettings } = require('../main/settings');
+  ModuleL._load = orig;
+  let redraws = 0;
+  const ctx = {
+    data: { settings: { mode: 'text', wallStyle: 'ipek' } },
+    log() {}, persist() {}, pushState() {},
+    windows: { redrawWall: () => { redraws++; } },
+  };
+  const st = createSettings(ctx);
+  assert.deepEqual(st.set('wallStyle', 'ipek'), { ok: true });
+  assert.equal(ctx.data.settings.mode, 'scene');
+  assert.equal(redraws, 1);
+  // Açıkken yeniden çizim zorlanmaz (duvar sayfası durum değişikliğinden kendisi çizer).
+  st.set('theme', 'dark');
+  st.set('wallStyle', 'ipek');
+  assert.equal(redraws, 1);
+});
