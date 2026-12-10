@@ -85,7 +85,7 @@ function createSampler(ctx) {
     live.status = 'ok';
     fails = 0;
     if (s.busy) { busy = s.busy; ctx.notch?.onBusy(busy); ctx.dock?.onBusy(busy); }
-    if (s.fg) fgExe = s.fg.exe || '';
+    if (s.fg) { fgExe = s.fg.exe || ''; fgName = s.fg.name || ''; }
     if (s.fg && s.fg.exe !== 'Masa' && !ctx.flags.locked && powerMonitor.getSystemIdleTime() < IDLE_LIMIT) {
       store.addUsage(data, s.fg.name, secs);
     }
@@ -109,6 +109,7 @@ function createSampler(ctx) {
     if (sig !== lastSig) { lastSig = sig; ctx.pushState(); }
   }
   let lastSig = '';
+  let fgName = ''; // öndeki uygulamanın ekran süresindeki adı (çentiğin Şu an sayfası)
   let fgExe = ''; // öndeki uygulamanın exe adı (Claude Code bildirimi: terminal öndeyse gösterilmez)
 
   // Kartlar penceresinin tutamacı dosyayla verilir: pencere yeniden kurulunca yardımcı yeniden başlatılmaz.
@@ -314,6 +315,7 @@ function createSampler(ctx) {
     canCommand,
     windowsList,
     fgExe: () => fgExe,
+    fgName: () => fgName,
     writeRestore,
     applyWallpaper,
     onSample, // testler için

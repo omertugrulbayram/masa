@@ -14,7 +14,7 @@ import { useWeather } from "./hooks/useWeather";
 import { useSettingsSync } from "./hooks/useSettingsSync";
 import { useTrailingThrottle } from "./hooks/useTrailingThrottle";
 import { useCaldav } from "./hooks/useCaldav";
-import { NotchCalendar } from "./components/NotchCalendar";
+import { MasaNow } from "./components/MasaNow";
 import { NotchClock, StopwatchReadout } from "./components/NotchClock";
 import { MediaSourceButton, type MediaSession } from "./components/MediaSourceButton";
 import { ConnectionsView } from "./components/ConnectionsView";
@@ -728,7 +728,7 @@ function App() {
   const [dateFormat, setDateFormat] = useState<NotchDateFormat>(() => parseNotchDateFormat(localStorage.getItem("nectar-notch-date-format")));
   const [datePosition, setDatePosition] = useState<NotchDatePosition>(() => parseNotchDatePosition(localStorage.getItem("nectar-notch-date-position")));
   const [dateText, setDateText] = useState("");
-  const productivityEnabled = settingsCalendarEnabled || showClockColumn;
+  const productivityEnabled = true; // Masa: takvim sayfasının yerinde her zaman "Şu an" sayfası
   const [settingsMusicModeEnabled, setSettingsMusicModeEnabled] = useState(() => localStorage.getItem("nectar-music-mode-enabled") !== "false");
   const [settingsMusicCompactNotch, setSettingsMusicCompactNotch] = useState(() => localStorage.getItem("nectar-music-compact-notch") !== "false");
   const [settingsScrollVolume, setSettingsScrollVolume] = useState(() => localStorage.getItem("nectar-notch-scroll-volume") === "true");
@@ -2087,7 +2087,7 @@ function App() {
       : 0;
     if (nectarMode === 'agent') return 340;
     if (nectarMode === 'shelf') return Math.max(300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
-    if (isCalendarMode) return Math.max(settingsCalendarEnabled && showClockColumn ? 480 : settingsCalendarEnabled ? 310 : 270, 140 + dualClockExtra, widgetsRowWidth);
+    if (isCalendarMode) return Math.max(540, 140 + dualClockExtra, widgetsRowWidth);
     if (nectarMode === 'command-center' && isHovered) {
       const totalWidgets = Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2;
       return Math.max(390, Math.min(200 + totalWidgets * 65, 530)) + dualClockExtra;
@@ -2127,7 +2127,7 @@ function App() {
       return Math.min(300, base + Math.max(0, lines - 2) * 16);
     }
     if (nectarMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
-    if (nectarMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
+    if (nectarMode === 'calendar') return 300;
     if (nectarMode === 'command-center') {
       if (!isHovered) return 36;
       const tileRows = Math.ceil(ccResolved.tiles.length / 2);
@@ -2993,26 +2993,7 @@ function App() {
                     exit={{ opacity: 0, transition: { duration: 0.1 } }}
                     transition={{ type: "spring", stiffness: 400, damping: 30 }}
                   >
-                    {settingsCalendarEnabled && (
-                      <div className="calendar-column">
-                        <NotchCalendar caldav={caldav} hour12={!timeFormat24h} />
-                      </div>
-                    )}
-
-                    {showClockColumn && (
-                      <NotchClock
-                        timerEnabled={settingsTimerEnabled}
-                        stopwatchEnabled={settingsStopwatchEnabled}
-                        solo={!settingsCalendarEnabled}
-                        timerSeconds={timerSeconds}
-                        isTimerRunning={isTimerRunning}
-                        formatTimerTime={formatTimerTime}
-                        onStartTimer={startTimerSeconds}
-                        onToggleTimer={toggleTimer}
-                        onResetTimer={resetTimer}
-                        stopwatch={stopwatch}
-                      />
-                    )}
+                    <MasaNow />
                   </motion.div>
                 )}
               </AnimatePresence>

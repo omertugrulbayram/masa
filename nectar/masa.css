@@ -11,3 +11,38 @@
 
 html, body, #root, button, input, textarea, select { font-family: 'Outfit', 'Segoe UI', sans-serif !important; }
 .agent-mascot, .agent-panel-mascot { image-rendering: pixelated; object-fit: contain; }
+
+/* Şu an sayfası (components/MasaNow.tsx) */
+.masa-now { display: flex; gap: 16px; width: 100%; height: 100%; color: var(--nectar-text, #fff); font-size: 12px; }
+.masa-now .mn-left { width: 190px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+.masa-now .mn-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid rgba(255,255,255,.08); padding-left: 14px; }
+.masa-now .mn-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.masa-now .mn-main b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.masa-now .mn-main small { opacity: .55; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.masa-now .mn-app { display: flex; align-items: center; gap: 10px; }
+.masa-now .mn-app img { width: 30px; height: 30px; object-fit: contain; }
+.masa-now .mn-app b { font-size: 14px; }
+.masa-now .mn-stat { display: flex; gap: 8px; }
+.masa-now .mn-stat span, .masa-now .mn-meter { flex: 1; display: flex; flex-direction: column; gap: 2px; background: rgba(255,255,255,.06); border-radius: 10px; padding: 7px 9px; }
+.masa-now .mn-stat small, .masa-now .mn-meter small { opacity: .55; font-size: 10.5px; }
+.masa-now .mn-stat b, .masa-now .mn-meter b { font-weight: 600; font-size: 13px; }
+.masa-now .mn-meter em { font-style: normal; font-weight: 400; opacity: .6; font-size: 11px; }
+.masa-now .mn-meter i { display: block; height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 3px; }
+.masa-now .mn-meter u { display: block; height: 100%; border-radius: 2px; background: var(--nectar-accent, #aebcff); }
+.masa-now .mn-meter u.hot { background: #ff8a5c; }
+.masa-now .mn-focus { display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 10px; padding: 8px; cursor: pointer; color: #111; background: var(--nectar-accent, #aebcff); font-weight: 600; font-size: 12px; }
+.masa-now .mn-focus.on { background: rgba(255,255,255,.1); color: var(--nectar-text, #fff); }
+.masa-now .mn-sec h4 { display: flex; align-items: center; gap: 5px; margin: 0 0 5px; font-size: 10.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; opacity: .6; }
+.masa-now .mn-link { margin-left: auto; background: none; border: 0; color: inherit; font: inherit; text-transform: none; cursor: pointer; opacity: .8; }
+.masa-now .mn-empty { margin: 2px 0; opacity: .4; font-size: 11.5px; }
+.masa-now .mn-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; cursor: pointer; }
+.masa-now .mn-row:hover { background: rgba(255,255,255,.07); }
+.masa-now .mn-row > svg { flex: none; opacity: .65; }
+.masa-now .mn-file img { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.masa-now .mn-file .mn-main b, .masa-now .mn-clip .mn-main b { font-size: 12px; }
+.masa-now .mn-btn { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px; background: transparent; color: inherit; opacity: .55; cursor: pointer; }
+.masa-now .mn-btn:hover { opacity: 1; background: rgba(255,255,255,.1); }
+.masa-now .mn-ok { color: #7fd39a; flex: none; }
+.masa-now .mn-meter > span { display: flex; flex-direction: column; gap: 1px; }
+.masa-now .mn-meter em { display: block; }
+.masa-now .mn-right { overflow: hidden; }

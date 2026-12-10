@@ -27,3 +27,5 @@ taken from version 1.12.1 (commit e4f7763). Changes made for Masa:
   in `components/AgentStatus.tsx`, Masa's logo in place of `nectar.png`, and "Nectar" replaced by "Masa" (and
   "notch" by "çentik" in Turkish) in the user-visible strings of `src/locales/`. Nectar's calendar shows Masa's dates
   and religious days; its to-do list is Masa's.
+- 3.90.0: the calendar/timer page of `App.tsx` shows Masa's "Now" page instead (`components/MasaNow.tsx`, data from
+  `main/baglam.js`).

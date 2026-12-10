@@ -2,6 +2,14 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.90.0
+
+- **"Now" page in the notch:** Masa already has a calendar, so the notch's calendar/timer page is replaced by a page that changes with what you're doing:
+  - The app in front and its tab name (the open page in a browser), how long you've spent in that app today, and today's total screen time.
+  - **Downloads:** Your latest downloads; click to open, drag to drop them somewhere (WhatsApp, Discord, a folder…), show in folder. On top while you're in a browser.
+  - **Recently copied:** The last texts and links you copied; click to copy again, open a link or pin it to Masa's Clipboard card. Kept only in memory, never written to disk; nothing is saved while a password manager is in front.
+  - Claude Code's 5-hour limit and time until it resets; start/pause a focus round in one click.
+
 ## 3.89.1
 
 - **The dock replaces the taskbar:** The dock is now on by default; the Windows taskbar is hidden and comes back when Masa quits. It stays hidden even if Masa's helper restarts or Explorer crashes. To turn it off: Settings → General → Notch → "Dock instead of the taskbar".

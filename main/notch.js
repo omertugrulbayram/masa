@@ -6,6 +6,7 @@
 // Pencere ekranın üst kenarı boyunca saydamdır; tıklamalar yalnız adanın üstündeyken alınır, geri kalanı alttaki
 // pencerelere geçer (Nectar'ın services.rs hit_test döngüsünün karşılığı: imleç 30 Hz izlenir).
 const { app, BrowserWindow, nativeImage, screen, shell, powerMonitor } = require('electron');
+const { createBaglam } = require('./baglam');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -151,6 +152,7 @@ function createNotch(ctx) {
 
   // Masa'da (kartlardan) ya da çentikten yapılacaklar/tarihler değişti: ikisi de güncellenir.
   function changed() { ctx.persist(); ctx.pushState(); }
+  const baglam = createBaglam(ctx);
   let dataKey = '';
   let lastTheme;
   function onState() {
@@ -207,7 +209,7 @@ function createNotch(ctx) {
       } catch { return null; }
     },
     shelf_start_drag: ({ path: p, icon }) => {
-      if (!alive() || !onShelf(p) || !fs.existsSync(p)) return null;
+      if (!alive() || !(onShelf(p) || baglam.isDownload(p)) || !fs.existsSync(p)) return null;
       let img = null;
       try { if (typeof icon === 'string' && icon.startsWith('data:image/')) img = nativeImage.createFromDataURL(icon); } catch {}
       if (!img || img.isEmpty()) img = nativeImage.createFromPath(ctx.iconPath()).resize({ width: 48 });
@@ -314,6 +316,7 @@ function createNotch(ctx) {
     const a = args && typeof args === 'object' ? args : {};
     if (Object.prototype.hasOwnProperty.call(COMMANDS, cmd)) return COMMANDS[cmd](a);
     if (Object.prototype.hasOwnProperty.call(NOOP, cmd)) return NOOP[cmd];
+    if (baglam.has(cmd)) return baglam.invoke(cmd, a);
     if (DOCK_CMDS.includes(cmd)) return ctx.dock?.invoke(cmd, a) ?? null;
     ctx.logOnce?.(`çentik: Masa'da karşılığı olmayan komut: ${cmd}`);
     return null;
@@ -361,6 +364,7 @@ function createNotch(ctx) {
 
   function create() {
     if (alive() || !on() || ctx.flags.quitting) return;
+    baglam.start();
     win = new BrowserWindow({
       ...bounds(), frame: false, transparent: true, resizable: false, movable: false, maximizable: false, minimizable: false,
       fullscreenable: false, focusable: false, skipTaskbar: true, show: false, hasShadow: false, alwaysOnTop: true, title: 'Masa çentik',
@@ -387,6 +391,7 @@ function createNotch(ctx) {
     win.loadFile(ctx.file('ui', 'nectar', 'notch.html'));
   }
   function close() {
+    baglam.stop();
     clearTimeout(timer); timer = null;
     if (alive()) win.destroy();
     win = null;

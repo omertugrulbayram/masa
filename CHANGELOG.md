@@ -2,6 +2,14 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.90.0
+
+- **Çentikte "Şu an" sayfası:** Takvim Masa'da zaten olduğu için çentiğin takvim/zamanlayıcı sayfası yerine o an ne yaptığına göre değişen bir sayfa geldi:
+  - Öndeki uygulama ve sekme adı (tarayıcıda açık sayfa), o uygulamada bugün ne kadar kaldığın, bugünkü toplam ekran süresi.
+  - **İndirilenler:** Son indirdiğin dosyalar; tıkla aç, sürükleyip bir yere bırak (WhatsApp, Discord, klasör…), klasörde göster. Tarayıcıdayken en üstte.
+  - **Son kopyalananlar:** Kopyaladığın son yazı ve linkler; tıklayınca yeniden kopyalanır, linki aç ya da Masa'nın Pano kartına iğnele. Yalnız bellekte durur, diske yazılmaz; parola yöneticisi öndeyken kaydedilmez.
+  - Claude Code'un 5 saatlik limiti ve sıfırlanmaya kalan süre; tek tıkla odak turu başlat/duraklat.
+
 ## 3.89.1
 
 - **Dock görev çubuğunun yerini alıyor:** Dock artık varsayılan olarak açık; Windows görev çubuğu gizlenir, Masa kapanınca geri gelir. Masa'nın yardımcısı yeniden başlasa ya da Explorer çökse de görev çubuğu yine gizlenir. İstemezsen Ayarlar → Genel → Çentik → "Görev çubuğu yerine dock".
