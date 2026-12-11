@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('masa', {
   getLang: () => ipcRenderer.invoke('lang:get'),
   onLookIncoming: (cb) => ipcRenderer.on('look:incoming', (_e, x) => cb(x)),
   onRedraw: (cb) => ipcRenderer.on('redraw', () => cb()),
-  addDate: (title, date) => ipcRenderer.invoke('dates:add', title, date),
+  addDate: (title, date, time, end) => ipcRenderer.invoke('dates:add', title, date, time, end),
   removeDate: (id) => ipcRenderer.invoke('dates:remove', id),
   addTodo: (text) => ipcRenderer.invoke('todos:add', text),
   toggleTodo: (id) => ipcRenderer.invoke('todos:toggle', id),

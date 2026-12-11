@@ -1101,6 +1101,44 @@ body {
   background: rgba(255, 255, 255, 0.45);
 }
 
+/* Masa 3.91: durum köşesi (Wi-Fi, ses, pil, saat) */
+.dock-status {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  flex-shrink: 0;
+  gap: 2px;
+  margin: 6px 0 6px 8px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-app-region: no-drag;
+}
+.dock-status-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.dock-status-group:hover { background: rgba(255, 255, 255, 0.12); }
+.dock-status-group:active { background: rgba(255, 255, 255, 0.2); }
+.dock-status-clock {
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0;
+  line-height: 1.15;
+}
+.dock-status-time { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dock-status-date { font-size: 11px; opacity: 0.7; }
+
 .preview-fallback-glyph {
   opacity: 0.5;
 }

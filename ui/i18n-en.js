@@ -997,6 +997,12 @@
     ["şarkı", "songs"],
     ["sanatçı", "artist"],
     ["Geçerli bir tarih seç.", "Pick a valid date."],
+    ["Geçerli bir saat seç.", "Pick a valid time."],
+    ["Bitiş saati için başlangıç saati de seç.", "Pick a start time for the end time too."],
+    ["Bitiş saati başlangıçtan sonra olmalı.", "The end time must be after the start time."],
+    ["Saat isteğe bağlı; aralık için bitişi de seç.", "Time is optional; pick an end too for a range."],
+    ["Saat", "Time"],
+    ["Bitiş", "End"],
     ["Bir iş yaz.", "Write a to-do."],
     ["Kötü", "Bad"],
     ["İdare eder", "Okay"],
@@ -1239,6 +1245,8 @@
   const dur = (x) => x.replace(/(\d+) gün/g, '$1d').replace(/(\d+) sa/g, '$1h').replace(/(\d+) dk/g, '$1m').replace(/(\d+) sn/g, '$1s');
   const NMZ_EN = { İmsak: 'Fajr', Güneş: 'Sunrise', Öğle: 'Dhuhr', İkindi: 'Asr', Akşam: 'Maghrib', Yatsı: 'Isha' };
   const PATTERNS = [
+    // 3.91: saatli tarih (scene.js hero / sıradakiler)
+    [/^(Bugün|bugün) (\d\d:\d\d(?:–\d\d:\d\d)?)$/, (m) => `${m[1] === 'Bugün' ? 'Today' : 'today'} ${m[2]}`],
     [/^İşlemci (\d+)°C( \(Windows ısı bölgesi, yaklaşık\))?$/, (m) => `CPU ${m[1]}°C${m[2] ? ' (Windows thermal zone, approximate)' : ''}`],
     [/^Ekran kartı (\d+)°C$/, (m) => `GPU ${m[1]}°C`],
     [/^İşlemci (≈?)(\d+)°$/, (m) => `CPU ${m[1]}${m[2]}°`],

@@ -354,11 +354,24 @@ function validDate(s) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
-function addDate(data, title, date, id) {
+const validTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+// 3.91: isteğe bağlı saat ya da saat aralığı ("14:00" / "14:00–16:00").
+function dateHours(d) {
+  if (!d?.time) return '';
+  return d.end ? `${d.time}–${d.end}` : d.time;
+}
+
+function addDate(data, title, date, id, time = '', end = '') {
   const clean = String(title || '').trim().slice(0, 60);
   if (!clean) throw new Error('Bir ad yaz.');
   if (!validDate(date)) throw new Error('Geçerli bir tarih seç.');
+  time = String(time || ''); end = String(end || '');
+  if (time && !validTime(time)) throw new Error('Geçerli bir saat seç.');
+  if (end && !time) throw new Error('Bitiş saati için başlangıç saati de seç.');
+  if (end && (!validTime(end) || end <= time)) throw new Error('Bitiş saati başlangıçtan sonra olmalı.');
   const item = { id, title: clean, date };
+  if (time) item.time = time;
+  if (end) item.end = end;
   data.dates.push(item);
   return item;
 }
@@ -370,8 +383,8 @@ function removeDate(data, id) {
 
 function datesView(data, now = new Date()) {
   return data.dates
-    .map((d) => ({ ...d, left: daysUntil(d.date, now) }))
-    .sort((a, b) => (a.left < 0) - (b.left < 0) || Math.abs(a.left) - Math.abs(b.left));
+    .map((d) => ({ ...d, left: daysUntil(d.date, now), hours: dateHours(d) }))
+    .sort((a, b) => (a.left < 0) - (b.left < 0) || Math.abs(a.left) - Math.abs(b.left) || String(a.time || '99').localeCompare(String(b.time || '99')));
 }
 
 function addTodo(data, text, id) {

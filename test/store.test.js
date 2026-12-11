@@ -159,6 +159,17 @@ test('tarihler: doğrulama, sıralama, hatırlatma bir kez', () => {
   assert.deepEqual(store.dueReminders(data, at(2026, 11, 6, 18)), []);
   store.removeDate(data, 'c');
   assert.equal(Object.keys(data.notified).some((k) => k.startsWith('c:')), false);
+
+  // 3.91: isteğe bağlı saat / saat aralığı
+  assert.throws(() => store.addDate(data, 'Ders', '2026-11-20', 'x', '25:00'), /saat/);
+  assert.throws(() => store.addDate(data, 'Ders', '2026-11-20', 'x', '', '12:00'), /başlangıç/);
+  assert.throws(() => store.addDate(data, 'Ders', '2026-11-20', 'x', '14:00', '13:00'), /sonra/);
+  store.addDate(data, 'Öğleden sonra', '2026-11-20', 't2', '14:00', '16:30');
+  store.addDate(data, 'Sabah', '2026-11-20', 't1', '09:15');
+  store.addDate(data, 'Gün boyu', '2026-11-20', 't3');
+  const day = store.datesView(data, at(2026, 11, 6)).filter((d) => d.date === '2026-11-20');
+  assert.deepEqual(day.map((d) => [d.id, d.hours]), [['t1', '09:15'], ['t2', '14:00–16:30'], ['t3', '']]);
+  assert.equal('end' in data.dates.find((d) => d.id === 't1'), false);
 });
 
 test('yapılacaklar ve not', () => {

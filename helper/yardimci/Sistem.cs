@@ -263,9 +263,9 @@ public static class MasaSistem {
         BringWindowToTop(h);
         SetForegroundWindow(h);
     }
-    // Kabuk tuslari: start (Baslat menusu), search (Win+S), taskview (Win+Tab), desktop (Win+D).
+    // Kabuk tuslari: start (Baslat menusu), search (Win+S), taskview (Win+Tab), desktop (Win+D), quick (Win+A hizli ayarlar), notify (Win+N bildirim + takvim).
     public static void Keys(string what) {
-        byte k = what == "search" ? (byte)0x53 : what == "taskview" ? (byte)0x09 : what == "desktop" ? (byte)0x44 : what == "tray" ? (byte)0x42 : (byte)0;
+        byte k = what == "search" ? (byte)0x53 : what == "taskview" ? (byte)0x09 : what == "desktop" ? (byte)0x44 : what == "tray" ? (byte)0x42 : what == "quick" ? (byte)0x41 : what == "notify" ? (byte)0x4E : (byte)0;
         keybd_event(0x5B, 0, 0, UIntPtr.Zero); // sol Windows
         if (k != 0) { keybd_event(k, 0, 0, UIntPtr.Zero); keybd_event(k, 0, 2, UIntPtr.Zero); }
         keybd_event(0x5B, 0, 2, UIntPtr.Zero);

@@ -12,6 +12,7 @@ import { useT } from './i18n';
 import { PlayIcon, PauseIcon, SkipBackIcon, SkipForwardIcon } from './icons';
 import { setVisibleInterval } from "./hooks/visibleInterval";
 import { appAttention } from "./attention";
+import { DockStatus } from "./components/DockStatus";
 
 interface AppInfo {
   name: string;
@@ -2036,6 +2037,8 @@ const Dock = memo(function Dock() {
                 ))}
               </Reorder.Group>
               )}
+
+              {!legacyMode && <DockStatus />}
 
               {dockShowDesktop && (
                 <div

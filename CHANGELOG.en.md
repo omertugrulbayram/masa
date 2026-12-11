@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.91.0
+
+- **Status corner in the dock:** While the taskbar is hidden, Wi-Fi/Ethernet, volume and (on laptops) battery now show at the right end of the dock; click to open Windows quick settings (Wi-Fi, sound, Bluetooth…). Next to it, the time and date; click for notifications and the calendar.
+- **Times for dates:** When adding a date you can enter an optional time or time range (e.g. 14:00–16:00). It shows in the list, on the desktop card and in the notch calendar; dates on the same day are sorted by time.
+
 ## 3.90.1
 
 - **Dock always visible:** The dock is now "Fixed" by default; it no longer hides and shows on its own when windows come over it. Change it in Settings → General → Notch → "Dock behaviour".

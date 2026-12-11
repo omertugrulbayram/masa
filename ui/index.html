@@ -59,10 +59,13 @@
           <form id="dateForm" class="box form-box">
             <h3>Tarih ekle</h3>
             <input id="dateTitle" type="text" maxlength="60" placeholder="Örn. DGS" aria-label="Tarih adı" required>
-            <div class="form-row">
-              <input id="dateValue" type="date" aria-label="Tarih" required>
+            <input id="dateValue" type="date" aria-label="Tarih" required>
+            <div class="form-row time-row">
+              <label><small>Saat</small><input id="dateTime" type="time" aria-label="Başlangıç saati"></label>
+              <label><small>Bitiş</small><input id="dateEnd" type="time" aria-label="Bitiş saati" disabled></label>
               <button type="submit">Ekle</button>
             </div>
+            <p class="empty">Saat isteğe bağlı; aralık için bitişi de seç.</p>
             <p class="err" id="dateErr" role="alert" hidden></p>
           </form>
         </div>

@@ -226,14 +226,14 @@ function renderHero(upcoming) {
   $('nextUnit').textContent = next.left === 0 ? '' : 'gün';
   $('nextName').textContent = next.title;
   const [y, m, d] = next.date.split('-').map(Number);
-  $('nextDate').textContent = new Date(y, m - 1, d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('nextDate').textContent = next.left === 0 && next.hours ? `Bugün ${next.hours}` : new Date(y, m - 1, d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + (next.hours ? ` · ${next.hours}` : '');
   const ring = $('ring');
   ring.replaceChildren();
   arc(ring, 52, 7, 'rgba(255,255,255,.16)', 0, 1, 'butt');
   arc(ring, 52, 7, next.left <= 7 ? '#ff9a7a' : '#ffd9a0', 0, 1 - Math.min(next.left, 365) / 365, 'round');
   $('more').replaceChildren(...upcoming.slice(1, 3).map((u) => {
     const li = el('li');
-    li.append(el('span', '', u.title), el('b', '', u.left === 0 ? 'bugün' : `${u.left} gün`));
+    li.append(el('span', '', u.title), el('b', '', u.left === 0 ? (u.time ? `bugün ${u.time}` : 'bugün') : `${u.left} gün`));
     return li;
   }));
 }

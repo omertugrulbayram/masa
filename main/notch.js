@@ -54,7 +54,9 @@ function calendarState(data, now = new Date()) {
   for (const d of data?.dates || []) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d?.date || '')) continue;
     const start = localDay(d.date);
-    events.push({ uid: `masa-${d.id}`, calendar: CAL.dates.name, color: CAL.dates.color, title: d.title, location: null, allDay: true, start, end: start + 864e5 });
+    const at = (hm) => { const [h, m] = String(hm).split(':').map(Number); return start + (h * 60 + m) * 6e4; };
+    if (d.time) events.push({ uid: `masa-${d.id}`, calendar: CAL.dates.name, color: CAL.dates.color, title: d.title, location: null, allDay: false, start: at(d.time), end: d.end ? at(d.end) : at(d.time) + 36e5 });
+    else events.push({ uid: `masa-${d.id}`, calendar: CAL.dates.name, color: CAL.dates.color, title: d.title, location: null, allDay: true, start, end: start + 864e5 });
   }
   const from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   for (const e of Dini.upcoming(from, 40)) {

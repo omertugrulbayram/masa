@@ -61,6 +61,11 @@ ul { list-style: none; margin: 0; padding: 0; }
 .empty { margin: 0; color: var(--muted); font-size: 13px; }
 #dateForm { display: grid; gap: 7px; }
 .form-row { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
+.form-row.time-row { grid-template-columns: 1fr 1fr auto; align-items: end; }
+.time-row label { display: grid; gap: 2px; min-width: 0; }
+.time-row small { color: var(--muted); font-size: 11px; padding-left: 4px; }
+input[type=time] { width: 100%; min-width: 0; padding: 7px 8px; border: 0; border-radius: 11px; background: var(--sink); user-select: text; }
+input[type=time]:disabled { opacity: .45; }
 input[type=text], input[type=date], input[type=number] { width: 100%; min-width: 0; padding: 7px 10px; border: 0; border-radius: 11px; background: var(--sink); user-select: text; }
 input::placeholder { color: var(--muted); }
 button[type=submit] { padding: 7px 14px; border: 0; border-radius: 11px; background: var(--bar); color: #1e2440; font-weight: 600; cursor: pointer; }

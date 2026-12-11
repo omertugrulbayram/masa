@@ -765,5 +765,13 @@
   "now.break": "Mola",
   "now.focusDone": "Odak bitti",
   "now.focus": "Odak",
-  "now.startFocus": "{m} dk odak başlat"
+  "now.startFocus": "{m} dk odak başlat",
+  "dock.status.wifi": "Wi-Fi bağlı",
+  "dock.status.lan": "Ethernet bağlı",
+  "dock.status.noNet": "Bağlantı yok",
+  "dock.status.wifiOff": "Wi-Fi kapalı",
+  "dock.status.volume": "Ses",
+  "dock.status.muted": "Ses kapalı",
+  "dock.status.battery": "Pil",
+  "dock.status.charging": "şarj oluyor"
 }

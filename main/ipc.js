@@ -140,9 +140,9 @@ function registerIpc(ctx) {
   });
 
   // Tarihler, yapılacaklar, not
-  ipcMain.handle('dates:add', (_e, title, date) => {
+  ipcMain.handle('dates:add', (_e, title, date, time, end) => {
     try {
-      store.addDate(ctx.data, title, date, crypto.randomUUID());
+      store.addDate(ctx.data, title, date, crypto.randomUUID(), time, end);
       ctx.reminders.run();
       ctx.pushState();
       return { ok: true };

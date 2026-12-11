@@ -82,7 +82,7 @@ function renderDates() {
     const title = document.createElement('b'); title.textContent = d.title;
     const when = document.createElement('small');
     const [y, m, day] = d.date.split('-').map(Number);
-    when.textContent = dateFmt.format(new Date(y, m - 1, day));
+    when.textContent = dateFmt.format(new Date(y, m - 1, day)) + (d.hours ? ` · ${d.hours}` : '');
     info.append(title, when);
     const del = document.createElement('button');
     del.className = 'del'; del.type = 'button'; del.textContent = '×';
@@ -759,11 +759,12 @@ $('wxWall').addEventListener('change', (e) => window.masa.setSetting('wxWall', e
 
 $('dateForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = await window.masa.addDate($('dateTitle').value, $('dateValue').value);
+  const res = await window.masa.addDate($('dateTitle').value, $('dateValue').value, $('dateTime').value, $('dateTime').value ? $('dateEnd').value : '');
   $('dateErr').hidden = res.ok;
   $('dateErr').textContent = res.error || '';
-  if (res.ok) e.target.reset();
+  if (res.ok) { e.target.reset(); $('dateEnd').disabled = true; }
 });
+$('dateTime').addEventListener('input', (e) => { $('dateEnd').disabled = !e.target.value; if (!e.target.value) $('dateEnd').value = ''; });
 
 // Abonelikler: liste (sıradaki ödemeye göre), aylık/yıllık toplam; sağda hazır seçimlerle ekleme formu.
 const SUB_SYM = { TRY: '₺', USD: '$', EUR: '€' };

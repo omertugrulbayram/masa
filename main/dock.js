@@ -305,6 +305,9 @@ function createDock(ctx) {
       return null;
     },
     show_desktop: () => { ctx.sampler?.command('keys', 'desktop'); return null; },
+    // 3.91: dock'un durum köşesi (Wi-Fi/ses/pil → Windows hızlı ayarlar, saat → bildirim + takvim)
+    open_quick_settings: () => { ctx.sampler?.command('keys', 'quick'); return null; },
+    open_notification_center: () => { ctx.sampler?.command('keys', 'notify'); return null; },
     open_dock_extra: ({ target }) => {
       const t = String(target || '');
       if (t === 'recycle') shell.openExternal('shell:RecycleBinFolder');

@@ -765,5 +765,13 @@
   "now.break": "Break",
   "now.focusDone": "Focus done",
   "now.focus": "Focus",
-  "now.startFocus": "Start {m} min focus"
+  "now.startFocus": "Start {m} min focus",
+  "dock.status.wifi": "Wi-Fi connected",
+  "dock.status.lan": "Ethernet connected",
+  "dock.status.noNet": "No connection",
+  "dock.status.wifiOff": "Wi-Fi off",
+  "dock.status.volume": "Volume",
+  "dock.status.muted": "Muted",
+  "dock.status.battery": "Battery",
+  "dock.status.charging": "charging"
 }

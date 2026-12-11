@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.91.0
+
+- **Dock'ta durum köşesi:** Görev çubuğu gizliyken Wi-Fi/Ethernet, ses ve (dizüstünde) pil artık dock'un sağ ucunda görünüyor; tıklayınca Windows'un hızlı ayarları açılıyor (Wi-Fi, ses, Bluetooth…). Yanında saat ve tarih; tıklayınca bildirimler ve takvim.
+- **Tarihlere saat:** Tarih eklerken isteğe bağlı saat ya da saat aralığı (ör. 14:00–16:00) girebilirsin. Listede, masaüstü kartında ve çentik takviminde görünür; aynı gündeki tarihler saate göre sıralanır.
+
 ## 3.90.1
 
 - **Dock hep görünür:** Dock artık varsayılan olarak "Sabit"; pencereler üstüne gelince kendi kendine gizlenip açılmıyor. İstersen Ayarlar → Genel → Çentik → "Dock davranışı".
