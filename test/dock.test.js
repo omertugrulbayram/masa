@@ -90,3 +90,10 @@ test('raf: yalnız bırakılan dosyalar açılır/önizlenir', () => {
   fs.unlinkSync(f);
   assert.deepEqual(n.invoke('shelf_prune', { paths: [f] }), []);
 });
+
+test('paketli (Mağaza) uygulama: WindowsApps yolundan shell:AppsFolder kimliği', () => {
+  const { packagedAumid } = require('../main/dock');
+  assert.equal(packagedAumid('C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe'), null);
+  assert.equal(packagedAumid('C:\\Program Files\\WindowsApps\\Yok.Paket_1.0.0.0_x64__abc123xyz\\Yok.exe'), 'Yok.Paket_abc123xyz!App');
+  assert.equal(packagedAumid('C:\\Program Files\\WindowsApps\\a"b_1_x64__p\\x.exe'), null);
+});

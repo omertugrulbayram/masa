@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.91.2
+
+- **Store apps open from the dock:** Microsoft Store apps such as Terminal and WhatsApp now open from the dock (pinned, new window); before, Windows silently refused with "access denied".
+- Clicking an app in the dock twice quickly no longer wastes the second click (minimize → restore).
+
 ## 3.91.1
 
 - **The dock no longer covers windows:** The fixed dock's strip is now reserved with Windows, so maximized browsers and other windows end above the dock and their bottom buttons work again. The space is released in smart or peek mode and in fullscreen games/videos.

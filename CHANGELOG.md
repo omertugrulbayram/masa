@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.91.2
+
+- **Dock'ta Mağaza uygulamaları açılıyor:** Terminal, WhatsApp gibi Microsoft Store uygulamaları dock'tan (sabit, yeni pencere) artık açılıyor; önceden Windows "erişim engellendi" deyip sessizce açmıyordu.
+- Dock'ta bir uygulamaya hızlı iki kez tıklayınca ikincisi boşa gitmiyor (küçült → geri getir).
+
 ## 3.91.1
 
 - **Dock artık pencerelerin üstüne binmiyor:** Sabit dock'un yeri Windows'a ayrılmış alan olarak bildiriliyor; tam ekran (büyütülmüş) tarayıcı ve diğer pencereler dock'un üstünde bitiyor, alt kenardaki düğmeler yine tıklanıyor. Akıllı ya da göz atma modunda ve tam ekran oyun/videoda bu alan kalkar.

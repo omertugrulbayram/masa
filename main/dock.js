@@ -75,6 +75,27 @@ function startMenuApps() {
 const NAMES = { 'windows terminal host': 'Terminal', 'windows gezgini': 'Dosya Gezgini', 'windows explorer': 'File Explorer' };
 const niceName = (n) => NAMES[String(n).toLowerCase()] || String(n).replace(/\.Root$/i, '');
 
+// 3.91.2: Mağaza (paketli) uygulamaları — Terminal, WhatsApp… — WindowsApps'teki exe'leri doğrudan başlatılamaz
+// ("Erişim engellendi"); paketin AppxManifest'inden uygulama kimliği bulunup shell:AppsFolder\<aile>!<kimlik> ile açılır.
+function packagedAumid(p) {
+  const m = /^(.*\\WindowsApps\\([^\\]+))\\(.+)$/i.exec(String(p || ''));
+  if (!m) return null;
+  const parts = m[2].split('_');
+  if (parts.length < 3) return null;
+  const family = `${parts[0]}_${parts[parts.length - 1]}`;
+  let id = 'App';
+  try {
+    const xml = fs.readFileSync(path.join(m[1], 'AppxManifest.xml'), 'utf8');
+    const rel = m[3].replace(/\//g, '\\').toLowerCase();
+    for (const a of xml.matchAll(/<Application\b[^>]*>/g)) {
+      const aid = /\bId="([^"]+)"/.exec(a[0])?.[1];
+      const exe = /\bExecutable="([^"]+)"/.exec(a[0])?.[1];
+      if (aid && exe && exe.replace(/\//g, '\\').toLowerCase() === rel) { id = aid; break; }
+    }
+  } catch {}
+  return /^[\w.-]+_[\w]+![\w.-]+$/.test(`${family}!${id}`) ? `${family}!${id}` : null;
+}
+
 // Yardımcının pencere listesi → Nectar AppInfo (uygulama başına bir öğe, bütün pencereleriyle).
 function groupWindows(list) {
   const groups = new Map();
@@ -140,6 +161,8 @@ function createDock(ctx) {
 
   function launch(p, args) {
     if (!knownPath(p)) return;
+    const aumid = packagedAumid(p);
+    if (aumid) { spawn('explorer.exe', [`shell:AppsFolder\\${aumid}`], { detached: true, stdio: 'ignore' }).unref(); return; }
     try {
       const child = spawn(p, args ? [args] : [], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true, cwd: path.dirname(p) });
       child.on('error', () => shell.openPath(p));
@@ -316,7 +339,10 @@ function createDock(ctx) {
     focus_window: ({ hwnd }) => {
       if (!knownHwnd(hwnd)) return null;
       const w = windows.find((x) => x.h === Number(hwnd));
-      ctx.sampler?.command(w?.fg && !w.min ? 'minimize' : 'focus', Number(hwnd)); // öndeyken tıklayınca küçülür
+      const minimize = !!(w?.fg && !w.min);
+      ctx.sampler?.command(minimize ? 'minimize' : 'focus', Number(hwnd)); // öndeyken tıklayınca küçülür
+      // Liste saniyede bir yenilenir; hızlı ikinci tıklama eski "önde" bilgisiyle yine küçültmesin.
+      if (w) { for (const x of windows) x.fg = false; w.min = minimize; w.fg = !minimize; }
       return null;
     },
     focus_app_windows: ({ hwnds }) => {
@@ -369,4 +395,4 @@ function createDock(ctx) {
   return { create, close, sync, invoke, emit, onBusy, onDisplayChange, alive: () => alive(), restoreTaskbar: () => hideTaskbar(false), DEFAULTS, hostname: os.hostname };
 }
 
-module.exports = { createDock, groupWindows, windowsPins };
+module.exports = { createDock, groupWindows, windowsPins, packagedAumid };
