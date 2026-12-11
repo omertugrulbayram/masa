@@ -68,7 +68,8 @@ test('dock: bilinmeyen pencere tutamacına komut gitmez; kabuk tuşları ve mod'
 
 test('çentikteki Dock düğmesi Masa ayarını değiştirir', () => {
   const { n, calls } = setup();
-  assert.equal(n.invoke('load_settings')['nectar-dock-enabled'], 'true');
+  // 3.91.3: dock kullanıma kapalı → çentik de kapalı gösterir.
+  assert.equal(n.invoke('load_settings')['nectar-dock-enabled'], 'false');
   n.invoke('save_setting', { key: 'nectar-dock-enabled', value: false });
   n.invoke('toggle_dock', { enable: false });
   assert.deepEqual(calls.filter((c) => c[0] === 'set'), [['set', 'dock', false], ['set', 'dock', false]]);

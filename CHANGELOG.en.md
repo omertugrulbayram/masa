@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.91.3
+
+- **Dock off for now:** The dock is disabled until it's ready; the Windows taskbar stays as usual. The dock options in Settings are hidden too.
+
 ## 3.91.2
 
 - **Store apps open from the dock:** Microsoft Store apps such as Terminal and WhatsApp now open from the dock (pinned, new window); before, Windows silently refused with "access denied".

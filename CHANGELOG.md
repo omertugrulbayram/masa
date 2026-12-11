@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.91.3
+
+- **Dock şimdilik kapalı:** Dock hazır olana kadar kullanıma kapatıldı; Windows görev çubuğu her zamanki gibi duruyor. Ayarlardaki dock seçenekleri de gizlendi.
+
 ## 3.91.2
 
 - **Dock'ta Mağaza uygulamaları açılıyor:** Terminal, WhatsApp gibi Microsoft Store uygulamaları dock'tan (sabit, yeni pencere) artık açılıyor; önceden Windows "erişim engellendi" deyip sessizce açmıyordu.

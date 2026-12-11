@@ -230,7 +230,7 @@ function createNotch(ctx) {
       // Hava durumu Masa'nın şehriyle (Nectar IP'den konum aramasın).
       const c = ctx.data.settings.city;
       const city = c && Number.isFinite(c.lat) ? { 'nectar-weather-city': c.name, 'nectar-weather-lat': String(c.lat), 'nectar-weather-lon': String(c.lon) } : {};
-      return { ...DEFAULTS, ...ctx.dock?.DEFAULTS, 'nectar-language': ctx.data.settings.lang === 'en' ? 'en' : 'tr', ...city, ...prefs(), 'nectar-dock-enabled': String(ctx.data.settings.dock !== false) };
+      return { ...DEFAULTS, ...ctx.dock?.DEFAULTS, 'nectar-language': ctx.data.settings.lang === 'en' ? 'en' : 'tr', ...city, ...prefs(), 'nectar-dock-enabled': String(!!ctx.dock?.available && ctx.data.settings.dock !== false) };
     },
     save_setting: ({ key, value }) => {
       if (typeof key !== 'string' || !/^[\w.-]{1,80}$/.test(key) || ['__proto__', 'constructor', 'prototype'].includes(key)) return null;

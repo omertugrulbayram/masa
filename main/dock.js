@@ -12,6 +12,7 @@ const os = require('os');
 const path = require('path');
 
 const WIN_H = 600;
+const DOCK_AVAILABLE = false;
 const EDGE_BAND = 3;
 const EDGE_DWELL = 150;
 const PAD = 12;
@@ -125,7 +126,8 @@ function createDock(ctx) {
   let trayPeek = 0, trayAway = 0; // simge alanı için görev çubuğu bir an görünür
   const icons = new Map();
 
-  const on = () => ctx.data?.settings?.dock !== false; // 3.89.1: varsayılan açık (görev çubuğunun yerini alır)
+  // 3.91.3: dock şimdilik kullanıma kapalı (Ömer: "şuanlık kapat"); açmak için DOCK_AVAILABLE = true.
+  const on = () => DOCK_AVAILABLE && ctx.data?.settings?.dock !== false;
   const alive = () => win && !win.isDestroyed();
   const emit = (event, payload) => { if (alive()) win.webContents.send('nectar:event', event, payload); };
   const prefs = () => ctx.notch.prefs();
@@ -392,7 +394,7 @@ function createDock(ctx) {
     return ctx.notch.invoke(cmd, a); // ayarlar, takvim, ses… çentikle ortak
   }
 
-  return { create, close, sync, invoke, emit, onBusy, onDisplayChange, alive: () => alive(), restoreTaskbar: () => hideTaskbar(false), DEFAULTS, hostname: os.hostname };
+  return { create, close, sync, invoke, emit, onBusy, onDisplayChange, alive: () => alive(), restoreTaskbar: () => hideTaskbar(false), DEFAULTS, available: DOCK_AVAILABLE, hostname: os.hostname };
 }
 
 module.exports = { createDock, groupWindows, windowsPins, packagedAumid };
