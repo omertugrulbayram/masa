@@ -2,6 +2,10 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.91.1
+
+- **The dock no longer covers windows:** The fixed dock's strip is now reserved with Windows, so maximized browsers and other windows end above the dock and their bottom buttons work again. The space is released in smart or peek mode and in fullscreen games/videos.
+
 ## 3.91.0
 
 - **Status corner in the dock:** While the taskbar is hidden, Wi-Fi/Ethernet, volume and (on laptops) battery now show at the right end of the dock; click to open Windows quick settings (Wi-Fi, sound, Bluetooth…). Next to it, the time and date; click for notifications and the calendar.

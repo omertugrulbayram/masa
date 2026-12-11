@@ -300,5 +300,33 @@ public static class MasaSistem {
         }
     }
     // Masa kapanirken (yardimci kapanmadan once) cagrilir.
-    public static void RestoreTaskbar() { if (TaskbarHidden) { try { Taskbar(false); } catch { } } }
+    public static void RestoreTaskbar() { try { AppBar(IntPtr.Zero, 0, 0, 0, 0); } catch { } if (TaskbarHidden) { try { Taskbar(false); } catch { } } }
+
+    // ── Dock icin ayrilmis alan (3.91.1) ──
+    // Sabit dock'un seridi Windows'a appbar olarak bildirilir: buyutulen pencereler dock'un ustunde biter, alttaki
+    // dugmeleri dock'un altinda kalmaz. Masa her saniye yeniden ister; ayni serit zaten ayrilmissa hicbir sey yapilmaz
+    // (Explorer yeniden baslarsa calisma alani sifirlanir -> yeniden kaydedilir). h=0 ya da top>=bottom: kaldir.
+    [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint a, uint b, ref WRECT r, uint c);
+    static IntPtr barHwnd = IntPtr.Zero;
+    static int barL, barT, barR, barB;
+    public static void AppBar(IntPtr h, int l, int t, int r, int b) {
+        var d = new APPBARDATA { cbSize = Marshal.SizeOf(typeof(APPBARDATA)) };
+        if (h == IntPtr.Zero || t >= b || !IsWindow(h)) {
+            if (barHwnd != IntPtr.Zero) { d.hWnd = barHwnd; SHAppBarMessage(1, ref d); } // ABM_REMOVE
+            barHwnd = IntPtr.Zero;
+            return;
+        }
+        if (h == barHwnd && l == barL && t == barT && r == barR && b == barB) {
+            var wa = new WRECT();
+            // Calisma alaninin alti zaten seridin ustundeyse kayit yerinde.
+            if (SystemParametersInfo(0x0030, 0, ref wa, 0) && wa.B <= t) return; // SPI_GETWORKAREA
+        }
+        if (barHwnd != IntPtr.Zero) { var old = d; old.hWnd = barHwnd; SHAppBarMessage(1, ref old); }
+        d.hWnd = h;
+        SHAppBarMessage(0, ref d); // ABM_NEW
+        d.edge = 3; // ABE_BOTTOM
+        d.l = l; d.t = t; d.r = r; d.b = b;
+        SHAppBarMessage(3, ref d); // ABM_SETPOS (QUERYPOS yok: gizli gorev cubugunun ustune kaydirmasin)
+        barHwnd = h; barL = l; barT = t; barR = r; barB = b;
+    }
 }

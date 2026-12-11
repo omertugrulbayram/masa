@@ -93,6 +93,8 @@ const overlaps = (r, d) => r && d && r[0] < d.x + d.width && r[2] > d.x && r[1] 
 function createDock(ctx) {
   let win = null;
   let rect = null; // dock'un pencere içindeki dikdörtgeni (CSS px)
+  let restTop = null; // açık, önizlemesiz dock'un üst kenarı (CSS px, pencere içinde) → ayrılmış alan
+  let barSent = '';
   let hovered = false, dragging = false, menuOpen = false, menuRect = null;
   let ignoring = true, edgeEnter = 0, edgeArmed = false, hoverUntil = 0, edgeSent = null;
   let timer = null, pollTimer = null;
@@ -161,7 +163,7 @@ function createDock(ctx) {
       const max = visible.some((w) => w.max);
       if (max !== maxSent) { maxSent = max; emit('dock-maximized', max); }
     }
-    if (alive()) { hideTaskbar(true); pollTimer = setTimeout(poll, 1000); }
+    if (alive()) { hideTaskbar(true); reserve(); pollTimer = setTimeout(poll, 1000); }
   }
 
   // Dock dikdörtgeni ekran pikselinde (yardımcının pencere konumları fiziksel piksel).
@@ -212,6 +214,26 @@ function createDock(ctx) {
     if (ctx.sampler?.command('taskbar', hide ? 1 : 0)) taskbarHidden = hide;
   }
 
+  // 3.91.1: Sabit dock'un şeridi Windows'a ayrılmış alan (appbar) olarak bildirilir; büyütülen pencereler (tarayıcı)
+  // dock'un üstünde biter, alt kenardaki düğmeleri dock'un altında kalmaz. Akıllı/göz atma modunda ve tam ekranda kalkar.
+  const nativeHwnd = () => { const b = win.getNativeWindowHandle(); return String(b.length >= 8 ? b.readBigUInt64LE(0) : b.readUInt32LE(0)); };
+  function reserve(off = false) {
+    if (ctx.dev && !process.env.MASA_DOCK_TASKBAR) return;
+    let args = ['0'];
+    if (!off && alive() && restTop != null && !fsSent && setting('nectar-dock-mode') === 'fixed') {
+      const d = screen.getPrimaryDisplay();
+      const s = d.scaleFactor || 1;
+      const b = win.getBounds();
+      const bottom = Math.round((d.bounds.y + d.bounds.height) * s);
+      const top = Math.max(bottom - Math.round(160 * s), Math.round((b.y + restTop - 6) * s));
+      if (top < bottom) args = [nativeHwnd(), Math.round(d.bounds.x * s), top, Math.round((d.bounds.x + d.bounds.width) * s), bottom];
+    }
+    const key = args.join(',');
+    // Aynı şerit her saniye yine gönderilir (Explorer yeniden başlarsa yardımcı yeniden kaydeder); kaldırma bir kez.
+    if (key === '0' && barSent === '0') return;
+    if (ctx.sampler?.command('appbar', ...args)) barSent = key;
+  }
+
   function bounds() {
     const d = screen.getPrimaryDisplay().bounds;
     return { x: d.x, y: d.y + d.height - WIN_H, width: d.width, height: WIN_H };
@@ -237,11 +259,12 @@ function createDock(ctx) {
       if (ctx.win.dock === win) ctx.win.dock = null;
       win = null;
       clearTimeout(timer); clearTimeout(pollTimer); timer = pollTimer = null;
+      reserve(true);
       hideTaskbar(false);
     });
     win.loadFile(ctx.file('ui', 'nectar', 'dock.html'), { query: { label: 'dock' } });
   }
-  function close() { if (alive()) win.destroy(); win = null; hideTaskbar(false); }
+  function close() { reserve(true); if (alive()) win.destroy(); win = null; hideTaskbar(false); }
   function sync() { if (on()) create(); else close(); }
   function onDisplayChange() { if (alive()) win.setBounds(bounds()); }
 
@@ -260,7 +283,12 @@ function createDock(ctx) {
     set_live_thumbnails_opacity: () => null, bring_window_forward: () => null, get_custom_icons: () => ({}),
     set_custom_icon: () => null, remove_custom_icon: () => null, clear_icon_cache: () => { icons.clear(); return null; },
     get_attention_windows: () => [], get_app_media_sessions: () => [],
-    update_dock_rect: ({ rect: r }) => { if (r && Number.isFinite(r.x)) rect = { x: r.x, y: r.y, width: r.width, height: r.height }; return null; },
+    update_dock_rect: ({ rect: r, expanded }) => {
+      if (!r || !Number.isFinite(r.x)) return null;
+      rect = { x: r.x, y: r.y, width: r.width, height: r.height };
+      if (expanded && !hovered && !dragging && !menuOpen) restTop = r.y;
+      return null;
+    },
     set_dock_hovered: ({ hovered: h }) => { hovered = !!h; return null; },
     set_dock_dragging: ({ dragging: d }) => { dragging = !!d; return null; },
     set_menu_open: ({ open, rect: r }) => { menuOpen = !!open; menuRect = r && Number.isFinite(r.x) ? r : null; return null; },

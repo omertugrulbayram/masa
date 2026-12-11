@@ -2,6 +2,10 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.91.1
+
+- **Dock artık pencerelerin üstüne binmiyor:** Sabit dock'un yeri Windows'a ayrılmış alan olarak bildiriliyor; tam ekran (büyütülmüş) tarayıcı ve diğer pencereler dock'un üstünde bitiyor, alt kenardaki düğmeler yine tıklanıyor. Akıllı ya da göz atma modunda ve tam ekran oyun/videoda bu alan kalkar.
+
 ## 3.91.0
 
 - **Dock'ta durum köşesi:** Görev çubuğu gizliyken Wi-Fi/Ethernet, ses ve (dizüstünde) pil artık dock'un sağ ucunda görünüyor; tıklayınca Windows'un hızlı ayarları açılıyor (Wi-Fi, ses, Bluetooth…). Yanında saat ve tarih; tıklayınca bildirimler ve takvim.
