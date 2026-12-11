@@ -47,7 +47,7 @@ function createState(ctx) {
       ccHook: ctx.claudeCode?.hook() || null,
       live: ctx.sampler.live,
       settings: data.settings,
-      nectarModes: { notch: data.nectar?.['nectar-notch-mode'] || 'smart', dock: data.nectar?.['nectar-dock-mode'] || 'smart' },
+      nectarModes: { notch: data.nectar?.['nectar-notch-mode'] || 'smart', dock: data.nectar?.['nectar-dock-mode'] || 'fixed' },
       looks: LOOKS_LIST,
       lookCode: store.encodeLook(data.settings),
       logos: LOGOS, // Ayarlar → Logo seçenekleri [id, ad]

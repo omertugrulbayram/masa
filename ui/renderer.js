@@ -1855,10 +1855,10 @@ window.masa.onState((s) => {
   renderNews();
   renderTour();
   $('autoUpdate').checked = state.settings.autoUpdate !== false;
-  $('notch').checked = state.settings.notch !== false;
+  $('notch').checked = state.settings.notch === true;
   $('dock').checked = state.settings.dock !== false;
   $('notchMode').value = state.nectarModes?.notch || 'smart';
-  $('dockMode').value = state.nectarModes?.dock || 'smart';
+  $('dockMode').value = state.nectarModes?.dock || 'fixed';
   $('notchMode').disabled = !$('notch').checked;
   $('dockMode').disabled = !$('dock').checked;
   renderLogos();

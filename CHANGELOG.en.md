@@ -2,6 +2,11 @@
 
 Shown in Masa's "What's new" window when the language is English. Headings must match CHANGELOG.md (`## <version>`).
 
+## 3.90.1
+
+- **Dock always visible:** The dock is now "Fixed" by default; it no longer hides and shows on its own when windows come over it. Change it in Settings → General → Notch → "Dock behaviour".
+- **Notch off for now:** The notch at the top covered the browser, so it's off by default. Turn it on in Settings → General → Notch.
+
 ## 3.90.0
 
 - **"Now" page in the notch:** Masa already has a calendar, so the notch's calendar/timer page is replaced by a page that changes with what you're doing:

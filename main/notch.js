@@ -87,7 +87,7 @@ function createNotch(ctx) {
   let display = null;
   let fullscreen = false; // öndeki uygulama tam ekran (Windows QUNS: 2 meşgul, 3 D3D tam ekran, 4 sunum)
 
-  const on = () => ctx.data?.settings?.notch !== false;
+  const on = () => ctx.data?.settings?.notch === true; // 3.90.1: şimdilik varsayılan kapalı (tarayıcının üstüne biniyordu)
   const prefs = () => {
     if (!ctx.data.nectar || typeof ctx.data.nectar !== 'object') ctx.data.nectar = {};
     return ctx.data.nectar;

@@ -2,6 +2,11 @@
 
 Her sürümün GitHub sayfasındaki notlar buradan alınır: başlık `## <sürüm>` biçiminde olmalı.
 
+## 3.90.1
+
+- **Dock hep görünür:** Dock artık varsayılan olarak "Sabit"; pencereler üstüne gelince kendi kendine gizlenip açılmıyor. İstersen Ayarlar → Genel → Çentik → "Dock davranışı".
+- **Çentik şimdilik kapalı:** Üstteki çentik tarayıcının üstüne bindiği için varsayılan olarak kapatıldı. Açmak için Ayarlar → Genel → Çentik.
+
 ## 3.90.0
 
 - **Çentikte "Şu an" sayfası:** Takvim Masa'da zaten olduğu için çentiğin takvim/zamanlayıcı sayfası yerine o an ne yaptığına göre değişen bir sayfa geldi:

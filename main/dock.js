@@ -18,7 +18,7 @@ const PAD = 12;
 const HOSTS = /\\(msedge|chrome|brave|applicationframehost)\.exe$/i;
 
 const DEFAULTS = {
-  'nectar-dock-mode': 'smart', // pencere dock'un üstüne gelince gizlenir, alt kenara gelince açılır
+  'nectar-dock-mode': 'fixed', // 3.90.1: hep görünür (akıllı mod kendi kendine açılıp kapanıyordu)
   'nectar-dock-tray-enabled': 'true', // gizli görev çubuğunu bir an gösterir (yardımcı traypeek)
   'nectar-dock-calendar-enabled': 'true',
   'nectar-dock-search-enabled': 'true',
